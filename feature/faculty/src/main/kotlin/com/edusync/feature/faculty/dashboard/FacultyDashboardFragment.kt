@@ -1,9 +1,11 @@
 package com.edusync.feature.faculty.dashboard
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -25,6 +27,15 @@ class FacultyDashboardFragment : Fragment() {
     private var _binding: FragmentFacultyDashboardBinding? = null
     private val binding get() = _binding!!
 
+    private data class HubRow(
+        val iconRes: Int,
+        val tintRes: Int,
+        val title: String,
+        val subtitle: String,
+        val cta: String,
+        val onClick: () -> Unit
+    )
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -37,10 +48,22 @@ class FacultyDashboardFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         val session = SessionRepository.session.value
         binding.tvFacultyGreeting.text = "Welcome, ${session?.name ?: "Faculty"}"
-        binding.tvFacultySubtitle.text = "${session?.email ?: "faculty@edusync.edu"} • Academic Hub"
+        binding.tvFacultySubtitle.text = "${session?.departmentName ?: "Computer Science"} • Academic Hub"
 
         binding.btnOpenAiAssistant.setOnClickListener {
             FacultyUiHelpers.navigateTo(this, FacultyAiFragment())
+        }
+        binding.quickFacultyClasses.setOnClickListener {
+            FacultyUiHelpers.navigateTo(this, FacultyClassroomsFragment())
+        }
+        binding.quickFacultyGrading.setOnClickListener {
+            FacultyUiHelpers.navigateTo(this, FacultySubmissionsFragment())
+        }
+        binding.quickFacultyStudents.setOnClickListener {
+            FacultyUiHelpers.navigateTo(this, FacultyStudentsFragment())
+        }
+        binding.quickFacultyPlans.setOnClickListener {
+            FacultyUiHelpers.navigateTo(this, FacultyAcademicsFragment())
         }
 
         renderStatsAndHub()
@@ -61,54 +84,89 @@ class FacultyDashboardFragment : Fragment() {
         val ctx = requireContext()
 
         val items = listOf(
-            Triple(
-                "Classrooms",
-                "${FacultyRepository.classrooms().size} active courses • Codes, Stream & Classwork",
-                Pair("Open", { FacultyUiHelpers.navigateTo(this, FacultyClassroomsFragment()) })
-            ),
-            Triple(
+            HubRow(
+                DesignR.drawable.ic_briefcase_vec,
+                DesignR.color.edusync_accent,
+                "Classrooms & Stream",
+                "${FacultyRepository.classrooms().size} active courses • Codes & Classwork",
+                "Open ›"
+            ) { FacultyUiHelpers.navigateTo(this, FacultyClassroomsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_shield_vec,
+                DesignR.color.xp_gold,
                 "Submissions & Grading",
-                "${FacultyRepository.pendingSubmissionsCount()} pending reviews across classrooms",
-                Pair("Review", { FacultyUiHelpers.navigateTo(this, FacultySubmissionsFragment()) })
-            ),
-            Triple(
-                "Students, Attendance & Leaves",
-                "${FacultyRepository.pendingStudentLeavesCount()} pending student leaves • Apply Faculty Leave",
-                Pair("Manage", { FacultyUiHelpers.navigateTo(this, FacultyStudentsFragment()) })
-            ),
-            Triple(
+                "${FacultyRepository.pendingSubmissionsCount()} pending reviews across courses",
+                "Review ›"
+            ) { FacultyUiHelpers.navigateTo(this, FacultySubmissionsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_people_vec,
+                DesignR.color.stage_1_color,
+                "Students & Attendance",
+                "${FacultyRepository.pendingStudentLeavesCount()} pending leaves • Bulk attendance",
+                "Manage ›"
+            ) { FacultyUiHelpers.navigateTo(this, FacultyStudentsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_roadmap_vec,
+                DesignR.color.stage_3_color,
                 "Academics & Lesson Plans",
-                "${FacultyRepository.coursePlans().size} course plans • Internal Marks & Period Log",
-                Pair("Open", { FacultyUiHelpers.navigateTo(this, FacultyAcademicsFragment()) })
-            ),
-            Triple(
-                "Weekly Schedule & Timetable",
-                "Monday - Friday lectures, labs & CRUD slot manager",
-                Pair("View", { FacultyUiHelpers.navigateTo(this, FacultyScheduleFragment()) })
-            )
+                "${FacultyRepository.coursePlans().size} course plans • Marks & Period Log",
+                "Open ›"
+            ) { FacultyUiHelpers.navigateTo(this, FacultyAcademicsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_target_vec,
+                DesignR.color.stage_2_color,
+                "Weekly Timetable",
+                "Monday–Friday lectures, labs & slot editor",
+                "View ›"
+            ) { FacultyUiHelpers.navigateTo(this, FacultyScheduleFragment()) }
         )
 
-        items.forEach { (title, subtitle, actionPair) ->
-            val card = FacultyUiHelpers.createGlassCard(ctx).apply {
-                setOnClickListener { actionPair.second() }
-            }
+        items.forEachIndexed { index, item ->
             val row = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
+                orientation = Gravity.CENTER_VERTICAL.let { LinearLayout.HORIZONTAL }
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                isClickable = true
+                isFocusable = true
+                setPadding(
+                    FacultyUiHelpers.dp(ctx, 12),
+                    FacultyUiHelpers.dp(ctx, 12),
+                    FacultyUiHelpers.dp(ctx, 12),
+                    FacultyUiHelpers.dp(ctx, 12)
+                )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    if (index > 0) topMargin = FacultyUiHelpers.dp(ctx, 8)
+                }
+                setOnClickListener { item.onClick() }
             }
+
+            val icon = ImageView(ctx).apply {
+                setImageResource(item.iconRes)
+                setColorFilter(ContextCompat.getColor(ctx, item.tintRes))
+                val size = FacultyUiHelpers.dp(ctx, 34)
+                val pad = FacultyUiHelpers.dp(ctx, 6)
+                setPadding(pad, pad, pad, pad)
+                layoutParams = LinearLayout.LayoutParams(size, size).apply {
+                    marginEnd = FacultyUiHelpers.dp(ctx, 12)
+                }
+            }
+
             val textCol = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
-            textCol.addView(FacultyUiHelpers.titleText(ctx, title))
-            textCol.addView(FacultyUiHelpers.subtitleText(ctx, subtitle))
+            textCol.addView(FacultyUiHelpers.titleText(ctx, item.title))
+            textCol.addView(FacultyUiHelpers.subtitleText(ctx, item.subtitle))
 
             val pill = TextView(ctx).apply {
-                text = actionPair.first
-                textSize = 12f
+                text = item.cta
+                textSize = 11.5f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setBackgroundResource(DesignR.drawable.bg_glass_pill)
-                setTextColor(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+                setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
                 setPadding(
                     FacultyUiHelpers.dp(ctx, 12),
                     FacultyUiHelpers.dp(ctx, 6),
@@ -117,10 +175,10 @@ class FacultyDashboardFragment : Fragment() {
                 )
             }
 
+            row.addView(icon)
             row.addView(textCol)
             row.addView(pill)
-            card.addView(row)
-            binding.hubCardsContainer.addView(card)
+            binding.hubCardsContainer.addView(row)
         }
     }
 
