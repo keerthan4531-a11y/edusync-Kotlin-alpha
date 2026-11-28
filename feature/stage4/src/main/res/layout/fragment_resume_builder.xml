@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipToPadding="false"
+    android:overScrollMode="always"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="84dp"
+    android:paddingBottom="96dp"
+    android:scrollbars="none">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/btnBackResume"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="10dp"
+                android:background="@drawable/bg_glass_pill"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:text="← Back"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="12.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-black"
+                android:text="Resume Builder"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="20sp" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <EditText android:id="@+id/etResName" android:layout_width="match_parent" android:layout_height="44dp" android:background="@drawable/bg_glass_pill" android:hint="Full Name" android:paddingHorizontal="14dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="14sp" />
+            <EditText android:id="@+id/etResHeadline" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_pill" android:hint="Target Role / Headline" android:paddingHorizontal="14dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="14sp" />
+            <EditText android:id="@+id/etResSummary" android:layout_width="match_parent" android:layout_height="76dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_card" android:gravity="top|start" android:hint="Professional Summary" android:padding="12dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="13.5sp" />
+            <EditText android:id="@+id/etResSkills" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_pill" android:hint="Skills" android:paddingHorizontal="14dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="14sp" />
+            <EditText android:id="@+id/etResProjects" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_card" android:gravity="top|start" android:hint="Key Projects" android:padding="12dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="13.5sp" />
+
+            <Button
+                android:id="@+id/btnSaveResume"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_primary_pill"
+                android:text="Save ATS Resume (+30 XP)"
+                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:textSize="14sp" />
+        </LinearLayout>
+    </LinearLayout>
+</ScrollView>

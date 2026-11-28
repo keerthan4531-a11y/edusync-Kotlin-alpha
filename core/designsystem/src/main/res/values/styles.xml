@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources xmlns:tools="http://schemas.android.com/tools">
+    <style name="Theme.EduSync" parent="Theme.MaterialComponents.DayNight.NoActionBar">
+        <item name="colorPrimary">@color/edusync_accent</item>
+        <item name="colorPrimaryDark">@color/edusync_accent_deep</item>
+        <item name="colorAccent">@color/mobile_color_on_surface</item>
+        <item name="colorSecondary">@color/mobile_color_on_surface</item>
+        <item name="colorControlActivated">@color/mobile_color_on_surface</item>
+        <item name="colorControlHighlight">@color/glass_press_core</item>
+        <item name="android:colorControlHighlight">@color/glass_press_core</item>
+
+        <item name="android:colorBackground">@color/mobile_color_background</item>
+        <item name="colorSurface">@color/mobile_color_surface</item>
+        <item name="colorOnSurface">@color/mobile_color_on_surface</item>
+        <item name="android:windowBackground">@color/mobile_color_background</item>
+
+        <item name="android:selectableItemBackground">@drawable/glass_press</item>
+        <item name="selectableItemBackground">@drawable/glass_press</item>
+
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
+        <item name="android:windowLightStatusBar">@bool/mobile_light_system_bars</item>
+        <item name="android:windowLightNavigationBar" tools:targetApi="27">@bool/mobile_light_system_bars</item>
+
+        <item name="textAppearanceButton">@style/TextAppearance.EduSync.Button</item>
+        <item name="bottomSheetDialogTheme">@style/ThemeOverlay.EduSync.BottomSheetDialog</item>
+    </style>
+
+    <!-- Sentence-case buttons (MeeTube convention: no ALL CAPS) -->
+    <style name="TextAppearance.EduSync.Button" parent="TextAppearance.MaterialComponents.Button">
+        <item name="textAllCaps">false</item>
+        <item name="android:textAllCaps">false</item>
+        <item name="android:letterSpacing">0</item>
+    </style>
+
+    <style name="ThemeOverlay.EduSync.BottomSheetDialog" parent="ThemeOverlay.MaterialComponents.BottomSheetDialog">
+        <item name="bottomSheetStyle">@style/Widget.EduSync.BottomSheet</item>
+        <item name="elevationOverlayEnabled">false</item>
+    </style>
+
+    <style name="Widget.EduSync.BottomSheet" parent="Widget.MaterialComponents.BottomSheet.Modal">
+        <item name="android:background">@drawable/bg_glass_sheet</item>
+        <item name="backgroundTint">@null</item>
+    </style>
+</resources>

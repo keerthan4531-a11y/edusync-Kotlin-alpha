@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Dark Mode: Pure MeeTube AMOLED Liquid Glass Backdrop -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="@color/mobile_color_background" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="380dp"
+                android:centerX="0.18"
+                android:centerY="0.15"
+                android:startColor="#267C3AED"
+                android:endColor="#007C3AED" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="360dp"
+                android:centerX="0.85"
+                android:centerY="0.48"
+                android:startColor="#1F059669"
+                android:endColor="#00059669" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="380dp"
+                android:centerX="0.30"
+                android:centerY="0.88"
+                android:startColor="#222563EB"
+                android:endColor="#002563EB" />
+        </shape>
+    </item>
+</layer-list>

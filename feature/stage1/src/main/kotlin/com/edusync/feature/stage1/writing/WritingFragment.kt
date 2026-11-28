@@ -1,0 +1,189 @@
+package com.edusync.feature.stage1.writing
+
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.os.Bundle
+import android.util.Base64
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.edusync.core.ai.AiServiceLocator
+import com.edusync.core.data.Stage1Repository
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.model.AiFeature
+import com.edusync.core.model.AiRequest
+import com.edusync.core.model.Stage1Difficulty
+import com.edusync.core.model.UserRole
+import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
+import com.edusync.feature.stage1.databinding.FragmentWritingBinding
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.net.URL
+
+class WritingFragment : Fragment() {
+
+    private var _binding: FragmentWritingBinding? = null
+    private val binding get() = _binding!!
+    private var mode = "in"
+    private var currentDifficulty = Stage1Difficulty.MEDIUM
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentWritingBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.btnBackWriting.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.tabWriteIn.setOnClickListener { pickDifficulty("in", "Write In") }
+        binding.tabWriteAbout.setOnClickListener { pickDifficulty("about", "Write About") }
+        binding.tabWriteOut.setOnClickListener { pickDifficulty("out", "Write Out") }
+
+        binding.btnSubmitWriting.setOnClickListener { evaluateWriting() }
+        selectMode("in", Stage1Difficulty.MEDIUM)
+    }
+
+    private fun pickDifficulty(nextMode: String, title: String) {
+        val picker = DifficultyPickerBottomSheet.newInstance(title)
+        picker.onSelect = { diff -> selectMode(nextMode, diff) }
+        picker.show(parentFragmentManager, "diff_write_$nextMode")
+    }
+
+    private fun selectMode(nextMode: String, difficulty: Stage1Difficulty) {
+        mode = nextMode
+        currentDifficulty = difficulty
+        val ctx = requireContext()
+        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
+
+        listOf(
+            binding.tabWriteIn to "in",
+            binding.tabWriteAbout to "about",
+            binding.tabWriteOut to "out"
+        ).forEach { (tab, key) ->
+            val selected = key == mode
+            tab.setBackgroundResource(
+                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
+                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
+            )
+            tab.setTextColor(if (selected) onInverse else onSurface)
+        }
+
+        binding.etWritingInput.text?.clear()
+        binding.tvWritingFeedback.visibility = View.GONE
+
+        when (mode) {
+            "in" -> {
+                binding.tvWritingPrompt.text = "[${difficulty.label}] ${Stage1Repository.writingInPrompts.first()}"
+                binding.tvWritingHint.visibility = View.GONE
+                binding.writeAboutImageBox.visibility = View.GONE
+            }
+            "about" -> {
+                val scenario = Stage1Repository.writingAboutScenarios.first()
+                binding.tvWritingPrompt.text = "[${difficulty.label}] $scenario"
+                binding.tvWritingHint.visibility = View.GONE
+                binding.writeAboutImageBox.visibility = View.VISIBLE
+                binding.btnRegenerateImage.setOnClickListener { generateWriteAboutImage(scenario) }
+                generateWriteAboutImage(scenario)
+            }
+            "out" -> {
+                val prompt = Stage1Repository.writingOutPrompts.first()
+                binding.tvWritingPrompt.text = "[${difficulty.label}] Rewrite without banned words:\n\"${prompt.original}\""
+                binding.tvWritingHint.visibility = View.VISIBLE
+                binding.tvWritingHint.text = "Banned: ${prompt.bannedWords.joinToString(", ")}"
+                binding.writeAboutImageBox.visibility = View.GONE
+            }
+        }
+    }
+
+    private fun generateWriteAboutImage(scenario: String) {
+        if (_binding == null) return
+        binding.ivWriteAboutScene.visibility = View.GONE
+        binding.tvWriteAboutImageStatus.text = "Generating scene image..."
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = AiServiceLocator.gateway.generateImage(
+                "Clear, vivid educational illustration for English writing description: $scenario"
+            )
+            if (_binding == null) return@launch
+            if (!result.isConfigured || result.imageUrlOrData.isBlank()) {
+                binding.tvWriteAboutImageStatus.text = result.errorMessage.ifBlank { "Image generation failed" }
+                return@launch
+            }
+            val bitmap = decodeImageBitmap(result.imageUrlOrData)
+            if (_binding == null) return@launch
+            if (bitmap != null) {
+                binding.ivWriteAboutScene.setImageBitmap(bitmap)
+                binding.ivWriteAboutScene.visibility = View.VISIBLE
+                binding.tvWriteAboutImageStatus.text = "Generated via ${result.modelLabel}"
+            } else {
+                binding.tvWriteAboutImageStatus.text = "Image URL received (${result.modelLabel}): ${result.imageUrlOrData.take(80)}"
+            }
+        }
+    }
+
+    private suspend fun decodeImageBitmap(raw: String): Bitmap? = withContext(Dispatchers.IO) {
+        try {
+            val trimmed = raw.trim()
+            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                URL(trimmed).openStream().use { BitmapFactory.decodeStream(it) }
+            } else if (trimmed.contains("base64,")) {
+                val b64 = trimmed.substringAfter("base64,")
+                val bytes = Base64.decode(b64, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            } else {
+                val bytes = Base64.decode(trimmed, Base64.DEFAULT)
+                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun evaluateWriting() {
+        val text = binding.etWritingInput.text?.toString()?.trim().orEmpty()
+        if (text.isEmpty()) {
+            GlassToast.show(requireContext(), "Write something first")
+            return
+        }
+
+        if (mode == "out") {
+            val prompt = Stage1Repository.writingOutPrompts.first()
+            val lower = text.lowercase()
+            val violations = prompt.bannedWords.filter { lower.contains(it) }
+            binding.tvWritingFeedback.visibility = View.VISIBLE
+            if (violations.isNotEmpty()) {
+                val hints = violations.joinToString(" | ") { w ->
+                    "$w → ${prompt.hints[w]?.joinToString("/") ?: "synonym"}"
+                }
+                binding.tvWritingFeedback.text = "Contains banned word(s): ${violations.joinToString(", ")}\nTry: $hints"
+            } else {
+                Stage1Repository.recordStage1Completion(currentDifficulty, 40, 20)
+                binding.tvWritingFeedback.text = "Clean rewrite! 0 banned words used. +40 XP & +20 Coins!"
+                GlassToast.show(requireContext(), "+40 XP earned!")
+            }
+            return
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = AiServiceLocator.gateway.generate(
+                AiRequest("stage-1", AiFeature.WRITING_GRADE, UserRole.STUDENT, text)
+            )
+            binding.tvWritingFeedback.visibility = View.VISIBLE
+            binding.tvWritingFeedback.text = "AI Evaluation: ${res.message}"
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

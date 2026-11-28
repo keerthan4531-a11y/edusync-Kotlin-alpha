@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light Mode: High-End Extruded #E0E5EC Neumorphic Card (multi-step soft blur shadows + top-left glow) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Outer soft bottom-right shadow falloff -->
+    <item android:left="6dp" android:top="6dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#1CA3B1C6" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+    <item android:left="5dp" android:top="5dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#33A3B1C6" />
+            <corners android:radius="25dp" />
+        </shape>
+    </item>
+    <item android:left="4dp" android:top="4dp" android:right="2dp" android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#55A3B1C6" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Outer soft top-left white light source falloff -->
+    <item android:right="6dp" android:bottom="6dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#33FFFFFF" />
+            <corners android:radius="26dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="5dp" android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#66FFFFFF" />
+            <corners android:radius="25dp" />
+        </shape>
+    </item>
+    <item android:left="2dp" android:top="2dp" android:right="4dp" android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#B3FFFFFF" />
+            <corners android:radius="24dp" />
+        </shape>
+    </item>
+    <!-- Main #E0E5EC extruded surface with subtle convex gradient -->
+    <item android:left="3.5dp" android:top="3.5dp" android:right="3.5dp" android:bottom="3.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#E8EDF3"
+                android:centerColor="#E0E5EC"
+                android:endColor="#D8DFE8" />
+            <stroke android:width="0.75dp" android:color="#80FFFFFF" />
+            <corners android:radius="@dimen/mobile_glass_card_corner" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,63 @@
+package com.edusync.feature.student.mail
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.core.os.bundleOf
+import com.edusync.core.data.MailAndNotifRepository
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.feature.student.databinding.BottomSheetMailDetailBinding
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+
+class MailDetailBottomSheet : BottomSheetDialogFragment() {
+
+    private var _binding: BottomSheetMailDetailBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = BottomSheetMailDetailBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val mailId = arguments?.getString(ARG_MAIL_ID).orEmpty()
+        val mail = MailAndNotifRepository.mails.value.find { it.id == mailId } ?: return
+
+        binding.tvDetailSubject.text = mail.subject
+        binding.tvDetailMeta.text = "From: ${mail.sender.name} (${mail.sender.email}) • ${mail.createdAt}"
+        binding.tvDetailBody.text = mail.body
+        binding.btnDetailTrash.text = if (mail.isTrash) "Restore" else "Move to Trash"
+
+        binding.btnDetailTrash.setOnClickListener {
+            MailAndNotifRepository.toggleTrash(mail.id)
+            GlassToast.show(requireContext(), if (mail.isTrash) "Restored" else "Moved to Trash")
+            dismiss()
+        }
+
+        binding.btnDetailReply.setOnClickListener {
+            dismiss()
+            ComposeMailBottomSheet.newInstance(
+                to = mail.sender.email,
+                subject = "Re: ${mail.subject}"
+            ).show(parentFragmentManager, "compose_reply")
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+
+    companion object {
+        private const val ARG_MAIL_ID = "arg_mail_id"
+        fun newInstance(mailId: String) = MailDetailBottomSheet().apply {
+            arguments = bundleOf(ARG_MAIL_ID to mailId)
+        }
+    }
+}

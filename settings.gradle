@@ -1,0 +1,28 @@
+pluginManagement {
+    repositories {
+        google()
+        mavenCentral()
+        gradlePluginPortal()
+    }
+}
+dependencyResolutionManagement {
+    repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+    repositories {
+        google()
+        mavenCentral()
+    }
+}
+
+rootProject.name = "EduSync"
+include(":app")
+include(":core:model")
+include(":core:ai")
+include(":core:data")
+include(":core:designsystem")
+include(":feature:student")
+include(":feature:stage1")
+include(":feature:stage2")
+include(":feature:stage3")
+include(":feature:stage4")
+include(":feature:faculty")
+include(":feature:hod")

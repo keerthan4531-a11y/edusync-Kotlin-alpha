@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="mobile_card_corner_radius">20dp</dimen>
+    <dimen name="mobile_glass_card_corner">22dp</dimen>
+    <dimen name="mobile_pill_corner">23dp</dimen>
+    <dimen name="meetube_nav_corner">34dp</dimen>
+    <dimen name="meetube_nav_side_margin">16dp</dimen>
+    <dimen name="meetube_nav_bottom_margin">12dp</dimen>
+    <dimen name="meetube_nav_height">64dp</dimen>
+    <dimen name="mobile_title_bar_height">56dp</dimen>
+    <dimen name="mobile_bar_fade_height">20dp</dimen>
+    <dimen name="mobile_sheet_max_width">640dp</dimen>
+    <dimen name="mobile_screen_padding">16dp</dimen>
+</resources>

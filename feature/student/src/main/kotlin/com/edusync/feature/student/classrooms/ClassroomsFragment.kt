@@ -1,0 +1,163 @@
+package com.edusync.feature.student.classrooms
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.model.PendingClassroomInvite
+import com.edusync.feature.student.databinding.FragmentClassroomsBinding
+import kotlinx.coroutines.launch
+
+class ClassroomsFragment : Fragment() {
+
+    private var _binding: FragmentClassroomsBinding? = null
+    private val binding get() = _binding!!
+
+    private val adapter = ClassroomAdapter { classroom ->
+        parentFragmentManager.beginTransaction()
+            .replace((requireView().parent as ViewGroup).id, ClassroomDetailFragment.newInstance(classroom.id, classroom.name))
+            .addToBackStack("classroom_detail")
+            .commit()
+    }
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentClassroomsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.rvClassrooms.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = this@ClassroomsFragment.adapter
+        }
+
+        binding.btnJoinClass.setOnClickListener {
+            JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
+        }
+
+        var filterIndex = 0
+        binding.chipTrackClassrooms.setChips(listOf("All", "Enrolled", "Invitations"), 0) { idx ->
+            filterIndex = idx
+            binding.invitesSection.visibility = if (idx == 0 || idx == 2) View.VISIBLE else View.GONE
+            val showEnrolled = idx == 0 || idx == 1
+            binding.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+            binding.rvClassrooms.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomRepository.classrooms.collect { list ->
+                adapter.submitList(list)
+                val inv = ClassroomRepository.pendingInvites.value.size
+                binding.tvClassroomsSummary.text = "${list.size} Enrolled • $inv Pending Invite"
+            }
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomRepository.pendingInvites.collect { invites ->
+                renderPendingInvites(invites)
+                val cls = ClassroomRepository.classrooms.value.size
+                binding.tvClassroomsSummary.text = "$cls Enrolled • ${invites.size} Pending Invite"
+                if (filterIndex == 2) binding.invitesSection.visibility = View.VISIBLE
+            }
+        }
+    }
+
+    private fun renderPendingInvites(invites: List<PendingClassroomInvite>) {
+        binding.invitesSection.removeAllViews()
+        if (invites.isEmpty()) return
+
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
+
+        val header = TextView(ctx).apply {
+            text = "Pending Invitations (${invites.size})"
+            textSize = 13f
+            setTextColor(secondary)
+            setPadding(0, 0, 0, (8 * density).toInt())
+        }
+        binding.invitesSection.addView(header)
+
+        invites.forEach { invite ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * density).toInt() }
+            }
+
+            val title = TextView(ctx).apply {
+                text = "${invite.classroomName} (${invite.classroomCode})"
+                textSize = 15f
+                setTextColor(onSurface)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            }
+            val sub = TextView(ctx).apply {
+                text = "Invited by ${invite.facultyName} • ${invite.createdAt}"
+                textSize = 12.5f
+                setTextColor(secondary)
+                setPadding(0, (2 * density).toInt(), 0, (10 * density).toInt())
+            }
+
+            val actions = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+            }
+            val btnAccept = TextView(ctx).apply {
+                text = "Accept"
+                textSize = 12.5f
+                setTextColor(ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface))
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
+                setPadding((16 * density).toInt(), (6 * density).toInt(), (16 * density).toInt(), (6 * density).toInt())
+                setOnClickListener {
+                    ClassroomRepository.respondInvite(invite.requestId, true)
+                    GlassToast.show(ctx, "Joined ${invite.classroomName}")
+                }
+            }
+            val btnReject = TextView(ctx).apply {
+                text = "Decline"
+                textSize = 12.5f
+                setTextColor(onSurface)
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+                setPadding((16 * density).toInt(), (6 * density).toInt(), (16 * density).toInt(), (6 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginStart = (8 * density).toInt() }
+                setOnClickListener {
+                    ClassroomRepository.respondInvite(invite.requestId, false)
+                    GlassToast.show(ctx, "Invitation declined")
+                }
+            }
+            actions.addView(btnAccept)
+            actions.addView(btnReject)
+
+            card.addView(title)
+            card.addView(sub)
+            card.addView(actions)
+            binding.invitesSection.addView(card)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

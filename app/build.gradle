@@ -1,0 +1,51 @@
+plugins {
+    id("com.android.application")
+}
+
+android {
+    namespace = "com.edusync.mobile"
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = "com.edusync.mobile"
+        minSdk = 24
+        targetSdk = 36
+        versionCode = 1
+        versionName = "1.0.0-alpha"
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        viewBinding = true
+    }
+}
+
+dependencies {
+    implementation(project(":core:designsystem"))
+    implementation(project(":core:model"))
+    implementation(project(":core:data"))
+    implementation(project(":core:ai"))
+    implementation(project(":feature:student"))
+    implementation(project(":feature:stage1"))
+    implementation(project(":feature:stage2"))
+    implementation(project(":feature:stage3"))
+    implementation(project(":feature:stage4"))
+    implementation(project(":feature:faculty"))
+    implementation(project(":feature:hod"))
+
+    implementation("androidx.activity:activity-ktx:1.10.1")
+    implementation("androidx.fragment:fragment-ktx:1.8.6")
+    implementation("androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.7")
+    implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.8.7")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0")
+}

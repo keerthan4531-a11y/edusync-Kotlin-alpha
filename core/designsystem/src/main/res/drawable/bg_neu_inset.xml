@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Light Mode: Recessed / Concave Neumorphic Inset Row -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Top-left inner shadow -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#4DA3B1C6" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <!-- Bottom-right inner white highlight -->
+    <item android:left="2dp" android:top="2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#B3FFFFFF" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+    <!-- Recessed inner surface -->
+    <item android:left="2dp" android:top="2dp" android:right="1.5dp" android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#D6DCE5"
+                android:endColor="#E3E8EF" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</layer-list>

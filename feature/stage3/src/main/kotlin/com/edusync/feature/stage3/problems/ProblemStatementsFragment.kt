@@ -1,0 +1,111 @@
+package com.edusync.feature.stage3.problems
+
+import android.app.AlertDialog
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.Button
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import com.edusync.core.data.Stage3Repository
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.feature.stage3.databinding.FragmentProblemStatementsBinding
+import com.edusync.feature.stage3.projects.NewProjectBottomSheet
+
+class ProblemStatementsFragment : Fragment() {
+
+    private var _binding: FragmentProblemStatementsBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentProblemStatementsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.btnBackProblems.setOnClickListener { parentFragmentManager.popBackStack() }
+
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
+        val accent = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.edusync_accent)
+        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
+
+        binding.problemsContainer.removeAllViews()
+        Stage3Repository.problemStatements.forEach { ps ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = (10 * density).toInt()
+                }
+            }
+            card.addView(TextView(ctx).apply {
+                text = ps.domain
+                textSize = 11f
+                setTextColor(accent)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            })
+            card.addView(TextView(ctx).apply {
+                text = ps.title
+                textSize = 15.5f
+                setTextColor(onSurface)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, (3 * density).toInt(), 0, 0)
+            })
+            card.addView(TextView(ctx).apply {
+                text = ps.description
+                textSize = 13f
+                setTextColor(secondary)
+                setPadding(0, (4 * density).toInt(), 0, (10 * density).toInt())
+            })
+
+            val btnRow = LinearLayout(ctx).apply { orientation = LinearLayout.HORIZONTAL }
+            btnRow.addView(Button(ctx).apply {
+                text = "New Project"
+                setTextColor(onInverse)
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
+                layoutParams = LinearLayout.LayoutParams(0, (38 * density).toInt(), 1f).apply { marginEnd = (6 * density).toInt() }
+                setOnClickListener {
+                    NewProjectBottomSheet.newInstance(ps.id, ps.title).show(parentFragmentManager, "ps_project")
+                }
+            })
+            btnRow.addView(Button(ctx).apply {
+                text = "Link Existing"
+                setTextColor(onSurface)
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+                layoutParams = LinearLayout.LayoutParams(0, (38 * density).toInt(), 1f)
+                setOnClickListener {
+                    val projects = Stage3Repository.projects.value
+                    val names = projects.map { it.name }.toTypedArray()
+                    AlertDialog.Builder(ctx)
+                        .setTitle("Link to Project")
+                        .setItems(names) { _, idx ->
+                            Stage3Repository.linkProblemToProject(projects[idx].id, ps.id)
+                            GlassToast.show(ctx, "Linked to ${projects[idx].name}")
+                        }
+                        .setNegativeButton("Cancel", null)
+                        .show()
+                }
+            })
+            card.addView(btnRow)
+            binding.problemsContainer.addView(card)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

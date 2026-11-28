@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- MeeTube AMOLED Dark Palette (1:1 port from E:\my tube2.0 values-night) -->
+    <color name="edusync_link">#64D2FF</color>
+
+    <color name="mobile_color_background">#000000</color>
+    <color name="mobile_color_surface">#1C1C21</color>
+    <color name="mobile_color_on_surface">#F5F5F7</color>
+    <color name="mobile_color_on_surface_secondary">#99FFFFFF</color>
+    <color name="mobile_color_card">#17FFFFFF</color>
+    <color name="mobile_color_field">#1C1C21</color>
+    <color name="mobile_color_pill">#1FFFFFFF</color>
+    <color name="mobile_color_divider">#1FFFFFFF</color>
+    <color name="mobile_color_track">#33FFFFFF</color>
+    <color name="mobile_color_placeholder">#1C1C21</color>
+    <color name="mobile_color_skeleton_highlight">#2C2C32</color>
+    <color name="mobile_color_inverse_surface">#F5F5F7</color>
+    <color name="mobile_color_on_inverse_surface">#000000</color>
+    <color name="mobile_color_menu_surface">#24242A</color>
+
+    <!-- MeeTube Liquid Glass Tokens (Dark) -->
+    <color name="neu_surface">#18181D</color>
+    <color name="neu_highlight">#2EFFFFFF</color>
+    <color name="neu_shadow_dark">#CC000000</color>
+    <color name="meetube_glass_tint">#66121212</color>
+    <color name="meetube_frost_tint">#2EFFFFFF</color>
+    <color name="meetube_bar_tint">#88000000</color>
+    <color name="meetube_sheet_glass">#E6121216</color>
+    <color name="meetube_glass_fill">#0DFFFFFF</color>
+    <color name="meetube_glass_stroke">#1FFFFFFF</color>
+    <color name="meetube_glass_rim">#2EFFFFFF</color>
+    <color name="meetube_glass_sheen">#12FFFFFF</color>
+    <color name="meetube_glass_selected">#24FFFFFF</color>
+    <color name="meetube_nav_inactive">#ADFFFFFF</color>
+
+    <!-- Glass Press Glow (Dark) -->
+    <color name="glass_press_fill">#1FFFFFFF</color>
+    <color name="glass_press_rim">#38FFFFFF</color>
+    <color name="glass_press_core">#24FFFFFF</color>
+</resources>

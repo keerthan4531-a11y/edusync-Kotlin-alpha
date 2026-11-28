@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="106dp"
+    android:paddingBottom="96dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="sans-serif-black"
+            android:text="Mail"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="22sp" />
+
+        <TextView
+            android:id="@+id/btnComposeMail"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_primary_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="+ Compose"
+            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+
+    <EditText
+        android:id="@+id/etSearchMail"
+        android:layout_width="match_parent"
+        android:layout_height="44dp"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_glass_pill"
+        android:hint="Search mail..."
+        android:paddingHorizontal="16dp"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textColorHint="@color/mobile_color_on_surface_secondary"
+        android:textSize="13.5sp" />
+
+    <!-- Folder Pills: Inbox, Sent, Starred, Trash -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="12dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tabInbox"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_primary_pill"
+            android:gravity="center"
+            android:text="Inbox"
+            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tabSent"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_glass_pill"
+            android:gravity="center"
+            android:text="Sent"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tabStarred"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_glass_pill"
+            android:gravity="center"
+            android:text="Starred"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="12sp" />
+
+        <TextView
+            android:id="@+id/tabTrash"
+            android:layout_width="0dp"
+            android:layout_height="32dp"
+            android:layout_weight="1"
+            android:background="@drawable/bg_glass_pill"
+            android:gravity="center"
+            android:text="Trash"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="12sp" />
+    </LinearLayout>
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/rvMails"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:scrollbars="none" />
+</LinearLayout>

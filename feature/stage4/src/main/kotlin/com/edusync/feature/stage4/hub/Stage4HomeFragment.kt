@@ -1,0 +1,71 @@
+package com.edusync.feature.stage4.hub
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.edusync.core.data.Stage4Repository
+import com.edusync.feature.stage4.alumni.AlumniNetworkFragment
+import com.edusync.feature.stage4.aptitude.AptitudeTestsFragment
+import com.edusync.feature.stage4.databinding.FragmentStage4HomeBinding
+import com.edusync.feature.stage4.interview.MockInterviewFragment
+import com.edusync.feature.stage4.jobs.JobPortalFragment
+import com.edusync.feature.stage4.leaderboard.HiringLeaderboardFragment
+import com.edusync.feature.stage4.linkedin.LinkedInChecklistFragment
+import com.edusync.feature.stage4.matcher.JobMatcherFragment
+import com.edusync.feature.stage4.portfolio.PortfolioFragment
+import com.edusync.feature.stage4.resume.ResumeBuilderFragment
+import com.edusync.feature.stage4.scorer.ResumeScorerFragment
+import kotlinx.coroutines.launch
+
+class Stage4HomeFragment : Fragment() {
+
+    private var _binding: FragmentStage4HomeBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentStage4HomeBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.btnBackFromStage4.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.cardJobPortal.setOnClickListener { openModule(JobPortalFragment()) }
+        binding.cardMockInterview.setOnClickListener { openModule(MockInterviewFragment()) }
+        binding.cardPortfolio.setOnClickListener { openModule(PortfolioFragment()) }
+        binding.cardJobMatcher.setOnClickListener { openModule(JobMatcherFragment()) }
+        binding.cardLinkedIn.setOnClickListener { openModule(LinkedInChecklistFragment()) }
+        binding.cardHiringBoard.setOnClickListener { openModule(HiringLeaderboardFragment()) }
+        binding.cardResumeBuilder.setOnClickListener { openModule(ResumeBuilderFragment()) }
+        binding.cardAlumni.setOnClickListener { openModule(AlumniNetworkFragment()) }
+        binding.cardAptitude.setOnClickListener { openModule(AptitudeTestsFragment()) }
+        binding.cardResumeScorer.setOnClickListener { openModule(ResumeScorerFragment()) }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            Stage4Repository.jobs.collect { list ->
+                binding.tvCareerAppsCount.text = list.count { it.applied }.toString()
+            }
+        }
+    }
+
+    private fun openModule(fragment: Fragment) {
+        val containerId = (requireView().parent as ViewGroup).id
+        parentFragmentManager.beginTransaction()
+            .replace(containerId, fragment)
+            .addToBackStack(fragment::class.java.simpleName)
+            .commit()
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

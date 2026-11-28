@@ -1,0 +1,90 @@
+package com.edusync.feature.stage3.projects
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.edusync.core.data.Stage3Repository
+import com.edusync.core.model.ProjectItem
+import com.edusync.feature.stage3.databinding.FragmentProjectsBinding
+import com.edusync.feature.stage3.workspace.ProjectWorkspaceFragment
+import kotlinx.coroutines.launch
+
+class ProjectsFragment : Fragment() {
+
+    private var _binding: FragmentProjectsBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentProjectsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.btnBackProjects.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.btnNewProject.setOnClickListener {
+            NewProjectBottomSheet.newInstance().show(parentFragmentManager, "new_project")
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            Stage3Repository.projects.collect { renderProjects(it) }
+        }
+    }
+
+    private fun renderProjects(list: List<ProjectItem>) {
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
+        val green = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.stage_3_color)
+
+        binding.projectsContainer.removeAllViews()
+        list.forEach { proj ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt())
+                isClickable = true
+                isFocusable = true
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    bottomMargin = (10 * density).toInt()
+                }
+                setOnClickListener {
+                    parentFragmentManager.beginTransaction()
+                        .replace((requireView().parent as ViewGroup).id, ProjectWorkspaceFragment.newInstance(proj.id))
+                        .addToBackStack("workspace")
+                        .commit()
+                }
+            }
+            card.addView(TextView(ctx).apply {
+                text = "${proj.name} • ${proj.status}"
+                textSize = 16f
+                setTextColor(if (proj.status == "SUBMITTED") green else onSurface)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+            })
+            card.addView(TextView(ctx).apply {
+                text = "${proj.description}\nTeam: ${proj.teamName} (${proj.members.size} members) • ${proj.updatedAt}"
+                textSize = 13f
+                setTextColor(secondary)
+                setPadding(0, (4 * density).toInt(), 0, 0)
+            })
+            binding.projectsContainer.addView(card)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

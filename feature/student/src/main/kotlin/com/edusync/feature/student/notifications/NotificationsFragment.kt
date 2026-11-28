@@ -1,0 +1,53 @@
+package com.edusync.feature.student.notifications
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import androidx.recyclerview.widget.LinearLayoutManager
+import com.edusync.core.data.MailAndNotifRepository
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.feature.student.databinding.FragmentNotificationsBinding
+import kotlinx.coroutines.launch
+
+class NotificationsFragment : Fragment() {
+
+    private var _binding: FragmentNotificationsBinding? = null
+    private val binding get() = _binding!!
+
+    private val adapter = NotificationAdapter()
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentNotificationsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+
+        binding.rvNotifications.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = this@NotificationsFragment.adapter
+        }
+
+        binding.btnMarkAllRead.setOnClickListener {
+            MailAndNotifRepository.markAllNotificationsRead()
+            GlassToast.show(requireContext(), "All notifications marked read")
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            MailAndNotifRepository.notifications.collect { adapter.submitList(it) }
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}
