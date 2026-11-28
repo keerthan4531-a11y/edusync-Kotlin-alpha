@@ -6,16 +6,14 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /**
- * 5-Tier AI Routing Gateway:
+ * 4-Tier Public Zero-Laptop AI Routing Gateway:
  * 1. ChatGPT Free (https://chatgpt-proxy-chi-five.vercel.app/v1/chat/completions)
- * 2. E:\free api -> gemini-3.7-flash (Nexus Zero-Auth)
- * 3. E:\free api -> gpt-5.6-luna-b (Bolatu Route)
- * 4. LLM7.io (https://api.llm7.io/v1/chat/completions)
- * 5. Kilo Code (https://api.kilo.ai/api/gateway/chat/completions -> kilo-auto/free)
+ * 2. Direct Gemini 3.7 Flash (https://gemini.google.com/_/BardChatUi/data/assistant.lamda.BardFrontendService/StreamGenerate)
+ * 3. LLM7.io (https://api.llm7.io/v1/chat/completions)
+ * 4. Kilo Code (https://api.kilo.ai/api/gateway/chat/completions -> kilo-auto/free)
  *
  * Image Generation:
- * 1. E:\free api -> /v1/images/generations (channel-snap)
- * 2. ChatGPT Free -> gpt-image-1
+ * 1. AI Horde Public Async (https://aihorde.net/api/v2/generate/async)
  */
 class MultiTierAiGateway : AiGateway {
 
@@ -27,17 +25,38 @@ class MultiTierAiGateway : AiGateway {
             ?: "You are EduSync AI (${request.stage} - ${request.feature.label}) assisting a ${request.role.name} user. Be concise, accurate, and helpful."
 
         val errors = mutableListOf<String>()
-        val freeApiUrl = "${AiConfig.freeApiBaseUrl.trimEnd('/')}/v1/chat/completions"
 
-        val tiers = listOf(
-            Triple("Tier 1 • ChatGPT Free", AiConfig.chatGptFreeUrl, Pair(AiConfig.MODEL_CHATGPT_FREE, "")),
-            Triple("Tier 2A • Gemini 3.7 Flash", freeApiUrl, Pair(AiConfig.MODEL_GEMINI_NEXUS, AiConfig.freeApiKey)),
-            Triple("Tier 2B • GPT-5.6 Luna B", freeApiUrl, Pair(AiConfig.MODEL_GPT_LUNA, AiConfig.freeApiKey)),
+        // Tier 1: ChatGPT Free Proxy
+        val t1 = OpenAiHttpClient.postChatCompletion(
+            endpoint = AiConfig.chatGptFreeUrl,
+            model = AiConfig.MODEL_CHATGPT_FREE,
+            systemPrompt = systemPrompt,
+            userPrompt = request.prompt
+        )
+        AiConfig.recordAttempt(
+            AiRouteAttempt("Tier 1 • ChatGPT Free", AiConfig.MODEL_CHATGPT_FREE, AiConfig.chatGptFreeUrl, t1.success, if (t1.success) "OK (${t1.latencyMs}ms)" else t1.error, t1.latencyMs)
+        )
+        if (t1.success) {
+            return@withContext AiResponse(true, t1.content, "Tier 1 • ChatGPT Free (${AiConfig.MODEL_CHATGPT_FREE})", t1.latencyMs)
+        }
+        errors.add("• Tier 1 • ChatGPT Free: ${t1.error}")
+
+        // Tier 2: Direct Gemini 3.7 Flash (Zero-Auth, works without laptop)
+        val t2 = GeminiNoAuthClient.generate(systemPrompt, request.prompt)
+        AiConfig.recordAttempt(
+            AiRouteAttempt("Tier 2 • Gemini 3.7 Flash", AiConfig.MODEL_GEMINI_NEXUS, AiConfig.geminiDirectUrl, t2.success, if (t2.success) "OK (${t2.latencyMs}ms)" else t2.error, t2.latencyMs)
+        )
+        if (t2.success) {
+            return@withContext AiResponse(true, t2.content, "Tier 2 • Gemini 3.7 Flash (Direct)", t2.latencyMs)
+        }
+        errors.add("• Tier 2 • Gemini 3.7 Flash: ${t2.error}")
+
+        val fallbacks = listOf(
             Triple("Tier 3 • LLM7.io", AiConfig.llm7Url, Pair(AiConfig.MODEL_LLM7, AiConfig.llm7ApiKey)),
             Triple("Tier 4 • Kilo Code", AiConfig.kiloUrl, Pair(AiConfig.MODEL_KILO, ""))
         )
 
-        for ((tierName, endpoint, modelAndKey) in tiers) {
+        for ((tierName, endpoint, modelAndKey) in fallbacks) {
             val (model, key) = modelAndKey
             val result = OpenAiHttpClient.postChatCompletion(
                 endpoint = endpoint,
@@ -47,22 +66,10 @@ class MultiTierAiGateway : AiGateway {
                 bearerToken = key
             )
             AiConfig.recordAttempt(
-                AiRouteAttempt(
-                    tier = tierName,
-                    model = model,
-                    endpoint = endpoint,
-                    success = result.success,
-                    detail = if (result.success) "OK (${result.latencyMs}ms)" else result.error,
-                    latencyMs = result.latencyMs
-                )
+                AiRouteAttempt(tierName, model, endpoint, result.success, if (result.success) "OK (${result.latencyMs}ms)" else result.error, result.latencyMs)
             )
             if (result.success) {
-                return@withContext AiResponse(
-                    isConfigured = true,
-                    message = result.content,
-                    modelLabel = "$tierName ($model)",
-                    latencyMs = result.latencyMs
-                )
+                return@withContext AiResponse(true, result.content, "$tierName ($model)", result.latencyMs)
             }
             errors.add("• $tierName ($model): ${result.error}")
         }
@@ -85,17 +92,60 @@ class MultiTierAiGateway : AiGateway {
             ?: "You are EduSync AI (${request.stage} - ${request.feature.label}) assisting a ${request.role.name} user. Be concise, accurate, and helpful."
 
         val errors = mutableListOf<String>()
-        val freeApiUrl = "${AiConfig.freeApiBaseUrl.trimEnd('/')}/v1/chat/completions"
 
-        val tiers = listOf(
-            Triple("Tier 1 • ChatGPT Free", AiConfig.chatGptFreeUrl, Pair(AiConfig.MODEL_CHATGPT_FREE, "")),
-            Triple("Tier 2A • Gemini 3.7 Flash", freeApiUrl, Pair(AiConfig.MODEL_GEMINI_NEXUS, AiConfig.freeApiKey)),
-            Triple("Tier 2B • GPT-5.6 Luna B", freeApiUrl, Pair(AiConfig.MODEL_GPT_LUNA, AiConfig.freeApiKey)),
+        // Tier 1: ChatGPT Free Proxy (Stream)
+        val liveT1 = StringBuilder()
+        var lastEmitT1 = 0L
+        val t1 = OpenAiHttpClient.postChatCompletionStream(
+            endpoint = AiConfig.chatGptFreeUrl,
+            model = AiConfig.MODEL_CHATGPT_FREE,
+            systemPrompt = systemPrompt,
+            userPrompt = request.prompt
+        ) { delta ->
+            liveT1.append(delta)
+            val now = System.currentTimeMillis()
+            if (now - lastEmitT1 >= 35L || liveT1.length <= 8) {
+                lastEmitT1 = now
+                kotlinx.coroutines.runBlocking {
+                    withContext(Dispatchers.Main) { onChunk(liveT1.toString()) }
+                }
+            }
+        }
+        AiConfig.recordAttempt(
+            AiRouteAttempt("Tier 1 • ChatGPT Free (Stream)", AiConfig.MODEL_CHATGPT_FREE, AiConfig.chatGptFreeUrl, t1.success, if (t1.success) "OK (${t1.latencyMs}ms)" else t1.error, t1.latencyMs)
+        )
+        if (t1.success) {
+            withContext(Dispatchers.Main) { onChunk(t1.content) }
+            return@withContext AiResponse(true, t1.content, "Tier 1 • ChatGPT Free (${AiConfig.MODEL_CHATGPT_FREE})", t1.latencyMs)
+        }
+        errors.add("• Tier 1 • ChatGPT Free: ${t1.error}")
+
+        // Tier 2: Direct Gemini 3.7 Flash (Stream)
+        var lastEmitT2 = 0L
+        val t2 = GeminiNoAuthClient.generate(systemPrompt, request.prompt) { snapshot ->
+            val now = System.currentTimeMillis()
+            if (now - lastEmitT2 >= 35L || snapshot.length <= 12) {
+                lastEmitT2 = now
+                kotlinx.coroutines.runBlocking {
+                    withContext(Dispatchers.Main) { onChunk(snapshot) }
+                }
+            }
+        }
+        AiConfig.recordAttempt(
+            AiRouteAttempt("Tier 2 • Gemini 3.7 Flash (Stream)", AiConfig.MODEL_GEMINI_NEXUS, AiConfig.geminiDirectUrl, t2.success, if (t2.success) "OK (${t2.latencyMs}ms)" else t2.error, t2.latencyMs)
+        )
+        if (t2.success) {
+            withContext(Dispatchers.Main) { onChunk(t2.content) }
+            return@withContext AiResponse(true, t2.content, "Tier 2 • Gemini 3.7 Flash (Direct)", t2.latencyMs)
+        }
+        errors.add("• Tier 2 • Gemini 3.7 Flash: ${t2.error}")
+
+        val fallbacks = listOf(
             Triple("Tier 3 • LLM7.io", AiConfig.llm7Url, Pair(AiConfig.MODEL_LLM7, AiConfig.llm7ApiKey)),
             Triple("Tier 4 • Kilo Code", AiConfig.kiloUrl, Pair(AiConfig.MODEL_KILO, ""))
         )
 
-        for ((tierName, endpoint, modelAndKey) in tiers) {
+        for ((tierName, endpoint, modelAndKey) in fallbacks) {
             val (model, key) = modelAndKey
             val liveText = StringBuilder()
             var lastEmitMs = 0L
@@ -118,23 +168,11 @@ class MultiTierAiGateway : AiGateway {
                 }
             }
             AiConfig.recordAttempt(
-                AiRouteAttempt(
-                    tier = "$tierName (Stream)",
-                    model = model,
-                    endpoint = endpoint,
-                    success = result.success,
-                    detail = if (result.success) "OK (${result.latencyMs}ms)" else result.error,
-                    latencyMs = result.latencyMs
-                )
+                AiRouteAttempt("$tierName (Stream)", model, endpoint, result.success, if (result.success) "OK (${result.latencyMs}ms)" else result.error, result.latencyMs)
             )
             if (result.success) {
                 withContext(Dispatchers.Main) { onChunk(result.content) }
-                return@withContext AiResponse(
-                    isConfigured = true,
-                    message = result.content,
-                    modelLabel = "$tierName ($model)",
-                    latencyMs = result.latencyMs
-                )
+                return@withContext AiResponse(true, result.content, "$tierName ($model)", result.latencyMs)
             }
             errors.add("• $tierName ($model): ${result.error}")
         }
@@ -197,24 +235,6 @@ class MultiTierAiGateway : AiGateway {
             )
         }
         errors.add("• AI Horde: ${horde.error}")
-
-        // Tier 2: E:\free api (if local/deployed gateway is reachable)
-        val freeImgUrl = "${AiConfig.freeApiBaseUrl.trimEnd('/')}/v1/images/generations"
-        val primary = OpenAiHttpClient.postImageGeneration(
-            endpoint = freeImgUrl,
-            model = AiConfig.imageModel,
-            prompt = prompt,
-            bearerToken = AiConfig.freeApiKey,
-            timeoutMs = 8000
-        )
-        if (primary.success) {
-            return@withContext ImageGenerationResult(
-                isConfigured = true,
-                imageUrlOrData = primary.content,
-                modelLabel = "E:\\free api (${AiConfig.imageModel})"
-            )
-        }
-        errors.add("• E:\\free api (${AiConfig.imageModel}): ${primary.error}")
 
         ImageGenerationResult(
             isConfigured = false,

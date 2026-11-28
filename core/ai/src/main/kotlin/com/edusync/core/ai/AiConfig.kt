@@ -14,10 +14,7 @@ object AiConfig {
     var chatGptFreeUrl: String = "https://chatgpt-proxy-chi-five.vercel.app/v1/chat/completions"
 
     @Volatile
-    var freeApiBaseUrl: String = "http://127.0.0.1:8787"
-
-    @Volatile
-    var freeApiKey: String = ""
+    var geminiDirectUrl: String = GeminiNoAuthClient.ENDPOINT_BASE
 
     @Volatile
     var llm7Url: String = "https://api.llm7.io/v1/chat/completions"
