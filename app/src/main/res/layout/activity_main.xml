@@ -37,12 +37,12 @@
             android:layout_height="@dimen/mobile_title_bar_height"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:paddingHorizontal="@dimen/mobile_screen_padding">
 
             <ImageView
-                android:layout_width="30dp"
-                android:layout_height="30dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginEnd="6dp"
                 android:src="@drawable/ic_edusync_logo" />
 
             <TextView
@@ -50,20 +50,21 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="sans-serif-black"
+                android:maxLines="1"
                 android:text="EduSync"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="19sp" />
+                android:textSize="17sp" />
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="20dp"
-                android:layout_marginStart="6dp"
+                android:layout_height="19dp"
+                android:layout_marginStart="5dp"
                 android:background="@drawable/bg_glass_pill"
                 android:gravity="center"
-                android:paddingHorizontal="7dp"
+                android:paddingHorizontal="6dp"
                 android:text="ALPHA"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="9sp"
+                android:textSize="8.5sp"
                 android:textStyle="bold" />
 
             <View
@@ -75,20 +76,20 @@
             <LinearLayout
                 android:id="@+id/btnAiAssistant"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="8dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
+                android:paddingHorizontal="10dp">
 
                 <ImageView
-                    android:layout_width="16dp"
-                    android:layout_height="16dp"
-                    android:layout_marginEnd="6dp"
+                    android:layout_width="14dp"
+                    android:layout_height="14dp"
+                    android:layout_marginEnd="5dp"
                     android:src="@drawable/ic_ai_spark"
                     app:tint="@color/edusync_accent" />
 
@@ -96,33 +97,34 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="sans-serif-medium"
+                    android:maxLines="1"
                     android:text="INIXA AI"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12sp" />
+                    android:textSize="11sp" />
             </LinearLayout>
 
             <!-- Theme Toggle Glass Circle -->
             <ImageButton
                 android:id="@+id/btnThemeToggle"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="8dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:layout_marginEnd="6dp"
                 android:background="@drawable/bg_glass_pill"
                 android:contentDescription="Toggle theme"
                 android:foreground="@drawable/glass_press"
-                android:padding="8dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_theme"
                 app:tint="@color/mobile_color_on_surface" />
 
             <!-- Logout Glass Circle -->
             <ImageButton
                 android:id="@+id/btnLogout"
-                android:layout_width="36dp"
-                android:layout_height="36dp"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
                 android:background="@drawable/bg_glass_pill"
                 android:contentDescription="Sign out"
                 android:foreground="@drawable/glass_press"
-                android:padding="8dp"
+                android:padding="7dp"
                 android:src="@drawable/ic_logout"
                 app:tint="@color/mobile_color_on_surface" />
         </LinearLayout>

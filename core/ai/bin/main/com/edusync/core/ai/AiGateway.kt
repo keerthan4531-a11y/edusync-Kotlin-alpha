@@ -11,8 +11,21 @@ import com.edusync.core.model.AiResponse
 interface AiGateway {
     val isApiConfigured: Boolean
     suspend fun generate(request: AiRequest): AiResponse
+    suspend fun generateStream(request: AiRequest, onChunk: suspend (String) -> Unit): AiResponse {
+        val res = generate(request)
+        if (res.isConfigured && res.message.isNotBlank()) onChunk(res.message)
+        return res
+    }
     suspend fun executeCodeStub(language: String, sourceCode: String): CodeExecutionResult
+    suspend fun generateImage(prompt: String): ImageGenerationResult
 }
+
+data class ImageGenerationResult(
+    val isConfigured: Boolean,
+    val imageUrlOrData: String = "",
+    val modelLabel: String = "",
+    val errorMessage: String = ""
+)
 
 data class CodeExecutionResult(
     val isConfigured: Boolean,
@@ -37,6 +50,13 @@ class WaitingForApiConfigAiGateway : AiGateway {
         return CodeExecutionResult(
             isConfigured = false,
             statusText = WAITING_MESSAGE
+        )
+    }
+
+    override suspend fun generateImage(prompt: String): ImageGenerationResult {
+        return ImageGenerationResult(
+            isConfigured = false,
+            errorMessage = WAITING_MESSAGE
         )
     }
 

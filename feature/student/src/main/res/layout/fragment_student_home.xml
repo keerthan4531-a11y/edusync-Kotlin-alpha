@@ -30,12 +30,19 @@
 
                 <TextView
                     android:id="@+id/tvHomeGreeting"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:layout_width="match_parent"
+                    android:layout_height="28dp"
+                    android:autoSizeMaxTextSize="21sp"
+                    android:autoSizeMinTextSize="15sp"
+                    android:autoSizeStepGranularity="1sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
                     android:fontFamily="sans-serif-black"
+                    android:gravity="center_vertical"
+                    android:maxLines="1"
+                    android:paddingEnd="8dp"
                     android:text="Welcome back, Aarav"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp" />
+                    android:textColor="@color/mobile_color_on_surface" />
 
                 <TextView
                     android:id="@+id/tvHomeSubGreeting"
@@ -64,28 +71,31 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginEnd="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:gravity="center_vertical"
+                android:minHeight="76dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="12dp">
 
                 <ImageView
                     android:id="@+id/ivXpCrystal"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:layout_marginEnd="10dp"
                     android:src="@drawable/ic_xp_crystal" />
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
@@ -98,35 +108,42 @@
 
                     <TextView
                         android:id="@+id/tvXpValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="28dp"
+                        android:autoSizeMaxTextSize="21sp"
+                        android:autoSizeMinTextSize="14sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:autoSizeTextType="uniform"
                         android:fontFamily="sans-serif-black"
+                        android:gravity="center_vertical"
+                        android:maxLines="1"
                         android:text="1450"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="22sp" />
+                        android:textColor="@color/mobile_color_on_surface" />
                 </LinearLayout>
             </LinearLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
-                android:layout_height="wrap_content"
+                android:layout_height="match_parent"
                 android:layout_marginStart="6dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:gravity="center_vertical"
+                android:minHeight="76dp"
                 android:orientation="horizontal"
-                android:padding="14dp">
+                android:padding="12dp">
 
                 <ImageView
                     android:id="@+id/ivPointsCoin"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:layout_marginEnd="10dp"
                     android:src="@drawable/ic_points_coin" />
 
                 <LinearLayout
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:orientation="vertical">
 
                     <TextView
@@ -139,12 +156,17 @@
 
                     <TextView
                         android:id="@+id/tvCoinsValue"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_width="match_parent"
+                        android:layout_height="28dp"
+                        android:autoSizeMaxTextSize="21sp"
+                        android:autoSizeMinTextSize="14sp"
+                        android:autoSizeStepGranularity="1sp"
+                        android:autoSizeTextType="uniform"
                         android:fontFamily="sans-serif-black"
-                        android:text="320"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="22sp" />
+                        android:gravity="center_vertical"
+                        android:maxLines="1"
+                        android:text="320 • 7d"
+                        android:textColor="@color/mobile_color_on_surface" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>

@@ -65,7 +65,10 @@ class MainActivity : AppCompatActivity() {
                     v: View,
                     savedInstanceState: Bundle?
                 ) {
-                    v.post { GlassRimHelper.applyToTree(v) }
+                    v.post {
+                        GlassRimHelper.applyToTree(v)
+                        applySafeScrollPadding(v)
+                    }
                 }
             },
             true
@@ -101,15 +104,43 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private var lastSystemTopInset = 0
+    private var lastSystemBottomInset = 0
+
     private fun applyEdgeToEdgeInsets() {
         ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
-            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val bars = insets.getInsets(
+                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+            )
+            lastSystemTopInset = bars.top
+            lastSystemBottomInset = bars.bottom
             binding.topBarWrapper.updatePadding(top = bars.top)
             val params = binding.navGlassContainer.layoutParams as android.widget.FrameLayout.LayoutParams
             val baseBottom = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_bottom_margin)
             params.bottomMargin = baseBottom + bars.bottom
             binding.navGlassContainer.layoutParams = params
+
+            supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view?.let { v ->
+                applySafeScrollPadding(v)
+            }
             insets
+        }
+    }
+
+    private fun applySafeScrollPadding(fragmentRoot: View) {
+        if (binding.topBarWrapper.visibility != View.VISIBLE) return
+        val density = resources.displayMetrics.density
+        val titleH = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.mobile_title_bar_height)
+        val navH = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_height)
+        val navBottom = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_bottom_margin)
+        val minTopPad = lastSystemTopInset + titleH + (12 * density).toInt()
+        val minBottomPad = lastSystemBottomInset + navH + navBottom + (16 * density).toInt()
+
+        if (fragmentRoot.paddingTop > 0 && fragmentRoot.paddingTop < minTopPad) {
+            fragmentRoot.updatePadding(top = minTopPad)
+        }
+        if (fragmentRoot.paddingBottom > 0 && fragmentRoot.paddingBottom < minBottomPad) {
+            fragmentRoot.updatePadding(bottom = minBottomPad)
         }
     }
 

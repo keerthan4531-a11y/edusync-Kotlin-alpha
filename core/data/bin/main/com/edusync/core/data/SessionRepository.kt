@@ -59,6 +59,13 @@ object SessionRepository {
         )
     }
 
+    fun spendCoins(cost: Int): Boolean {
+        val current = _session.value ?: return false
+        if (current.coins < cost) return false
+        _session.value = current.copy(coins = current.coins - cost)
+        return true
+    }
+
     fun updateProfile(
         name: String,
         phone: String,

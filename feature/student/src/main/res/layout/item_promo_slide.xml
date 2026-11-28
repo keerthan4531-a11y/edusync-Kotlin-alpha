@@ -34,17 +34,16 @@
             android:fontFamily="sans-serif-black"
             android:text="Technical Interview Prep"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="18sp" />
+            android:textSize="16.5sp" />
 
         <TextView
             android:id="@+id/tvPromoSubtitle"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
-            android:maxLines="2"
             android:text="Stage 2 &amp; 3: Master Coding &amp; Aptitude"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="12.5sp" />
+            android:textSize="12sp" />
 
         <TextView
             android:id="@+id/btnPromoCta"
@@ -62,9 +61,9 @@
 
     <ImageView
         android:id="@+id/ivPromoArt"
-        android:layout_width="96dp"
-        android:layout_height="96dp"
-        android:layout_marginStart="10dp"
+        android:layout_width="82dp"
+        android:layout_height="82dp"
+        android:layout_marginStart="8dp"
         android:scaleType="fitCenter"
         android:src="@drawable/img_slider_tech" />
 </LinearLayout>
