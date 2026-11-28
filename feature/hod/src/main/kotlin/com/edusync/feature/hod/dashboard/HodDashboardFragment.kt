@@ -45,6 +45,13 @@ class HodDashboardFragment : Fragment() {
     private var _binding: FragmentHodDashboardBinding? = null
     private val binding get() = _binding!!
 
+    private data class CoreData(
+        val approvals: List<HodApprovalItem>,
+        val faculty: List<HodFacultyMember>,
+        val courses: List<HodCourse>,
+        val reports: List<HodReportItem>
+    )
+
     private data class DashboardData(
         val approvals: List<HodApprovalItem>,
         val faculty: List<HodFacultyMember>,
@@ -104,17 +111,16 @@ class HodDashboardFragment : Fragment() {
                 HodRepository.coursesState,
                 HodRepository.reportsState
             ) { approvals, faculty, courses, reports ->
-                listOf<Any>(approvals, faculty, courses, reports)
+                CoreData(approvals, faculty, courses, reports)
             }
-                .combine(HodRepository.resourcesState) { head, resources -> head + resources }
-                .combine(HodRepository.settingsState) { head, settings ->
-                    @Suppress("UNCHECKED_CAST")
+                .combine(HodRepository.resourcesState) { core, resources -> core to resources }
+                .combine(HodRepository.settingsState) { pair, settings ->
                     DashboardData(
-                        approvals = head[0] as List<HodApprovalItem>,
-                        faculty = head[1] as List<HodFacultyMember>,
-                        courses = head[2] as List<HodCourse>,
-                        reports = head[3] as List<HodReportItem>,
-                        resources = head[4] as List<HodResourceItem>,
+                        approvals = pair.first.approvals,
+                        faculty = pair.first.faculty,
+                        courses = pair.first.courses,
+                        reports = pair.first.reports,
+                        resources = pair.second,
                         settings = settings
                     )
                 }
