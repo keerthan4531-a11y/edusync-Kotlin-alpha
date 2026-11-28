@@ -1,12 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
     android:overScrollMode="always"
     android:paddingHorizontal="16dp"
-    android:paddingTop="84dp"
-    android:paddingBottom="96dp"
+    android:paddingTop="106dp"
+    android:paddingBottom="104dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -14,6 +15,7 @@
         android:layout_height="wrap_content"
         android:orientation="vertical">
 
+        <!-- Header Row -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -26,103 +28,699 @@
                 android:layout_height="34dp"
                 android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
                 android:text="← Back"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="12.5sp" />
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:text="Career &amp; Placement"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="22sp" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Career &amp; Placement"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="22sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Stage 4 • Interviews, resume, portfolio &amp; hiring"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Overview Readiness Card -->
+        <!-- Readiness Overview Card -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="14dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
+            android:orientation="horizontal"
+            android:padding="10dp">
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_neu_inset"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:text="78%"
+                    android:textColor="@color/stage_4_color"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Readiness"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="3dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_neu_inset"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:id="@+id/tvCareerAppsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:text="0"
+                    android:textColor="@color/stage_3_color"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Applied"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_neu_inset"
+                android:gravity="center"
+                android:orientation="vertical"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-black"
+                    android:text="10"
+                    android:textColor="@color/stage_2_color"
+                    android:textSize="19sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Tools"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Hero Featured Card: Job Portal -->
+        <LinearLayout
+            android:id="@+id/cardJobPortal"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_glass_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="16dp">
 
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="78%" android:textColor="@color/stage_4_color" android:textSize="20sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Readiness" android:textColor="@color/mobile_color_on_surface_secondary" android:textSize="11sp" />
+            <FrameLayout
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:background="@drawable/bg_neu_inset"
+                android:padding="3dp">
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_stage4_career_hero" />
+            </FrameLayout>
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="14dp"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="sans-serif-medium"
+                    android:gravity="center"
+                    android:paddingHorizontal="8dp"
+                    android:text="PLACEMENT PORTAL"
+                    android:textColor="@color/stage_4_color"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Job Portal"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="17sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Curated openings &amp; campus drives"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                <TextView android:id="@+id/tvCareerAppsCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="0" android:textColor="@color/stage_3_color" android:textSize="20sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Applied" android:textColor="@color/mobile_color_on_surface_secondary" android:textSize="11sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_primary_pill"
+                android:fontFamily="sans-serif-medium"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="Browse ›"
+                android:textColor="#FFFFFF"
+                android:textSize="12.5sp" />
+        </LinearLayout>
+
+        <!-- Section 1: Interview & Portfolio -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.06"
+            android:text="INTERVIEW &amp; PORTFOLIO"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cardMockInterview"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:padding="3dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_stage4_interview" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Mock Interview"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="AI voice &amp; tech rounds"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
-            <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:gravity="center" android:orientation="vertical">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="sans-serif-black" android:text="10" android:textColor="@color/stage_2_color" android:textSize="20sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="Tools" android:textColor="@color/mobile_color_on_surface_secondary" android:textSize="11sp" />
+
+            <LinearLayout
+                android:id="@+id/cardPortfolio"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:padding="3dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:scaleType="centerCrop"
+                        android:src="@drawable/ic_stage4_portfolio" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Live Portfolio"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Showcase live builds"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 1: Job Portal + Mock Interview -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/cardJobPortal" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Job Portal" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
+        <!-- Section 2: Resume & Job Matching -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.06"
+            android:text="RESUME &amp; MATCHING"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:padding="10dp">
+
+            <!-- Resume Builder Row -->
+            <LinearLayout
+                android:id="@+id/cardResumeBuilder"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_neu_inset"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_stage4_resume" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="Resume Builder"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="14.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="ATS-ready templates &amp; export"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Build ›"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/cardMockInterview" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Mock Interview" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
+
+            <!-- Resume Scorer Row -->
+            <LinearLayout
+                android:id="@+id/cardResumeScorer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_neu_inset"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_shield_vec"
+                    app:tint="@color/stage_4_color" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="Resume Scorer"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="14.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Instant AI ATS audit &amp; tips"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Score ›"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Job Matcher Row -->
+            <LinearLayout
+                android:id="@+id/cardJobMatcher"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_neu_inset"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="12dp">
+
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:padding="6dp"
+                    android:src="@drawable/ic_target_vec"
+                    app:tint="@color/edusync_accent" />
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="sans-serif-black"
+                        android:text="Smart Job Matcher"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="14.5sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="Match your skills to open roles"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Match ›"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 2: Live Portfolio + Smart Job Matcher -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/cardPortfolio" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Live Portfolio" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
+        <!-- Section 3: Prep & Network -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.06"
+            android:text="PREP &amp; NETWORK"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+
+        <!-- Row A: Aptitude Tests + LinkedIn -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cardAptitude"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:padding="9dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_bolt_vec"
+                        app:tint="@color/xp_gold" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Aptitude Tests"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Quant &amp; logical drills"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/cardJobMatcher" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Job Matcher" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/cardLinkedIn"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:padding="9dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_roadmap_vec"
+                        app:tint="@color/stage_3_color" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="LinkedIn"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Profile checklist"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 3: LinkedIn Checklist + Hiring Leaderboard -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/cardLinkedIn" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="LinkedIn" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
+        <!-- Row B: Hiring Board + Alumni Network -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/cardHiringBoard"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:padding="9dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_trophy_vec"
+                        app:tint="@color/xp_gold" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Hiring Board"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Top campus rankings"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
-            <LinearLayout android:id="@+id/cardHiringBoard" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Hiring Board" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
+
+            <LinearLayout
+                android:id="@+id/cardAlumni"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <FrameLayout
+                    android:layout_width="42dp"
+                    android:layout_height="42dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:padding="9dp">
+
+                    <ImageView
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent"
+                        android:src="@drawable/ic_people_vec"
+                        app:tint="@color/stage_4_color" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="sans-serif-black"
+                    android:text="Alumni Network"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="Connect with mentors"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row 4: Resume Builder + Alumni Network -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/cardResumeBuilder" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Resume Builder" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/cardAlumni" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Alumni Network" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Row 5: Aptitude Tests + Resume Scorer -->
-        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="horizontal">
-            <LinearLayout android:id="@+id/cardAptitude" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginEnd="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Aptitude Tests" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
-            </LinearLayout>
-            <LinearLayout android:id="@+id/cardResumeScorer" android:layout_width="0dp" android:layout_height="104dp" android:layout_marginStart="6dp" android:layout_weight="1" android:background="@drawable/bg_glass_card" android:clickable="true" android:focusable="true" android:foreground="@drawable/glass_press" android:gravity="center" android:orientation="vertical" android:padding="10dp">
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="•" android:textSize="22sp" />
-                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:fontFamily="sans-serif-black" android:text="Resume Scorer" android:textColor="@color/mobile_color_on_surface" android:textSize="14sp" />
-            </LinearLayout>
-        </LinearLayout>
     </LinearLayout>
 </ScrollView>
