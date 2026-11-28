@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.feature.student.databinding.FragmentProfileBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
+import com.edusync.feature.student.stages.LearningPathFragment
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 
@@ -43,6 +44,13 @@ class ProfileFragment : Fragment() {
                 .commit()
         }
 
+        binding.btnOpenLearningPath.setOnClickListener {
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, LearningPathFragment())
+                .addToBackStack("learning_path")
+                .commit()
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             combine(SessionRepository.session, SessionRepository.academicProfile) { user, acad ->
                 user to acad
@@ -51,18 +59,24 @@ class ProfileFragment : Fragment() {
                     binding.tvAvatarInitial.text = user.name.firstOrNull()?.uppercase() ?: "S"
                     binding.tvProfileName.text = user.name
                     binding.tvProfileMeta.text = "${user.role.displayName} • ${user.departmentName}"
-                    binding.tvProfileXp.text = "${user.xp} XP"
-                    binding.tvProfileCoins.text = "${user.coins} Pts"
-                    binding.tvProfileDetails.text = buildString {
-                        appendLine("Email: ${user.email}")
-                        appendLine("Student ID: ${acad.studentId}")
-                        appendLine("Batch: ${acad.batch} (Sem ${acad.semester})")
-                        appendLine("Phone: ${acad.phone}")
-                        appendLine("Skills: ${acad.skills}")
-                        appendLine("GitHub: ${acad.github}")
-                        appendLine("LinkedIn: ${acad.linkedin}")
-                        append("Bio: ${acad.bio}")
-                    }
+                    binding.tvProfileBio.text = acad.bio.ifBlank { "Focused on continuous learning & projects" }
+                    binding.tvProfileXp.text = "${user.xp}"
+                    binding.tvProfileCoins.text = "${user.coins}"
+                    binding.tvProfileStreak.text = "${user.currentStreak}d"
+
+                    val level = (user.xp / 500) + 1
+                    val intoLevel = user.xp % 500
+                    binding.tvProfileLevelLabel.text = "Level $level"
+                    binding.tvProfileNextLevel.text = "$intoLevel / 500 XP to Lv ${level + 1}"
+                    binding.pbProfileLevel.progress = (intoLevel * 100) / 500
+
+                    binding.tvProfileStudentId.text = acad.studentId
+                    binding.tvProfileBatch.text = "${acad.batch} • Sem ${acad.semester}"
+                    binding.tvProfileEmail.text = user.email
+                    binding.tvProfilePhone.text = acad.phone
+                    binding.tvProfileSkills.text = acad.skills
+                    binding.tvProfileGithub.text = acad.github
+                    binding.tvProfileLinkedin.text = acad.linkedin
                 }
             }
         }

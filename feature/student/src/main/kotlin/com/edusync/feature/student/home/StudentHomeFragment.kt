@@ -14,7 +14,11 @@ import androidx.recyclerview.widget.PagerSnapHelper
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
+import com.edusync.feature.student.notifications.NotificationsFragment
+import com.edusync.feature.student.stages.LearningPathFragment
+import com.edusync.feature.student.stages.StagesFragment
 import kotlinx.coroutines.launch
 
 class StudentHomeFragment : Fragment() {
@@ -93,11 +97,38 @@ class StudentHomeFragment : Fragment() {
             leaderboardAdapter.submitList(sorted)
         }
 
+        val navigate: (Fragment, String) -> Unit = { target, tag ->
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, target)
+                .addToBackStack(tag)
+                .commit()
+        }
+        binding.quickStages.setOnClickListener { navigate(StagesFragment(), "stages") }
+        binding.quickClasses.setOnClickListener { navigate(ClassroomsFragment(), "classes") }
+        binding.quickPath.setOnClickListener { navigate(LearningPathFragment(), "path") }
+        binding.quickAlerts.setOnClickListener { navigate(NotificationsFragment(), "alerts") }
+        binding.focusTaskAssignment.setOnClickListener { navigate(ClassroomsFragment(), "classes") }
+        binding.focusTaskSprint.setOnClickListener { navigate(StagesFragment(), "stages") }
+
         viewLifecycleOwner.lifecycleScope.launch {
             SessionRepository.session.collect { session ->
                 if (session != null) {
+                    val firstName = session.name.substringBefore(" ").ifBlank { session.name }
+                    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                    val greeting = when {
+                        hour < 12 -> "Good morning"
+                        hour < 17 -> "Good afternoon"
+                        else -> "Good evening"
+                    }
+                    binding.tvHomeGreeting.text = "$greeting, $firstName"
+                    binding.tvHomeSubGreeting.text = "${session.departmentName} • Ready to level up today"
+                    val level = (session.xp / 500) + 1
+                    binding.tvHomeLevelBadge.text = "LV $level"
                     binding.tvXpValue.text = "${session.xp}"
                     binding.tvCoinsValue.text = "${session.coins} • ${session.currentStreak}d"
+                    val weekly = (session.xp % 1000).coerceAtLeast(250)
+                    binding.tvWeeklyGoalValue.text = "$weekly / 1000 XP"
+                    binding.pbWeeklyGoal.progress = (weekly * 100) / 1000
                 }
             }
         }
