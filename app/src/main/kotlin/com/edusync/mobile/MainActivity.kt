@@ -75,6 +75,10 @@ class MainActivity : AppCompatActivity() {
         applyEdgeToEdgeInsets()
         setupTopBarActions()
 
+        supportFragmentManager.addOnBackStackChangedListener {
+            setBottomNavHidden(hidden = false, animate = true)
+        }
+
         lifecycleScope.launch {
             SessionRepository.session
                 .distinctUntilChangedBy { it?.id to it?.role }
@@ -195,6 +199,45 @@ class MainActivity : AppCompatActivity() {
     private var navDragging = false
     private var navDragOverIndex = -1
 
+    private var scrollLastX = Float.NaN
+    private var scrollLastY = Float.NaN
+    private var scrollAccumY = 0f
+    private var isBottomNavHidden = false
+
+    private fun setBottomNavHidden(hidden: Boolean, animate: Boolean = true) {
+        val bar = binding.navGlassContainer
+        if (bar.visibility != View.VISIBLE) {
+            isBottomNavHidden = false
+            bar.translationY = 0f
+            bar.alpha = 1f
+            return
+        }
+        if (isBottomNavHidden == hidden && animate) return
+        isBottomNavHidden = hidden
+        val lp = bar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+        val bottomMargin = lp?.bottomMargin ?: 0
+        val hideOffset = (bar.height.takeIf { it > 0 } ?: (72 * resources.displayMetrics.density).toInt()) +
+            bottomMargin + 24f * resources.displayMetrics.density
+        val targetY = if (hidden) hideOffset else 0f
+        val targetAlpha = if (hidden) 0f else 1f
+
+        bar.animate().cancel()
+        if (!animate) {
+            bar.translationY = targetY
+            bar.alpha = targetAlpha
+            return
+        }
+        bar.animate()
+            .translationY(targetY)
+            .alpha(targetAlpha)
+            .setDuration(if (hidden) 220L else 280L)
+            .setInterpolator(
+                if (hidden) android.view.animation.AccelerateInterpolator(1.2f)
+                else android.view.animation.OvershootInterpolator(0.85f)
+            )
+            .start()
+    }
+
     override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
         Haptics.onTouch(binding.rootContainer, ev)
         val bar = binding.navGlassContainer
@@ -204,9 +247,13 @@ class MainActivity : AppCompatActivity() {
                     navDragging = false
                     val loc = IntArray(2)
                     bar.getLocationOnScreen(loc)
-                    val inside = ev.rawX >= loc[0] && ev.rawX <= loc[0] + bar.width &&
+                    val inside = !isBottomNavHidden &&
+                        ev.rawX >= loc[0] && ev.rawX <= loc[0] + bar.width &&
                         ev.rawY >= loc[1] && ev.rawY <= loc[1] + bar.height
                     navDownX = if (inside) ev.rawX else Float.NaN
+                    scrollLastX = if (inside) Float.NaN else ev.rawX
+                    scrollLastY = if (inside) Float.NaN else ev.rawY
+                    scrollAccumY = 0f
                 }
                 android.view.MotionEvent.ACTION_MOVE -> {
                     if (!navDownX.isNaN() && !navDragging &&
@@ -236,9 +283,31 @@ class MainActivity : AppCompatActivity() {
                             binding.navLens.follow(bar, tab, xInBar)
                         }
                         return true
+                    } else if (!scrollLastY.isNaN()) {
+                        val dx = ev.rawX - scrollLastX
+                        val dy = ev.rawY - scrollLastY
+                        scrollLastX = ev.rawX
+                        scrollLastY = ev.rawY
+                        if (kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+                            if ((dy < 0f && scrollAccumY > 0f) || (dy > 0f && scrollAccumY < 0f)) {
+                                scrollAccumY = 0f
+                            }
+                            scrollAccumY += dy
+                            val density = resources.displayMetrics.density
+                            if (scrollAccumY < -24f * density) {
+                                setBottomNavHidden(hidden = true, animate = true)
+                                scrollAccumY = 0f
+                            } else if (scrollAccumY > 14f * density) {
+                                setBottomNavHidden(hidden = false, animate = true)
+                                scrollAccumY = 0f
+                            }
+                        }
                     }
                 }
                 android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                    scrollLastX = Float.NaN
+                    scrollLastY = Float.NaN
+                    scrollAccumY = 0f
                     if (navDragging) {
                         val loc = IntArray(2)
                         bar.getLocationOnScreen(loc)
@@ -266,6 +335,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openTab(session: UserSession, index: Int) {
+        setBottomNavHidden(hidden = false, animate = true)
         Motion.frostIn(binding.fragmentContainer)
         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val fragment: Fragment = when (session.role) {
