@@ -11,6 +11,11 @@ import com.edusync.core.model.AiResponse
 interface AiGateway {
     val isApiConfigured: Boolean
     suspend fun generate(request: AiRequest): AiResponse
+    suspend fun generateStream(request: AiRequest, onChunk: suspend (String) -> Unit): AiResponse {
+        val res = generate(request)
+        if (res.isConfigured && res.message.isNotBlank()) onChunk(res.message)
+        return res
+    }
     suspend fun executeCodeStub(language: String, sourceCode: String): CodeExecutionResult
     suspend fun generateImage(prompt: String): ImageGenerationResult
 }

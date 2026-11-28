@@ -186,11 +186,12 @@ object Stage1AiHarness {
         return if (res.isConfigured && cleaned.length in 12..220 && !cleaned.startsWith("All AI")) cleaned else fallback
     }
 
-    suspend fun explainMcqMistakes(
+    suspend fun explainMcqMistakesStream(
         moduleName: String,
         passageOrScript: String,
         questions: List<Stage1McqQuestion>,
-        selectedIndices: Map<String, Int>
+        selectedIndices: Map<String, Int>,
+        onChunk: suspend (String) -> Unit
     ): String {
         val summary = buildString {
             appendLine("Passage/Script: $passageOrScript")
@@ -207,18 +208,31 @@ object Stage1AiHarness {
             Review the student's quiz answers:
             1. If any answer is WRONG, clearly explain WHERE the mistake is, WHY the correct option is right, and HOW to spot it next time.
             2. Provide the explanation in BOTH English and simple Tamil (தமிழ்).
-            Keep it concise, structured, and easy to read on mobile:
-            English:
-            ...
-            தமிழ்:
+            3. Do NOT use any emojis anywhere in your response.
+            Keep it clean and concise:
+            ### Quiz Review
             ...
         """.trimIndent()
 
-        val res = AiServiceLocator.gateway.generate(
-            AiRequest("stage-1", AiFeature.CHAT, UserRole.STUDENT, summary, systemContext = systemPrompt)
+        val res = AiServiceLocator.gateway.generateStream(
+            AiRequest("stage-1", AiFeature.CHAT, UserRole.STUDENT, summary, systemContext = systemPrompt),
+            onChunk = onChunk
         )
-        return if (res.isConfigured) res.message.trim() else buildLocalMcqFallback(questions, selectedIndices)
+        return if (res.isConfigured) {
+            res.message.trim()
+        } else {
+            val fallback = buildLocalMcqFallback(questions, selectedIndices)
+            onChunk(fallback)
+            fallback
+        }
     }
+
+    suspend fun explainMcqMistakes(
+        moduleName: String,
+        passageOrScript: String,
+        questions: List<Stage1McqQuestion>,
+        selectedIndices: Map<String, Int>
+    ): String = explainMcqMistakesStream(moduleName, passageOrScript, questions, selectedIndices) {}
 
     suspend fun evaluateWriting(promptText: String, submissionText: String): String {
         val systemPrompt = """

@@ -125,9 +125,10 @@ class AiConvoFragment : Fragment() {
 
     private fun sendMessage(prompt: String) {
         Stage1Repository.appendChatMessage(isUser = true, content = prompt)
+        val aiMsgId = Stage1Repository.appendChatMessage(isUser = false, content = "Thinking...")
         binding.tvAiTyping.visibility = View.VISIBLE
         viewLifecycleOwner.lifecycleScope.launch {
-            val res = AiServiceLocator.gateway.generate(
+            val res = AiServiceLocator.gateway.generateStream(
                 AiRequest(
                     stage = "stage-1",
                     feature = AiFeature.CHAT,
@@ -135,9 +136,11 @@ class AiConvoFragment : Fragment() {
                     prompt = prompt,
                     systemContext = Stage1AiHarness.CHAT_SYSTEM_PROMPT
                 )
-            )
+            ) { live ->
+                Stage1Repository.updateChatMessage(aiMsgId, live)
+            }
             _binding?.tvAiTyping?.visibility = View.GONE
-            Stage1Repository.appendChatMessage(isUser = false, content = res.message)
+            Stage1Repository.updateChatMessage(aiMsgId, res.message)
         }
     }
 

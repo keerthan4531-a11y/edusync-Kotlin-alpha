@@ -25,7 +25,15 @@ class ChatMessageAdapter : RecyclerView.Adapter<ChatMessageAdapter.Holder>() {
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
-        holder.binding.tvChatContent.text = item.content
+        val accent = androidx.core.content.ContextCompat.getColor(
+            holder.itemView.context,
+            com.edusync.core.designsystem.R.color.edusync_accent
+        )
+        holder.binding.tvChatContent.text = if (item.isUser) {
+            item.content
+        } else {
+            com.edusync.core.designsystem.MarkdownFormatter.format(item.content, accent)
+        }
         holder.binding.tvChatTime.text = item.timeLabel
         holder.binding.bubbleWrapper.gravity = if (item.isUser) Gravity.END else Gravity.START
     }

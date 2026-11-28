@@ -83,6 +83,101 @@ internal object OpenAiHttpClient {
         }
     }
 
+    fun postChatCompletionStream(
+        endpoint: String,
+        model: String,
+        systemPrompt: String,
+        userPrompt: String,
+        bearerToken: String = "",
+        timeoutMs: Int = 25000,
+        onDelta: (String) -> Unit
+    ): HttpCallResult {
+        val start = System.currentTimeMillis()
+        var conn: HttpURLConnection? = null
+        return try {
+            val url = URL(endpoint)
+            conn = (url.openConnection() as HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = timeoutMs
+                readTimeout = timeoutMs
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "text/event-stream")
+                setRequestProperty("User-Agent", "EduSync-Android/1.0")
+                if (bearerToken.isNotBlank()) {
+                    setRequestProperty("Authorization", "Bearer ${bearerToken.trim()}")
+                }
+            }
+
+            val payload = buildString {
+                append("{")
+                append("\"model\":\"").append(escapeJson(model)).append("\",")
+                append("\"stream\":true,")
+                append("\"messages\":[")
+                if (systemPrompt.isNotBlank()) {
+                    append("{\"role\":\"system\",\"content\":\"").append(escapeJson(systemPrompt)).append("\"},")
+                }
+                append("{\"role\":\"user\",\"content\":\"").append(escapeJson(userPrompt)).append("\"}")
+                append("]}")
+            }
+
+            OutputStreamWriter(conn.outputStream, Charsets.UTF_8).use { writer ->
+                writer.write(payload)
+                writer.flush()
+            }
+
+            val status = conn.responseCode
+            if (status !in 200..299) {
+                val errBody = conn.errorStream?.let {
+                    BufferedReader(InputStreamReader(it, Charsets.UTF_8)).use { r -> r.readText() }
+                }.orEmpty()
+                val latency = System.currentTimeMillis() - start
+                val apiErr = extractJsonString(errBody, "message") ?: errBody.take(180).ifBlank { "HTTP $status" }
+                return HttpCallResult(false, "", "HTTP $status: $apiErr", latency)
+            }
+
+            val accumulated = StringBuilder()
+            val rawFallback = StringBuilder()
+            BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8)).use { reader ->
+                var line: String?
+                while (reader.readLine().also { line = it } != null) {
+                    val trimmed = line?.trim().orEmpty()
+                    if (trimmed.isEmpty()) continue
+                    rawFallback.append(trimmed).append('\n')
+                    if (trimmed.startsWith("data:")) {
+                        val data = trimmed.removePrefix("data:").trim()
+                        if (data == "[DONE]" || data.isBlank()) continue
+                        val delta = extractJsonString(data, "content")
+                        if (!delta.isNullOrEmpty()) {
+                            accumulated.append(delta)
+                            onDelta(delta)
+                        }
+                    }
+                }
+            }
+
+            val latency = System.currentTimeMillis() - start
+            val finalText = if (accumulated.isNotEmpty()) {
+                accumulated.toString().trim()
+            } else {
+                val nonStream = extractChatContent(rawFallback.toString()).trim()
+                if (nonStream.isNotEmpty()) onDelta(nonStream)
+                nonStream
+            }
+
+            if (finalText.isBlank()) {
+                HttpCallResult(false, "", "Empty stream body from $model", latency)
+            } else {
+                HttpCallResult(true, finalText, "", latency)
+            }
+        } catch (e: Exception) {
+            val latency = System.currentTimeMillis() - start
+            HttpCallResult(false, "", "${e.javaClass.simpleName}: ${e.message ?: "Stream failed"}", latency)
+        } finally {
+            conn?.disconnect()
+        }
+    }
+
     fun postImageGeneration(
         endpoint: String,
         model: String,

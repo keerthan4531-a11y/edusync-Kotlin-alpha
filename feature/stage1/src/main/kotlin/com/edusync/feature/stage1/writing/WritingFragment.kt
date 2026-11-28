@@ -184,11 +184,15 @@ class WritingFragment : Fragment() {
         val promptText = binding.tvWritingPrompt.text?.toString().orEmpty()
         binding.tvWritingFeedback.visibility = View.VISIBLE
         binding.tvWritingFeedback.text = "Evaluating grammar & preparing English + தமிழ் feedback..."
+        val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
         viewLifecycleOwner.lifecycleScope.launch {
             val feedback = Stage1AiHarness.evaluateWriting(promptText, text)
             if (_binding == null) return@launch
             Stage1Repository.recordStage1Completion(currentDifficulty, 35, 15)
-            binding.tvWritingFeedback.text = "$feedback\n\n(+35 XP & +15 Coins earned!)"
+            binding.tvWritingFeedback.text = com.edusync.core.designsystem.MarkdownFormatter.format(
+                "$feedback\n\n(+35 XP & +15 Coins earned!)",
+                accentColor
+            )
             GlassToast.show(requireContext(), "+35 XP earned!")
         }
     }

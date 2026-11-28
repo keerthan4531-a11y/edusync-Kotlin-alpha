@@ -189,12 +189,20 @@ object Stage1Repository {
         }
     }
 
-    fun appendChatMessage(isUser: Boolean, content: String) {
+    fun appendChatMessage(isUser: Boolean, content: String): String {
+        val msgId = "msg-${System.currentTimeMillis()}-${if (isUser) "u" else "ai"}"
         _chatMessages.value = _chatMessages.value + Stage1ChatMessage(
-            id = "msg-${System.currentTimeMillis()}-${if (isUser) "u" else "ai"}",
+            id = msgId,
             isUser = isUser,
             content = content,
             timeLabel = "Just now"
         )
+        return msgId
+    }
+
+    fun updateChatMessage(id: String, newContent: String) {
+        _chatMessages.value = _chatMessages.value.map { msg ->
+            if (msg.id == id) msg.copy(content = newContent) else msg
+        }
     }
 }

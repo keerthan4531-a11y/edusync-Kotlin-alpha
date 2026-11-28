@@ -141,15 +141,26 @@ class ReadingFragment : Fragment() {
         binding.btnSubmitReading.isEnabled = false
         GlassToast.show(requireContext(), "+$xp XP earned!")
 
+        val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
         viewLifecycleOwner.lifecycleScope.launch {
-            val explanation = Stage1AiHarness.explainMcqMistakes(
+            val explanation = Stage1AiHarness.explainMcqMistakesStream(
                 moduleName = "Reading",
                 passageOrScript = challenge.passage,
                 questions = challenge.questions,
                 selectedIndices = selectedAnswers
-            )
+            ) { live ->
+                if (_binding != null) {
+                    binding.tvReadingResult.text = com.edusync.core.designsystem.MarkdownFormatter.format(
+                        "**Score: $correctCount/$total ($scorePct%)** • +$xp XP\n\n$live",
+                        accentColor
+                    )
+                }
+            }
             if (_binding == null) return@launch
-            binding.tvReadingResult.text = "Score: $correctCount/$total ($scorePct%) • +$xp XP\n\n$explanation"
+            binding.tvReadingResult.text = com.edusync.core.designsystem.MarkdownFormatter.format(
+                "**Score: $correctCount/$total ($scorePct%)** • +$xp XP\n\n$explanation",
+                accentColor
+            )
         }
     }
 

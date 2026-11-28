@@ -254,15 +254,26 @@ class ListeningFragment : Fragment() {
                 isEnabled = false
                 tvFeedback.visibility = View.VISIBLE
                 tvFeedback.text = "Score: $score/${questions.size} (+$xp XP)\n\nChecking mistakes with AI (English & தமிழ்)..."
+                val accentColor = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.edusync_accent)
                 viewLifecycleOwner.lifecycleScope.launch {
-                    val explanation = Stage1AiHarness.explainMcqMistakes(
+                    val explanation = Stage1AiHarness.explainMcqMistakesStream(
                         moduleName = "Listening",
                         passageOrScript = currentScript,
                         questions = questions,
                         selectedIndices = picks
-                    )
+                    ) { live ->
+                        if (_binding != null) {
+                            tvFeedback.text = com.edusync.core.designsystem.MarkdownFormatter.format(
+                                "**Score: $score/${questions.size}** (+$xp XP)\n\n$live",
+                                accentColor
+                            )
+                        }
+                    }
                     if (_binding == null) return@launch
-                    tvFeedback.text = "Score: $score/${questions.size} (+$xp XP)\n\n$explanation"
+                    tvFeedback.text = com.edusync.core.designsystem.MarkdownFormatter.format(
+                        "**Score: $score/${questions.size}** (+$xp XP)\n\n$explanation",
+                        accentColor
+                    )
                 }
             }
         }

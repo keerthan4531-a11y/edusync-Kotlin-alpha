@@ -154,11 +154,15 @@ class SpeakingFragment : Fragment() {
 
         binding.tvSpeakingResult.visibility = View.VISIBLE
         binding.tvSpeakingResult.text = "Analyzing speech & preparing English + தமிழ் feedback..."
+        val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
         viewLifecycleOwner.lifecycleScope.launch {
             val evaluation = Stage1AiHarness.evaluateSpeaking(mode, targetSentence, spoken)
             if (_binding == null) return@launch
             Stage1Repository.recordStage1Completion(currentDifficulty, 30, 10)
-            binding.tvSpeakingResult.text = "$evaluation\n\n(+30 XP & +10 Coins earned!)"
+            binding.tvSpeakingResult.text = com.edusync.core.designsystem.MarkdownFormatter.format(
+                "$evaluation\n\n(+30 XP & +10 Coins earned!)",
+                accentColor
+            )
             GlassToast.show(requireContext(), "+30 XP earned!")
         }
     }
