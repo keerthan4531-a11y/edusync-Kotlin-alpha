@@ -1,19 +1,34 @@
 package com.edusync.feature.hod.dashboard
 
+import android.app.AlertDialog
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.HodRepository
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
+import com.edusync.core.model.HodApprovalItem
+import com.edusync.core.model.HodCalendarEvent
+import com.edusync.core.model.HodCourse
+import com.edusync.core.model.HodDepartmentSettings
+import com.edusync.core.model.HodFacultyMember
+import com.edusync.core.model.HodReportItem
+import com.edusync.core.model.HodResourceItem
 import com.edusync.feature.hod.analytics.HodAnalyticsFragment
 import com.edusync.feature.hod.approvals.HodApprovalsFragment
+import com.edusync.feature.hod.ai.HodAiFragment
 import com.edusync.feature.hod.common.HodUiHelpers
 import com.edusync.feature.hod.curriculum.HodCurriculumFragment
 import com.edusync.feature.hod.databinding.FragmentHodDashboardBinding
@@ -21,11 +36,32 @@ import com.edusync.feature.hod.faculty.HodFacultyFragment
 import com.edusync.feature.hod.reports.HodReportsFragment
 import com.edusync.feature.hod.resources.HodResourcesFragment
 import com.edusync.feature.hod.settings.HodSettingsFragment
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
+import java.util.Calendar
 
 class HodDashboardFragment : Fragment() {
 
     private var _binding: FragmentHodDashboardBinding? = null
     private val binding get() = _binding!!
+
+    private data class DashboardData(
+        val approvals: List<HodApprovalItem>,
+        val faculty: List<HodFacultyMember>,
+        val courses: List<HodCourse>,
+        val reports: List<HodReportItem>,
+        val resources: List<HodResourceItem>,
+        val settings: HodDepartmentSettings
+    )
+
+    private data class HubRow(
+        val iconRes: Int,
+        val tintRes: Int,
+        val title: String,
+        val subtitle: String,
+        val cta: String,
+        val onClick: () -> Unit
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -37,105 +73,355 @@ class HodDashboardFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
-        val session = SessionRepository.session.value
-        val settings = HodRepository.settings
-        binding.tvHodDept.text = settings.deptName
-        binding.tvHodGreeting.text = "Welcome, ${session?.name ?: "HOD"}"
-        binding.tvHodSubtitle.text = "Academic Year ${settings.academicYear} • Department Overview"
+        super.onViewCreated(view, savedInstanceState)
 
-        binding.btnQuickReport.setOnClickListener {
-            HodUiHelpers.navigateTo(this, HodReportsFragment())
+        binding.btnQuickReport.setOnClickListener { go(HodReportsFragment()) }
+        binding.btnHodAi.setOnClickListener { go(HodAiFragment()) }
+        binding.btnOpenApprovals.setOnClickListener { go(HodApprovalsFragment()) }
+        binding.btnApproveAll.setOnClickListener {
+            val count = HodRepository.quickApproveAllPending()
+            Haptics.tap(binding.root)
+            GlassToast.show(
+                requireContext(),
+                if (count > 0) "Approved $count pending requests • dashboard updated"
+                else "No pending approvals to clear"
+            )
+        }
+        binding.btnOpenFaculty.setOnClickListener { showAddFacultyDialog() }
+        binding.btnNewReport.setOnClickListener { showNewReportDialog() }
+
+        binding.kpiFaculty.setOnClickListener { go(HodFacultyFragment()) }
+        binding.kpiApprovals.setOnClickListener { go(HodApprovalsFragment()) }
+        binding.kpiCourses.setOnClickListener { go(HodCurriculumFragment()) }
+        binding.kpiAssets.setOnClickListener { go(HodResourcesFragment()) }
+        binding.kpiRating.setOnClickListener { go(HodFacultyFragment()) }
+        binding.kpiInactive.setOnClickListener { go(HodFacultyFragment()) }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            combine(
+                HodRepository.approvalsState,
+                HodRepository.facultyState,
+                HodRepository.coursesState,
+                HodRepository.reportsState
+            ) { approvals, faculty, courses, reports ->
+                listOf<Any>(approvals, faculty, courses, reports)
+            }
+                .combine(HodRepository.resourcesState) { head, resources -> head + resources }
+                .combine(HodRepository.settingsState) { head, settings ->
+                    @Suppress("UNCHECKED_CAST")
+                    DashboardData(
+                        approvals = head[0] as List<HodApprovalItem>,
+                        faculty = head[1] as List<HodFacultyMember>,
+                        courses = head[2] as List<HodCourse>,
+                        reports = head[3] as List<HodReportItem>,
+                        resources = head[4] as List<HodResourceItem>,
+                        settings = settings
+                    )
+                }
+                .collect { data -> render(data) }
         }
 
-        renderStatsAndHub()
+        viewLifecycleOwner.lifecycleScope.launch {
+            SessionRepository.session.collect { session ->
+                if (_binding != null) binding.tvHodGreeting.text = greeting(session?.name)
+            }
+        }
     }
 
-    override fun onResume() {
-        super.onResume()
-        if (_binding != null) renderStatsAndHub()
+    private fun greeting(name: String?): String {
+        val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+        val salutation = when {
+            hour < 12 -> "Good morning"
+            hour < 17 -> "Good afternoon"
+            else -> "Good evening"
+        }
+        val trimmed = name?.trim().orEmpty()
+        val display = trimmed.substringBefore(" ").takeIf { it.length > 3 }
+            ?: trimmed.ifEmpty { "HOD" }
+        return "$salutation, $display"
     }
 
-    private fun renderStatsAndHub() {
-        binding.tvStatFaculty.text = HodRepository.faculty().size.toString()
-        binding.tvStatApprovals.text = HodRepository.approvals().count { it.status == ApprovalStatus.PENDING }.toString()
-        binding.tvStatCourses.text = HodRepository.courses().size.toString()
-        binding.tvStatAssets.text = HodRepository.resources().size.toString()
-
-        binding.hubCardsContainer.removeAllViews()
+    private fun render(data: DashboardData) {
+        if (_binding == null) return
         val ctx = requireContext()
+        val pending = data.approvals.filter { it.status == ApprovalStatus.PENDING }
 
-        val modules = listOf(
-            Triple(
-                "Faculty Management",
-                "${HodRepository.faculty().size} members • Workload, ratings & onboarding",
-                Pair("Open", { HodUiHelpers.navigateTo(this, HodFacultyFragment()) })
-            ),
-            Triple(
-                "Approvals Queue",
-                "${HodRepository.approvals().count { it.status == ApprovalStatus.PENDING }} pending requests • Leaves, budgets & communities",
-                Pair("Review", { HodUiHelpers.navigateTo(this, HodApprovalsFragment()) })
-            ),
-            Triple(
-                "Curriculum & Syllabus",
-                "${HodRepository.courses().size} courses • Syllabus, Calendar & Assignments",
-                Pair("Manage", { HodUiHelpers.navigateTo(this, HodCurriculumFragment()) })
-            ),
-            Triple(
-                "Department Analytics",
-                "Faculty, Student, Course, Resource & Research KPIs",
-                Pair("Inspect", { HodUiHelpers.navigateTo(this, HodAnalyticsFragment()) })
-            ),
-            Triple(
-                "Department Reports",
-                "${HodRepository.reports().size} reports • Attendance, Results & Budgets",
-                Pair("View", { HodUiHelpers.navigateTo(this, HodReportsFragment()) })
-            ),
-            Triple(
-                "Lab & Resource Assets",
-                "${HodRepository.resources().size} tracked items • Equipment, software & maintenance",
-                Pair("Manage", { HodUiHelpers.navigateTo(this, HodResourcesFragment()) })
-            ),
-            Triple(
-                "Department Settings",
-                "${HodRepository.settings.deptCode} • Building ${HodRepository.settings.building}, Academic config",
-                Pair("Config", { HodUiHelpers.navigateTo(this, HodSettingsFragment()) })
+        binding.tvHodDept.text = data.settings.deptName
+        binding.tvHodSubtitle.text =
+            "Academic Year ${data.settings.academicYear} • ${data.settings.campus}"
+        binding.tvDeptCodeChip.text = data.settings.deptCode
+
+        val totalWeeks = data.settings.semWeeks.coerceAtLeast(1)
+        val currentWeek = ((Calendar.getInstance().get(Calendar.WEEK_OF_YEAR) - 1) % totalWeeks) + 1
+        binding.pbSemester.max = totalWeeks
+        binding.pbSemester.progress = currentWeek
+        binding.tvSemesterWeek.text = "Week $currentWeek of $totalWeeks • ${data.settings.building}"
+
+        binding.tvStatFaculty.text = data.faculty.size.toString()
+        binding.tvStatApprovals.text = pending.size.toString()
+        binding.tvStatCourses.text = data.courses.size.toString()
+        binding.tvStatAssets.text = data.resources.size.toString()
+        val rating = data.faculty.map { it.rating }.takeIf { it.isNotEmpty() }?.average() ?: 0.0
+        binding.tvStatRating.text = String.format("%.1f", rating)
+        binding.tvStatInactive.text = data.faculty.count { it.status != "Active" }.toString()
+
+        renderAttention(ctx, pending)
+        renderPulse(ctx, data.faculty, data.resources)
+        renderCalendar(ctx)
+        renderModules(ctx, data)
+    }
+
+    private fun renderAttention(ctx: android.content.Context, pending: List<HodApprovalItem>) {
+        binding.attentionContainer.removeAllViews()
+        val urgent = pending.count { it.priority == ApprovalPriority.URGENT }
+        binding.tvAttentionCount.text = if (pending.isEmpty()) {
+            "No pending requests"
+        } else {
+            "Top ${minOf(3, pending.size)} of ${pending.size} pending • $urgent urgent"
+        }
+        binding.tvAllClear.visibility = if (pending.isEmpty()) View.VISIBLE else View.GONE
+
+        pending.sortedBy { it.priority.ordinal }.take(3).forEach { item ->
+            binding.attentionContainer.addView(
+                HodUiHelpers.attentionCard(
+                    ctx,
+                    item,
+                    { decide(item.id, ApprovalStatus.APPROVED, "Approved") },
+                    { decide(item.id, ApprovalStatus.REJECTED, "Rejected") }
+                )
+            )
+        }
+    }
+
+    private fun decide(id: String, status: ApprovalStatus, verb: String) {
+        HodRepository.updateApproval(id, status)
+        Haptics.tap(binding.root)
+        GlassToast.show(requireContext(), "$verb request • dashboard updated")
+    }
+
+    private fun renderPulse(
+        ctx: android.content.Context,
+        faculty: List<HodFacultyMember>,
+        resources: List<HodResourceItem>
+    ) {
+        binding.pulseContainer.removeAllViews()
+        binding.pulseContainer.addView(
+            HodUiHelpers.subtitleText(ctx, "Live signals from the faculty directory & lab inventory", 0)
+        )
+
+        faculty.sortedByDescending { it.workloadPercent }.take(3).forEach { member ->
+            val color = if (member.workloadPercent >= 85) DesignR.color.status_high
+            else DesignR.color.edusync_accent
+            binding.pulseContainer.addView(
+                HodUiHelpers.progressRow(
+                    ctx,
+                    member.name,
+                    "${member.workloadPercent}% workload",
+                    member.workloadPercent,
+                    color,
+                    12
+                )
+            )
+        }
+
+        val syllabus = HodRepository.syllabusProgress()
+        val syllabusPct = if (syllabus.second > 0) syllabus.first * 100 / syllabus.second else 0
+        binding.pulseContainer.addView(
+            HodUiHelpers.progressRow(
+                ctx,
+                "Syllabus completion",
+                "${syllabus.first}/${syllabus.second} topics",
+                syllabusPct,
+                DesignR.color.stage_3_color,
+                14
             )
         )
 
-        modules.forEach { (title, subtitle, actionPair) ->
-            val card = HodUiHelpers.createGlassCard(ctx).apply {
-                setOnClickListener { actionPair.second() }
-            }
+        val (available, inUse, maintenance) = HodRepository.resourceStatusCounts()
+        val total = resources.size
+        binding.pulseContainer.addView(
+            HodUiHelpers.progressRow(
+                ctx,
+                "Lab assets available",
+                "$available of $total • $inUse in use, $maintenance in maintenance",
+                if (total > 0) available * 100 / total else 0,
+                DesignR.color.stage_2_color,
+                14
+            )
+        )
+    }
+
+    private fun renderCalendar(ctx: android.content.Context) {
+        binding.calendarContainer.removeAllViews()
+        HodRepository.calendarEvents().take(2).forEach { event ->
+            val color = calendarColor(event)
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
-                gravity = android.view.Gravity.CENTER_VERTICAL
-            }
-            val textCol = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            }
-            textCol.addView(HodUiHelpers.titleText(ctx, title))
-            textCol.addView(HodUiHelpers.subtitleText(ctx, subtitle))
-
-            val pill = TextView(ctx).apply {
-                text = actionPair.first
-                textSize = 12f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setBackgroundResource(DesignR.drawable.bg_glass_pill)
-                setTextColor(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_neu_inset)
                 setPadding(
                     HodUiHelpers.dp(ctx, 12),
-                    HodUiHelpers.dp(ctx, 6),
+                    HodUiHelpers.dp(ctx, 10),
                     HodUiHelpers.dp(ctx, 12),
-                    HodUiHelpers.dp(ctx, 6)
+                    HodUiHelpers.dp(ctx, 10)
                 )
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = HodUiHelpers.dp(ctx, 8) }
             }
-
-            row.addView(textCol)
-            row.addView(pill)
-            card.addView(row)
-            binding.hubCardsContainer.addView(card)
+            row.addView(HodUiHelpers.statusChip(ctx, event.date, color, endMarginDp = 12))
+            row.addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                addView(HodUiHelpers.titleText(ctx, event.title, 13f))
+                addView(HodUiHelpers.subtitleText(ctx, event.type, 2))
+            })
+            binding.calendarContainer.addView(row)
         }
+    }
+
+    private fun calendarColor(event: HodCalendarEvent): Int = when (event.type) {
+        "Examination" -> DesignR.color.stage_1_color
+        "Holiday" -> DesignR.color.status_success
+        "Workshop" -> DesignR.color.xp_gold
+        else -> DesignR.color.edusync_accent
+    }
+
+    private fun renderModules(ctx: android.content.Context, data: DashboardData) {
+        binding.hubCardsContainer.removeAllViews()
+        val pending = data.approvals.count { it.status == ApprovalStatus.PENDING }
+        val (available, _, maintenance) = HodRepository.resourceStatusCounts()
+
+        val modules = listOf(
+            HubRow(
+                DesignR.drawable.ic_people_vec, DesignR.color.edusync_accent,
+                "Faculty Management",
+                "${data.faculty.size} members • Workload, ratings & onboarding",
+                "Open"
+            ) { go(HodFacultyFragment()) },
+            HubRow(
+                DesignR.drawable.ic_shield_vec, DesignR.color.status_high,
+                "Approvals Queue",
+                "$pending pending requests • Leaves, budgets & communities",
+                "Review"
+            ) { go(HodApprovalsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_roadmap_vec, DesignR.color.stage_1_color,
+                "Curriculum & Syllabus",
+                "${data.courses.size} courses • Syllabus, Calendar & Assignments",
+                "Manage"
+            ) { go(HodCurriculumFragment()) },
+            HubRow(
+                DesignR.drawable.ic_target_vec, DesignR.color.stage_2_color,
+                "Department Analytics",
+                "Faculty, Student, Course, Resource & Research KPIs",
+                "Inspect"
+            ) { go(HodAnalyticsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_briefcase_vec, DesignR.color.stage_3_color,
+                "Department Reports",
+                "${data.reports.size} reports • Attendance, Results & Budgets",
+                "View"
+            ) { go(HodReportsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_bolt_vec, DesignR.color.xp_gold,
+                "Lab & Resource Assets",
+                "$available available, $maintenance in maintenance • Equipment & software",
+                "Manage"
+            ) { go(HodResourcesFragment()) },
+            HubRow(
+                DesignR.drawable.ic_terminal_vec, DesignR.color.stage_4_color,
+                "Department Settings",
+                "${data.settings.deptCode} • Building ${data.settings.building}, Academic config",
+                "Config"
+            ) { go(HodSettingsFragment()) }
+        )
+
+        modules.forEachIndexed { index, item ->
+            binding.hubCardsContainer.addView(
+                HodUiHelpers.iconRow(
+                    ctx,
+                    item.iconRes,
+                    item.tintRes,
+                    item.title,
+                    item.subtitle,
+                    item.cta,
+                    item.onClick,
+                    topMarginDp = if (index == 0) 0 else 8
+                )
+            )
+        }
+    }
+
+    private fun showAddFacultyDialog() {
+        val ctx = requireContext()
+        val nameInput = EditText(ctx).apply { hint = "Faculty name" }
+        val emailInput = EditText(ctx).apply { hint = "Email (optional)" }
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(HodUiHelpers.dp(ctx, 20), HodUiHelpers.dp(ctx, 12), HodUiHelpers.dp(ctx, 20), 0)
+            addView(nameInput)
+            addView(emailInput.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = HodUiHelpers.dp(ctx, 8) }
+            })
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle("Add faculty")
+            .setView(box)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Add") { _, _ ->
+                val name = nameInput.text.toString().trim()
+                if (name.isEmpty()) {
+                    GlassToast.show(ctx, "Enter a faculty name")
+                    return@setPositiveButton
+                }
+                val email = emailInput.text.toString().trim().ifEmpty {
+                    "${name.lowercase().replace(Regex("\\s+"), ".")}@edusync.edu"
+                }
+                HodRepository.addFaculty(name, email)
+                GlassToast.show(ctx, "$name added to the faculty directory")
+            }
+            .show()
+    }
+
+    private fun showNewReportDialog() {
+        val ctx = requireContext()
+        val titleInput = EditText(ctx).apply { hint = "Report title" }
+        val formatInput = EditText(ctx).apply { hint = "Format (PDF / Excel / CSV / JSON)" }
+        val box = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(HodUiHelpers.dp(ctx, 20), HodUiHelpers.dp(ctx, 12), HodUiHelpers.dp(ctx, 20), 0)
+            addView(titleInput)
+            addView(formatInput.apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = HodUiHelpers.dp(ctx, 8) }
+            })
+        }
+        AlertDialog.Builder(ctx)
+            .setTitle("Generate report")
+            .setView(box)
+            .setNegativeButton("Cancel", null)
+            .setPositiveButton("Generate") { _, _ ->
+                val title = titleInput.text.toString().trim()
+                if (title.isEmpty()) {
+                    GlassToast.show(ctx, "Enter a report title")
+                    return@setPositiveButton
+                }
+                val format = formatInput.text.toString().trim().ifEmpty { "PDF" }.uppercase()
+                HodRepository.generateReport(title, "Custom", format)
+                GlassToast.show(ctx, "$title ($format) generated")
+            }
+            .show()
+    }
+
+    private fun go(target: Fragment) {
+        HodUiHelpers.navigateTo(this, target)
     }
 
     override fun onDestroyView() {

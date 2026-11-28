@@ -50,4 +50,12 @@
     <color name="stage_4_color">#D97706</color>
     <color name="xp_gold">#D97706</color>
     <color name="streak_flame">#EF4444</color>
+
+    <!-- Status accents (approvals, analytics & resource health) -->
+    <color name="status_urgent">#DC2626</color>
+    <color name="status_high">#EA580C</color>
+    <color name="status_medium">#D97706</color>
+    <color name="status_low">#059669</color>
+    <color name="status_success">#059669</color>
+    <color name="status_warning">#D97706</color>
 </resources>

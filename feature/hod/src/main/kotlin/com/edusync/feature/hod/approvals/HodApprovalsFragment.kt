@@ -1,8 +1,10 @@
 package com.edusync.feature.hod.approvals
 
+import android.content.Context
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -16,11 +18,11 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
 import com.edusync.feature.hod.common.HodUiHelpers
-import com.edusync.feature.hod.databinding.FragmentHodListBinding
+import com.edusync.feature.hod.databinding.FragmentHodApprovalsBinding
 
 class HodApprovalsFragment : Fragment() {
 
-    private var _binding: FragmentHodListBinding? = null
+    private var _binding: FragmentHodApprovalsBinding? = null
     private val binding get() = _binding!!
 
     private var filterStatus: String = "All"
@@ -31,7 +33,7 @@ class HodApprovalsFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentHodListBinding.inflate(inflater, container, false)
+        _binding = FragmentHodApprovalsBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -67,6 +69,44 @@ class HodApprovalsFragment : Fragment() {
         renderList()
     }
 
+    private fun renderSummary() {
+        val all = HodRepository.approvals()
+        binding.tvPendingCount.text = all.count { it.status == ApprovalStatus.PENDING }.toString()
+        binding.tvUrgentCount.text = all.count {
+            it.priority == ApprovalPriority.URGENT && it.status == ApprovalStatus.PENDING
+        }.toString()
+        binding.tvCompletedCount.text = all.count { it.status != ApprovalStatus.PENDING }.toString()
+    }
+
+    private fun priorityColorRes(priority: ApprovalPriority): Int = when (priority) {
+        ApprovalPriority.URGENT -> DesignR.color.stage_4_color
+        ApprovalPriority.HIGH -> DesignR.color.stage_1_color
+        ApprovalPriority.MEDIUM -> DesignR.color.stage_2_color
+        ApprovalPriority.LOW -> DesignR.color.stage_3_color
+    }
+
+    private fun statusColorRes(status: ApprovalStatus): Int = when (status) {
+        ApprovalStatus.PENDING -> DesignR.color.edusync_accent
+        ApprovalStatus.APPROVED -> DesignR.color.stage_3_color
+        ApprovalStatus.REJECTED -> DesignR.color.stage_4_color
+    }
+
+    private fun badge(ctx: Context, text: String, colorRes: Int): TextView = TextView(ctx).apply {
+        this.text = text
+        textSize = 10f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setBackgroundResource(DesignR.drawable.bg_glass_pill)
+        setTextColor(ContextCompat.getColor(ctx, colorRes))
+        setPadding(
+            HodUiHelpers.dp(ctx, 10), HodUiHelpers.dp(ctx, 4),
+            HodUiHelpers.dp(ctx, 10), HodUiHelpers.dp(ctx, 4)
+        )
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = HodUiHelpers.dp(ctx, 8) }
+    }
+
     private fun renderFilters() {
         val ctx = requireContext()
         binding.filterContainer.removeAllViews()
@@ -83,6 +123,7 @@ class HodApprovalsFragment : Fragment() {
 
     private fun renderList() {
         val ctx = requireContext()
+        renderSummary()
         binding.listContainer.removeAllViews()
 
         val list = HodRepository.approvals().filter { item ->
@@ -106,14 +147,57 @@ class HodApprovalsFragment : Fragment() {
 
         list.forEach { item ->
             val card = HodUiHelpers.createGlassCard(ctx)
-            card.addView(HodUiHelpers.titleText(ctx, item.title, 15f))
-            card.addView(HodUiHelpers.subtitleText(ctx, "${item.type}  •  ${item.requester}  •  Priority: ${item.priority.name}", 2))
-            card.addView(HodUiHelpers.subtitleText(ctx, item.description, 6))
-            card.addView(HodUiHelpers.subtitleText(ctx, "Submitted: ${item.submitted}  •  Due: ${item.due}  •  Status: ${item.status.name}", 6))
+
+            val head = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            head.addView(badge(ctx, item.priority.name, priorityColorRes(item.priority)))
+            head.addView(TextView(ctx).apply {
+                text = item.type
+                textSize = 11f
+                setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            })
+            card.addView(head)
+
+            card.addView(HodUiHelpers.titleText(ctx, item.title, 15f).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = HodUiHelpers.dp(ctx, 6) }
+            })
+            card.addView(HodUiHelpers.subtitleText(ctx, "Requested by ${item.requester}", 3))
+            card.addView(HodUiHelpers.subtitleText(ctx, item.description, 5))
+
+            val metaRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = HodUiHelpers.dp(ctx, 6) }
+            }
+            metaRow.addView(badge(ctx, item.status.name, statusColorRes(item.status)))
+            metaRow.addView(HodUiHelpers.subtitleText(ctx, "Submitted: ${item.submitted}  •  Due: ${item.due}", 0).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f
+                ).apply { marginStart = HodUiHelpers.dp(ctx, 6) }
+            })
+            card.addView(metaRow)
 
             if (item.status == ApprovalStatus.PENDING) {
                 val actions = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
+                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                    setPadding(
+                        HodUiHelpers.dp(ctx, 8), HodUiHelpers.dp(ctx, 6),
+                        HodUiHelpers.dp(ctx, 8), HodUiHelpers.dp(ctx, 6)
+                    )
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT

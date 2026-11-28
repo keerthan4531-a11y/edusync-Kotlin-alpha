@@ -1,23 +1,28 @@
 package com.edusync.feature.hod.reports
 
 import android.app.AlertDialog
+import android.content.Context
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.feature.hod.common.HodUiHelpers
-import com.edusync.feature.hod.databinding.FragmentHodListBinding
+import com.edusync.feature.hod.databinding.FragmentHodReportsBinding
 
 class HodReportsFragment : Fragment() {
 
-    private var _binding: FragmentHodListBinding? = null
+    private var _binding: FragmentHodReportsBinding? = null
     private val binding get() = _binding!!
 
     private var selectedTab: String = "All"
@@ -28,7 +33,7 @@ class HodReportsFragment : Fragment() {
         container: ViewGroup?,
         savedInstanceState: Bundle?
     ): View {
-        _binding = FragmentHodListBinding.inflate(inflater, container, false)
+        _binding = FragmentHodReportsBinding.inflate(inflater, container, false)
         return binding.root
     }
 
@@ -60,6 +65,44 @@ class HodReportsFragment : Fragment() {
         renderReports()
     }
 
+    private fun renderSummary() {
+        val all = HodRepository.reports()
+        binding.tvGeneratedCount.text = all.count { it.status.equals("Generated", ignoreCase = true) }.toString()
+        binding.tvScheduledCount.text = all.count { it.status.equals("Scheduled", ignoreCase = true) }.toString()
+        binding.tvPendingCount.text = all.count { it.status.equals("Pending", ignoreCase = true) }.toString()
+    }
+
+    private fun statusColorRes(status: String): Int = when (status.lowercase()) {
+        "generated" -> DesignR.color.stage_3_color
+        "scheduled" -> DesignR.color.stage_2_color
+        "pending" -> DesignR.color.stage_4_color
+        else -> DesignR.color.edusync_accent
+    }
+
+    private fun formatColorRes(format: String): Int = when (format.uppercase()) {
+        "PDF" -> DesignR.color.stage_1_color
+        "EXCEL" -> DesignR.color.stage_3_color
+        "CSV" -> DesignR.color.stage_2_color
+        "JSON" -> DesignR.color.edusync_accent
+        else -> DesignR.color.mobile_color_on_surface
+    }
+
+    private fun badge(ctx: Context, text: String, colorRes: Int): TextView = TextView(ctx).apply {
+        this.text = text
+        textSize = 10f
+        setTypeface(typeface, android.graphics.Typeface.BOLD)
+        setBackgroundResource(DesignR.drawable.bg_glass_pill)
+        setTextColor(ContextCompat.getColor(ctx, colorRes))
+        setPadding(
+            HodUiHelpers.dp(ctx, 10), HodUiHelpers.dp(ctx, 4),
+            HodUiHelpers.dp(ctx, 10), HodUiHelpers.dp(ctx, 4)
+        )
+        layoutParams = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT,
+            LinearLayout.LayoutParams.WRAP_CONTENT
+        ).apply { marginEnd = HodUiHelpers.dp(ctx, 8) }
+    }
+
     private fun renderTabs() {
         val ctx = requireContext()
         binding.filterContainer.removeAllViews()
@@ -76,6 +119,7 @@ class HodReportsFragment : Fragment() {
 
     private fun renderReports() {
         val ctx = requireContext()
+        renderSummary()
         binding.listContainer.removeAllViews()
 
         val list = HodRepository.reports().filter { r ->
@@ -90,9 +134,27 @@ class HodReportsFragment : Fragment() {
                     GlassToast.show(ctx, "${rep.title} (${rep.format} • ${rep.size})")
                 }
             }
-            card.addView(HodUiHelpers.titleText(ctx, rep.title, 15f))
-            card.addView(HodUiHelpers.subtitleText(ctx, "${rep.type}  •  By ${rep.author}  •  ${rep.date}", 2))
-            card.addView(HodUiHelpers.subtitleText(ctx, "Format: ${rep.format}  •  Size: ${rep.size}  •  Status: ${rep.status}", 6))
+
+            val badgeRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
+            badgeRow.addView(badge(ctx, rep.status, statusColorRes(rep.status)))
+            badgeRow.addView(badge(ctx, rep.format.uppercase(), formatColorRes(rep.format)))
+            card.addView(badgeRow)
+
+            card.addView(HodUiHelpers.titleText(ctx, rep.title, 15f).apply {
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { topMargin = HodUiHelpers.dp(ctx, 6) }
+            })
+            card.addView(HodUiHelpers.subtitleText(ctx, "${rep.type}  •  By ${rep.author}  •  ${rep.date}", 3))
+            card.addView(HodUiHelpers.subtitleText(ctx, "Size: ${rep.size}  •  Tap to preview", 5))
             binding.listContainer.addView(card)
         }
     }
