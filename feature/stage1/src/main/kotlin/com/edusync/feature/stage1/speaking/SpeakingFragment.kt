@@ -11,14 +11,11 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
-import com.edusync.core.model.AiFeature
-import com.edusync.core.model.AiRequest
 import com.edusync.core.model.Stage1Difficulty
-import com.edusync.core.model.UserRole
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
+import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.common.Stage1SpeechHelper
 import com.edusync.feature.stage1.databinding.FragmentSpeakingBinding
 import kotlinx.coroutines.delay
@@ -115,18 +112,20 @@ class SpeakingFragment : Fragment() {
             tab.setTextColor(if (selected) onInverse else onSurface)
         }
 
-        targetSentence = when (mode) {
-            "speak_it" -> Stage1Repository.speakingSentences[0]
-            "shadowing" -> Stage1Repository.speakingSentences[1]
-            else -> "Introduce yourself and describe your favorite technical project in 3 sentences."
-        }
-        binding.tvSpeakTarget.text = if (mode == "shadowing") {
-            "[${difficulty.label}] Tap Listen or Speak Now to reveal text word-by-word..."
-        } else {
-            "[${difficulty.label}] $targetSentence"
-        }
+        binding.tvSpeakTarget.text = "[${difficulty.label}] Generating AI speaking prompt..."
         binding.etSpokenText.text?.clear()
         binding.tvSpeakingResult.visibility = View.GONE
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val generated = Stage1AiHarness.generateSpeakingSentence(nextMode, difficulty)
+            if (_binding == null || mode != nextMode) return@launch
+            targetSentence = generated
+            binding.tvSpeakTarget.text = if (mode == "shadowing") {
+                "[${difficulty.label}] Tap Listen or Speak Now to reveal text word-by-word..."
+            } else {
+                "[${difficulty.label}] $targetSentence"
+            }
+        }
     }
 
     private fun startWordByWordReveal() {
@@ -153,27 +152,15 @@ class SpeakingFragment : Fragment() {
             return
         }
 
-        if (mode == "practice") {
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = AiServiceLocator.gateway.generate(
-                    AiRequest("stage-1", AiFeature.SPEAKING_GRADE, UserRole.STUDENT, spoken)
-                )
-                binding.tvSpeakingResult.visibility = View.VISIBLE
-                binding.tvSpeakingResult.text = "AI Evaluation: ${res.message}"
-            }
-            return
-        }
-
-        val targetWords = targetSentence.lowercase().replace(Regex("[^a-z0-9 ]"), "").split(" ").filter { it.isNotBlank() }
-        val spokenWords = spoken.lowercase().replace(Regex("[^a-z0-9 ]"), "").split(" ").filter { it.isNotBlank() }.toSet()
-        val matched = targetWords.count { it in spokenWords }
-        val accuracy = if (targetWords.isEmpty()) 0 else (matched * 100) / targetWords.size
-        val xp = 20 + (accuracy / 5)
-        Stage1Repository.recordStage1Completion(currentDifficulty, xp, 10)
-
         binding.tvSpeakingResult.visibility = View.VISIBLE
-        binding.tvSpeakingResult.text = "Accuracy: $accuracy% • Earned +$xp XP & +10 Coins!"
-        GlassToast.show(requireContext(), "Accuracy $accuracy% (+$xp XP)")
+        binding.tvSpeakingResult.text = "Analyzing speech & preparing English + தமிழ் feedback..."
+        viewLifecycleOwner.lifecycleScope.launch {
+            val evaluation = Stage1AiHarness.evaluateSpeaking(mode, targetSentence, spoken)
+            if (_binding == null) return@launch
+            Stage1Repository.recordStage1Completion(currentDifficulty, 30, 10)
+            binding.tvSpeakingResult.text = "$evaluation\n\n(+30 XP & +10 Coins earned!)"
+            GlassToast.show(requireContext(), "+30 XP earned!")
+        }
     }
 
     override fun onDestroyView() {

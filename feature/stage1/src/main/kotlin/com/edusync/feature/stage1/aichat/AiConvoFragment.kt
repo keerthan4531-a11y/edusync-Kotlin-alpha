@@ -20,6 +20,7 @@ import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
+import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.databinding.FragmentAiConvoBinding
 import kotlinx.coroutines.launch
 
@@ -127,7 +128,13 @@ class AiConvoFragment : Fragment() {
         binding.tvAiTyping.visibility = View.VISIBLE
         viewLifecycleOwner.lifecycleScope.launch {
             val res = AiServiceLocator.gateway.generate(
-                AiRequest("stage-1", AiFeature.CHAT, UserRole.STUDENT, prompt)
+                AiRequest(
+                    stage = "stage-1",
+                    feature = AiFeature.CHAT,
+                    role = UserRole.STUDENT,
+                    prompt = prompt,
+                    systemContext = Stage1AiHarness.CHAT_SYSTEM_PROMPT
+                )
             )
             _binding?.tvAiTyping?.visibility = View.GONE
             Stage1Repository.appendChatMessage(isUser = false, content = res.message)

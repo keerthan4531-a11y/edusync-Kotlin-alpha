@@ -12,12 +12,14 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
-import com.edusync.core.data.SessionRepository
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.model.ReadingChallenge
 import com.edusync.core.model.Stage1Difficulty
+import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.databinding.FragmentReadingBinding
+import kotlinx.coroutines.launch
 
 class ReadingFragment : Fragment() {
 
@@ -45,13 +47,22 @@ class ReadingFragment : Fragment() {
         challenge = Stage1Repository.readingChallengeFor(difficulty)
 
         binding.btnBackReading.setOnClickListener { parentFragmentManager.popBackStack() }
-        binding.tvPassageTitle.text = "${challenge.title} (${difficulty.label})"
-        binding.tvPassageBody.text = challenge.passage
+        binding.tvPassageTitle.text = "Generating AI Passage (${difficulty.label})..."
+        binding.tvPassageBody.text = "Creating a fresh comprehension exercise with AI..."
+        binding.btnReadyQuestions.isEnabled = false
 
         binding.btnReadyQuestions.setOnClickListener { showQuestions() }
         binding.btnSubmitReading.setOnClickListener { gradeReading() }
 
-        startTimer(difficulty.readingSeconds)
+        viewLifecycleOwner.lifecycleScope.launch {
+            val generated = Stage1AiHarness.generateReadingChallenge(difficulty)
+            if (_binding == null) return@launch
+            challenge = generated
+            binding.tvPassageTitle.text = "${challenge.title} (${difficulty.label})"
+            binding.tvPassageBody.text = challenge.passage
+            binding.btnReadyQuestions.isEnabled = true
+            startTimer(difficulty.readingSeconds)
+        }
     }
 
     private fun startTimer(seconds: Int) {
@@ -126,9 +137,20 @@ class ReadingFragment : Fragment() {
         Stage1Repository.recordStage1Completion(challenge.difficulty, xp, 15)
 
         binding.tvReadingResult.visibility = View.VISIBLE
-        binding.tvReadingResult.text = "Score: $correctCount/$total ($scorePct%) • Earned +$xp XP & +15 Coins!"
+        binding.tvReadingResult.text = "Score: $correctCount/$total ($scorePct%) • Earned +$xp XP & +15 Coins!\n\nChecking mistakes with AI (English & தமிழ்)..."
         binding.btnSubmitReading.isEnabled = false
         GlassToast.show(requireContext(), "+$xp XP earned!")
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val explanation = Stage1AiHarness.explainMcqMistakes(
+                moduleName = "Reading",
+                passageOrScript = challenge.passage,
+                questions = challenge.questions,
+                selectedIndices = selectedAnswers
+            )
+            if (_binding == null) return@launch
+            binding.tvReadingResult.text = "Score: $correctCount/$total ($scorePct%) • +$xp XP\n\n$explanation"
+        }
     }
 
     override fun onDestroyView() {

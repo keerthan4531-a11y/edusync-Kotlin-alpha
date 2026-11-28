@@ -13,11 +13,9 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
-import com.edusync.core.model.AiFeature
-import com.edusync.core.model.AiRequest
 import com.edusync.core.model.Stage1Difficulty
-import com.edusync.core.model.UserRole
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
+import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.databinding.FragmentWritingBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -83,17 +81,27 @@ class WritingFragment : Fragment() {
 
         when (mode) {
             "in" -> {
-                binding.tvWritingPrompt.text = "[${difficulty.label}] ${Stage1Repository.writingInPrompts.first()}"
+                binding.tvWritingPrompt.text = "[${difficulty.label}] Generating AI writing prompt..."
                 binding.tvWritingHint.visibility = View.GONE
                 binding.writeAboutImageBox.visibility = View.GONE
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val prompt = Stage1AiHarness.generateWritingPrompt("in", difficulty)
+                    if (_binding != null && mode == "in") {
+                        binding.tvWritingPrompt.text = "[${difficulty.label}] $prompt"
+                    }
+                }
             }
             "about" -> {
-                val scenario = Stage1Repository.writingAboutScenarios.first()
-                binding.tvWritingPrompt.text = "[${difficulty.label}] $scenario"
+                binding.tvWritingPrompt.text = "[${difficulty.label}] Generating AI scene prompt..."
                 binding.tvWritingHint.visibility = View.GONE
                 binding.writeAboutImageBox.visibility = View.VISIBLE
-                binding.btnRegenerateImage.setOnClickListener { generateWriteAboutImage(scenario) }
-                generateWriteAboutImage(scenario)
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val scenario = Stage1AiHarness.generateWritingPrompt("about", difficulty)
+                    if (_binding == null || mode != "about") return@launch
+                    binding.tvWritingPrompt.text = "[${difficulty.label}] $scenario"
+                    binding.btnRegenerateImage.setOnClickListener { generateWriteAboutImage(scenario) }
+                    generateWriteAboutImage(scenario)
+                }
             }
             "out" -> {
                 val prompt = Stage1Repository.writingOutPrompts.first()
@@ -173,12 +181,15 @@ class WritingFragment : Fragment() {
             return
         }
 
+        val promptText = binding.tvWritingPrompt.text?.toString().orEmpty()
+        binding.tvWritingFeedback.visibility = View.VISIBLE
+        binding.tvWritingFeedback.text = "Evaluating grammar & preparing English + தமிழ் feedback..."
         viewLifecycleOwner.lifecycleScope.launch {
-            val res = AiServiceLocator.gateway.generate(
-                AiRequest("stage-1", AiFeature.WRITING_GRADE, UserRole.STUDENT, text)
-            )
-            binding.tvWritingFeedback.visibility = View.VISIBLE
-            binding.tvWritingFeedback.text = "AI Evaluation: ${res.message}"
+            val feedback = Stage1AiHarness.evaluateWriting(promptText, text)
+            if (_binding == null) return@launch
+            Stage1Repository.recordStage1Completion(currentDifficulty, 35, 15)
+            binding.tvWritingFeedback.text = "$feedback\n\n(+35 XP & +15 Coins earned!)"
+            GlassToast.show(requireContext(), "+35 XP earned!")
         }
     }
 

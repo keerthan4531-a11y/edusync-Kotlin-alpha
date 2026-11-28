@@ -12,13 +12,16 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.core.model.Stage1McqQuestion
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
+import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.common.Stage1SpeechHelper
 import com.edusync.feature.stage1.databinding.FragmentListeningBinding
+import kotlinx.coroutines.launch
 
 class ListeningFragment : Fragment() {
 
@@ -87,9 +90,14 @@ class ListeningFragment : Fragment() {
         binding.listeningDynamicContent.removeAllViews()
         when (mode) {
             "mcq" -> {
-                currentScript = Stage1Repository.listeningMcqScript
-                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Listen and answer MCQs"
-                renderMcqs(Stage1Repository.listeningMcqQuestions)
+                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Generating AI listening quiz..."
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val (script, qs) = Stage1AiHarness.generateListeningMcq(difficulty)
+                    if (_binding == null || currentMode != "mcq") return@launch
+                    currentScript = script
+                    binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Tap Play Audio, then answer"
+                    renderMcqs(qs)
+                }
             }
             "fill" -> {
                 val item = Stage1Repository.listeningGapItems.first()
@@ -222,6 +230,18 @@ class ListeningFragment : Fragment() {
             binding.listeningDynamicContent.addView(card)
         }
 
+        val tvFeedback = TextView(ctx).apply {
+            visibility = View.GONE
+            textSize = 13.5f
+            setTextColor(onSurface)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
+            setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (10 * density).toInt() }
+        }
+
         val btnCheck = Button(ctx).apply {
             text = "Check Answers"
             setTextColor(onInverse)
@@ -231,9 +251,23 @@ class ListeningFragment : Fragment() {
                 val xp = 25 + score * 15
                 Stage1Repository.recordStage1Completion(currentDifficulty, xp, 10)
                 GlassToast.show(ctx, "Score $score/${questions.size} • +$xp XP!")
+                isEnabled = false
+                tvFeedback.visibility = View.VISIBLE
+                tvFeedback.text = "Score: $score/${questions.size} (+$xp XP)\n\nChecking mistakes with AI (English & தமிழ்)..."
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val explanation = Stage1AiHarness.explainMcqMistakes(
+                        moduleName = "Listening",
+                        passageOrScript = currentScript,
+                        questions = questions,
+                        selectedIndices = picks
+                    )
+                    if (_binding == null) return@launch
+                    tvFeedback.text = "Score: $score/${questions.size} (+$xp XP)\n\n$explanation"
+                }
             }
         }
         binding.listeningDynamicContent.addView(btnCheck)
+        binding.listeningDynamicContent.addView(tvFeedback)
     }
 
     private fun renderGapFill(sentence: String, answer: String) {
