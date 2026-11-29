@@ -4,6 +4,9 @@ import android.view.LayoutInflater
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.MailItem
 import com.edusync.feature.student.databinding.ItemMailBinding
 
@@ -23,6 +26,8 @@ class MailAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemMailBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        ThemeManager.applyAppearanceToTree(binding.root)
+        GlassRimHelper.applyToTree(binding.root)
         return Holder(binding)
     }
 
@@ -34,7 +39,7 @@ class MailAdapter(
         holder.binding.tvMailSubject.text = item.subject
         holder.binding.tvMailSnippet.text = item.body
 
-        holder.binding.btnMailStar.text = if (item.isStarred) "" else ""
+        holder.binding.btnMailStar.text = if (item.isStarred) "★" else "☆"
         val starColor = if (item.isStarred) {
             ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.xp_gold)
         } else {
@@ -42,9 +47,15 @@ class MailAdapter(
         }
         holder.binding.btnMailStar.setTextColor(starColor)
 
-        holder.binding.btnMailStar.setOnClickListener { onToggleStar(item) }
+        holder.binding.btnMailStar.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            onToggleStar(item)
+        }
         holder.itemView.alpha = if (item.isRead) 0.85f else 1f
-        holder.itemView.setOnClickListener { onClick(item) }
+        holder.itemView.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            onClick(item)
+        }
     }
 
     override fun getItemCount(): Int = items.size

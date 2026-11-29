@@ -11,9 +11,13 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.feature.student.databinding.FragmentProfileBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.settings.SettingsFragment
+import com.edusync.feature.student.settings.UiAppearanceFragment
 import com.edusync.feature.student.stages.LearningPathFragment
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -37,33 +41,44 @@ class ProfileFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.xpRingProfile.setStrokeWidthDp(5.5f)
+        binding.tvCurrentEngineMeta.text = "Active: ${ThemeManager.getUiStyle(requireContext()).title}"
+
+        val open: (Fragment, String) -> Unit = { target, tag ->
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, target)
+                .addToBackStack(tag)
+                .commit()
+        }
 
         binding.btnEditProfile.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace((requireView().parent as ViewGroup).id, EditProfileFragment())
-                .addToBackStack("edit_profile")
-                .commit()
+            Haptics.nav(it, dragging = false)
+            open(EditProfileFragment(), "edit_profile")
         }
 
         binding.btnOpenNotifications.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace((requireView().parent as ViewGroup).id, NotificationsFragment())
-                .addToBackStack("notifications")
-                .commit()
+            Haptics.nav(it, dragging = false)
+            open(NotificationsFragment(), "notifications")
         }
 
         binding.btnOpenLearningPath.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace((requireView().parent as ViewGroup).id, LearningPathFragment())
-                .addToBackStack("learning_path")
-                .commit()
+            Haptics.nav(it, dragging = false)
+            open(LearningPathFragment(), "learning_path")
+        }
+
+        binding.btnOpenAppearance.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            open(UiAppearanceFragment(), "ui_appearance")
         }
 
         binding.btnOpenSettings.setOnClickListener {
-            parentFragmentManager.beginTransaction()
-                .replace((requireView().parent as ViewGroup).id, SettingsFragment())
-                .addToBackStack("settings")
-                .commit()
+            Haptics.nav(it, dragging = false)
+            open(SettingsFragment(), "settings")
+        }
+
+        binding.btnSignOutProfile.setOnClickListener {
+            Haptics.confirm(it)
+            GlassToast.show(requireContext(), "Signed out")
+            SessionRepository.signOut()
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -74,7 +89,7 @@ class ProfileFragment : Fragment() {
                     val nf = NumberFormat.getInstance()
                     binding.tvAvatarInitial.text = user.name.firstOrNull()?.uppercase() ?: "S"
                     binding.tvProfileName.text = user.name
-                    binding.tvProfileMeta.text = "${user.role.displayName} • ${user.departmentName}"
+                    binding.tvProfileMeta.text = "${user.role.displayName}  •  ${user.departmentName}"
                     binding.tvProfileBio.text = acad.bio.ifBlank { "Focused on continuous learning & projects" }
                     binding.tvProfileXp.text = nf.format(user.xp)
                     binding.tvProfileCoins.text = nf.format(user.coins)
@@ -89,7 +104,7 @@ class ProfileFragment : Fragment() {
                     binding.xpRingProfile.setProgressPercent(progressPct, animate = true)
 
                     binding.tvProfileStudentId.text = acad.studentId
-                    binding.tvProfileBatch.text = "${acad.batch} • Sem ${acad.semester}"
+                    binding.tvProfileBatch.text = "${acad.batch}  •  Sem ${acad.semester}"
                     binding.tvProfileEmail.text = user.email
                     binding.tvProfilePhone.text = acad.phone
                     binding.tvProfileSkills.text = acad.skills

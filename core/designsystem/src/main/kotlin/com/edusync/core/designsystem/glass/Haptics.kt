@@ -28,6 +28,8 @@ object Haptics {
         view.performHapticFeedback(constant)
     }
 
+    fun confirm(view: View) = tap(view)
+
     fun nav(view: View, dragging: Boolean = false) {
         val constant = when {
             dragging && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 -> HapticFeedbackConstants.TEXT_HANDLE_MOVE

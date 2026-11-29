@@ -8,11 +8,14 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.PromoSlide
 import com.edusync.feature.student.databinding.ItemPromoSlideBinding
 
 class PromoSliderAdapter(
-    private val items: List<PromoSlide>
+    private val items: List<PromoSlide>,
+    private val onExplore: ((PromoSlide) -> Unit)? = null
 ) : RecyclerView.Adapter<PromoSliderAdapter.Holder>() {
 
     private val screenPaint = Paint().apply {
@@ -23,6 +26,8 @@ class PromoSliderAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemPromoSlideBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        ThemeManager.applyAppearanceToTree(binding.root)
+        GlassRimHelper.applyToTree(binding.root)
         return Holder(binding)
     }
 
@@ -38,7 +43,7 @@ class PromoSliderAdapter(
             else -> DesignR.drawable.img_slider_capstone
         }
         holder.binding.ivPromoArt.setImageResource(artRes)
-        if (com.edusync.core.designsystem.ThemeManager.isDarkMode(holder.itemView.context)) {
+        if (ThemeManager.isDarkMode(holder.itemView.context)) {
             holder.binding.ivPromoArt.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
         } else {
             val r = 16f * holder.itemView.resources.displayMetrics.density
@@ -50,6 +55,9 @@ class PromoSliderAdapter(
             }
             holder.binding.ivPromoArt.clipToOutline = true
         }
+        val clickListener = View.OnClickListener { onExplore?.invoke(item) }
+        holder.binding.promoCardRoot.setOnClickListener(clickListener)
+        holder.binding.btnPromoCta.setOnClickListener(clickListener)
     }
 
     override fun getItemCount(): Int = items.size

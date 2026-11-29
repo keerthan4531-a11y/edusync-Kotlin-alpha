@@ -4,6 +4,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.NotificationItem
 import com.edusync.feature.student.databinding.ItemNotificationBinding
 
@@ -20,6 +22,8 @@ class NotificationAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemNotificationBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        ThemeManager.applyAppearanceToTree(binding.root)
+        GlassRimHelper.applyToTree(binding.root)
         return Holder(binding)
     }
 

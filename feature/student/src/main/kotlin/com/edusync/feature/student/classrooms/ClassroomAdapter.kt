@@ -5,7 +5,9 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.glass.GlassRimHelper
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.ClassroomItem
 import com.edusync.feature.student.databinding.ItemClassroomBinding
 
@@ -24,6 +26,8 @@ class ClassroomAdapter(
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemClassroomBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        ThemeManager.applyAppearanceToTree(binding.root)
+        GlassRimHelper.applyToTree(binding.root)
         return Holder(binding)
     }
 
@@ -32,7 +36,7 @@ class ClassroomAdapter(
         val ctx = holder.itemView.context
         holder.binding.tvClassName.text = item.name
         holder.binding.tvClassCode.text = item.code
-        holder.binding.tvClassFaculty.text = "${item.facultyName} • ${item.studentCount} students"
+        holder.binding.tvClassFaculty.text = "${item.facultyName}  •  ${item.studentCount} students"
 
         val initials = item.facultyName
             .split(" ")
@@ -55,8 +59,10 @@ class ClassroomAdapter(
             }
         )
         holder.binding.tvClassCode.setTextColor(accentColor)
-        holder.itemView.setOnClickListener { onClick(item) }
-        GlassRimHelper.applyToTree(holder.itemView)
+        holder.itemView.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            onClick(item)
+        }
     }
 
     override fun getItemCount(): Int = items.size

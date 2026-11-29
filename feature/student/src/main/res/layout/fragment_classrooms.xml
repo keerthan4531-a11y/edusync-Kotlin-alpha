@@ -2,11 +2,12 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
+    android:paddingHorizontal="18dp"
     android:paddingTop="106dp"
-    android:paddingBottom="104dp"
+    android:paddingBottom="112dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -19,46 +20,58 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="bottom"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingEnd="10dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
+                    android:letterSpacing="0.09"
+                    android:text="ACADEMIC COURSES"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.032"
                     android:text="Classrooms"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
+                    android:textSize="27sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvClassroomsSummary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="2 Enrolled • 1 Pending Invite"
+                    android:layout_marginTop="3dp"
+                    android:text="2 Enrolled  •  1 Pending Invite"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
             </LinearLayout>
 
             <TextView
                 android:id="@+id/btnJoinClass"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="38dp"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:paddingHorizontal="15dp"
                 android:text="+ Join Code"
                 android:textColor="@color/mobile_color_on_inverse_surface"
                 android:textSize="12.5sp"
@@ -70,14 +83,16 @@
             android:id="@+id/chipTrackClassrooms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp" />
+            android:layout_marginTop="16dp" />
 
         <!-- Pending Invites Section -->
         <LinearLayout
             android:id="@+id/invitesSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical" />
 
         <TextView
@@ -85,19 +100,22 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="18dp"
             android:layout_marginBottom="10dp"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
+            android:letterSpacing="0.09"
             android:text="ENROLLED COURSES"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvClassrooms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:nestedScrollingEnabled="false" />
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:nestedScrollingEnabled="false"
+            android:paddingVertical="4dp" />
     </LinearLayout>
 </ScrollView>

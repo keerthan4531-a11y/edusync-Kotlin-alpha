@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.PagerSnapHelper
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LeaderboardEntry
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
@@ -64,9 +65,19 @@ class StudentHomeFragment : Fragment() {
             }
         }
 
+        val navigate: (Fragment, String) -> Unit = { target, tag ->
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, target)
+                .addToBackStack(tag)
+                .commit()
+        }
+
         binding.rvPromoSlider.apply {
             layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-            adapter = PromoSliderAdapter(StudentRepository.promoSlides)
+            adapter = PromoSliderAdapter(StudentRepository.promoSlides) {
+                Haptics.nav(this, dragging = false)
+                navigate(StagesFragment(), "stages")
+            }
             onFlingListener = null
             PagerSnapHelper().attachToRecyclerView(this)
         }
@@ -80,31 +91,32 @@ class StudentHomeFragment : Fragment() {
         }
 
         binding.challengeEasyRow.setOnClickListener {
+            Haptics.confirm(it)
             StudentRepository.completeDailyChallenge("easy")
-            GlassToast.show(requireContext(), "Easy Challenge completed! +10 pts")
+            GlassToast.show(requireContext(), "Warmup completed! +10 pts")
         }
         binding.challengeMediumRow.setOnClickListener {
+            Haptics.confirm(it)
             StudentRepository.completeDailyChallenge("medium")
-            GlassToast.show(requireContext(), "Medium Challenge completed! +30 pts")
+            GlassToast.show(requireContext(), "Core Practice completed! +30 pts")
         }
         binding.challengeHardRow.setOnClickListener {
+            Haptics.confirm(it)
             StudentRepository.completeDailyChallenge("hard")
-            GlassToast.show(requireContext(), "Hard Challenge completed! +50 pts")
+            GlassToast.show(requireContext(), "Deep Focus completed! +50 pts")
         }
 
         binding.btnSortLeaderboard.setOnClickListener {
+            Haptics.nav(it, dragging = false)
             sortByXpDesc = !sortByXpDesc
             binding.btnSortLeaderboard.text = if (sortByXpDesc) "Sort: XP" else "Sort: Level"
             renderLeaderboard(latestLeaderboard)
         }
 
-        val navigate: (Fragment, String) -> Unit = { target, tag ->
-            parentFragmentManager.beginTransaction()
-                .replace((requireView().parent as ViewGroup).id, target)
-                .addToBackStack(tag)
-                .commit()
+        binding.btnContinueHero.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            navigate(StagesFragment(), "stages")
         }
-        binding.btnContinueHero.setOnClickListener { navigate(StagesFragment(), "stages") }
         binding.quickStages.setOnClickListener { navigate(StagesFragment(), "stages") }
         binding.quickClasses.setOnClickListener { navigate(ClassroomsFragment(), "classes") }
         binding.quickPath.setOnClickListener { navigate(LearningPathFragment(), "path") }
@@ -134,7 +146,7 @@ class StudentHomeFragment : Fragment() {
                         else -> "Good evening"
                     }
                     binding.tvHomeGreeting.text = "$greeting, $firstName"
-                    binding.tvHomeSubGreeting.text = "${session.departmentName} • Ready to level up today"
+                    binding.tvHomeSubGreeting.text = "TODAY  •  ${session.departmentName.uppercase()}"
 
                     val level = (session.xp / 500) + 1
                     val intoLevel = session.xp % 500
@@ -149,7 +161,6 @@ class StudentHomeFragment : Fragment() {
                     binding.tvCoinsValue.text = nf.format(session.coins)
                     binding.tvHeroStreak.text = "${session.currentStreak}d"
 
-                    // Mon–Sun streak visual dots
                     val activeDays = session.currentStreak.coerceIn(0, 7)
                     binding.tvStreakTitle.text = "${session.currentStreak}-Day Streak"
                     binding.tvStreakBadge.text = when {

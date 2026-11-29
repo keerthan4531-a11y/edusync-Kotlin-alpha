@@ -2,45 +2,60 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
+    android:paddingHorizontal="18dp"
     android:paddingTop="106dp"
-    android:paddingBottom="96dp"
+    android:paddingBottom="112dp"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
+            android:gravity="bottom"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingEnd="10dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.02"
-                    android:text="Learning Stages"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
+                    android:letterSpacing="0.09"
+                    android:text="CAREER ROADMAP"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Follow the path to reach your career goals"
+                    android:layout_marginTop="3dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.032"
+                    android:text="Learning Stages"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="27sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="3dp"
+                    android:text="Master all 4 milestones from fluency to placement"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="13sp" />
             </LinearLayout>
@@ -48,15 +63,15 @@
             <TextView
                 android:id="@+id/btnOpenLearningPath"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
+                android:layout_height="38dp"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
-                android:text="My Path ›"
+                android:paddingHorizontal="15dp"
+                android:text="My Path  ›"
                 android:textColor="@color/mobile_color_on_inverse_surface"
                 android:textSize="12.5sp"
                 android:textStyle="bold" />
@@ -66,7 +81,9 @@
             android:id="@+id/stagesContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="20dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical" />
     </LinearLayout>
 </ScrollView>
