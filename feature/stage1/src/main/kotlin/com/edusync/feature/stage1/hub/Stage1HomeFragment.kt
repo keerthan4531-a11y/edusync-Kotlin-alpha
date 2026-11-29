@@ -31,9 +31,13 @@ class Stage1HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        binding.stage1FluencyRing.setStrokeWidthDp(6.5f)
+        binding.stage1FluencyRing.setProgressPercent(76, animate = true)
+
         binding.btnBackFromStage1.setOnClickListener {
             parentFragmentManager.popBackStack()
         }
+        binding.btnHeroAiConvo.setOnClickListener { openModule(AiConvoFragment()) }
 
         binding.cardListening.setOnClickListener { openModule(ListeningFragment()) }
         binding.cardReading.setOnClickListener {

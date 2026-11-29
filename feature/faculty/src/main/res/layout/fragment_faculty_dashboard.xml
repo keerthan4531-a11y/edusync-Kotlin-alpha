@@ -13,6 +13,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <!-- Header Row -->
@@ -33,7 +35,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.02"
+                    android:letterSpacing="-0.025"
                     android:text="Faculty Portal"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="22sp"
@@ -56,8 +58,8 @@
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
-                android:fontFamily="@font/edusync_body"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
                 android:text="AI Co-Pilot ›"
@@ -66,11 +68,75 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- NEW Class Performance & Grading Velocity Sparkline Card -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="-0.015"
+                        android:text="Class Grade Velocity"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvFacultyTrendCaption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="7-week average across active courses"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvFacultyTrendDelta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="+4.2% ↑"
+                    android:textColor="@color/stage_3_color"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <com.edusync.core.designsystem.SparklineChartView
+                android:id="@+id/sparklineFaculty"
+                android:layout_width="match_parent"
+                android:layout_height="96dp"
+                android:layout_marginTop="12dp" />
+        </LinearLayout>
+
         <!-- 2x2 KPI Grid -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -83,19 +149,14 @@
                 android:orientation="horizontal"
                 android:padding="14dp">
 
-                <FrameLayout
+                <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="8dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_people_vec"
-                        app:tint="@color/edusync_accent" />
-                </FrameLayout>
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_people_vec"
+                    app:tint="@color/edusync_accent" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -106,17 +167,20 @@
                         android:id="@+id/tvStatStudents"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:text="138"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="20sp" />
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:letterSpacing="0.05"
                         android:text="STUDENTS"
                         android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="10sp"
+                        android:textSize="9.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -131,19 +195,14 @@
                 android:orientation="horizontal"
                 android:padding="14dp">
 
-                <FrameLayout
+                <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="8dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_briefcase_vec"
-                        app:tint="@color/stage_2_color" />
-                </FrameLayout>
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_briefcase_vec"
+                    app:tint="@color/stage_2_color" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -154,17 +213,20 @@
                         android:id="@+id/tvStatClassrooms"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:text="3"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="20sp" />
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:letterSpacing="0.05"
                         android:text="CLASSES"
                         android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="10sp"
+                        android:textSize="9.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -174,6 +236,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -186,19 +249,14 @@
                 android:orientation="horizontal"
                 android:padding="14dp">
 
-                <FrameLayout
+                <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="8dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_bolt_vec"
-                        app:tint="@color/xp_gold" />
-                </FrameLayout>
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_bolt_vec"
+                    app:tint="@color/xp_gold" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -209,17 +267,20 @@
                         android:id="@+id/tvStatPending"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:text="3"
                         android:textColor="@color/edusync_accent"
-                        android:textSize="20sp" />
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:letterSpacing="0.05"
                         android:text="PENDING"
                         android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="10sp"
+                        android:textSize="9.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -234,19 +295,14 @@
                 android:orientation="horizontal"
                 android:padding="14dp">
 
-                <FrameLayout
+                <ImageView
                     android:layout_width="38dp"
                     android:layout_height="38dp"
                     android:layout_marginEnd="10dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="8dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_trophy_vec"
-                        app:tint="@color/stage_1_color" />
-                </FrameLayout>
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_trophy_vec"
+                    app:tint="@color/stage_1_color" />
 
                 <LinearLayout
                     android:layout_width="wrap_content"
@@ -257,17 +313,20 @@
                         android:id="@+id/tvStatAvgGrade"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:text="91%"
                         android:textColor="@color/stage_1_color"
-                        android:textSize="20sp" />
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:letterSpacing="0.05"
                         android:text="AVG GRADE"
                         android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="10sp"
+                        android:textSize="9.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
@@ -284,7 +343,7 @@
                 android:id="@+id/quickFacultyClasses"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
+                android:layout_marginEnd="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -292,18 +351,20 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="7dp"
                     android:src="@drawable/ic_briefcase_vec"
                     app:tint="@color/edusync_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="7dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="Classes"
                     android:textColor="@color/mobile_color_on_surface"
@@ -314,7 +375,7 @@
                 android:id="@+id/quickFacultyGrading"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="4dp"
+                android:layout_marginHorizontal="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -322,18 +383,20 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="7dp"
                     android:src="@drawable/ic_shield_vec"
                     app:tint="@color/xp_gold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="7dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="Grading"
                     android:textColor="@color/mobile_color_on_surface"
@@ -344,7 +407,7 @@
                 android:id="@+id/quickFacultyStudents"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="4dp"
+                android:layout_marginHorizontal="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -352,18 +415,20 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="7dp"
                     android:src="@drawable/ic_people_vec"
                     app:tint="@color/stage_1_color" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="7dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="Attend."
                     android:textColor="@color/mobile_color_on_surface"
@@ -374,7 +439,7 @@
                 android:id="@+id/quickFacultyPlans"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
+                android:layout_marginStart="5dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -382,18 +447,20 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="7dp"
                     android:src="@drawable/ic_roadmap_vec"
                     app:tint="@color/stage_3_color" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:layout_marginTop="7dp"
                     android:fontFamily="sans-serif-medium"
                     android:text="Plans"
                     android:textColor="@color/mobile_color_on_surface"
@@ -401,17 +468,18 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Section Header: Management Hub -->
+        <!-- Section Header: Management Hub (Zero Box Spam Hairline Rows) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
             android:text="MANAGEMENT &amp; WORKFLOWS"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -420,7 +488,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:orientation="vertical"
-            android:padding="10dp" />
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="4dp" />
 
     </LinearLayout>
 </ScrollView>

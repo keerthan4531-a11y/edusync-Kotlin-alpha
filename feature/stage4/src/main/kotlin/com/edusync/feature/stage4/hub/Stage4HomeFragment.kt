@@ -1,9 +1,11 @@
 package com.edusync.feature.stage4.hub
 
+import android.graphics.Outline
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage4Repository
@@ -37,6 +39,16 @@ class Stage4HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        // Animate placement readiness circular gauge
+        binding.stage4ReadinessRing.setStrokeWidthDp(6f)
+        binding.stage4ReadinessRing.setProgressPercent(78, animate = true)
+
+        // Apply crisp rounded editorial clipping to Stage 4 photography banners & thumbnails
+        clipRounded(binding.cardJobPortal, 20f)
+        clipRounded(binding.ivStage4Interview, 14f)
+        clipRounded(binding.ivStage4Portfolio, 14f)
+        clipRounded(binding.ivStage4Resume, 10f)
+
         binding.btnBackFromStage4.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.cardJobPortal.setOnClickListener { openModule(JobPortalFragment()) }
         binding.cardMockInterview.setOnClickListener { openModule(MockInterviewFragment()) }
@@ -54,6 +66,16 @@ class Stage4HomeFragment : Fragment() {
                 binding.tvCareerAppsCount.text = list.count { it.applied }.toString()
             }
         }
+    }
+
+    private fun clipRounded(target: View, radiusDp: Float) {
+        val radiusPx = radiusDp * resources.displayMetrics.density
+        target.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
+            }
+        }
+        target.clipToOutline = true
     }
 
     private fun openModule(fragment: Fragment) {

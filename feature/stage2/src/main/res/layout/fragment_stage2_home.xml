@@ -13,6 +13,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <!-- Header Row -->
@@ -47,7 +49,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.02"
+                    android:letterSpacing="-0.025"
                     android:text="Coding &amp; DSA"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="22sp"
@@ -57,13 +59,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="Stage 2 • Master algorithms, debugging &amp; languages"
+                    android:text="Stage 2 • Algorithms, duels &amp; live problem solving"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="12.5sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Hero Featured Card: Coding Arena -->
+        <!-- Unique Stage 2 Hero: Competitive Coding Arena with Live Stats -->
         <LinearLayout
             android:id="@+id/cardCodingArena"
             android:layout_width="match_parent"
@@ -73,91 +75,165 @@
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/glass_press"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="16dp">
-
-            <FrameLayout
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:background="@drawable/bg_neu_inset"
-                android:padding="6dp">
-
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_code_arena" />
-            </FrameLayout>
+            android:orientation="vertical"
+            android:padding="18dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="14dp"
-                android:layout_marginEnd="10dp"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="20dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:fontFamily="sans-serif-medium"
-                    android:gravity="center"
-                    android:paddingHorizontal="8dp"
-                    android:text="FEATURED ARENA"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="9.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:fontFamily="sans-serif-black"
-                    android:text="Coding Arena"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="17sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="12dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Timed DSA problems &amp; leaderboard ranks"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:gravity="center"
+                        android:letterSpacing="0.06"
+                        android:paddingHorizontal="10dp"
+                        android:text="COMPETITIVE ARENA • TOP 12%"
+                        android:textColor="@color/stage_2_color"
+                        android:textSize="9.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="8dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="-0.02"
+                        android:text="Coding Arena"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="3dp"
+                        android:text="Timed DSA sprints &amp; campus leaderboard ranks"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <ImageView
+                    android:layout_width="54dp"
+                    android:layout_height="54dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_code_arena" />
             </LinearLayout>
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:background="@drawable/bg_primary_pill"
-                android:fontFamily="@font/edusync_body"
-                android:gravity="center"
-                android:paddingHorizontal="14dp"
-                android:text="Enter ›"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="12dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="18dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="18"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.05"
+                            android:text="SOLVED"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="64%"
+                            android:textColor="@color/stage_2_color"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:letterSpacing="0.05"
+                            android:text="ACCURACY"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_primary_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="16dp"
+                    android:text="Enter Arena  ›"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
         <!-- Section 1: Compete & Solve -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
             android:layout_marginTop="20dp"
             android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
             android:text="COMPETE &amp; SOLVE"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <!-- 2x2 Grid Row A: Code Quest + Code Battle -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -171,29 +247,23 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="6dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_code_arcade" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_code_arcade" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Code Quest"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -215,29 +285,25 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="9dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_swords_vec"
-                        app:tint="@color/edusync_accent" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_swords_vec"
+                    app:tint="@color/edusync_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Code Battle"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -253,7 +319,8 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -267,29 +334,25 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="9dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_bug_vec"
-                        app:tint="#10B981" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_bug_vec"
+                    app:tint="@color/stage_3_color" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Bug Hunter"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -311,29 +374,23 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="6dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_badge_stage2" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_badge_stage2" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Boss Battle"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -345,17 +402,18 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Section 2: Practice & Brain Gym (Compact Horizontal Rows) -->
+        <!-- Section 2: Practice & Brain Gym (Hairline Rows, Zero Box Spam) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
             android:text="PRACTICE &amp; BRAIN GYM"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -363,24 +421,23 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="4dp">
 
-            <!-- Code Puzzle Row -->
             <LinearLayout
                 android:id="@+id/cardCodePuzzle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_neu_inset"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_code_playground" />
 
@@ -394,10 +451,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
                         android:text="Code Puzzle"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="14.5sp" />
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -409,33 +467,35 @@
 
                 <TextView
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Play ›"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12sp" />
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Output Predictor Row -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
             <LinearLayout
                 android:id="@+id/cardOutputPredictor"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:padding="5dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
                     android:src="@drawable/ic_bolt_vec"
                     app:tint="@color/xp_gold" />
 
@@ -449,10 +509,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
                         android:text="Output Predictor"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="14.5sp" />
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -464,33 +525,35 @@
 
                 <TextView
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Trace ›"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12sp" />
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Playground Row -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
             <LinearLayout
                 android:id="@+id/cardPlayground"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:padding="5dp"
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
                     android:src="@drawable/ic_terminal_vec"
                     app:tint="@color/edusync_accent" />
 
@@ -504,10 +567,11 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
                         android:text="Playground"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="14.5sp" />
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -519,13 +583,12 @@
 
                 <TextView
                     android:layout_width="wrap_content"
-                    android:layout_height="28dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Open ›"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12sp" />
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
@@ -533,19 +596,20 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
             android:text="LEARN &amp; GROW"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
-        <!-- Row A: Languages + Code Coach -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -559,29 +623,23 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="6dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_code_paths" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_code_paths" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="C / C++ / Python"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -603,29 +661,23 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="6dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_code_coach" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_code_coach" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Code Coach"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -637,11 +689,11 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Row B: Dev Paths + Shop & Chest -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
+            android:baselineAligned="false"
             android:orientation="horizontal">
 
             <LinearLayout
@@ -655,29 +707,25 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="9dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:src="@drawable/ic_roadmap_vec"
-                        app:tint="@color/edusync_accent" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:padding="8dp"
+                    android:src="@drawable/ic_roadmap_vec"
+                    app:tint="@color/edusync_accent" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Dev Paths"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
@@ -699,29 +747,23 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="14dp">
+                android:padding="15dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:padding="6dp">
-
-                    <ImageView
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:scaleType="fitCenter"
-                        android:src="@drawable/ic_code_shop" />
-                </FrameLayout>
+                <ImageView
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_code_shop" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Shop &amp; Chest"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14.5sp" />
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
