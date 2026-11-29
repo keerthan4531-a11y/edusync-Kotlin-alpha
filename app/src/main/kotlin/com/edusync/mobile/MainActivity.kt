@@ -54,6 +54,11 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        if (ThemeManager.isDarkNeumorphism(this)) {
+            binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
+            binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
+        }
+
         binding.topBarWrapper.setSource(binding.glassSource)
         binding.navGlassContainer.setSource(binding.glassSource)
 
@@ -66,6 +71,7 @@ class MainActivity : AppCompatActivity() {
                     savedInstanceState: Bundle?
                 ) {
                     v.post {
+                        ThemeManager.applyAppearanceToTree(v)
                         GlassRimHelper.applyToTree(v)
                         applySafeScrollPadding(v)
                     }
@@ -73,7 +79,10 @@ class MainActivity : AppCompatActivity() {
             },
             true
         )
-        binding.rootContainer.post { GlassRimHelper.applyToTree(binding.topBarWrapper) }
+        binding.rootContainer.post {
+            ThemeManager.applyAppearanceToTree(binding.rootContainer)
+            GlassRimHelper.applyToTree(binding.topBarWrapper)
+        }
 
         applyEdgeToEdgeInsets()
         setupTopBarActions()
@@ -146,7 +155,12 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupTopBarActions() {
         binding.btnThemeToggle.setOnClickListener {
+            val wasDark = ThemeManager.isDarkMode(this)
             ThemeManager.toggleTheme(this)
+            val willBeLight = ThemeManager.getUiStyle(this) == ThemeManager.UiStyle.NEUMORPHISM_LIGHT
+            if (wasDark && !willBeLight) {
+                recreate()
+            }
         }
         binding.btnAiAssistant.setOnClickListener {
             AiStubBottomSheet().show(supportFragmentManager, "ai_stub")

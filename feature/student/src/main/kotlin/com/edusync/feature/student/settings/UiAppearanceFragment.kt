@@ -1,0 +1,104 @@
+package com.edusync.feature.student.settings
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.fragment.app.Fragment
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.feature.student.databinding.FragmentUiAppearanceBinding
+
+class UiAppearanceFragment : Fragment() {
+
+    private var _binding: FragmentUiAppearanceBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentUiAppearanceBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.btnBackUi.setOnClickListener { parentFragmentManager.popBackStack() }
+
+        binding.cardStyleLiquidGlass.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS) }
+        binding.cardStyleDarkNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
+        binding.cardStyleLightNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
+
+        binding.btnFontSans.setOnClickListener { selectFont(ThemeManager.FontChoice.SANS) }
+        binding.btnFontSerif.setOnClickListener { selectFont(ThemeManager.FontChoice.SERIF) }
+        binding.btnFontMono.setOnClickListener { selectFont(ThemeManager.FontChoice.MONO) }
+
+        binding.btnScaleCompact.setOnClickListener { selectScale(ThemeManager.FontScale.COMPACT) }
+        binding.btnScaleDefault.setOnClickListener { selectScale(ThemeManager.FontScale.DEFAULT) }
+        binding.btnScaleLarge.setOnClickListener { selectScale(ThemeManager.FontScale.LARGE) }
+
+        refreshSelection()
+    }
+
+    private fun selectStyle(style: ThemeManager.UiStyle) {
+        if (ThemeManager.getUiStyle(requireContext()) == style) return
+        ThemeManager.setUiStyle(requireContext(), style)
+        GlassToast.show(requireContext(), "Switched to ${style.title}")
+        requireActivity().recreate()
+    }
+
+    private fun selectFont(choice: ThemeManager.FontChoice) {
+        ThemeManager.setFontChoice(requireContext(), choice)
+        GlassToast.show(requireContext(), "Font: ${choice.label}")
+        requireActivity().recreate()
+    }
+
+    private fun selectScale(scale: ThemeManager.FontScale) {
+        ThemeManager.setFontScale(requireContext(), scale)
+        GlassToast.show(requireContext(), "Text Size: ${scale.label}")
+        requireActivity().recreate()
+    }
+
+    private fun refreshSelection() {
+        val ctx = requireContext()
+        val style = ThemeManager.getUiStyle(ctx)
+        val font = ThemeManager.getFontChoice(ctx)
+        val scale = ThemeManager.getFontScale(ctx)
+
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val white = 0xFFFFFFFF.toInt()
+
+        fun styleBadge(tv: TextView, active: Boolean) {
+            tv.text = if (active) "Active" else "Select"
+            tv.setBackgroundResource(if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
+            tv.setTextColor(if (active) white else onSurface)
+        }
+
+        styleBadge(binding.badgeLiquidGlass, style == ThemeManager.UiStyle.LIQUID_GLASS)
+        styleBadge(binding.badgeDarkNeu, style == ThemeManager.UiStyle.NEUMORPHISM_DARK)
+        styleBadge(binding.badgeLightNeu, style == ThemeManager.UiStyle.NEUMORPHISM_LIGHT)
+
+        fun styleChip(tv: TextView, active: Boolean) {
+            tv.setBackgroundResource(if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
+            tv.setTextColor(if (active) white else onSurface)
+        }
+
+        styleChip(binding.btnFontSans, font == ThemeManager.FontChoice.SANS)
+        styleChip(binding.btnFontSerif, font == ThemeManager.FontChoice.SERIF)
+        styleChip(binding.btnFontMono, font == ThemeManager.FontChoice.MONO)
+
+        styleChip(binding.btnScaleCompact, scale == ThemeManager.FontScale.COMPACT)
+        styleChip(binding.btnScaleDefault, scale == ThemeManager.FontScale.DEFAULT)
+        styleChip(binding.btnScaleLarge, scale == ThemeManager.FontScale.LARGE)
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

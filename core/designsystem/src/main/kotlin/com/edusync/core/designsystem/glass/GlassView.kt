@@ -158,6 +158,29 @@ class GlassView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
+        if (com.edusync.core.designsystem.ThemeManager.isDarkNeumorphism(context)) {
+            val faded = if (fadeBottomPx > 0) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
+            val r = if (liquidEnabled) radius(width, height) else 0f
+            tintPaint.color = 0xFF1E222B.toInt()
+            if (r > 0f) {
+                canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, tintPaint)
+                val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    style = Paint.Style.STROKE
+                    strokeWidth = density
+                    color = 0x26FFFFFF
+                }
+                canvas.drawRoundRect(rimRect, r, r, stroke)
+            } else {
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
+            }
+            if (faded >= 0) {
+                canvas.drawRect(0f, (height - fadeBottomPx).toFloat(), width.toFloat(), height.toFloat(), fadePaint)
+                canvas.restoreToCount(faded)
+            }
+            super.onDraw(canvas)
+            return
+        }
+
         val hwNode = node
         val src = source
         val live = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&

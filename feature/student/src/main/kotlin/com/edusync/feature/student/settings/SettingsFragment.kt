@@ -1,0 +1,46 @@
+package com.edusync.feature.student.settings
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import com.edusync.feature.student.databinding.FragmentSettingsBinding
+import com.edusync.feature.student.notifications.NotificationsFragment
+import com.edusync.feature.student.profile.EditProfileFragment
+
+class SettingsFragment : Fragment() {
+
+    private var _binding: FragmentSettingsBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentSettingsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.btnBackSettings.setOnClickListener { parentFragmentManager.popBackStack() }
+
+        val open: (Fragment, String) -> Unit = { target, tag ->
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, target)
+                .addToBackStack(tag)
+                .commit()
+        }
+
+        binding.rowSettingsApp.setOnClickListener { open(AppSettingsFragment(), "app_settings") }
+        binding.rowSettingsNotifications.setOnClickListener { open(NotificationsFragment(), "notifications") }
+        binding.rowSettingsAccount.setOnClickListener { open(EditProfileFragment(), "edit_profile") }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

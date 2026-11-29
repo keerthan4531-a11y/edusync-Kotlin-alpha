@@ -1,0 +1,54 @@
+package com.edusync.feature.student.settings
+
+import android.os.Bundle
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import androidx.fragment.app.Fragment
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.feature.student.databinding.FragmentAppSettingsBinding
+
+class AppSettingsFragment : Fragment() {
+
+    private var _binding: FragmentAppSettingsBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentAppSettingsBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        binding.btnBackAppSettings.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.rowOpenUi.setOnClickListener {
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, UiAppearanceFragment())
+                .addToBackStack("ui_appearance")
+                .commit()
+        }
+        updateSummary()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) updateSummary()
+    }
+
+    private fun updateSummary() {
+        val ctx = requireContext()
+        val style = ThemeManager.getUiStyle(ctx).title
+        val font = ThemeManager.getFontChoice(ctx).label
+        val scale = ThemeManager.getFontScale(ctx).label
+        binding.tvCurrentUiSummary.text = "$style • $font • $scale"
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

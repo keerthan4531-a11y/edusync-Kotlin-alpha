@@ -10,6 +10,9 @@ import com.edusync.core.model.HodFacultyMember
 import com.edusync.core.model.HodReportItem
 import com.edusync.core.model.HodResourceItem
 import com.edusync.core.model.HodSyllabusTopic
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 object HodRepository {
 
@@ -73,10 +76,27 @@ object HodRepository {
         HodResourceItem("res5", "Epson EB-X41", "XGA Projector", "EP-PR-882", "Other", "Room 302", "Available", "May 20, 2025")
     )
 
-    var settings: HodDepartmentSettings = HodDepartmentSettings()
-        private set
+    private val _facultyState = MutableStateFlow(_faculty.toList())
+    val facultyState: StateFlow<List<HodFacultyMember>> = _facultyState.asStateFlow()
 
-    fun faculty(): List<HodFacultyMember> = _faculty.toList()
+    private val _approvalsState = MutableStateFlow(_approvals.toList())
+    val approvalsState: StateFlow<List<HodApprovalItem>> = _approvalsState.asStateFlow()
+
+    private val _coursesState = MutableStateFlow(_courses.toList())
+    val coursesState: StateFlow<List<HodCourse>> = _coursesState.asStateFlow()
+
+    private val _reportsState = MutableStateFlow(_reports.toList())
+    val reportsState: StateFlow<List<HodReportItem>> = _reportsState.asStateFlow()
+
+    private val _resourcesState = MutableStateFlow(_resources.toList())
+    val resourcesState: StateFlow<List<HodResourceItem>> = _resourcesState.asStateFlow()
+
+    private val _settingsState = MutableStateFlow(HodDepartmentSettings())
+    val settingsState: StateFlow<HodDepartmentSettings> = _settingsState.asStateFlow()
+
+    val settings: HodDepartmentSettings get() = _settingsState.value
+
+    fun faculty(): List<HodFacultyMember> = _facultyState.value
 
     fun addFaculty(name: String, email: String) {
         _faculty.add(
@@ -93,14 +113,22 @@ object HodRepository {
                 workloadPercent = 40
             )
         )
+        _facultyState.value = _faculty.toList()
     }
 
-    fun approvals(): List<HodApprovalItem> = _approvals.toList()
+    fun approvals(): List<HodApprovalItem> = _approvalsState.value
+
+    fun pendingApprovals(): List<HodApprovalItem> =
+        approvals().filter { it.status == ApprovalStatus.PENDING }
+
+    fun urgentApprovals(): List<HodApprovalItem> =
+        pendingApprovals().sortedBy { it.priority.ordinal }
 
     fun updateApproval(id: String, status: ApprovalStatus) {
         val idx = _approvals.indexOfFirst { it.id == id }
         if (idx >= 0) {
             _approvals[idx] = _approvals[idx].copy(status = status)
+            _approvalsState.value = _approvals.toList()
         }
     }
 
@@ -112,20 +140,25 @@ object HodRepository {
                 count++
             }
         }
+        if (count > 0) _approvalsState.value = _approvals.toList()
         return count
     }
 
-    fun courses(): List<HodCourse> = _courses.toList()
+    fun courses(): List<HodCourse> = _coursesState.value
 
     fun addCourse(code: String, title: String, credits: Int, type: String, faculty: String) {
         _courses.add(0, HodCourse(code, title, credits, 3, 5, type, faculty, "Active"))
+        _coursesState.value = _courses.toList()
     }
 
     fun syllabus(): List<HodSyllabusTopic> = _syllabus
 
+    fun syllabusProgress(): Pair<Int, Int> =
+        _syllabus.count { it.status == "Completed" } to _syllabus.size
+
     fun calendarEvents(): List<HodCalendarEvent> = _calendar
 
-    fun reports(): List<HodReportItem> = _reports.toList()
+    fun reports(): List<HodReportItem> = _reportsState.value
 
     fun generateReport(title: String, type: String, format: String) {
         _reports.add(
@@ -141,9 +174,20 @@ object HodRepository {
                 status = "Generated"
             )
         )
+        _reportsState.value = _reports.toList()
     }
 
-    fun resources(): List<HodResourceItem> = _resources.toList()
+    fun resources(): List<HodResourceItem> = _resourcesState.value
+
+    /** Available, In Use, Maintenance counts. */
+    fun resourceStatusCounts(): Triple<Int, Int, Int> {
+        val all = resources()
+        return Triple(
+            all.count { it.status == "Available" },
+            all.count { it.status == "In Use" },
+            all.count { it.status == "Maintenance" }
+        )
+    }
 
     fun addResource(name: String, model: String, serial: String, category: String, location: String) {
         _resources.add(
@@ -159,13 +203,19 @@ object HodRepository {
                 lastMaintenance = "Today"
             )
         )
+        _resourcesState.value = _resources.toList()
     }
 
+    fun averageFacultyRating(): Double =
+        faculty().map { it.rating }.takeIf { it.isNotEmpty() }?.average() ?: 0.0
+
+    fun inactiveFacultyCount(): Int = faculty().count { it.status != "Active" }
+
     fun updateSettings(updated: HodDepartmentSettings) {
-        settings = updated
+        _settingsState.value = updated
     }
 
     fun resetSettings() {
-        settings = HodDepartmentSettings()
+        _settingsState.value = HodDepartmentSettings()
     }
 }

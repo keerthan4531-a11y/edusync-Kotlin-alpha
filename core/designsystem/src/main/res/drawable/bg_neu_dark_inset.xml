@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- High-End Dark Neumorphism Recessed / Concave Inset Row -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Top-left deep inner shadow -->
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#B3080A0E" />
+            <corners android:radius="18dp" />
+        </shape>
+    </item>
+    <!-- Bottom-right subtle slate rim -->
+    <item android:left="2dp" android:top="2dp">
+        <shape android:shape="rectangle">
+            <solid android:color="#442E3543" />
+            <corners android:radius="17dp" />
+        </shape>
+    </item>
+    <!-- Recessed inner surface -->
+    <item android:left="2dp" android:top="2dp" android:right="1.5dp" android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="#12151B"
+                android:endColor="#1A1E26" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+</layer-list>

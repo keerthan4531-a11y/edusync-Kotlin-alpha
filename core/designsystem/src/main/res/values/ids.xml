@@ -1,4 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <item name="tag_glass_rim_applied" type="id" />
+    <item name="tag_neu_dark_applied" type="id" />
+    <item name="tag_base_text_size" type="id" />
+    <item name="tag_font_applied" type="id" />
 </resources>
