@@ -29,10 +29,12 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.02"
                     android:text="Learning Stages"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp" />
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"

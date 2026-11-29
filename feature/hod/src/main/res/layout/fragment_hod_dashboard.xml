@@ -39,9 +39,11 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.02"
                     android:text="Good morning, HOD"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -87,14 +89,13 @@
 
                 <ProgressBar
                     android:id="@+id/pbSemester"
-                    style="?android:attr/progressBarStyleHorizontal"
+                    style="@style/Widget.EduSync.ProgressBar.Capsule"
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="8dp"
                     android:max="16"
                     android:progress="8"
-                    android:progressTint="@color/edusync_accent"
-                    android:progressBackgroundTint="@color/mobile_color_track" />
+                    android:progressTint="@color/edusync_accent" />
             </LinearLayout>
 
             <LinearLayout

@@ -201,16 +201,14 @@ object HodUiHelpers {
         })
 
         addView(ProgressBar(context, null, android.R.attr.progressBarStyleHorizontal).apply {
+            progressDrawable = ContextCompat.getDrawable(context, DesignR.drawable.bg_progress_capsule)?.mutate()
             max = 100
             progress = percent.coerceIn(0, 100)
             progressTintList = ColorStateList.valueOf(ContextCompat.getColor(context, colorRes))
-            progressBackgroundTintList = ColorStateList.valueOf(
-                ContextCompat.getColor(context, DesignR.color.mobile_color_track)
-            )
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = dp(context, 4) }
+                dp(context, 8)
+            ).apply { topMargin = dp(context, 6) }
         })
     }
 

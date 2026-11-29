@@ -16,10 +16,12 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.03"
             android:text="EduSync"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="32sp" />
+            android:textSize="34sp"
+            android:textStyle="bold" />
 
         <TextView
             android:layout_width="wrap_content"

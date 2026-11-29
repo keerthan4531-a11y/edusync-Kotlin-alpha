@@ -31,18 +31,20 @@
                 <TextView
                     android:id="@+id/tvHomeGreeting"
                     android:layout_width="match_parent"
-                    android:layout_height="28dp"
-                    android:autoSizeMaxTextSize="21sp"
+                    android:layout_height="30dp"
+                    android:autoSizeMaxTextSize="22sp"
                     android:autoSizeMinTextSize="15sp"
                     android:autoSizeStepGranularity="1sp"
                     android:autoSizeTextType="uniform"
                     android:ellipsize="end"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
                     android:gravity="center_vertical"
+                    android:letterSpacing="-0.025"
                     android:maxLines="1"
                     android:paddingEnd="8dp"
                     android:text="Welcome back, Aarav"
-                    android:textColor="@color/mobile_color_on_surface" />
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvHomeSubGreeting"
@@ -101,7 +103,8 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="XP."
+                        android:letterSpacing="0.06"
+                        android:text="XP"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10.5sp"
                         android:textStyle="bold" />
@@ -114,11 +117,14 @@
                         android:autoSizeMinTextSize="14sp"
                         android:autoSizeStepGranularity="1sp"
                         android:autoSizeTextType="uniform"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:gravity="center_vertical"
+                        android:letterSpacing="-0.02"
                         android:maxLines="1"
                         android:text="1450"
-                        android:textColor="@color/mobile_color_on_surface" />
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
 
@@ -149,6 +155,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:letterSpacing="0.06"
                         android:text="POINTS"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10.5sp"
@@ -162,11 +169,14 @@
                         android:autoSizeMinTextSize="14sp"
                         android:autoSizeStepGranularity="1sp"
                         android:autoSizeTextType="uniform"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:gravity="center_vertical"
+                        android:letterSpacing="-0.02"
                         android:maxLines="1"
                         android:text="320 • 7d"
-                        android:textColor="@color/mobile_color_on_surface" />
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textStyle="bold" />
                 </LinearLayout>
             </LinearLayout>
         </LinearLayout>
@@ -327,10 +337,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Daily Challenges"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="17sp" />
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvChallengeProgress"
@@ -346,11 +358,11 @@
 
             <ProgressBar
                 android:id="@+id/pbChallenges"
-                style="?android:attr/progressBarStyleHorizontal"
+                style="@style/Widget.EduSync.ProgressBar.Capsule"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
+                android:layout_height="8dp"
                 android:layout_marginTop="12dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="14dp"
                 android:max="100"
                 android:progress="33"
                 android:progressTint="@color/edusync_accent" />
@@ -548,10 +560,12 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Weekly Goal &amp; Focus"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="17sp" />
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvWeeklyGoalValue"
@@ -567,11 +581,11 @@
 
             <ProgressBar
                 android:id="@+id/pbWeeklyGoal"
-                style="?android:attr/progressBarStyleHorizontal"
+                style="@style/Widget.EduSync.ProgressBar.Capsule"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
+                android:layout_height="8dp"
                 android:layout_marginTop="10dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginBottom="14dp"
                 android:max="100"
                 android:progress="68"
                 android:progressTint="@color/stage_4_color" />

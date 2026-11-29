@@ -121,6 +121,7 @@ class StagesFragment : Fragment() {
             setPadding(0, (6 * density).toInt(), 0, (8 * density).toInt())
         })
         summaryCard.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+            progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
             max = nextLocked?.unlockXp ?: 6000
             progress = userXp.coerceAtMost(max)
             progressTintList = android.content.res.ColorStateList.valueOf(
@@ -128,7 +129,7 @@ class StagesFragment : Fragment() {
             )
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (6 * density).toInt()
+                (8 * density).toInt()
             )
         })
         binding.stagesContainer.addView(summaryCard)
@@ -301,10 +302,11 @@ class StagesFragment : Fragment() {
             }
             if (!unlocked) {
                 footerRow.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+                    progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
                     max = stage.unlockXp
                     progress = userXp.coerceAtMost(stage.unlockXp)
                     progressTintList = android.content.res.ColorStateList.valueOf(accent)
-                    layoutParams = LinearLayout.LayoutParams(0, (5 * density).toInt(), 1f).apply {
+                    layoutParams = LinearLayout.LayoutParams(0, (7 * density).toInt(), 1f).apply {
                         marginEnd = (10 * density).toInt()
                     }
                 })

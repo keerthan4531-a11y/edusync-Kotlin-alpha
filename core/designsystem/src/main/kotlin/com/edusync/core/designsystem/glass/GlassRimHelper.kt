@@ -16,7 +16,7 @@ object GlassRimHelper {
 
     fun applyToTree(root: View) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-        if (root.getTag(TAG_RIM_APPLIED) != true && com.edusync.core.designsystem.ThemeManager.isLiquidGlass(root.context)) {
+        if (root.getTag(TAG_RIM_APPLIED) != true && com.edusync.core.designsystem.ThemeManager.isDarkMode(root.context)) {
             val bg = root.background
             if (bg is LayerDrawable) {
                 val density = root.resources.displayMetrics.density

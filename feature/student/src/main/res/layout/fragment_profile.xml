@@ -29,21 +29,24 @@
                 android:layout_width="82dp"
                 android:layout_height="82dp"
                 android:background="@drawable/bg_neu_inset"
-                android:fontFamily="sans-serif-black"
+                android:fontFamily="@font/edusync_display"
                 android:gravity="center"
                 android:text="A"
                 android:textColor="@color/edusync_accent"
-                android:textSize="32sp" />
+                android:textSize="32sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvProfileName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:fontFamily="sans-serif-black"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="-0.02"
                 android:text="Aarav Kumar"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="22sp" />
+                android:textSize="22sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvProfileMeta"
@@ -184,10 +187,10 @@
 
             <ProgressBar
                 android:id="@+id/pbProfileLevel"
-                style="?android:attr/progressBarStyleHorizontal"
+                style="@style/Widget.EduSync.ProgressBar.Capsule"
                 android:layout_width="match_parent"
-                android:layout_height="6dp"
-                android:layout_marginTop="6dp"
+                android:layout_height="8dp"
+                android:layout_marginTop="8dp"
                 android:max="100"
                 android:progress="45"
                 android:progressTint="@color/edusync_accent" />
@@ -210,11 +213,12 @@
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
-                android:fontFamily="sans-serif-medium"
+                android:fontFamily="@font/edusync_body"
                 android:gravity="center"
                 android:text="Edit Profile"
-                android:textColor="#FFFFFF"
-                android:textSize="12.5sp" />
+                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/btnOpenNotifications"
@@ -247,67 +251,6 @@
                 android:text="My Path"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="12.5sp" />
-        </LinearLayout>
-
-        <!-- Settings Entry Row -->
-        <LinearLayout
-            android:id="@+id/btnOpenSettings"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/glass_press"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:padding="14dp">
-
-            <FrameLayout
-                android:layout_width="38dp"
-                android:layout_height="38dp"
-                android:layout_marginEnd="12dp"
-                android:background="@drawable/bg_neu_inset"
-                android:padding="8dp">
-
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/ic_target_vec"
-                    app:tint="@color/edusync_accent" />
-            </FrameLayout>
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-black"
-                    android:text="Settings"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="App • UI Theme, Neumorphism &amp; Fonts"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="28dp"
-                android:background="@drawable/bg_glass_pill"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="Open ›"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp" />
         </LinearLayout>
 
         <!-- Section 1: Academic Identity -->

@@ -158,53 +158,6 @@ class GlassView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
-        if (com.edusync.core.designsystem.ThemeManager.isDarkNeumorphism(context)) {
-            val faded = if (fadeBottomPx > 0) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
-            val r = if (liquidEnabled) radius(width, height) else 0f
-            if (r > 0f) {
-                (parent as? android.view.ViewGroup)?.let { p ->
-                    p.clipChildren = false
-                    p.clipToPadding = false
-                }
-                val blur = 9f * density
-                val off = 4f * density
-                val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
-                val lightP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xFF2F3543.toInt()
-                    maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
-                }
-                val darkP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = 0xFF0E1015.toInt()
-                    maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
-                }
-                val surfP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    shader = LinearGradient(
-                        0f, 0f, width.toFloat(), height.toFloat(),
-                        0xFF252A34.toInt(), 0xFF1D2028.toInt(),
-                        Shader.TileMode.CLAMP
-                    )
-                }
-                canvas.save()
-                canvas.translate(-off, -off)
-                canvas.drawRoundRect(rect, r, r, lightP)
-                canvas.restore()
-                canvas.save()
-                canvas.translate(off, off)
-                canvas.drawRoundRect(rect, r, r, darkP)
-                canvas.restore()
-                canvas.drawRoundRect(rect, r, r, surfP)
-            } else {
-                tintPaint.color = 0xFF21252E.toInt()
-                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
-            }
-            if (faded >= 0) {
-                canvas.drawRect(0f, (height - fadeBottomPx).toFloat(), width.toFloat(), height.toFloat(), fadePaint)
-                canvas.restoreToCount(faded)
-            }
-            super.onDraw(canvas)
-            return
-        }
-
         val hwNode = node
         val src = source
         val live = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
