@@ -9,6 +9,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.feature.student.databinding.FragmentProfileBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
+import com.edusync.feature.student.settings.SettingsFragment
 import com.edusync.feature.student.stages.LearningPathFragment
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -48,6 +49,13 @@ class ProfileFragment : Fragment() {
             parentFragmentManager.beginTransaction()
                 .replace((requireView().parent as ViewGroup).id, LearningPathFragment())
                 .addToBackStack("learning_path")
+                .commit()
+        }
+
+        binding.btnOpenSettings.setOnClickListener {
+            parentFragmentManager.beginTransaction()
+                .replace((requireView().parent as ViewGroup).id, SettingsFragment())
+                .addToBackStack("settings")
                 .commit()
         }
 
