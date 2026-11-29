@@ -57,6 +57,7 @@ class MainActivity : AppCompatActivity() {
         if (ThemeManager.isDarkNeumorphism(this)) {
             binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
             binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
+            binding.navGlassContainer.elevation = 0f
         }
 
         binding.topBarWrapper.setSource(binding.glassSource)

@@ -146,17 +146,38 @@ object ThemeManager {
     ) {
         if (darkNeu && view.getTag(R.id.tag_neu_dark_applied) != true) {
             val bgCs = view.background?.constantState
+            val density = view.resources.displayMetrics.density
             when {
                 bgCs != null && bgCs == cardCs -> {
-                    view.setBackgroundResource(R.drawable.bg_neu_dark_card)
+                    (view.parent as? ViewGroup)?.apply {
+                        clipChildren = false
+                        clipToPadding = false
+                    }
+                    view.background = com.edusync.core.designsystem.glass.DarkNeumorphicDrawable(
+                        com.edusync.core.designsystem.glass.DarkNeumorphicDrawable.Style.RAISED,
+                        20f * density,
+                        density
+                    )
                     view.setTag(R.id.tag_neu_dark_applied, true)
                 }
                 bgCs != null && bgCs == pillCs -> {
-                    view.setBackgroundResource(R.drawable.bg_neu_dark_pill)
+                    (view.parent as? ViewGroup)?.apply {
+                        clipChildren = false
+                        clipToPadding = false
+                    }
+                    view.background = com.edusync.core.designsystem.glass.DarkNeumorphicDrawable(
+                        com.edusync.core.designsystem.glass.DarkNeumorphicDrawable.Style.PILL,
+                        22f * density,
+                        density
+                    )
                     view.setTag(R.id.tag_neu_dark_applied, true)
                 }
                 bgCs != null && bgCs == insetCs -> {
-                    view.setBackgroundResource(R.drawable.bg_neu_dark_inset)
+                    view.background = com.edusync.core.designsystem.glass.DarkNeumorphicDrawable(
+                        com.edusync.core.designsystem.glass.DarkNeumorphicDrawable.Style.PRESSED,
+                        16f * density,
+                        density
+                    )
                     view.setTag(R.id.tag_neu_dark_applied, true)
                 }
             }

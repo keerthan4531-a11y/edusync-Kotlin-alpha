@@ -161,16 +161,40 @@ class GlassView @JvmOverloads constructor(
         if (com.edusync.core.designsystem.ThemeManager.isDarkNeumorphism(context)) {
             val faded = if (fadeBottomPx > 0) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
             val r = if (liquidEnabled) radius(width, height) else 0f
-            tintPaint.color = 0xFF1E222B.toInt()
             if (r > 0f) {
-                canvas.drawRoundRect(0f, 0f, width.toFloat(), height.toFloat(), r, r, tintPaint)
-                val stroke = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    style = Paint.Style.STROKE
-                    strokeWidth = density
-                    color = 0x26FFFFFF
+                (parent as? android.view.ViewGroup)?.let { p ->
+                    p.clipChildren = false
+                    p.clipToPadding = false
                 }
-                canvas.drawRoundRect(rimRect, r, r, stroke)
+                val blur = 9f * density
+                val off = 4f * density
+                val rect = RectF(0f, 0f, width.toFloat(), height.toFloat())
+                val lightP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFF2F3543.toInt()
+                    maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+                }
+                val darkP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = 0xFF0E1015.toInt()
+                    maskFilter = BlurMaskFilter(blur, BlurMaskFilter.Blur.NORMAL)
+                }
+                val surfP = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    shader = LinearGradient(
+                        0f, 0f, width.toFloat(), height.toFloat(),
+                        0xFF252A34.toInt(), 0xFF1D2028.toInt(),
+                        Shader.TileMode.CLAMP
+                    )
+                }
+                canvas.save()
+                canvas.translate(-off, -off)
+                canvas.drawRoundRect(rect, r, r, lightP)
+                canvas.restore()
+                canvas.save()
+                canvas.translate(off, off)
+                canvas.drawRoundRect(rect, r, r, darkP)
+                canvas.restore()
+                canvas.drawRoundRect(rect, r, r, surfP)
             } else {
+                tintPaint.color = 0xFF21252E.toInt()
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
             }
             if (faded >= 0) {
