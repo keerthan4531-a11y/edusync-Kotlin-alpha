@@ -119,6 +119,7 @@ class MainActivity : AppCompatActivity() {
                     } else {
                         binding.topBarWrapper.visibility = View.VISIBLE
                         binding.bottomDockRow.visibility = View.VISIBLE
+                        binding.btnTopMail.visibility = if (session.role == UserRole.STUDENT) View.VISIBLE else View.GONE
                         binding.tvControlInitials.text = initialsFor(session.name)
                         selectedTabIndex = 0
                         buildBottomNavTabs(session)
@@ -218,11 +219,14 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        binding.btnTopMail.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            openCampusMail()
+        }
+
         binding.btnControlOrb.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            QuickControlBottomSheet().apply {
-                onOpenInbox = { openCampusMail() }
-            }.show(supportFragmentManager, "quick_controls")
+            QuickControlBottomSheet().show(supportFragmentManager, "quick_controls")
         }
 
         // Long-press power shortcut to cycle between the 3 material engines instantly

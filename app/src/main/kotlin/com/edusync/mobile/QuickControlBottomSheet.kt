@@ -1,26 +1,31 @@
 package com.edusync.mobile
 
+import android.graphics.Outline
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
-import com.edusync.core.model.UserRole
 import com.edusync.mobile.databinding.BottomSheetQuickControlBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 /**
  * Luxury iOS 26 Quick Control Center Sheet:
- * Replaces cluttered top-bar Theme & Logout buttons with a calm, focused control sheet
- * offering 1-tap switching across all 3 material engines, Campus Mail access, and Sign Out.
+ * Cleanly styled translucent glass sheet offering 1-tap switching across all 3 material engines
+ * and Sign Out (Campus Mail now lives in the Top Bar next to the Profile orb).
  */
 class QuickControlBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetQuickControlBinding? = null
     private val binding get() = _binding!!
 
-    var onOpenInbox: (() -> Unit)? = null
+    override fun onStart() {
+        super.onStart()
+        dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+            ?.setBackgroundResource(android.R.color.transparent)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -38,17 +43,28 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
             ThemeManager.applyAppearanceToTree(view)
         }
 
+        // Round the 3 swatch previews cleanly
+        val swatchRadius = 10f * resources.displayMetrics.density
+        val swatchClip = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, swatchRadius)
+            }
+        }
+        listOf(binding.swatchLiquidGlass, binding.swatchCeramicLight, binding.swatchObsidianDark).forEach {
+            it.outlineProvider = swatchClip
+            it.clipToOutline = true
+        }
+
         val session = SessionRepository.session.value
         if (session != null) {
             binding.tvSheetName.text = session.name
             binding.tvSheetMeta.text = "${session.role.displayName} • ${session.email}"
             binding.tvSheetInitials.text = initialsFor(session.name)
-            binding.btnQuickInbox.visibility = if (session.role == UserRole.STUDENT) View.VISIBLE else View.GONE
+            binding.btnQuickSignOut.visibility = View.VISIBLE
         } else {
             binding.tvSheetName.text = "EduSync Preview"
             binding.tvSheetMeta.text = "Choose your visual material engine"
             binding.tvSheetInitials.text = "ES"
-            binding.btnQuickInbox.visibility = View.GONE
             binding.btnQuickSignOut.visibility = View.GONE
         }
 
@@ -60,11 +76,6 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
         binding.optLiquidGlass.setOnClickListener { switchStyle(ThemeManager.UiStyle.LIQUID_GLASS) }
         binding.optCeramicLight.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
         binding.optObsidianDark.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
-
-        binding.btnQuickInbox.setOnClickListener {
-            dismiss()
-            onOpenInbox?.invoke()
-        }
 
         binding.btnQuickSignOut.setOnClickListener {
             dismiss()

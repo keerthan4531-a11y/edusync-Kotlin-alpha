@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:background="@drawable/bg_glass_sheet"
     android:clipChildren="false"
     android:clipToPadding="false"
     android:orientation="vertical"
@@ -94,6 +95,7 @@
         android:padding="14dp">
 
         <View
+            android:id="@+id/swatchLiquidGlass"
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="12dp"
@@ -149,6 +151,7 @@
         android:padding="14dp">
 
         <View
+            android:id="@+id/swatchCeramicLight"
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="12dp"
@@ -204,6 +207,7 @@
         android:padding="14dp">
 
         <View
+            android:id="@+id/swatchObsidianDark"
             android:layout_width="34dp"
             android:layout_height="34dp"
             android:layout_marginEnd="12dp"
@@ -244,72 +248,33 @@
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Quick Actions Row -->
+    <!-- Sign Out Action -->
     <LinearLayout
+        android:id="@+id/btnQuickSignOut"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:layout_marginTop="18dp"
-        android:clipChildren="false"
-        android:clipToPadding="false"
+        android:background="@drawable/bg_glass_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center"
         android:orientation="horizontal">
 
-        <LinearLayout
-            android:id="@+id/btnQuickInbox"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
+        <ImageView
+            android:layout_width="17dp"
+            android:layout_height="17dp"
             android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_glass_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/glass_press"
-            android:gravity="center"
-            android:orientation="horizontal">
+            android:src="@drawable/ic_logout"
+            app:tint="#F87171" />
 
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginEnd="7dp"
-                android:src="@drawable/ic_courses"
-                app:tint="@color/mobile_color_on_surface" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Campus Mail"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:id="@+id/btnQuickSignOut"
-            android:layout_width="0dp"
-            android:layout_height="46dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_glass_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="@drawable/glass_press"
-            android:gravity="center"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="16dp"
-                android:layout_height="16dp"
-                android:layout_marginEnd="7dp"
-                android:src="@drawable/ic_logout"
-                app:tint="@color/status_urgent" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Sign Out"
-                android:textColor="@color/status_urgent"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_display"
+            android:text="Sign Out"
+            android:textColor="#F87171"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
