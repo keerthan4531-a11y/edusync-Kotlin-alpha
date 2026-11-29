@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark Mode: Obsidian Architectural Canvas with a single subtle skylight wash -->
+<!-- Dark Mode: Spatial Obsidian #06070A Canvas with whisper cool titanium top luminance (Zero AI Purple) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
@@ -10,11 +10,11 @@
         <shape android:shape="rectangle">
             <gradient
                 android:type="radial"
-                android:gradientRadius="440dp"
+                android:gradientRadius="460dp"
                 android:centerX="0.5"
                 android:centerY="0.0"
-                android:startColor="#1E4F46E5"
-                android:endColor="#0009090B" />
+                android:startColor="#1660A5FA"
+                android:endColor="#0006070A" />
         </shape>
     </item>
 </layer-list>

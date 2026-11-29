@@ -1,12 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <selector xmlns:android="http://schemas.android.com/apk/res/android"
     android:variablePadding="true"
-    android:enterFadeDuration="90"
-    android:exitFadeDuration="380">
+    android:enterFadeDuration="80"
+    android:exitFadeDuration="320">
     <item android:state_pressed="true">
-        <inset android:insetLeft="6dp" android:insetTop="3dp" android:insetRight="6dp" android:insetBottom="3dp">
+        <inset android:insetLeft="2dp" android:insetTop="2dp" android:insetRight="2dp" android:insetBottom="2dp">
             <shape android:shape="rectangle">
-                <corners android:radius="14dp" />
+                <corners android:radius="20dp" />
                 <solid android:color="@color/glass_press_fill" />
                 <stroke android:width="0.5dp" android:color="@color/glass_press_rim" />
             </shape>

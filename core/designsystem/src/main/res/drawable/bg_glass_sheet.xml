@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- iOS 26 Elevated Modal Sheet Surface (32dp concentric top radii) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
     <solid android:color="@color/meetube_sheet_glass" />
-    <stroke android:width="0.5dp" android:color="@color/meetube_glass_rim" />
-    <corners android:topLeftRadius="28dp" android:topRightRadius="28dp" />
+    <stroke android:width="0.75dp" android:color="@color/meetube_glass_rim" />
+    <corners android:topLeftRadius="32dp" android:topRightRadius="32dp" />
 </shape>

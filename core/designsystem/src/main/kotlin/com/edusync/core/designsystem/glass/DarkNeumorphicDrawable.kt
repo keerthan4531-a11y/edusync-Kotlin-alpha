@@ -11,13 +11,15 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import com.edusync.core.designsystem.DesignTokens.ObsidianDark
+import kotlin.math.min
 
 /**
- * True Gaussian BlurMaskFilter Dark Neumorphism Drawable (inspired by Soup Neumorphism).
- * - [Style.RAISED]: Extruded 3D surface matching the #21252E canvas with soft top-left light (#2F3542)
- *   and deep bottom-right shadow (#0F1116) — zero hard borders.
- * - [Style.PRESSED]: Concave carved-in cavity with clipped inner top-left dark shadow (#0C0E12)
- *   and bottom-right soft light (#2E3441).
+ * Obsidian Sculpted Dark Neumorphism 2.0 Drawable.
+ * - [Style.HERO] / [Style.RAISED] / [Style.PILL]: Velvet matte #1B1E26 extruded 3D surface
+ *   with top-left titanium highlight, deep ambient shadow, and subtle top-left specular bevel.
+ * - [Style.PRESSED]: Concave carved-in cavity with clipped inner dark shadow & bottom-right bounce.
+ * - Automatically morphs into a subtly depressed state while touched (state_pressed).
  */
 class DarkNeumorphicDrawable(
     private val style: Style,
@@ -25,125 +27,170 @@ class DarkNeumorphicDrawable(
     private val density: Float
 ) : Drawable() {
 
-    enum class Style { RAISED, PILL, PRESSED }
+    enum class Style { RAISED, PILL, PRESSED, HERO }
+
+    private var pressedState = false
 
     private val blurPx = when (style) {
+        Style.HERO -> 13.5f * density
         Style.RAISED -> 11f * density
         Style.PILL -> 8f * density
         Style.PRESSED -> 7f * density
     }
     private val offsetPx = when (style) {
-        Style.RAISED -> 5f * density
+        Style.HERO -> 5.8f * density
+        Style.RAISED -> 4.8f * density
         Style.PILL -> 3.5f * density
         Style.PRESSED -> 3.5f * density
     }
 
     private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF2F3543.toInt()
+        color = ObsidianDark.SHADOW_LIGHT
         this.style = Paint.Style.FILL
         maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val darkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xFF0E1015.toInt()
+        color = ObsidianDark.SHADOW_DARK
         this.style = Paint.Style.FILL
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(blurPx * 1.15f, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL
     }
 
+    private val bevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.style = Paint.Style.STROKE
+        strokeWidth = 0.75f * density
+    }
+
     private val innerDarkStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0xCC0B0D11.toInt()
+        color = ObsidianDark.INNER_SHADOW_DARK
         this.style = Paint.Style.STROKE
         strokeWidth = 5f * density
         maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val innerLightStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = 0x99313846.toInt()
+        color = ObsidianDark.INNER_SHADOW_LIGHT
         this.style = Paint.Style.STROKE
         strokeWidth = 4f * density
         maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val rectF = RectF()
+    private val bevelRect = RectF()
     private val shadowRect = RectF()
     private val clipPath = Path()
+    private var resolvedRadius = cornerRadiusPx
+
+    private var raisedShader: LinearGradient? = null
+    private var pressedShader: LinearGradient? = null
+
+    override fun isStateful(): Boolean = style != Style.PRESSED
+
+    override fun onStateChange(state: IntArray): Boolean {
+        if (style == Style.PRESSED) return false
+        val isNowPressed = state.contains(android.R.attr.state_pressed)
+        if (isNowPressed != pressedState) {
+            pressedState = isNowPressed
+            invalidateSelf()
+            return true
+        }
+        return false
+    }
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         rectF.set(bounds)
         if (bounds.isEmpty) return
 
-        surfacePaint.shader = if (style == Style.PRESSED) {
-            LinearGradient(
-                rectF.left, rectF.top, rectF.right, rectF.bottom,
-                0xFF191C23.toInt(), 0xFF222630.toInt(),
-                Shader.TileMode.CLAMP
-            )
-        } else {
-            LinearGradient(
-                rectF.left, rectF.top, rectF.right, rectF.bottom,
-                0xFF252A34.toInt(), 0xFF1D2028.toInt(),
-                Shader.TileMode.CLAMP
-            )
-        }
+        val halfStroke = bevelPaint.strokeWidth * 0.5f
+        bevelRect.set(
+            rectF.left + halfStroke,
+            rectF.top + halfStroke,
+            rectF.right - halfStroke,
+            rectF.bottom - halfStroke
+        )
+        resolvedRadius = min(cornerRadiusPx, min(rectF.width(), rectF.height()) / 2f)
+
+        raisedShader = LinearGradient(
+            rectF.left, rectF.top, rectF.right, rectF.bottom,
+            ObsidianDark.SURFACE_TOP, ObsidianDark.SURFACE_BOTTOM,
+            Shader.TileMode.CLAMP
+        )
+        pressedShader = LinearGradient(
+            rectF.left, rectF.top, rectF.right, rectF.bottom,
+            ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
+            Shader.TileMode.CLAMP
+        )
+        bevelPaint.shader = LinearGradient(
+            rectF.left, rectF.top, rectF.right, rectF.bottom,
+            intArrayOf(ObsidianDark.BEVEL_TOP, 0x06FFFFFF, ObsidianDark.BEVEL_BOTTOM),
+            floatArrayOf(0f, 0.5f, 1f),
+            Shader.TileMode.CLAMP
+        )
 
         clipPath.reset()
-        clipPath.addRoundRect(rectF, cornerRadiusPx, cornerRadiusPx, Path.Direction.CW)
+        clipPath.addRoundRect(rectF, resolvedRadius, resolvedRadius, Path.Direction.CW)
     }
 
     override fun draw(canvas: Canvas) {
         if (rectF.isEmpty) return
 
-        if (style == Style.PRESSED) {
-            // Concave recessed cavity
+        val drawConcave = style == Style.PRESSED || pressedState
+        if (drawConcave) {
+            surfacePaint.shader = pressedShader
             canvas.save()
             canvas.clipPath(clipPath)
-            canvas.drawRoundRect(rectF, cornerRadiusPx, cornerRadiusPx, surfacePaint)
+            canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
 
-            // Top-left inner shadow
+            val depth = if (style == Style.PRESSED) offsetPx else offsetPx * 0.72f
             shadowRect.set(
-                rectF.left - offsetPx,
-                rectF.top - offsetPx,
-                rectF.right + offsetPx * 1.6f,
-                rectF.bottom + offsetPx * 1.6f
+                rectF.left - depth,
+                rectF.top - depth,
+                rectF.right + depth * 1.6f,
+                rectF.bottom + depth * 1.6f
             )
-            canvas.drawRoundRect(shadowRect, cornerRadiusPx, cornerRadiusPx, innerDarkStrokePaint)
+            canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerDarkStrokePaint)
 
-            // Bottom-right inner highlight
             shadowRect.set(
-                rectF.left - offsetPx * 1.6f,
-                rectF.top - offsetPx * 1.6f,
-                rectF.right + offsetPx,
-                rectF.bottom + offsetPx
+                rectF.left - depth * 1.6f,
+                rectF.top - depth * 1.6f,
+                rectF.right + depth,
+                rectF.bottom + depth
             )
-            canvas.drawRoundRect(shadowRect, cornerRadiusPx, cornerRadiusPx, innerLightStrokePaint)
+            canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerLightStrokePaint)
             canvas.restore()
+
+            canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
             return
         }
 
-        // Raised / Extruded 3D Neumorphism (draws soft Gaussian dual-shadows onto parent canvas)
-        // 1. Top-Left Light Shadow
+        // 1. Top-Left Soft Titanium Highlight
         shadowRect.set(rectF)
         shadowRect.offset(-offsetPx, -offsetPx)
-        canvas.drawRoundRect(shadowRect, cornerRadiusPx, cornerRadiusPx, lightShadowPaint)
+        canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, lightShadowPaint)
 
-        // 2. Bottom-Right Deep Shadow
+        // 2. Bottom-Right Deep Obsidian Ambient Shadow
         shadowRect.set(rectF)
         shadowRect.offset(offsetPx, offsetPx)
-        canvas.drawRoundRect(shadowRect, cornerRadiusPx, cornerRadiusPx, darkShadowPaint)
+        canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, darkShadowPaint)
 
-        // 3. Seamless Convex Surface
-        canvas.drawRoundRect(rectF, cornerRadiusPx, cornerRadiusPx, surfacePaint)
+        // 3. Seamless Velvet Convex Surface
+        surfacePaint.shader = raisedShader
+        canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
+
+        // 4. Micro Specular Top-Left Rim Bevel
+        canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
     }
 
     override fun setAlpha(alpha: Int) {
         surfacePaint.alpha = alpha
         lightShadowPaint.alpha = alpha
         darkShadowPaint.alpha = alpha
+        bevelPaint.alpha = alpha
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {

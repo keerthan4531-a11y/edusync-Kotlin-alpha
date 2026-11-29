@@ -1,62 +1,64 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Porcelain Editorial Light Palette -->
-    <color name="edusync_accent">#4F46E5</color>
-    <color name="edusync_accent_deep">#4338CA</color>
-    <color name="edusync_accent_soft">#144F46E5</color>
-    <color name="edusync_link">#4F46E5</color>
+    <!-- 2026 Ceramic Alabaster & Titanium Cobalt Light Palette (Zero Generic AI Indigo) -->
+    <color name="edusync_accent">#1D4ED8</color>
+    <color name="edusync_accent_deep">#1E40AF</color>
+    <color name="edusync_accent_soft">#121D4ED8</color>
+    <color name="edusync_link">#1D4ED8</color>
 
-    <color name="mobile_color_background">#F4F6FB</color>
-    <color name="mobile_color_surface">#FFFFFF</color>
-    <color name="mobile_color_on_surface">#0F172A</color>
-    <color name="mobile_color_on_surface_secondary">#64748B</color>
-    <color name="mobile_color_card">#FFFFFF</color>
-    <color name="mobile_color_field">#EEF2F8</color>
-    <color name="mobile_color_pill">#F8FAFC</color>
-    <color name="mobile_color_divider">#140F172A</color>
-    <color name="mobile_color_track">#1A0F172A</color>
-    <color name="mobile_color_placeholder">#CBD5E1</color>
-    <color name="mobile_color_skeleton_highlight">#F1F5F9</color>
-    <color name="mobile_color_inverse_surface">#4F46E5</color>
+    <!-- Same-tone Ceramic Porcelain Canvas (#E8ECF2) so Neumorphism 2.0 highlights physically pop -->
+    <color name="mobile_color_background">#E8ECF2</color>
+    <color name="mobile_color_surface">#EEF1F6</color>
+    <color name="mobile_color_on_surface">#0B1220</color>
+    <color name="mobile_color_on_surface_secondary">#5A6578</color>
+    <color name="mobile_color_card">#EEF1F6</color>
+    <color name="mobile_color_field">#E0E5EE</color>
+    <color name="mobile_color_pill">#EDF0F5</color>
+    <color name="mobile_color_divider">#140B1220</color>
+    <color name="mobile_color_track">#180B1220</color>
+    <color name="mobile_color_placeholder">#C6CFDC</color>
+    <color name="mobile_color_skeleton_highlight">#F3F6FA</color>
+    <!-- High-contrast Obsidian Ink CTA (Apple flagship style instead of generic purple buttons) -->
+    <color name="mobile_color_inverse_surface">#0F172A</color>
     <color name="mobile_color_on_inverse_surface">#FFFFFF</color>
-    <color name="mobile_color_menu_surface">#FFFFFF</color>
+    <color name="mobile_color_menu_surface">#F2F5FA</color>
 
-    <!-- Surface & Liquid Glass Chrome Tokens (Light) -->
-    <color name="neu_surface">#FFFFFF</color>
-    <color name="neu_highlight">#FFFFFF</color>
-    <color name="neu_shadow_dark">#140F172A</color>
+    <!-- Ceramic Neumorphism 2.0 & Liquid Glass Chrome Tokens (Light) -->
+    <color name="neu_surface">#E8ECF2</color>
+    <color name="neu_highlight">#FAFFFFFF</color>
+    <color name="neu_shadow_dark">#C0C9D7</color>
 
-    <color name="meetube_glass_tint">#D9FFFFFF</color>
-    <color name="meetube_frost_tint">#E6FFFFFF</color>
-    <color name="meetube_bar_tint">#D9F4F6FB</color>
-    <color name="meetube_sheet_glass">#FAFFFFFF</color>
-    <color name="meetube_glass_fill">#FFFFFF</color>
-    <color name="meetube_glass_stroke">#140F172A</color>
-    <color name="meetube_glass_rim">#1A0F172A</color>
-    <color name="meetube_glass_sheen">#80FFFFFF</color>
-    <color name="meetube_glass_selected">#144F46E5</color>
-    <color name="meetube_nav_inactive">#800F172A</color>
-    <color name="meetube_toast_glass">#F00F172A</color>
+    <color name="meetube_glass_tint">#D9EEF1F6</color>
+    <color name="meetube_frost_tint">#E8F2F5FA</color>
+    <color name="meetube_bar_tint">#DCE8ECF2</color>
+    <color name="meetube_sheet_glass">#F6EFF2F7</color>
+    <color name="meetube_glass_fill">#EEF1F6</color>
+    <color name="meetube_glass_stroke">#140B1220</color>
+    <color name="meetube_glass_rim">#A8FFFFFF</color>
+    <color name="meetube_glass_sheen">#99FFFFFF</color>
+    <color name="meetube_glass_selected">#141D4ED8</color>
+    <color name="meetube_nav_inactive">#7A0B1220</color>
+    <color name="meetube_toast_glass">#F20B1220</color>
     <color name="meetube_toast_rim">#29FFFFFF</color>
 
-    <!-- Glass Press Glow (Light) -->
-    <color name="glass_press_fill">#104F46E5</color>
-    <color name="glass_press_rim">#2E4F46E5</color>
-    <color name="glass_press_core">#184F46E5</color>
+    <!-- Tactile Press Glow (Light) -->
+    <color name="glass_press_fill">#0E0F172A</color>
+    <color name="glass_press_rim">#1F0F172A</color>
+    <color name="glass_press_core">#141D4ED8</color>
 
-    <!-- EduSync Stage Accents -->
-    <color name="stage_1_color">#7C3AED</color>
-    <color name="stage_2_color">#2563EB</color>
+    <!-- Curated Editorial Stage Accents (Harmonious Sapphire / Teal / Amber / Rose) -->
+    <color name="stage_1_color">#0F766E</color>
+    <color name="stage_2_color">#1D4ED8</color>
     <color name="stage_3_color">#059669</color>
-    <color name="stage_4_color">#D97706</color>
-    <color name="xp_gold">#D97706</color>
-    <color name="streak_flame">#EF4444</color>
+    <color name="stage_4_color">#B45309</color>
+    <color name="xp_gold">#C27803</color>
+    <color name="streak_flame">#E11D48</color>
 
-    <!-- Status accents (approvals, analytics & resource health) -->
+    <!-- Status accents -->
     <color name="status_urgent">#DC2626</color>
     <color name="status_high">#EA580C</color>
-    <color name="status_medium">#D97706</color>
+    <color name="status_medium">#C27803</color>
     <color name="status_low">#059669</color>
     <color name="status_success">#059669</color>
-    <color name="status_warning">#D97706</color>
+    <color name="status_warning">#C27803</color>
 </resources>

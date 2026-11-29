@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ceramic Light Neumorphism 2.0 Canvas: Same-tone porcelain alabaster #E8ECF2 -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#E8ECF2" />
+        </shape>
+    </item>
+    <!-- Whisper-soft top skylight luminescence so top-left ceramic highlights feel physically lit -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="460dp"
+                android:centerX="0.2"
+                android:centerY="0.0"
+                android:startColor="#38FFFFFF"
+                android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

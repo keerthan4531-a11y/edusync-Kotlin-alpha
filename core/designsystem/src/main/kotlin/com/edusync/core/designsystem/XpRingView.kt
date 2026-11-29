@@ -2,7 +2,9 @@ package com.edusync.core.designsystem
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
+import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.SweepGradient
@@ -10,9 +12,14 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.content.ContextCompat
+import kotlin.math.cos
+import kotlin.math.sin
 
 /**
- * Circular XP progress ring with rounded caps, smooth animated sweep, and theme-aware track/gradient.
+ * Flagship Circular XP Progress Ring (2026 Edition):
+ * - Ceramic recessed grooved track in Light Neumorphism 2.0 (dual inner highlight + shadow).
+ * - Sculpted obsidian groove in Dark Neumorphism 2.0.
+ * - Curated Cobalt -> Cyan -> Emerald luminous sweep with specular tip halo in Liquid Glass.
  */
 class XpRingView @JvmOverloads constructor(
     context: Context,
@@ -21,17 +28,31 @@ class XpRingView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val density = resources.displayMetrics.density
-    private var strokeWidthPx = 7.5f * density
+    private var strokeWidthPx = 8f * density
     private var progressFraction = 0.65f
     private var animator: ValueAnimator? = null
 
     private val arcRect = RectF()
+    private val grooveShadowRect = RectF()
+    private val grooveLightRect = RectF()
 
     private val trackPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = strokeWidthPx
         color = ContextCompat.getColor(context, R.color.mobile_color_track)
+    }
+
+    private val grooveDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = strokeWidthPx * 0.92f
+        maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
+    }
+
+    private val grooveLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = strokeWidthPx * 0.92f
+        maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -41,10 +62,25 @@ class XpRingView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.edusync_accent)
     }
 
+    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeCap = Paint.Cap.ROUND
+        strokeWidth = strokeWidthPx * 1.45f
+        maskFilter = BlurMaskFilter(6f * density, BlurMaskFilter.Blur.NORMAL)
+    }
+
+    private val tipDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Color.WHITE
+    }
+
     fun setStrokeWidthDp(dp: Float) {
         strokeWidthPx = dp * density
         trackPaint.strokeWidth = strokeWidthPx
         progressPaint.strokeWidth = strokeWidthPx
+        glowPaint.strokeWidth = strokeWidthPx * 1.45f
+        grooveDarkPaint.strokeWidth = strokeWidthPx * 0.92f
+        grooveLightPaint.strokeWidth = strokeWidthPx * 0.92f
         updateBounds(width, height)
         invalidate()
     }
@@ -59,8 +95,8 @@ class XpRingView @JvmOverloads constructor(
         }
         val start = progressFraction
         animator = ValueAnimator.ofFloat(start, target).apply {
-            duration = 650L
-            interpolator = DecelerateInterpolator(1.8f)
+            duration = 720L
+            interpolator = DecelerateInterpolator(2.0f)
             addUpdateListener {
                 progressFraction = it.animatedValue as Float
                 invalidate()
@@ -76,37 +112,72 @@ class XpRingView @JvmOverloads constructor(
 
     private fun updateBounds(w: Int, h: Int) {
         if (w <= 0 || h <= 0) return
-        val inset = strokeWidthPx / 2f + 1.5f * density
+        val inset = strokeWidthPx / 2f + 4f * density
         val size = minOf(w, h).toFloat()
         val left = (w - size) / 2f + inset
         val top = (h - size) / 2f + inset
         arcRect.set(left, top, left + size - inset * 2f, top + size - inset * 2f)
 
-        val accent = ContextCompat.getColor(context, R.color.edusync_accent)
-        val violet = ContextCompat.getColor(context, R.color.stage_1_color)
-        val cyan = ContextCompat.getColor(context, R.color.stage_2_color)
+        val grooveOff = 1.25f * density
+        grooveShadowRect.set(arcRect)
+        grooveShadowRect.offset(-grooveOff, -grooveOff)
+        grooveLightRect.set(arcRect)
+        grooveLightRect.offset(grooveOff, grooveOff)
+
+        val cobalt = ContextCompat.getColor(context, R.color.edusync_accent)
+        val sky = ContextCompat.getColor(context, R.color.stage_2_color)
+        val teal = ContextCompat.getColor(context, R.color.stage_3_color)
         progressPaint.shader = SweepGradient(
             w / 2f,
             h / 2f,
-            intArrayOf(accent, violet, cyan, accent),
-            floatArrayOf(0f, 0.45f, 0.8f, 1f)
+            intArrayOf(cobalt, sky, teal, cobalt),
+            floatArrayOf(0f, 0.45f, 0.82f, 1f)
         )
+        glowPaint.color = Color.argb(64, Color.red(cobalt), Color.green(cobalt), Color.blue(cobalt))
+
+        if (ThemeManager.isLightNeumorphism(context)) {
+            trackPaint.color = DesignTokens.CeramicLight.INSET_TOP
+            grooveDarkPaint.color = 0x88B8C2D1.toInt()
+            grooveLightPaint.color = 0xCCFFFFFF.toInt()
+        } else if (ThemeManager.isDarkNeumorphism(context)) {
+            trackPaint.color = DesignTokens.ObsidianDark.INSET_TOP
+            grooveDarkPaint.color = 0xAA080A0E.toInt()
+            grooveLightPaint.color = 0x55303747.toInt()
+        } else {
+            trackPaint.color = ContextCompat.getColor(context, R.color.mobile_color_track)
+        }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (arcRect.isEmpty) return
 
-        // Base ring track
+        val isNeu = ThemeManager.isLightNeumorphism(context) || ThemeManager.isDarkNeumorphism(context)
+        if (isNeu) {
+            // Sculpted recessed track groove
+            canvas.drawArc(grooveShadowRect, 0f, 360f, false, grooveDarkPaint)
+            canvas.drawArc(grooveLightRect, 0f, 360f, false, grooveLightPaint)
+        }
         canvas.drawArc(arcRect, 0f, 360f, false, trackPaint)
 
-        // Rotated sweep arc starting at 12 o'clock (-90 deg)
         val sweep = (progressFraction * 360f).coerceAtLeast(if (progressFraction > 0f) 6f else 0f)
         if (sweep > 0f) {
             canvas.save()
             canvas.rotate(-90f, width / 2f, height / 2f)
+            if (ThemeManager.isLiquidGlass(context)) {
+                canvas.drawArc(arcRect, 0f, sweep, false, glowPaint)
+            }
             canvas.drawArc(arcRect, 0f, sweep, false, progressPaint)
             canvas.restore()
+
+            // Subtle specular pinpoint highlight on active arc cap
+            val rad = Math.toRadians((sweep - 90f).toDouble())
+            val rx = arcRect.width() / 2f
+            val ry = arcRect.height() / 2f
+            val tipX = arcRect.centerX() + (rx * cos(rad)).toFloat()
+            val tipY = arcRect.centerY() + (ry * sin(rad)).toFloat()
+            tipDotPaint.alpha = 215
+            canvas.drawCircle(tipX, tipY, strokeWidthPx * 0.22f, tipDotPaint)
         }
     }
 

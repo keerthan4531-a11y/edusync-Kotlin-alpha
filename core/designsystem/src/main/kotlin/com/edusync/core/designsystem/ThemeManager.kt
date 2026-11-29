@@ -2,12 +2,15 @@ package com.edusync.core.designsystem
 
 import android.content.Context
 import android.graphics.Typeface
+import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
 import com.edusync.core.designsystem.glass.DarkNeumorphicDrawable
+import com.edusync.core.designsystem.glass.LightNeumorphicDrawable
+import com.edusync.core.designsystem.glass.TactileSpringHelper
 
 object ThemeManager {
     private const val PREFS = "edusync_theme"
@@ -17,9 +20,9 @@ object ThemeManager {
     private const val KEY_FONT_SCALE = "font_scale"
 
     enum class UiStyle(val title: String, val subtitle: String) {
-        LIQUID_GLASS("Liquid Glass (Dark)", "Translucent AGSL refraction & AMOLED"),
-        NEUMORPHISM_DARK("Neumorphism (Dark)", "High-end matte #21252E 3D soft depth"),
-        NEUMORPHISM_LIGHT("Neumorphism (Light)", "Soft #E0E5EC extruded daylight UI")
+        LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & spatial obsidian"),
+        NEUMORPHISM_DARK("Obsidian Neumorphism 2.0", "Velvet #1B1E26 sculpted tactile depth"),
+        NEUMORPHISM_LIGHT("Ceramic Neumorphism 2.0", "Soft #E8ECF2 porcelain extruded daylight UI")
     }
 
     enum class FontChoice(val label: String, val typeface: Typeface?) {
@@ -91,6 +94,8 @@ object ThemeManager {
 
     fun isDarkNeumorphism(context: Context): Boolean = getUiStyle(context) == UiStyle.NEUMORPHISM_DARK
 
+    fun isLightNeumorphism(context: Context): Boolean = getUiStyle(context) == UiStyle.NEUMORPHISM_LIGHT
+
     fun getFontChoice(context: Context): FontChoice {
         val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_FONT_CHOICE, FontChoice.SANS.name)
@@ -122,21 +127,26 @@ object ThemeManager {
     fun applyAppearanceToTree(root: View) {
         val ctx = root.context
         val darkNeu = isDarkNeumorphism(ctx)
+        val lightNeu = isLightNeumorphism(ctx)
+        val isNeu = darkNeu || lightNeu
         val fontChoice = getFontChoice(ctx)
         val fontScale = getFontScale(ctx)
-        val cardCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
-        val pillCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
-        val insetCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
 
-        applyRecursive(root, darkNeu, cardCs, pillCs, insetCs, fontChoice, fontScale)
+        val cardCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
+        val pillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
+        val insetCs = if (isNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
+
+        applyRecursive(root, darkNeu, lightNeu, cardCs, pillCs, insetCs, fontChoice, fontScale)
+        TactileSpringHelper.applyToTree(root)
     }
 
     private fun applyRecursive(
         view: View,
         darkNeu: Boolean,
-        cardCs: android.graphics.drawable.Drawable.ConstantState?,
-        pillCs: android.graphics.drawable.Drawable.ConstantState?,
-        insetCs: android.graphics.drawable.Drawable.ConstantState?,
+        lightNeu: Boolean,
+        cardCs: Drawable.ConstantState?,
+        pillCs: Drawable.ConstantState?,
+        insetCs: Drawable.ConstantState?,
         fontChoice: FontChoice,
         fontScale: FontScale
     ) {
@@ -145,22 +155,16 @@ object ThemeManager {
             val density = view.resources.displayMetrics.density
             when {
                 bgCs != null && bgCs == cardCs -> {
-                    (view.parent as? ViewGroup)?.apply {
-                        clipChildren = false
-                        clipToPadding = false
-                    }
+                    allowShadowBleed(view)
                     view.background = DarkNeumorphicDrawable(
                         DarkNeumorphicDrawable.Style.RAISED,
-                        20f * density,
+                        DesignTokens.RADIUS_CARD_DP * density,
                         density
                     )
                     view.setTag(R.id.tag_neu_dark_applied, true)
                 }
                 bgCs != null && bgCs == pillCs -> {
-                    (view.parent as? ViewGroup)?.apply {
-                        clipChildren = false
-                        clipToPadding = false
-                    }
+                    allowShadowBleed(view)
                     view.background = DarkNeumorphicDrawable(
                         DarkNeumorphicDrawable.Style.PILL,
                         22f * density,
@@ -171,10 +175,41 @@ object ThemeManager {
                 bgCs != null && bgCs == insetCs -> {
                     view.background = DarkNeumorphicDrawable(
                         DarkNeumorphicDrawable.Style.PRESSED,
-                        16f * density,
+                        DesignTokens.RADIUS_INSET_DP * density,
                         density
                     )
                     view.setTag(R.id.tag_neu_dark_applied, true)
+                }
+            }
+        } else if (lightNeu && view.getTag(R.id.tag_neu_light_applied) != true) {
+            val bgCs = view.background?.constantState
+            val density = view.resources.displayMetrics.density
+            when {
+                bgCs != null && bgCs == cardCs -> {
+                    allowShadowBleed(view)
+                    view.background = LightNeumorphicDrawable(
+                        LightNeumorphicDrawable.Style.RAISED,
+                        DesignTokens.RADIUS_CARD_DP * density,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_light_applied, true)
+                }
+                bgCs != null && bgCs == pillCs -> {
+                    allowShadowBleed(view)
+                    view.background = LightNeumorphicDrawable(
+                        LightNeumorphicDrawable.Style.PILL,
+                        22f * density,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_light_applied, true)
+                }
+                bgCs != null && bgCs == insetCs -> {
+                    view.background = LightNeumorphicDrawable(
+                        LightNeumorphicDrawable.Style.PRESSED,
+                        DesignTokens.RADIUS_INSET_DP * density,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_light_applied, true)
                 }
             }
         }
@@ -202,8 +237,29 @@ object ThemeManager {
 
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
-                applyRecursive(view.getChildAt(i), darkNeu, cardCs, pillCs, insetCs, fontChoice, fontScale)
+                applyRecursive(
+                    view.getChildAt(i),
+                    darkNeu,
+                    lightNeu,
+                    cardCs,
+                    pillCs,
+                    insetCs,
+                    fontChoice,
+                    fontScale
+                )
             }
+        }
+    }
+
+    private fun allowShadowBleed(view: View) {
+        (view.parent as? ViewGroup)?.apply {
+            clipChildren = false
+            clipToPadding = false
+        }
+        // Also allow grandparent scroll container content column to let outer Gaussian shadows breathe
+        ((view.parent as? View)?.parent as? ViewGroup)?.apply {
+            clipChildren = false
+            clipToPadding = false
         }
     }
 }

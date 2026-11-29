@@ -57,6 +57,12 @@ class MainActivity : AppCompatActivity() {
         if (ThemeManager.isDarkNeumorphism(this)) {
             binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
             binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
+            binding.rootContainer.clipChildren = false
+            binding.navGlassContainer.elevation = 0f
+        } else if (ThemeManager.isLightNeumorphism(this)) {
+            binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_light_backdrop)
+            binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_light_backdrop)
+            binding.rootContainer.clipChildren = false
             binding.navGlassContainer.elevation = 0f
         }
 

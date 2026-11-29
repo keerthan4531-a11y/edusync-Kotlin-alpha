@@ -1,6 +1,19 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark Mode: High-contrast Luminous Pearl Primary CTA Capsule -->
-<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
-    <solid android:color="@color/mobile_color_inverse_surface" />
-    <corners android:radius="999dp" />
-</shape>
+<!-- Dark Mode: High-Contrast Luminous Porcelain Primary CTA Capsule -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="270"
+                android:startColor="#FFFFFF"
+                android:endColor="#E2E8F0" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+    <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <stroke android:width="0.75dp" android:color="#80FFFFFF" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+</layer-list>
