@@ -13,28 +13,41 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
-        <!-- Hero Identity Glass Card -->
+        <!-- Hero Identity Card with Circular XP Ring Avatar (Zero Box Spam) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="20dp">
 
-            <TextView
-                android:id="@+id/tvAvatarInitial"
-                android:layout_width="82dp"
-                android:layout_height="82dp"
-                android:background="@drawable/bg_neu_inset"
-                android:fontFamily="@font/edusync_display"
-                android:gravity="center"
-                android:text="A"
-                android:textColor="@color/edusync_accent"
-                android:textSize="32sp"
-                android:textStyle="bold" />
+            <FrameLayout
+                android:layout_width="98dp"
+                android:layout_height="98dp">
+
+                <com.edusync.core.designsystem.XpRingView
+                    android:id="@+id/xpRingProfile"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <TextView
+                    android:id="@+id/tvAvatarInitial"
+                    android:layout_width="72dp"
+                    android:layout_height="72dp"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_avatar_circle"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="A"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/tvProfileName"
@@ -42,17 +55,17 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.02"
+                android:letterSpacing="-0.025"
                 android:text="Aarav Kumar"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="22sp"
+                android:textSize="23sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvProfileMeta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:layout_marginTop="3dp"
                 android:text="Student • Computer Science"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="13sp" />
@@ -63,95 +76,117 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
                 android:gravity="center"
+                android:lineSpacingExtra="2dp"
                 android:text="Building Android &amp; AI projects"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="12.5sp" />
 
-            <!-- 3-Column Recessed Stat Strip -->
+            <!-- Crisp Hairline Divider -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="18dp"
+                android:layout_marginBottom="14dp"
+                android:background="@color/mobile_color_divider" />
+
+            <!-- 3-Column Hairline-Separated Stat Strip (Zero Nested Boxes) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
+                android:gravity="center_vertical"
                 android:orientation="horizontal">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginEnd="5dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_neu_inset"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="10dp">
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvProfileXp"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
-                        android:text="1450"
-                        android:textColor="@color/stage_1_color"
-                        android:textSize="17sp" />
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:text="1,450"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.06"
                         android:text="TOTAL XP"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="30dp"
+                    android:background="@color/mobile_color_divider" />
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginHorizontal="3dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_neu_inset"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="10dp">
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvProfileCoins"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:text="320"
                         android:textColor="@color/xp_gold"
-                        android:textSize="17sp" />
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.06"
                         android:text="POINTS"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
+                <View
+                    android:layout_width="1dp"
+                    android:layout_height="30dp"
+                    android:background="@color/mobile_color_divider" />
+
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="5dp"
                     android:layout_weight="1"
-                    android:background="@drawable/bg_neu_inset"
                     android:gravity="center"
-                    android:orientation="vertical"
-                    android:paddingVertical="10dp">
+                    android:orientation="vertical">
 
                     <TextView
                         android:id="@+id/tvProfileStreak"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:fontFamily="sans-serif-black"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
                         android:text="7d"
                         android:textColor="@color/streak_flame"
-                        android:textSize="17sp" />
+                        android:textSize="19sp"
+                        android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.06"
                         android:text="STREAK"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10sp"
@@ -159,11 +194,11 @@
                 </LinearLayout>
             </LinearLayout>
 
-            <!-- Level Progress -->
+            <!-- Level Progress Caption & Capsule Bar -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="16dp"
                 android:orientation="horizontal">
 
                 <TextView
@@ -171,16 +206,18 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="sans-serif-medium"
+                    android:fontFamily="@font/edusync_display"
                     android:text="Level 4"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12sp" />
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvProfileNextLevel"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="450 / 1000 XP to Lv 5"
+                    android:fontFeatureSettings="tnum"
+                    android:text="450 / 500 XP to Lv 5"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="11.5sp" />
             </LinearLayout>
@@ -206,14 +243,14 @@
             <TextView
                 android:id="@+id/btnEditProfile"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="42dp"
                 android:layout_marginEnd="6dp"
-                android:layout_weight="1"
+                android:layout_weight="1.15"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
-                android:fontFamily="@font/edusync_body"
                 android:gravity="center"
                 android:text="Edit Profile"
                 android:textColor="@color/mobile_color_on_inverse_surface"
@@ -223,14 +260,14 @@
             <TextView
                 android:id="@+id/btnOpenNotifications"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="42dp"
                 android:layout_marginHorizontal="3dp"
-                android:layout_weight="1"
+                android:layout_weight="0.9"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="@drawable/glass_press"
                 android:fontFamily="sans-serif-medium"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:text="Alerts"
                 android:textColor="@color/mobile_color_on_surface"
@@ -239,47 +276,43 @@
             <TextView
                 android:id="@+id/btnOpenLearningPath"
                 android:layout_width="0dp"
-                android:layout_height="40dp"
+                android:layout_height="42dp"
                 android:layout_marginStart="6dp"
-                android:layout_weight="1"
+                android:layout_weight="0.95"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="@drawable/glass_press"
                 android:fontFamily="sans-serif-medium"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:text="My Path"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="12.5sp" />
         </LinearLayout>
 
-        <!-- Settings Entry Row -->
+        <!-- Settings Entry Row (Preserves Dark Neumorphism & UI Settings Entry) -->
         <LinearLayout
             android:id="@+id/btnOpenSettings"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/glass_press"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="14dp">
 
-            <FrameLayout
+            <ImageView
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:layout_marginEnd="12dp"
-                android:background="@drawable/bg_neu_inset"
-                android:padding="8dp">
-
-                <ImageView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:src="@drawable/ic_target_vec"
-                    app:tint="@color/edusync_accent" />
-            </FrameLayout>
+                android:background="@drawable/bg_accent_soft_pill"
+                android:padding="9dp"
+                android:src="@drawable/ic_target_vec"
+                app:tint="@color/edusync_accent" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -293,12 +326,13 @@
                     android:fontFamily="@font/edusync_display"
                     android:text="Settings"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="1dp"
                     android:text="App • UI Theme, Neumorphism &amp; Fonts"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="12sp" />
@@ -306,26 +340,26 @@
 
             <TextView
                 android:layout_width="wrap_content"
-                android:layout_height="28dp"
-                android:background="@drawable/bg_glass_pill"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
                 android:text="Open ›"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp" />
+                android:textColor="@color/edusync_accent"
+                android:textSize="13sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Section 1: Academic Identity -->
+        <!-- Section 1: Academic Identity (Clean Apple-Settings Hairline Rows) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="8dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
             android:text="ACADEMIC IDENTITY"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -333,21 +367,22 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="4dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_neu_inset"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
-                    android:layout_width="96dp"
+                    android:layout_width="104dp"
                     android:layout_height="wrap_content"
                     android:text="Student ID"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvProfileStudentId"
@@ -355,25 +390,30 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
                     android:gravity="end"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
-                    android:layout_width="96dp"
+                    android:layout_width="104dp"
                     android:layout_height="wrap_content"
                     android:text="Batch &amp; Sem"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvProfileBatch"
@@ -383,23 +423,27 @@
                     android:fontFamily="sans-serif-medium"
                     android:gravity="end"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
                     android:layout_width="76dp"
                     android:layout_height="wrap_content"
                     android:text="Email"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvProfileEmail"
@@ -411,23 +455,27 @@
                     android:gravity="end"
                     android:maxLines="1"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
                     android:layout_width="76dp"
                     android:layout_height="wrap_content"
                     android:text="Phone"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvProfilePhone"
@@ -435,23 +483,25 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
                     android:gravity="end"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Section 2: Skills & Portfolio Links -->
+        <!-- Section 2: Skills & Portfolio Links (Zero Box Spam + Skill Chips) -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="22dp"
             android:layout_marginBottom="8dp"
-            android:fontFamily="sans-serif-medium"
-            android:letterSpacing="0.06"
-            android:text="SKILLS &amp; LINKS"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
+            android:text="SKILLS &amp; PORTFOLIO"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11.5sp"
+            android:textSize="11sp"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -459,46 +509,66 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="4dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_neu_inset"
                 android:orientation="vertical"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Top Skills"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
+
+                <HorizontalScrollView
+                    android:id="@+id/hsvSkillChips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:overScrollMode="never"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/skillChipsContainer"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
 
                 <TextView
                     android:id="@+id/tvProfileSkills"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="4dp"
+                    android:layout_marginTop="6dp"
                     android:fontFamily="sans-serif-medium"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13.5sp" />
+                    android:textSize="13.5sp"
+                    android:visibility="gone" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
                     android:layout_width="76dp"
                     android:layout_height="wrap_content"
                     android:text="GitHub"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvProfileGithub"
@@ -510,23 +580,27 @@
                     android:gravity="end"
                     android:maxLines="1"
                     android:textColor="@color/edusync_accent"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:background="@drawable/bg_neu_inset"
+                android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:padding="12dp">
+                android:paddingVertical="13dp">
 
                 <TextView
                     android:layout_width="76dp"
                     android:layout_height="wrap_content"
                     android:text="LinkedIn"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
+                    android:textSize="13sp" />
 
                 <TextView
                     android:id="@+id/tvProfileLinkedin"
@@ -538,7 +612,7 @@
                     android:gravity="end"
                     android:maxLines="1"
                     android:textColor="@color/edusync_accent"
-                    android:textSize="13sp" />
+                    android:textSize="13.5sp" />
             </LinearLayout>
         </LinearLayout>
     </LinearLayout>

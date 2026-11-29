@@ -1,9 +1,11 @@
 package com.edusync.mobile
 
+import android.graphics.Outline
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
@@ -26,6 +28,15 @@ class LoginFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        // Crisp rounded squircle clipping on brand mark
+        val logoRadius = 16f * resources.displayMetrics.density
+        binding.ivLoginLogo.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, logoRadius)
+            }
+        }
+        binding.ivLoginLogo.clipToOutline = true
 
         binding.btnSignIn.setOnClickListener {
             val email = binding.etEmail.text?.toString()?.trim().orEmpty()

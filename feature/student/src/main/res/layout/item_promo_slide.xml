@@ -18,8 +18,9 @@
             android:id="@+id/tvPromoBadge"
             android:layout_width="wrap_content"
             android:layout_height="22dp"
-            android:background="@drawable/bg_glass_pill"
+            android:background="@drawable/bg_accent_soft_pill"
             android:gravity="center"
+            android:letterSpacing="0.06"
             android:paddingHorizontal="10dp"
             android:text="STAGE 2 &amp; 3"
             android:textColor="@color/edusync_accent"
@@ -31,10 +32,12 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.02"
             android:text="Technical Interview Prep"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="16.5sp" />
+            android:textSize="17sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvPromoSubtitle"

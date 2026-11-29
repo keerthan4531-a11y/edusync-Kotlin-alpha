@@ -2,52 +2,80 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
-    android:background="@drawable/bg_glass_card"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
-    android:paddingHorizontal="16dp"
-    android:paddingVertical="12dp">
-
-    <TextView
-        android:id="@+id/tvRank"
-        android:layout_width="32dp"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-black"
-        android:text="#1"
-        android:textColor="@color/xp_gold"
-        android:textSize="14sp" />
+    android:orientation="vertical">
 
     <LinearLayout
-        android:layout_width="0dp"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingVertical="12dp">
 
         <TextView
-            android:id="@+id/tvStudentName"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvRank"
+            android:layout_width="28dp"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
-            android:text="Divya Sharma"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="14.5sp" />
-
-        <TextView
-            android:id="@+id/tvDepartment"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="CSE • Lv 7"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:text="#4"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="12sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvStudentAvatar"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_avatar_circle"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:text="A"
+            android:textColor="@color/edusync_accent"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvStudentName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+                android:maxLines="1"
+                android:text="Divya Sharma"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="14.5sp" />
+
+            <TextView
+                android:id="@+id/tvDepartment"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="CSE • Lv 7"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/tvStudentXp"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:text="2,840 XP"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvStudentXp"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-black"
-        android:text="2,840 XP"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="13.5sp" />
+    <View
+        android:id="@+id/rowDivider"
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/mobile_color_divider" />
 </LinearLayout>

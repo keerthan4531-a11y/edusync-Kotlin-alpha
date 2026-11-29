@@ -1,6 +1,7 @@
 package com.edusync.feature.student.home
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -36,9 +37,11 @@ class LeaderboardAdapter(
                 else -> ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
             }
         )
+        holder.binding.tvStudentAvatar.text = item.name.firstOrNull()?.uppercase() ?: "S"
         holder.binding.tvStudentName.text = item.name
         holder.binding.tvDepartment.text = "${item.department} • Lv ${item.level}"
         holder.binding.tvStudentXp.text = "${NumberFormat.getInstance().format(item.xp)} XP"
+        holder.binding.rowDivider.visibility = if (position == items.lastIndex) View.GONE else View.VISIBLE
     }
 
     override fun getItemCount(): Int = items.size

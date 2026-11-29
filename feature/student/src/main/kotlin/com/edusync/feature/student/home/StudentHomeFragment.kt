@@ -14,12 +14,14 @@ import androidx.recyclerview.widget.PagerSnapHelper
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.model.LeaderboardEntry
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.stages.LearningPathFragment
 import com.edusync.feature.student.stages.StagesFragment
 import kotlinx.coroutines.launch
+import java.text.NumberFormat
 
 class StudentHomeFragment : Fragment() {
 
@@ -29,6 +31,7 @@ class StudentHomeFragment : Fragment() {
     private val badgesAdapter = BadgesAdapter()
     private val leaderboardAdapter = LeaderboardAdapter()
     private var sortByXpDesc = true
+    private var latestLeaderboard: List<LeaderboardEntry> = emptyList()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -49,7 +52,7 @@ class StudentHomeFragment : Fragment() {
             binding.ivXpCrystal.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
             binding.ivPointsCoin.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
         } else {
-            val radius = 12f * resources.displayMetrics.density
+            val radius = 8f * resources.displayMetrics.density
             listOf(binding.ivXpCrystal, binding.ivPointsCoin).forEach { iv ->
                 iv.setLayerType(View.LAYER_TYPE_NONE, null)
                 iv.outlineProvider = object : android.view.ViewOutlineProvider() {
@@ -92,9 +95,7 @@ class StudentHomeFragment : Fragment() {
         binding.btnSortLeaderboard.setOnClickListener {
             sortByXpDesc = !sortByXpDesc
             binding.btnSortLeaderboard.text = if (sortByXpDesc) "Sort: XP" else "Sort: Level"
-            val list = StudentRepository.leaderboard.value
-            val sorted = if (sortByXpDesc) list.sortedByDescending { it.xp } else list.sortedByDescending { it.level }
-            leaderboardAdapter.submitList(sorted)
+            renderLeaderboard(latestLeaderboard)
         }
 
         val navigate: (Fragment, String) -> Unit = { target, tag ->
@@ -103,6 +104,7 @@ class StudentHomeFragment : Fragment() {
                 .addToBackStack(tag)
                 .commit()
         }
+        binding.btnContinueHero.setOnClickListener { navigate(StagesFragment(), "stages") }
         binding.quickStages.setOnClickListener { navigate(StagesFragment(), "stages") }
         binding.quickClasses.setOnClickListener { navigate(ClassroomsFragment(), "classes") }
         binding.quickPath.setOnClickListener { navigate(LearningPathFragment(), "path") }
@@ -110,9 +112,20 @@ class StudentHomeFragment : Fragment() {
         binding.focusTaskAssignment.setOnClickListener { navigate(ClassroomsFragment(), "classes") }
         binding.focusTaskSprint.setOnClickListener { navigate(StagesFragment(), "stages") }
 
+        val streakDots = listOf(
+            binding.streakDot0,
+            binding.streakDot1,
+            binding.streakDot2,
+            binding.streakDot3,
+            binding.streakDot4,
+            binding.streakDot5,
+            binding.streakDot6
+        )
+
         viewLifecycleOwner.lifecycleScope.launch {
             SessionRepository.session.collect { session ->
                 if (session != null) {
+                    val nf = NumberFormat.getInstance()
                     val firstName = session.name.substringBefore(" ").ifBlank { session.name }
                     val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
                     val greeting = when {
@@ -122,10 +135,38 @@ class StudentHomeFragment : Fragment() {
                     }
                     binding.tvHomeGreeting.text = "$greeting, $firstName"
                     binding.tvHomeSubGreeting.text = "${session.departmentName} • Ready to level up today"
+
                     val level = (session.xp / 500) + 1
+                    val intoLevel = session.xp % 500
+                    val ringPercent = ((intoLevel * 100) / 500).coerceIn(8, 100)
+
                     binding.tvHomeLevelBadge.text = "LV $level"
-                    binding.tvXpValue.text = "${session.xp}"
-                    binding.tvCoinsValue.text = "${session.coins} • ${session.currentStreak}d"
+                    binding.tvRingLevel.text = "LV $level"
+                    binding.tvRingPercent.text = "$ringPercent% XP"
+                    binding.xpRingHome.setProgressPercent(ringPercent, animate = true)
+
+                    binding.tvXpValue.text = nf.format(session.xp)
+                    binding.tvCoinsValue.text = nf.format(session.coins)
+                    binding.tvHeroStreak.text = "${session.currentStreak}d"
+
+                    // Mon–Sun streak visual dots
+                    val activeDays = session.currentStreak.coerceIn(0, 7)
+                    binding.tvStreakTitle.text = "${session.currentStreak}-Day Streak"
+                    binding.tvStreakBadge.text = when {
+                        session.currentStreak >= 7 -> "Perfect Week"
+                        session.currentStreak >= 3 -> "On Fire"
+                        session.currentStreak > 0 -> "Active today"
+                        else -> "Start today"
+                    }
+                    streakDots.forEachIndexed { idx, dotView ->
+                        val isActive = idx < activeDays
+                        dotView.setBackgroundResource(
+                            if (isActive) com.edusync.core.designsystem.R.drawable.bg_streak_dot_active
+                            else com.edusync.core.designsystem.R.drawable.bg_streak_dot_inactive
+                        )
+                        dotView.text = if (isActive) "✓" else ""
+                    }
+
                     val weekly = (session.xp % 1000).coerceAtLeast(250)
                     binding.tvWeeklyGoalValue.text = "$weekly / 1000 XP"
                     binding.pbWeeklyGoal.progress = (weekly * 100) / 1000
@@ -138,9 +179,9 @@ class StudentHomeFragment : Fragment() {
                 val done = status.doneCount
                 binding.tvChallengeProgress.text = if (status.allComplete) "+${status.xpAwarded} XP!" else "$done/3 done"
                 binding.pbChallenges.progress = (done * 100) / 3
-                binding.tvEasyStatus.text = if (status.easy.isDone) "Done " else "+10 pts"
-                binding.tvMediumStatus.text = if (status.medium.isDone) "Done " else "+30 pts"
-                binding.tvHardStatus.text = if (status.hard.isDone) "Done " else "+50 pts"
+                binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
+                binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
+                binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
             }
         }
 
@@ -149,7 +190,49 @@ class StudentHomeFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.leaderboard.collect { leaderboardAdapter.submitList(it) }
+            StudentRepository.leaderboard.collect { list ->
+                latestLeaderboard = list
+                renderLeaderboard(list)
+            }
+        }
+    }
+
+    private fun renderLeaderboard(list: List<LeaderboardEntry>) {
+        val sorted = if (sortByXpDesc) {
+            list.sortedByDescending { it.xp }
+        } else {
+            list.sortedByDescending { it.level }
+        }.mapIndexed { idx, entry -> entry.copy(rank = idx + 1) }
+
+        val nf = NumberFormat.getInstance()
+        if (sorted.size >= 3) {
+            binding.podiumCard.visibility = View.VISIBLE
+            val first = sorted[0]
+            val second = sorted[1]
+            val third = sorted[2]
+
+            binding.tvPodium1Avatar.text = first.name.firstOrNull()?.uppercase() ?: "1"
+            binding.tvPodium1Name.text = first.name.substringBefore(" ")
+            binding.tvPodium1Xp.text = "${nf.format(first.xp)} XP"
+            binding.tvPodium1Meta.text = "${first.department} • Lv ${first.level}"
+
+            binding.tvPodium2Avatar.text = second.name.firstOrNull()?.uppercase() ?: "2"
+            binding.tvPodium2Name.text = second.name.substringBefore(" ")
+            binding.tvPodium2Xp.text = "${nf.format(second.xp)} XP"
+            binding.tvPodium2Meta.text = "${second.department} • Lv ${second.level}"
+
+            binding.tvPodium3Avatar.text = third.name.firstOrNull()?.uppercase() ?: "3"
+            binding.tvPodium3Name.text = third.name.substringBefore(" ")
+            binding.tvPodium3Xp.text = "${nf.format(third.xp)} XP"
+            binding.tvPodium3Meta.text = "${third.department} • Lv ${third.level}"
+
+            val rest = sorted.drop(3)
+            binding.leaderboardListCard.visibility = if (rest.isNotEmpty()) View.VISIBLE else View.GONE
+            leaderboardAdapter.submitList(rest)
+        } else {
+            binding.podiumCard.visibility = View.GONE
+            binding.leaderboardListCard.visibility = if (sorted.isNotEmpty()) View.VISIBLE else View.GONE
+            leaderboardAdapter.submitList(sorted)
         }
     }
 
