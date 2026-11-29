@@ -227,11 +227,24 @@ class NavLens @JvmOverloads constructor(
         return w
     }
 
+    private val barLoc = IntArray(2)
+    private val parentLoc = IntArray(2)
+
     private fun place(barView: View, w: Int, h: Int) {
-        val px = barView.pivotX
-        val py = barView.pivotY
-        translationX = barView.left + barView.translationX + px + (cx - px) * barView.scaleX - left - w / 2f
-        translationY = barView.top + barView.translationY + py + (cy - py) * barView.scaleY - top - h / 2f
+        val parentView = parent as? View
+        if (parentView != null) {
+            barView.getLocationInWindow(barLoc)
+            parentView.getLocationInWindow(parentLoc)
+            val barLeftInParent = (barLoc[0] - parentLoc[0]).toFloat()
+            val barTopInParent = (barLoc[1] - parentLoc[1]).toFloat()
+            translationX = barLeftInParent + cx * barView.scaleX - left - w / 2f
+            translationY = barTopInParent + cy * barView.scaleY - top - h / 2f
+        } else {
+            val px = barView.pivotX
+            val py = barView.pivotY
+            translationX = barView.left + barView.translationX + px + (cx - px) * barView.scaleX - left - w / 2f
+            translationY = barView.top + barView.translationY + py + (cy - py) * barView.scaleY - top - h / 2f
+        }
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
