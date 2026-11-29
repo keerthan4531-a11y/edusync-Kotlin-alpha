@@ -15,13 +15,35 @@
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_glass_pill" />
 
-    <TextView
-        android:layout_width="wrap_content"
+    <LinearLayout
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:fontFamily="sans-serif-black"
-        android:text="INIXA AI Assistant"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="18sp" />
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.02"
+            android:text="INIXA Study Assistant"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="18.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:gravity="center"
+            android:letterSpacing="0.06"
+            android:paddingHorizontal="9dp"
+            android:text="AI TUTOR"
+            android:textColor="@color/edusync_accent"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 
     <TextView
         android:id="@+id/tvAiReply"
@@ -29,8 +51,9 @@
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_glass_card"
+        android:lineSpacingExtra="2dp"
         android:padding="16dp"
-        android:text="Waiting for API config"
+        android:text="Ask me to explain a concept, debug your DSA code, or help prep for your next mock interview."
         android:textColor="@color/mobile_color_on_surface"
         android:textSize="14sp" />
 
@@ -44,10 +67,10 @@
         <EditText
             android:id="@+id/etAiPrompt"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="48dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_glass_pill"
+            android:background="@drawable/bg_neu_inset"
             android:hint="Ask anything..."
             android:paddingHorizontal="16dp"
             android:textColor="@color/mobile_color_on_surface"
@@ -57,12 +80,14 @@
         <Button
             android:id="@+id/btnSendPrompt"
             android:layout_width="wrap_content"
-            android:layout_height="46dp"
+            android:layout_height="48dp"
             android:background="@drawable/bg_primary_pill"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/edusync_display"
             android:paddingHorizontal="18dp"
             android:text="Send"
+            android:textAllCaps="false"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="13.5sp" />
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

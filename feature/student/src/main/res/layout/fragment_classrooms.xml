@@ -12,6 +12,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <LinearLayout
@@ -29,10 +31,12 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFamily="sans-serif-black"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.025"
                     android:text="Classrooms"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp" />
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvClassroomsSummary"
@@ -47,10 +51,12 @@
             <TextView
                 android:id="@+id/btnJoinClass"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
                 android:text="+ Join Code"
@@ -78,12 +84,15 @@
             android:id="@+id/tvEnrolledHeader"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="16dp"
             android:layout_marginBottom="10dp"
-            android:fontFamily="sans-serif-medium"
-            android:text="Enrolled Courses"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
+            android:text="ENROLLED COURSES"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvClassrooms"

@@ -48,15 +48,18 @@
             <TextView
                 android:id="@+id/btnOpenLearningPath"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="14dp"
-                android:text="My Path"
+                android:text="My Path ›"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="12.5sp" />
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout

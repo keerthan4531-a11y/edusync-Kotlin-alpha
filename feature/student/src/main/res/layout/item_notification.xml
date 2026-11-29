@@ -18,21 +18,24 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/edusync_display"
             android:text="Notification"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="15sp" />
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvNotifBadge"
             android:layout_width="wrap_content"
             android:layout_height="20dp"
-            android:background="@drawable/bg_glass_pill"
+            android:background="@drawable/bg_accent_soft_pill"
             android:gravity="center"
-            android:paddingHorizontal="8dp"
+            android:letterSpacing="0.05"
+            android:paddingHorizontal="9dp"
             android:text="NEW"
             android:textColor="@color/edusync_accent"
-            android:textSize="10sp" />
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <TextView
@@ -40,6 +43,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
+        android:lineSpacingExtra="1dp"
         android:text="Details"
         android:textColor="@color/mobile_color_on_surface_secondary"
         android:textSize="13sp" />
@@ -49,6 +53,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
+        android:fontFeatureSettings="tnum"
         android:text="2 hours ago"
         android:textColor="@color/mobile_color_on_surface_secondary"
         android:textSize="11sp" />

@@ -2,6 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical">
 
     <!-- Header: 106dp top padding keeps it clear of the floating app bar -->
@@ -12,18 +14,21 @@
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingTop="106dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
         <TextView
             android:id="@+id/btnBack"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="34dp"
             android:layout_marginEnd="10dp"
             android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
+            android:gravity="center"
             android:paddingHorizontal="12dp"
-            android:paddingVertical="7dp"
-            android:text="Back"
+            android:text="← Back"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="12sp"
             android:textStyle="bold"
@@ -39,137 +44,162 @@
                 android:id="@+id/tvTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="-0.025"
                 android:text="Department Reports"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:text="Generate, schedule &amp; download department reports"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
         </LinearLayout>
 
         <TextView
             android:id="@+id/btnAction"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="36dp"
             android:background="@drawable/bg_primary_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
+            android:gravity="center"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="8dp"
             android:text="+ Generate"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="12sp"
+            android:textSize="12.5sp"
             android:textStyle="bold"
             android:visibility="gone" />
     </LinearLayout>
 
-    <!-- Report pipeline snapshot -->
+    <!-- Report pipeline overline -->
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="6dp"
+        android:layout_marginStart="20dp"
+        android:layout_marginBottom="8dp"
+        android:fontFamily="@font/edusync_display"
+        android:letterSpacing="0.08"
         android:text="REPORT PIPELINE"
         android:textColor="@color/edusync_accent"
-        android:textSize="10sp"
+        android:textSize="10.5sp"
         android:textStyle="bold" />
 
+    <!-- Unified 3-column zero-box-spam glass KPI strip -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_glass_card"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="10dp"
-        android:weightSum="3">
+        android:paddingVertical="14dp">
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_glass_card"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="GENERATED"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+            android:paddingHorizontal="6dp">
 
             <TextView
                 android:id="@+id/tvGeneratedCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
                 android:text="0"
                 android:textColor="@color/stage_3_color"
-                android:textSize="21sp"
+                android:textSize="22sp"
                 android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="5dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_glass_card"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="10dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="SCHEDULED"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.06"
+                android:text="GENERATED"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="9sp"
+                android:textSize="9.5sp"
                 android:textStyle="bold" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="34dp"
+            android:background="@color/mobile_color_divider" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="6dp">
 
             <TextView
                 android:id="@+id/tvScheduledCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
                 android:text="0"
                 android:textColor="@color/stage_2_color"
-                android:textSize="21sp"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.06"
+                android:text="SCHEDULED"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="9.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
+
+        <View
+            android:layout_width="1dp"
+            android:layout_height="34dp"
+            android:background="@color/mobile_color_divider" />
 
         <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:background="@drawable/bg_glass_card"
             android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingHorizontal="8dp"
-            android:paddingVertical="10dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="PENDING"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="9sp"
-                android:textStyle="bold" />
+            android:paddingHorizontal="6dp">
 
             <TextView
                 android:id="@+id/tvPendingCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
                 android:text="0"
                 android:textColor="@color/stage_4_color"
-                android:textSize="21sp"
+                android:textSize="22sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.06"
+                android:text="PENDING"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="9.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
@@ -177,25 +207,25 @@
     <EditText
         android:id="@+id/etSearch"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="44dp"
         android:layout_marginHorizontal="16dp"
-        android:layout_marginBottom="8dp"
-        android:background="@drawable/bg_glass_pill"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_neu_inset"
         android:hint="Search..."
         android:inputType="text"
         android:paddingHorizontal="14dp"
-        android:paddingVertical="10dp"
         android:textColor="@color/mobile_color_on_surface"
         android:textColorHint="@color/mobile_color_on_surface_secondary"
-        android:textSize="13sp"
+        android:textSize="13.5sp"
         android:visibility="gone" />
 
     <HorizontalScrollView
         android:id="@+id/filterScroll"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipToPadding="false"
         android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp"
+        android:paddingBottom="10dp"
         android:scrollbars="none"
         android:visibility="gone">
 
@@ -203,6 +233,8 @@
             android:id="@+id/filterContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
@@ -211,12 +243,16 @@
         android:layout_height="0dp"
         android:layout_weight="1"
         android:clipToPadding="false"
-        android:paddingBottom="100dp">
+        android:overScrollMode="always"
+        android:paddingBottom="104dp"
+        android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/listContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             android:paddingHorizontal="16dp" />
     </ScrollView>

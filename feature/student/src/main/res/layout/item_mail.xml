@@ -2,13 +2,13 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="8dp"
+    android:layout_marginBottom="10dp"
     android:background="@drawable/bg_glass_card"
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/glass_press"
     android:orientation="vertical"
-    android:padding="15dp">
+    android:padding="16dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -21,16 +21,18 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/edusync_display"
             android:text="Dr. Priya Nair"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="14.5sp" />
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvMailTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="10dp"
+            android:fontFeatureSettings="tnum"
             android:text="10:15 AM"
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="11.5sp" />
@@ -49,7 +51,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:fontFamily="sans-serif-black"
+        android:fontFamily="sans-serif-medium"
         android:text="Assignment Feedback"
         android:textColor="@color/mobile_color_on_surface"
         android:textSize="14sp" />
@@ -58,8 +60,9 @@
         android:id="@+id/tvMailSnippet"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
         android:ellipsize="end"
+        android:lineSpacingExtra="1dp"
         android:maxLines="2"
         android:text="Great job on your solution..."
         android:textColor="@color/mobile_color_on_surface_secondary"

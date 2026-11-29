@@ -2,8 +2,10 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingBottom="88dp">
+    android:paddingBottom="96dp">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -12,18 +14,21 @@
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
         android:paddingTop="106dp"
-        android:paddingBottom="8dp">
+        android:paddingBottom="10dp">
 
         <TextView
             android:id="@+id/btnBack"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="34dp"
             android:layout_marginEnd="10dp"
             android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
+            android:gravity="center"
             android:paddingHorizontal="12dp"
-            android:paddingVertical="7dp"
-            android:text="Back"
+            android:text="← Back"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="12sp"
             android:textStyle="bold" />
@@ -37,23 +42,40 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="-0.025"
                 android:text="HOD AI Co-Pilot"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp"
+                android:textSize="21sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
                 android:text="Department health, approvals, workload &amp; reports"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="12sp" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:letterSpacing="0.06"
+            android:paddingHorizontal="9dp"
+            android:text="CO-PILOT"
+            android:textColor="@color/edusync_accent"
+            android:textSize="9.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipToPadding="false"
         android:paddingHorizontal="16dp"
         android:paddingBottom="8dp"
         android:scrollbars="none">
@@ -62,6 +84,8 @@
             android:id="@+id/quickCommandsContainer"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal" />
     </HorizontalScrollView>
 
@@ -70,12 +94,17 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:paddingHorizontal="16dp">
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/chatContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             android:paddingVertical="8dp" />
     </ScrollView>
@@ -83,6 +112,8 @@
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
@@ -91,43 +122,48 @@
         <TextView
             android:id="@+id/btnMic"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="10dp"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
             android:text="Mic"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12sp"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
 
         <EditText
             android:id="@+id/etPrompt"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_glass_pill"
+            android:background="@drawable/bg_neu_inset"
             android:hint="Ask the HOD Co-Pilot..."
             android:inputType="text"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp"
             android:textColor="@color/mobile_color_on_surface"
             android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
+            android:textSize="13.5sp" />
 
         <TextView
             android:id="@+id/btnSend"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="44dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_primary_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="10dp"
+            android:gravity="center"
+            android:paddingHorizontal="16dp"
             android:text="Send"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="12sp"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
