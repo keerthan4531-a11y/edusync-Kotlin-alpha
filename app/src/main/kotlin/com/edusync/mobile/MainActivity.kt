@@ -376,11 +376,7 @@ class MainActivity : AppCompatActivity() {
     private fun updateNavSelectionVisuals(activeIdx: Int, hoveredIdx: Int) {
         val tabRow = binding.liquidNavPillContainer.tabRow
         val accentColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.edusync_accent)
-        val activeColor = if (ThemeManager.isLiquidGlass(this)) {
-            ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        } else {
-            accentColor
-        }
+        val activeColor = accentColor
         val inactiveColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.meetube_nav_inactive)
         val highlightIdx = if (hoveredIdx >= 0) hoveredIdx else activeIdx
 

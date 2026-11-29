@@ -187,11 +187,14 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                 rimPaint.alpha = (180 * alphaFactor).toInt()
             }
             else -> {
-                fillPaint.shader = null
-                fillPaint.color = ContextCompat.getColor(context, R.color.meetube_glass_selected)
-                fillPaint.alpha = (225 * alphaFactor).toInt()
-                rimPaint.color = 0x38FFFFFF
-                rimPaint.alpha = (200 * alphaFactor).toInt()
+                fillPaint.shader = LinearGradient(
+                    pillRect.left, pillRect.top, pillRect.left, pillRect.bottom,
+                    0x2CFFFFFF, 0x12FFFFFF,
+                    Shader.TileMode.CLAMP
+                )
+                fillPaint.alpha = (255 * alphaFactor).toInt()
+                rimPaint.color = 0x44FFFFFF
+                rimPaint.alpha = (255 * alphaFactor).toInt()
             }
         }
 
