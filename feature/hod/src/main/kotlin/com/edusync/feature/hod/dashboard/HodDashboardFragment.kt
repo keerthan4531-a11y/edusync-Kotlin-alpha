@@ -10,6 +10,7 @@ import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.HodRepository
@@ -26,9 +27,9 @@ import com.edusync.core.model.HodDepartmentSettings
 import com.edusync.core.model.HodFacultyMember
 import com.edusync.core.model.HodReportItem
 import com.edusync.core.model.HodResourceItem
+import com.edusync.feature.hod.ai.HodAiFragment
 import com.edusync.feature.hod.analytics.HodAnalyticsFragment
 import com.edusync.feature.hod.approvals.HodApprovalsFragment
-import com.edusync.feature.hod.ai.HodAiFragment
 import com.edusync.feature.hod.common.HodUiHelpers
 import com.edusync.feature.hod.curriculum.HodCurriculumFragment
 import com.edusync.feature.hod.databinding.FragmentHodDashboardBinding
@@ -82,27 +83,42 @@ class HodDashboardFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnQuickReport.setOnClickListener { go(HodReportsFragment()) }
-        binding.btnHodAi.setOnClickListener { go(HodAiFragment()) }
-        binding.btnOpenApprovals.setOnClickListener { go(HodApprovalsFragment()) }
+        binding.btnQuickReport.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            go(HodReportsFragment())
+        }
+        binding.btnHodAi.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            go(HodAiFragment())
+        }
+        binding.btnOpenApprovals.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            go(HodApprovalsFragment())
+        }
         binding.btnApproveAll.setOnClickListener {
             val count = HodRepository.quickApproveAllPending()
-            Haptics.tap(binding.root)
+            Haptics.confirm(binding.root)
             GlassToast.show(
                 requireContext(),
-                if (count > 0) "Approved $count pending requests • dashboard updated"
+                if (count > 0) "Approved $count pending requests · dashboard updated"
                 else "No pending approvals to clear"
             )
         }
-        binding.btnOpenFaculty.setOnClickListener { showAddFacultyDialog() }
-        binding.btnNewReport.setOnClickListener { showNewReportDialog() }
+        binding.btnOpenFaculty.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            showAddFacultyDialog()
+        }
+        binding.btnNewReport.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            showNewReportDialog()
+        }
 
-        binding.kpiFaculty.setOnClickListener { go(HodFacultyFragment()) }
-        binding.kpiApprovals.setOnClickListener { go(HodApprovalsFragment()) }
-        binding.kpiCourses.setOnClickListener { go(HodCurriculumFragment()) }
-        binding.kpiAssets.setOnClickListener { go(HodResourcesFragment()) }
-        binding.kpiRating.setOnClickListener { go(HodFacultyFragment()) }
-        binding.kpiInactive.setOnClickListener { go(HodFacultyFragment()) }
+        binding.kpiFaculty.setOnClickListener { Haptics.nav(it, false); go(HodFacultyFragment()) }
+        binding.kpiApprovals.setOnClickListener { Haptics.nav(it, false); go(HodApprovalsFragment()) }
+        binding.kpiCourses.setOnClickListener { Haptics.nav(it, false); go(HodCurriculumFragment()) }
+        binding.kpiAssets.setOnClickListener { Haptics.nav(it, false); go(HodResourcesFragment()) }
+        binding.kpiRating.setOnClickListener { Haptics.nav(it, false); go(HodFacultyFragment()) }
+        binding.kpiInactive.setOnClickListener { Haptics.nav(it, false); go(HodFacultyFragment()) }
 
         viewLifecycleOwner.lifecycleScope.launch {
             combine(
@@ -154,14 +170,14 @@ class HodDashboardFragment : Fragment() {
 
         binding.tvHodDept.text = data.settings.deptName
         binding.tvHodSubtitle.text =
-            "Academic Year ${data.settings.academicYear} • ${data.settings.campus}"
+            "Academic Year ${data.settings.academicYear} · ${data.settings.campus}"
         binding.tvDeptCodeChip.text = data.settings.deptCode
 
         val totalWeeks = data.settings.semWeeks.coerceAtLeast(1)
         val currentWeek = ((Calendar.getInstance().get(Calendar.WEEK_OF_YEAR) - 1) % totalWeeks) + 1
         binding.pbSemester.max = totalWeeks
         binding.pbSemester.progress = currentWeek
-        binding.tvSemesterWeek.text = "Week $currentWeek of $totalWeeks • ${data.settings.building}"
+        binding.tvSemesterWeek.text = "Week $currentWeek of $totalWeeks · ${data.settings.building}"
 
         binding.tvStatFaculty.text = data.faculty.size.toString()
         binding.tvStatApprovals.text = pending.size.toString()
@@ -180,10 +196,10 @@ class HodDashboardFragment : Fragment() {
         val ratingPct = ((rating / 5.0) * 100).toInt().coerceIn(0, 100)
         val healthScore = ((syllabusPct + activeRatio + ratingPct) / 3).coerceIn(45, 99)
 
-        binding.hodHealthRing.setStrokeWidthDp(6f)
+        binding.hodHealthRing.setStrokeWidthDp(6.5f)
         binding.hodHealthRing.setProgressPercent(healthScore, animate = true)
         binding.tvHodHealthScore.text = "$healthScore%"
-        binding.tvHodHealthSummary.text = "Syllabus $syllabusPct% • Active faculty $activeRatio%"
+        binding.tvHodHealthSummary.text = "Syllabus $syllabusPct% · Active faculty $activeRatio%"
         binding.hodTrendSparkline.setData(
             points = listOf(
                 (healthScore - 11).coerceAtLeast(40).toFloat(),
@@ -209,7 +225,7 @@ class HodDashboardFragment : Fragment() {
         binding.tvAttentionCount.text = if (pending.isEmpty()) {
             "No pending requests"
         } else {
-            "Top ${minOf(3, pending.size)} of ${pending.size} pending • $urgent urgent"
+            "Top ${minOf(3, pending.size)} of ${pending.size} pending · $urgent urgent"
         }
         binding.tvAllClear.visibility = if (pending.isEmpty()) View.VISIBLE else View.GONE
 
@@ -219,16 +235,17 @@ class HodDashboardFragment : Fragment() {
                     ctx,
                     item,
                     { decide(item.id, ApprovalStatus.APPROVED, "Approved") },
-                    { decide(item.id, ApprovalStatus.REJECTED, "Rejected") }
+                    { decide(item.id, ApprovalStatus.REJECTED, "Declined") }
                 )
             )
         }
+        HodUiHelpers.applyLuxuryMaterial(binding.attentionContainer)
     }
 
     private fun decide(id: String, status: ApprovalStatus, verb: String) {
         HodRepository.updateApproval(id, status)
-        Haptics.tap(binding.root)
-        GlassToast.show(requireContext(), "$verb request • dashboard updated")
+        Haptics.confirm(binding.root)
+        GlassToast.show(requireContext(), "$verb request · dashboard updated")
     }
 
     private fun renderPulse(
@@ -251,7 +268,7 @@ class HodDashboardFragment : Fragment() {
                     "${member.workloadPercent}% workload",
                     member.workloadPercent,
                     color,
-                    12
+                    14
                 )
             )
         }
@@ -265,7 +282,7 @@ class HodDashboardFragment : Fragment() {
                 "${syllabus.first}/${syllabus.second} topics",
                 syllabusPct,
                 DesignR.color.stage_3_color,
-                14
+                16
             )
         )
 
@@ -275,41 +292,52 @@ class HodDashboardFragment : Fragment() {
             HodUiHelpers.progressRow(
                 ctx,
                 "Lab assets available",
-                "$available of $total • $inUse in use, $maintenance in maintenance",
+                "$available of $total · $inUse in use, $maintenance maintenance",
                 if (total > 0) available * 100 / total else 0,
                 DesignR.color.stage_2_color,
-                14
+                16
             )
         )
     }
 
     private fun renderCalendar(ctx: android.content.Context) {
         binding.calendarContainer.removeAllViews()
-        HodRepository.calendarEvents().take(2).forEach { event ->
+        val displayFont = ResourcesCompat.getFont(ctx, DesignR.font.edusync_display)
+        val events = HodRepository.calendarEvents().take(3)
+        events.forEachIndexed { index, event ->
             val color = calendarColor(event)
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 gravity = Gravity.CENTER_VERTICAL
-                setBackgroundResource(DesignR.drawable.bg_neu_inset)
-                setPadding(
-                    HodUiHelpers.dp(ctx, 12),
-                    HodUiHelpers.dp(ctx, 10),
-                    HodUiHelpers.dp(ctx, 12),
-                    HodUiHelpers.dp(ctx, 10)
-                )
+                setPadding(0, HodUiHelpers.dp(ctx, 14), 0, HodUiHelpers.dp(ctx, 14))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = HodUiHelpers.dp(ctx, 8) }
+                )
             }
-            row.addView(HodUiHelpers.statusChip(ctx, event.date, color, endMarginDp = 12))
+            row.addView(TextView(ctx).apply {
+                text = event.date.uppercase()
+                textSize = 10.5f
+                letterSpacing = 0.06f
+                typeface = displayFont ?: typeface
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(ctx, color))
+                minWidth = HodUiHelpers.dp(ctx, 74)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = HodUiHelpers.dp(ctx, 12) }
+            })
             row.addView(LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                addView(HodUiHelpers.titleText(ctx, event.title, 13f))
+                addView(HodUiHelpers.titleText(ctx, event.title, 14.5f))
                 addView(HodUiHelpers.subtitleText(ctx, event.type, 2))
             })
             binding.calendarContainer.addView(row)
+            if (index < events.lastIndex) {
+                binding.calendarContainer.addView(HodUiHelpers.divider(ctx))
+            }
         }
     }
 
@@ -329,19 +357,19 @@ class HodDashboardFragment : Fragment() {
             HubRow(
                 DesignR.drawable.ic_people_vec, DesignR.color.edusync_accent,
                 "Faculty Management",
-                "${data.faculty.size} members • Workload, ratings & onboarding",
+                "${data.faculty.size} members · Workload, ratings & onboarding",
                 "Open"
             ) { go(HodFacultyFragment()) },
             HubRow(
                 DesignR.drawable.ic_shield_vec, DesignR.color.status_high,
                 "Approvals Queue",
-                "$pending pending requests • Leaves, budgets & communities",
+                "$pending pending requests · Leaves, budgets & communities",
                 "Review"
             ) { go(HodApprovalsFragment()) },
             HubRow(
                 DesignR.drawable.ic_roadmap_vec, DesignR.color.stage_1_color,
                 "Curriculum & Syllabus",
-                "${data.courses.size} courses • Syllabus, Calendar & Assignments",
+                "${data.courses.size} courses · Syllabus, Calendar & Assignments",
                 "Manage"
             ) { go(HodCurriculumFragment()) },
             HubRow(
@@ -353,19 +381,19 @@ class HodDashboardFragment : Fragment() {
             HubRow(
                 DesignR.drawable.ic_briefcase_vec, DesignR.color.stage_3_color,
                 "Department Reports",
-                "${data.reports.size} reports • Attendance, Results & Budgets",
+                "${data.reports.size} reports · Attendance, Results & Budgets",
                 "View"
             ) { go(HodReportsFragment()) },
             HubRow(
                 DesignR.drawable.ic_bolt_vec, DesignR.color.xp_gold,
                 "Lab & Resource Assets",
-                "$available available, $maintenance in maintenance • Equipment & software",
+                "$available available, $maintenance in maintenance · Equipment & software",
                 "Manage"
             ) { go(HodResourcesFragment()) },
             HubRow(
                 DesignR.drawable.ic_terminal_vec, DesignR.color.stage_4_color,
                 "Department Settings",
-                "${data.settings.deptCode} • Building ${data.settings.building}, Academic config",
+                "${data.settings.deptCode} · Building ${data.settings.building}, Academic config",
                 "Config"
             ) { go(HodSettingsFragment()) }
         )
@@ -379,11 +407,14 @@ class HodDashboardFragment : Fragment() {
                     item.title,
                     item.subtitle,
                     item.cta,
-                    item.onClick,
-                    topMarginDp = if (index == 0) 0 else 8
+                    item.onClick
                 )
             )
+            if (index < modules.lastIndex) {
+                binding.hubCardsContainer.addView(HodUiHelpers.divider(ctx))
+            }
         }
+        HodUiHelpers.applyLuxuryMaterial(binding.hubCardsContainer)
     }
 
     private fun showAddFacultyDialog() {

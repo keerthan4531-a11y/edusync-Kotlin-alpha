@@ -24,7 +24,7 @@ object GlassRimHelper {
             val bg = root.background
             if (bg is LayerDrawable) {
                 val density = root.resources.displayMetrics.density
-                val cornerPx = if (root.height > (56 * density)) {
+                val cornerPx = if (root is ViewGroup || root.height > (56 * density)) {
                     DesignTokens.RADIUS_CARD_DP * density
                 } else {
                     22f * density

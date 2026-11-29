@@ -6,4 +6,5 @@
     <item name="tag_tactile_spring_applied" type="id" />
     <item name="tag_base_text_size" type="id" />
     <item name="tag_font_applied" type="id" />
+    <item name="tag_dynamic_material_observer" type="id" />
 </resources>

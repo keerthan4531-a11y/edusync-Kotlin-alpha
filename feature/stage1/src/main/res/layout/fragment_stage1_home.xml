@@ -2,11 +2,12 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="104dp"
+    android:paddingHorizontal="18dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="116dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -16,66 +17,84 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
-        <!-- Header Row -->
+        <!-- Flagship iOS 26 Editorial Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btnBackFromStage1"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="← Back"
+                android:letterSpacing="-0.015"
+                android:paddingStart="13dp"
+                android:paddingEnd="15dp"
+                android:text="‹  Back"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
-            <LinearLayout
+            <View
                 android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="Communication"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Stage 1 • Fluency, articulation &amp; AI conversation"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.10"
+                android:text="STAGE 01  ·  FLUENCY STUDIO"
+                android:textColor="@color/stage_1_color"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Unique Stage 1 Hero: Fluency Studio + Circular Fluency Ring -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.03"
+            android:text="Communication"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="27sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="2dp"
+            android:layout_marginTop="3dp"
+            android:text="Articulation, executive listening &amp; live AI dialogue coaching"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="13sp" />
+
+        <!-- Hero Pedestal: Live AI Speaking Coach + Fluency Ring -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="20dp"
             android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="22dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -84,16 +103,14 @@
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
                     android:orientation="vertical"
-                    android:paddingEnd="14dp">
+                    android:paddingEnd="16dp">
 
                     <TextView
                         android:layout_width="wrap_content"
-                        android:layout_height="22dp"
-                        android:background="@drawable/bg_accent_soft_pill"
-                        android:gravity="center"
-                        android:letterSpacing="0.06"
-                        android:paddingHorizontal="10dp"
-                        android:text="FLUENCY STUDIO"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.09"
+                        android:text="●  LIVE SPEAKING STUDIO"
                         android:textColor="@color/stage_1_color"
                         android:textSize="10sp"
                         android:textStyle="bold" />
@@ -101,43 +118,44 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
+                        android:layout_marginTop="7dp"
                         android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="-0.02"
-                        android:text="Live AI Speaking Coach"
+                        android:letterSpacing="-0.025"
+                        android:text="AI Speaking Coach"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="18sp"
+                        android:textSize="20sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="Practice real interviews &amp; workplace dialogues"
+                        android:layout_marginTop="4dp"
+                        android:lineSpacingMultiplier="1.2"
+                        android:text="Practice real interviews &amp; workplace dialogues with instant clarity feedback"
                         android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
+                        android:textSize="12.5sp" />
 
                     <TextView
                         android:id="@+id/btnHeroAiConvo"
                         android:layout_width="wrap_content"
-                        android:layout_height="36dp"
-                        android:layout_marginTop="12dp"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="16dp"
                         android:background="@drawable/bg_primary_pill"
                         android:clickable="true"
                         android:focusable="true"
                         android:fontFamily="@font/edusync_display"
                         android:foreground="@drawable/glass_press"
                         android:gravity="center"
-                        android:paddingHorizontal="16dp"
+                        android:paddingHorizontal="18dp"
                         android:text="Start Session  ›"
                         android:textColor="@color/mobile_color_on_inverse_surface"
-                        android:textSize="12.5sp"
+                        android:textSize="13sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
                 <FrameLayout
-                    android:layout_width="86dp"
-                    android:layout_height="86dp">
+                    android:layout_width="92dp"
+                    android:layout_height="92dp">
 
                     <com.edusync.core.designsystem.XpRingView
                         android:id="@+id/stage1FluencyRing"
@@ -156,17 +174,20 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/edusync_display"
                             android:fontFeatureSettings="tnum"
+                            android:letterSpacing="-0.02"
                             android:text="76%"
                             android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="16sp"
+                            android:textSize="18sp"
                             android:textStyle="bold" />
 
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Fluency"
+                            android:letterSpacing="0.06"
+                            android:text="FLUENCY"
                             android:textColor="@color/mobile_color_on_surface_secondary"
-                            android:textSize="10sp" />
+                            android:textSize="8.5sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </FrameLayout>
             </LinearLayout>
@@ -174,11 +195,11 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="12dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="14dp"
                 android:background="@color/mobile_color_divider" />
 
-            <!-- 3-Column Fluency Metrics (Zero Nested Boxes) -->
+            <!-- 3-Column Tabular Fluency Telemetry -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -199,13 +220,14 @@
                         android:fontFeatureSettings="tnum"
                         android:text="88%"
                         android:textColor="@color/stage_1_color"
-                        android:textSize="15.5sp"
+                        android:textSize="17sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:letterSpacing="0.05"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.07"
                         android:text="CLARITY"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="9.5sp"
@@ -214,7 +236,7 @@
 
                 <View
                     android:layout_width="1dp"
-                    android:layout_height="24dp"
+                    android:layout_height="26dp"
                     android:background="@color/mobile_color_divider" />
 
                 <LinearLayout
@@ -231,14 +253,15 @@
                         android:fontFeatureSettings="tnum"
                         android:text="420"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15.5sp"
+                        android:textSize="17sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:letterSpacing="0.05"
-                        android:text="WORDS"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.07"
+                        android:text="LEXICON"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="9.5sp"
                         android:textStyle="bold" />
@@ -246,7 +269,7 @@
 
                 <View
                     android:layout_width="1dp"
-                    android:layout_height="24dp"
+                    android:layout_height="26dp"
                     android:background="@color/mobile_color_divider" />
 
                 <LinearLayout
@@ -263,14 +286,15 @@
                         android:fontFeatureSettings="tnum"
                         android:text="6 / 6"
                         android:textColor="@color/stage_3_color"
-                        android:textSize="15.5sp"
+                        android:textSize="17sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:letterSpacing="0.05"
-                        android:text="MODULES"
+                        android:layout_marginTop="2dp"
+                        android:letterSpacing="0.07"
+                        android:text="TRACKS"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="9.5sp"
                         android:textStyle="bold" />
@@ -283,264 +307,278 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:layout_marginTop="20dp"
-            android:layout_marginBottom="10dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="12dp"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
-            android:text="CORE COMMUNICATION TRACKS"
+            android:letterSpacing="0.10"
+            android:text="COMMUNICATION LABS"
             android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
 
-        <!-- 2-Column Grid of 6 Main Features -->
+        <!-- Sculpted 2-Column Bento Grid (Row 1) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/cardListening"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="15dp">
+                android:padding="18dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comm_listening" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Listening"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:text="Audio comprehension drills"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/cardReading"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="15dp">
+                android:padding="18dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comm_reading" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Reading"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:text="Passages &amp; inference"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Sculpted 2-Column Bento Grid (Row 2) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/cardWriting"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="15dp">
+                android:padding="18dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comm_writing" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Writing"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:text="Essays, emails &amp; tone"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/cardSpeaking"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="15dp">
+                android:padding="18dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comm_speaking" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Speaking"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:text="Pronunciation &amp; pace"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Sculpted 2-Column Bento Grid (Row 3) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
             <LinearLayout
                 android:id="@+id/cardVocabulary"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="15dp">
+                android:padding="18dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comm_vocab" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="Vocabulary"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:text="Flashcards &amp; idioms"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
 
             <LinearLayout
                 android:id="@+id/cardAiConvo"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="7dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="15dp">
+                android:padding="18dp">
 
                 <ImageView
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
+                    android:layout_width="44dp"
+                    android:layout_height="44dp"
                     android:scaleType="fitCenter"
                     android:src="@drawable/ic_comm_aiconvo" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.015"
                     android:text="AI Convo"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
+                    android:layout_marginTop="3dp"
                     android:text="Real-time roleplay"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
+                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 

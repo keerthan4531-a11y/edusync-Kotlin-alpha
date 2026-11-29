@@ -5,62 +5,55 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingBottom="96dp">
+    android:paddingBottom="108dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="106dp"
-        android:paddingBottom="10dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.025"
-                android:text="Faculty AI Co-Pilot"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="21sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Voice &amp; text commands for classrooms, grading &amp; analytics"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
+        android:clipChildren="false"
+        android:orientation="vertical"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="104dp"
+        android:paddingBottom="12dp">
 
         <TextView
             android:layout_width="wrap_content"
-            android:layout_height="22dp"
-            android:background="@drawable/bg_accent_soft_pill"
+            android:layout_height="wrap_content"
             android:fontFamily="@font/edusync_display"
-            android:gravity="center"
-            android:letterSpacing="0.06"
-            android:paddingHorizontal="9dp"
-            android:text="CO-PILOT"
+            android:letterSpacing="0.10"
+            android:text="FACULTY AI CO-PILOT"
             android:textColor="@color/edusync_accent"
-            android:textSize="9.5sp"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.03"
+            android:text="Teaching Assistant"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="25sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:text="Voice &amp; text commands for classrooms, grading &amp; analytics"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="12.5sp" />
     </LinearLayout>
 
     <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
         android:clipToPadding="false"
-        android:paddingHorizontal="16dp"
-        android:paddingBottom="8dp"
+        android:paddingHorizontal="18dp"
+        android:paddingTop="2dp"
+        android:paddingBottom="10dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -77,9 +70,10 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
+        android:clipChildren="false"
         android:clipToPadding="false"
         android:overScrollMode="always"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="18dp"
         android:scrollbars="none">
 
         <LinearLayout
@@ -99,13 +93,13 @@
         android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
+        android:paddingHorizontal="18dp"
         android:paddingVertical="10dp">
 
         <TextView
             android:id="@+id/btnMic"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="46dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_glass_pill"
             android:clickable="true"
@@ -113,29 +107,29 @@
             android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
             android:gravity="center"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="15dp"
             android:text="Mic"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12.5sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
         <EditText
             android:id="@+id/etPrompt"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="46dp"
             android:layout_weight="1"
             android:background="@drawable/bg_neu_inset"
-            android:hint="Ask AI Co-Pilot..."
+            android:hint="Ask AI Co-Pilot…"
             android:inputType="text"
-            android:paddingHorizontal="14dp"
+            android:paddingHorizontal="16dp"
             android:textColor="@color/mobile_color_on_surface"
             android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="13.5sp" />
+            android:textSize="14sp" />
 
         <TextView
             android:id="@+id/btnSend"
             android:layout_width="wrap_content"
-            android:layout_height="44dp"
+            android:layout_height="46dp"
             android:layout_marginStart="8dp"
             android:background="@drawable/bg_primary_pill"
             android:clickable="true"
@@ -143,10 +137,10 @@
             android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
             android:gravity="center"
-            android:paddingHorizontal="16dp"
+            android:paddingHorizontal="18dp"
             android:text="Send"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="12.5sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

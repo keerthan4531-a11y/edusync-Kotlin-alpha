@@ -6,23 +6,27 @@ import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
+import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
 
 /**
- * Whole-App iOS 26 Luxury Page Chrome Engine.
+ * Whole-App iOS 26 Luxury Page Chrome & Dynamic Material Engine.
  *
- * Automatically applied to EVERY Fragment across all modules (Student, Stage 1–4, Faculty, HOD, AI Admin)
+ * Automatically applied to EVERY Fragment across all 12 modules (Student, Stage 1–4, Faculty, HOD)
  * from MainActivity's FragmentLifecycleCallbacks:
  *  1. Detects primary scroll surface & drives smooth scroll-reactive Top Bar glass morphing + collapsing title.
- *  2. Upgrades legacy text "← Back" pills across all inner pages into sleek, refined iOS floating back pills.
- *  3. Gently elevates primary page titles & horizontal breathing room for cohesive flagship iOS 26 editorial rhythm.
+ *  2. Upgrades legacy text "← Back" / "← ..." pills across all inner pages into sleek iOS 26 chevron capsules.
+ *  3. Elevates legacy 20–23sp headings to tight-tracked display titles & ensures floating-chrome safe padding.
  *  4. Recursively unclips parent ViewGroups so Ceramic Light & Obsidian Dark Neumorphism 2.0 Gaussian shadows never clip.
- *  5. Applies crisp, subtle iOS entrance elevation motion (respecting Reduce Motion accessibility).
+ *  5. Attaches lightweight dynamic hierarchy observers to LinearLayout containers so cards/pills added dynamically
+ *     at runtime (StateFlow updates, removeAllViews() + addView()) automatically receive full 2026 Neumorphism/Liquid Glass!
+ *  6. Applies crisp, subtle iOS entrance elevation motion (respecting Reduce Motion accessibility).
  */
 object IosPageChromeHelper {
 
@@ -43,6 +47,7 @@ object IosPageChromeHelper {
         polishLegacyBackButtons(root)
         polishEditorialHierarchy(root, primaryTitleView)
         ensureShadowBleed(root)
+        attachDynamicMaterialObservers(root, depth = 0)
         attachScrollObserver(root, inferredTitle, scrollCallback)
         animateSubtleEntrance(root)
     }
@@ -112,15 +117,16 @@ object IosPageChromeHelper {
     }
 
     /**
-     * Automatically refines legacy "← Back" pills across all feature modules into sleek
-     * iOS 26 compact chevron-back capsules ("‹ Back") with tighter optical balance.
+     * Automatically refines legacy "← Back" / "← Projects" pills across all feature modules
+     * into sleek iOS 26 compact chevron-back capsules ("‹  Back") with tighter optical balance.
      */
     private fun polishLegacyBackButtons(view: View) {
         if (view is TextView) {
             val raw = view.text?.toString()?.trim().orEmpty()
-            if (raw.equals("← Back", ignoreCase = true) || raw == "←") {
+            if (raw.startsWith("←")) {
+                val label = raw.removePrefix("←").trim().ifEmpty { "Back" }
                 val density = view.resources.displayMetrics.density
-                view.text = "‹  Back"
+                view.text = "‹  $label"
                 view.letterSpacing = -0.015f
                 view.gravity = Gravity.CENTER
                 view.minHeight = (36 * density).toInt()
@@ -140,8 +146,10 @@ object IosPageChromeHelper {
     }
 
     /**
-     * Whole-app editorial polish: elevates legacy 20–23sp headings to crisp iOS 26 tight-tracked
-     * display titles and ensures comfortable 18dp horizontal gutters on root scroll surfaces.
+     * Whole-app editorial polish:
+     * - Elevates legacy 20–23.5sp headings to crisp iOS 26 tight-tracked display titles.
+     * - Ensures comfortable 18dp horizontal gutters and safe floating-chrome clearance (104dp top / 114dp bottom)
+     *   for legacy inner screens (e.g. older Stage 1–3 practice screens with 84dp top / 96dp bottom).
      */
     private fun polishEditorialHierarchy(root: View, primaryTitleView: TextView?) {
         val dm = root.resources.displayMetrics
@@ -154,11 +162,59 @@ object IosPageChromeHelper {
         }
 
         val targetPadH = (18 * dm.density).toInt()
-        val scroll = findFirstScrollContainer(root)
-        if (scroll is ScrollView || scroll is NestedScrollView) {
-            if (scroll.paddingLeft in 1 until targetPadH && scroll.paddingRight in 1 until targetPadH) {
-                scroll.updatePadding(left = targetPadH, right = targetPadH)
+        val minFloatingTop = (102 * dm.density).toInt()
+        val legacyTopLow = (72 * dm.density).toInt()
+        val targetBottom = (114 * dm.density).toInt()
+        val legacyBottomLow = (80 * dm.density).toInt()
+
+        val targetSurface = findFirstScrollContainer(root) ?: root
+        if (targetSurface is ScrollView || targetSurface is NestedScrollView || targetSurface === root) {
+            val left = if (targetSurface.paddingLeft in 1 until targetPadH) targetPadH else targetSurface.paddingLeft
+            val right = if (targetSurface.paddingRight in 1 until targetPadH) targetPadH else targetSurface.paddingRight
+            val top = if (targetSurface.paddingTop in legacyTopLow until minFloatingTop) {
+                (104 * dm.density).toInt()
+            } else {
+                targetSurface.paddingTop
             }
+            val bottom = if (targetSurface.paddingBottom in legacyBottomLow until targetBottom) {
+                targetBottom
+            } else {
+                targetSurface.paddingBottom
+            }
+            if (left != targetSurface.paddingLeft || right != targetSurface.paddingRight ||
+                top != targetSurface.paddingTop || bottom != targetSurface.paddingBottom
+            ) {
+                targetSurface.updatePadding(left = left, top = top, right = right, bottom = bottom)
+            }
+        }
+    }
+
+    /**
+     * Recursively attaches lightweight hierarchy listeners to LinearLayout containers so ANY view
+     * dynamically inserted after onViewCreated (StateFlow lists, practice drills, chat bubbles,
+     * dynamic filter pills) automatically receives Ceramic Light / Obsidian Dark Neumorphism 2.0
+     * or iOS 26 Liquid Glass rims + unclipped shadow bleed.
+     */
+    private fun attachDynamicMaterialObservers(view: View, depth: Int) {
+        if (depth > 6 || view !is ViewGroup || view is RecyclerView) return
+        if (view is LinearLayout && view.getTag(R.id.tag_dynamic_material_observer) != true) {
+            view.setTag(R.id.tag_dynamic_material_observer, true)
+            view.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
+                override fun onChildViewAdded(parent: View?, child: View?) {
+                    if (child == null) return
+                    ThemeManager.applyAppearanceToTree(child)
+                    GlassRimHelper.applyToTree(child)
+                    ensureShadowBleed(child)
+                    if (parent is ViewGroup) {
+                        ensureShadowBleed(parent)
+                    }
+                }
+
+                override fun onChildViewRemoved(parent: View?, child: View?) = Unit
+            })
+        }
+        for (i in 0 until view.childCount) {
+            attachDynamicMaterialObservers(view.getChildAt(i), depth + 1)
         }
     }
 
