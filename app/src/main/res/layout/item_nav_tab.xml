@@ -5,6 +5,8 @@
     android:layout_weight="1"
     android:background="@drawable/bg_nav_item"
     android:clickable="true"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:focusable="true"
     android:gravity="center"
     android:orientation="vertical"
@@ -12,20 +14,20 @@
 
     <ImageView
         android:id="@+id/ivNavIcon"
-        android:layout_width="22dp"
-        android:layout_height="22dp"
+        android:layout_width="21dp"
+        android:layout_height="21dp"
         android:src="@drawable/ic_home" />
 
     <TextView
         android:id="@+id/tvNavLabel"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="2dp"
+        android:layout_marginTop="3dp"
         android:ellipsize="end"
         android:fontFamily="@font/edusync_display"
-        android:letterSpacing="0.01"
+        android:letterSpacing="0.005"
         android:maxLines="1"
         android:text="Home"
-        android:textSize="10.5sp"
+        android:textSize="10sp"
         android:textStyle="bold" />
 </LinearLayout>

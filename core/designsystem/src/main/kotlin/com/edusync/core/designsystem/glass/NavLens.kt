@@ -5,25 +5,35 @@ import android.animation.AnimatorListenerAdapter
 import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
 import android.graphics.Path
+import android.graphics.RectF
 import android.graphics.RenderEffect
 import android.graphics.RenderNode
 import android.graphics.RuntimeShader
+import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.annotation.RequiresApi
+import com.edusync.core.designsystem.ThemeManager
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 
 /**
- * 1:1 port of MeeTube's Scroll-Morphing Liquid Glass Bubble ([NavLens]):
- * Swells taller than the bar, glides with spring physics + velocity stretch,
- * magnifies (1.12x) & refracts (16dp AGSL) the bar icons under it, and settles into the tab.
+ * Flagship iOS 26 `_UILiquidLensView` Droplet Physics Engine:
+ * - Swells physically taller than the floating tab capsule when lifted or dragged.
+ * - Real-time drag velocity squash-and-stretch (surface tension) + smooth edge rubber-banding.
+ * - API 33+ Liquid Glass: Live RenderNode 1.14x optical magnification + 18dp AGSL lens refraction
+ *   + chromatic edge dispersion + specular crystal rim.
+ * - Cross-theme & API < 33 fallback: Sculpted translucent luminous/ceramic jelly droplet so
+ *   the liquid bubble glide & bounce feel flawless on every Android device & all 3 visual themes.
  */
 class NavLens @JvmOverloads constructor(
     context: Context,
@@ -33,6 +43,13 @@ class NavLens @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val barClip = Path()
     private val lensClip = Path()
+    private val fallbackRect = RectF()
+    private val fallbackFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val fallbackRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.1f * density
+    }
+
     private var node: RenderNode? = null
     private var rim: Drawable? = null
     private var bar: GlassView? = null
@@ -42,14 +59,44 @@ class NavLens @JvmOverloads constructor(
     private var magnify = 1f
     private var cx = 0f
     private var cy = 0f
+    private var smoothedVelocityX = 0f
+    private var lastDragX = Float.NaN
     private var dragging = false
 
-    fun follow(barView: GlassView, tab: View, xInBar: Float) {
+    /**
+     * Continuously tracks finger dragging across the floating tab bar with:
+     * - Smooth rubber-banding if dragged past the bar's left/right bounds
+     * - Velocity-proportional horizontal stretch & vertical squash (droplet surface tension)
+     */
+    fun follow(barView: GlassView, tab: View, rawXInBar: Float) {
+        if (barView.width <= 0 || tab.width <= 0) return
         bar = barView
         cy = barView.height / 2f
-        cx = xInBar
+
+        // Soft rubber-banding near edges
+        val minCenter = tab.width * 0.48f
+        val maxCenter = (barView.width - tab.width * 0.48f).coerceAtLeast(minCenter)
+        val clampedX = when {
+            rawXInBar < minCenter -> minCenter - rubberBand(minCenter - rawXInBar, 14f * density)
+            rawXInBar > maxCenter -> maxCenter + rubberBand(rawXInBar - maxCenter, 14f * density)
+            else -> rawXInBar
+        }
+
+        if (!lastDragX.isNaN()) {
+            val instantVx = (clampedX - lastDragX) / density
+            smoothedVelocityX = smoothedVelocityX * 0.62f + instantVx * 0.38f
+        } else {
+            smoothedVelocityX = 0f
+        }
+        lastDragX = clampedX
+        cx = clampedX
+
         val w = fit(tab)
         val h = layoutParams.height
+        val speedNorm = (abs(smoothedVelocityX) / 22f).coerceIn(0f, 1f)
+        val dragStretchX = 1f + (DRAG_STRETCH * speedNorm)
+        val dragSquashY = 1f - (DRAG_STRETCH * 0.36f * speedNorm)
+
         if (!dragging) {
             dragging = true
             stop()
@@ -58,15 +105,30 @@ class NavLens @JvmOverloads constructor(
                 scaleX = (tab.width - 4f * density) / w
                 scaleY = tab.height.toFloat() / h
             }
+            magnify = MAGNIFY
             alpha = 1f
             visibility = VISIBLE
-            animate().scaleX(1f).scaleY(1f).setDuration(GROW_MS.toLong())
+            animate().scaleX(1.03f).scaleY(1.02f).setDuration(GROW_MS.toLong())
                 .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
+        } else {
+            animate().cancel()
+            scaleX = dragStretchX
+            scaleY = dragSquashY
+            magnify = lerp(MAGNIFY, MAGNIFY + 0.04f, speedNorm)
         }
+
+        // Subtle horizontal drag lean on the parent capsule bar itself (iOS 26 magnetic inertia)
+        val barPull = sign(smoothedVelocityX) * speedNorm * 2.2f * density
+        barView.translationX = barView.translationX * 0.7f + barPull * 0.3f
+
         place(barView, w, h)
         invalidate()
     }
 
+    /**
+     * Plays the full iOS 26 liquid droplet leap -> stretch -> glide -> settle spring animation
+     * from [fromX] to the destination tab [to].
+     */
     fun play(
         barView: GlassView,
         fromX: Float,
@@ -75,31 +137,32 @@ class NavLens @JvmOverloads constructor(
         onSettled: () -> Unit
     ) {
         Haptics.nav(barView, dragging = false)
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-            jiggle(barView, if (centreInBar(to, barView) > fromX) 1 else -1)
+        if (barView.width <= 0 || to.width <= 0) {
             onSettled()
             return
         }
         stop()
         dragging = false
+        lastDragX = Float.NaN
+        smoothedVelocityX = 0f
         bar = barView
         val toX = centreInBar(to, barView)
-        jiggle(barView, if (toX > fromX) 1 else -1)
+        jiggle(barView, if (toX >= fromX) 1 else -1)
         cy = barView.height / 2f
         val w = fit(to)
         val h = layoutParams.height
-        val restX = (to.width - 4f * density) / w
-        val restY = to.height.toFloat() / h
+        val restX = ((to.width - 4f * density) / w).coerceIn(0.6f, 1f)
+        val restY = (to.height.toFloat() / h).coerceIn(0.6f, 1f)
         clipTo(barView)
 
-        val glide = Motion.Spring(0f, 1f, 0f, GLIDE_STIFFNESS, GLIDE_DAMPING, 0.004f)
-        val glideMs = max(1L, glide.durationMs)
+        val glide = Motion.Spring(0f, 1f, 0f, GLIDE_STIFFNESS, GLIDE_DAMPING, 0.003f)
+        val glideMs = max(160L, glide.durationMs)
         var peakSpeed = 1e-3f
         for (i in 1 until 40) {
             peakSpeed = max(peakSpeed, speed(glide, i / 40f))
         }
-        val reach = min(1f, abs(toX - fromX) / max(1, to.width))
-        val settleAt = GLIDE_DELAY_MS + (glideMs * 0.7f).roundToInt()
+        val reach = min(1.15f, abs(toX - fromX) / max(1f, to.width.toFloat()))
+        val settleAt = GLIDE_DELAY_MS + (glideMs * 0.72f).roundToInt()
         val total = settleAt + SETTLE_MS.toLong()
 
         visibility = VISIBLE
@@ -115,14 +178,14 @@ class NavLens @JvmOverloads constructor(
                 val presence = grow * (1f - settle)
                 val spd = if (travel <= 0f || travel >= 1f) 0f else min(1f, speed(glide, travel) / peakSpeed) * reach
                 magnify = lerp(1f, MAGNIFY, presence)
-                if (settle > 0f && !settled) {
+                if (settle > 0.15f && !settled) {
                     settled = true
                     onSettled()
                 }
                 cx = fromX + (toX - fromX) * glide.getInterpolation(travel)
                 scaleX = lerp(restX, 1f, presence) * (1f + STRETCH * spd)
-                scaleY = lerp(restY, 1f, presence) * (1f - (STRETCH / 3f) * spd)
-                alpha = clamp(presence * 1.6f)
+                scaleY = lerp(restY, 1f, presence) * (1f - (STRETCH * 0.34f) * spd)
+                alpha = clamp(presence * 1.75f)
                 place(barView, w, h)
                 invalidate()
             }
@@ -153,8 +216,8 @@ class NavLens @JvmOverloads constructor(
     }
 
     private fun fit(tab: View): Int {
-        val w = (tab.width + GROW_W_DP * density).roundToInt()
-        val h = (tab.height + GROW_H_DP * density).roundToInt()
+        val w = (tab.width + GROW_W_DP * density).roundToInt().coerceAtLeast((54f * density).roundToInt())
+        val h = (tab.height + GROW_H_DP * density).roundToInt().coerceAtLeast((48f * density).roundToInt())
         val lp = layoutParams
         if (lp.width != w || lp.height != h) {
             lp.width = w
@@ -175,13 +238,59 @@ class NavLens @JvmOverloads constructor(
         val r = min(w, h) / 2f
         lensClip.reset()
         lensClip.addRoundRect(0f, 0f, w.toFloat(), h.toFloat(), r, r, Path.Direction.CW)
+        fallbackRect.set(1f * density, 1f * density, w - 1f * density, h - 1f * density)
         rim = GlassView.rim(r, density).apply { setBounds(0, 0, w, h) }
     }
 
     override fun onDraw(canvas: Canvas) {
         val barView = bar ?: return
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !canvas.isHardwareAccelerated) return
-        drawLens(canvas, barView)
+        if (width <= 0 || height <= 0) return
+
+        val useLiveAgslLens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            canvas.isHardwareAccelerated &&
+            ThemeManager.isLiquidGlass(context)
+
+        if (useLiveAgslLens) {
+            drawLens(canvas, barView)
+        } else {
+            drawSculptedDroplet(canvas)
+        }
+    }
+
+    /**
+     * Sculpted luminous jelly droplet for Ceramic Light Neumorphism, Obsidian Dark Neumorphism,
+     * and Android API < 33 devices so fluid liquid motion is guaranteed everywhere.
+     */
+    private fun drawSculptedDroplet(canvas: Canvas) {
+        val r = fallbackRect.height() / 2f
+        when {
+            ThemeManager.isLightNeumorphism(context) -> {
+                fallbackFillPaint.shader = LinearGradient(
+                    0f, 0f, width.toFloat(), height.toFloat(),
+                    0xB8FFFFFF.toInt(), 0x88DCE3EE.toInt(),
+                    Shader.TileMode.CLAMP
+                )
+                fallbackRimPaint.color = 0xE6FFFFFF.toInt()
+            }
+            ThemeManager.isDarkNeumorphism(context) -> {
+                fallbackFillPaint.shader = LinearGradient(
+                    0f, 0f, width.toFloat(), height.toFloat(),
+                    0x44FFFFFF, 0x18FFFFFF,
+                    Shader.TileMode.CLAMP
+                )
+                fallbackRimPaint.color = 0x52FFFFFF
+            }
+            else -> {
+                fallbackFillPaint.shader = LinearGradient(
+                    0f, 0f, 0f, height.toFloat(),
+                    0x38FFFFFF, 0x16FFFFFF,
+                    Shader.TileMode.CLAMP
+                )
+                fallbackRimPaint.color = 0x66FFFFFF
+            }
+        }
+        canvas.drawRoundRect(fallbackRect, r, r, fallbackFillPaint)
+        canvas.drawRoundRect(fallbackRect, r, r, fallbackRimPaint)
     }
 
     @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -198,8 +307,8 @@ class NavLens @JvmOverloads constructor(
                 setFloatUniform("radius", min(w, h) / 2f)
                 setFloatUniform("refractionHeight", REFRACTION_DP * density)
                 setFloatUniform("refractionAmount", -REFRACTION_DP * density)
-                setFloatUniform("depthEffect", 1f)
-                setFloatUniform("chromaticAberration", 1f)
+                setFloatUniform("depthEffect", 1.05f)
+                setFloatUniform("chromaticAberration", 1.1f)
             }
             hwNode.setRenderEffect(RenderEffect.createRuntimeShaderEffect(lens, "content"))
         }
@@ -214,24 +323,25 @@ class NavLens @JvmOverloads constructor(
         canvas.save()
         canvas.clipPath(lensClip)
         canvas.drawRenderNode(hwNode)
-        val isDark = com.edusync.core.designsystem.ThemeManager.isDarkMode(context)
-        canvas.drawColor(if (isDark) TINT else 0x14000000)
+        val isDark = ThemeManager.isDarkMode(context)
+        canvas.drawColor(if (isDark) TINT else 0x16FFFFFF)
         canvas.restore()
         rim?.draw(canvas)
     }
 
     companion object {
-        private const val GLIDE_DELAY_MS = 16L
-        private const val GROW_MS = 90f
-        private const val SETTLE_MS = 140f
-        private const val GLIDE_STIFFNESS = 1000f
-        private const val GLIDE_DAMPING = 0.82f
-        private const val MAGNIFY = 1.12f
-        private const val GROW_W_DP = 12f
-        private const val GROW_H_DP = 6f
-        private const val STRETCH = 0.26f
-        private const val REFRACTION_DP = 16f
-        private const val TINT = 0x10FFFFFF
+        private const val GLIDE_DELAY_MS = 14L
+        private const val GROW_MS = 85f
+        private const val SETTLE_MS = 145f
+        private const val GLIDE_STIFFNESS = 920f
+        private const val GLIDE_DAMPING = 0.78f
+        private const val MAGNIFY = 1.14f
+        private const val GROW_W_DP = 16f
+        private const val GROW_H_DP = 10f
+        private const val STRETCH = 0.28f
+        private const val DRAG_STRETCH = 0.22f
+        private const val REFRACTION_DP = 18f
+        private const val TINT = 0x14FFFFFF
 
         fun centreInBar(tab: View, bar: View): Float {
             var x = tab.width / 2f
@@ -249,21 +359,25 @@ class NavLens @JvmOverloads constructor(
             bar.pivotX = bar.width / 2f
             bar.pivotY = bar.height / 2f
             bar.animate()
-                .translationX(dir * 3f * bar.resources.displayMetrics.density)
-                .scaleX(1.018f)
-                .scaleY(0.982f)
-                .setDuration(110L)
+                .translationX(dir * 3.5f * bar.resources.displayMetrics.density)
+                .scaleX(1.02f)
+                .scaleY(0.98f)
+                .setDuration(105L)
                 .setInterpolator(Motion.EMPHASIZED_DECELERATE)
                 .withEndAction {
                     bar.animate()
                         .translationX(0f)
                         .scaleX(1f)
                         .scaleY(1f)
-                        .setDuration(240L)
+                        .setDuration(250L)
                         .setInterpolator(Motion.STANDARD)
                         .start()
                 }
                 .start()
+        }
+
+        private fun rubberBand(overshoot: Float, limit: Float): Float {
+            return (1f - (1f / ((overshoot * 0.55f / limit) + 1f))) * limit
         }
 
         private fun speed(spring: Motion.Spring, u: Float): Float {

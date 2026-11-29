@@ -18,6 +18,7 @@ import androidx.dynamicanimation.animation.FloatValueHolder
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.edusync.core.designsystem.R
+import com.edusync.core.designsystem.ThemeManager
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -192,6 +193,8 @@ class GlassChipTrack @JvmOverloads constructor(
             canvas.drawRoundRect(pillRect, radius, radius, pillPaint)
         }
         super.dispatchDraw(canvas)
-        rim.draw(canvas)
+        if (ThemeManager.isLiquidGlass(context)) {
+            rim.draw(canvas)
+        }
     }
 }

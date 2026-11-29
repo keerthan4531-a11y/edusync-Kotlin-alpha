@@ -4,14 +4,18 @@
     android:id="@+id/rootContainer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_liquid_backdrop">
+    android:background="@drawable/bg_liquid_backdrop"
+    android:clipChildren="false"
+    android:clipToPadding="false">
 
     <!-- Main Fragment Host wrapped in live GlassSource RenderNode -->
     <com.edusync.core.designsystem.glass.GlassSource
         android:id="@+id/glassSource"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="@drawable/bg_liquid_backdrop">
+        android:background="@drawable/bg_liquid_backdrop"
+        android:clipChildren="false"
+        android:clipToPadding="false">
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/fragmentContainer"
@@ -19,7 +23,7 @@
             android:layout_height="match_parent" />
     </com.edusync.core.designsystem.glass.GlassSource>
 
-    <!-- MeeTube Frosted Top Bar (live RenderEffect blur + fade) -->
+    <!-- iOS 26 Adaptive Top Floating Chrome (Zero Logout / Theme Clutter) -->
     <com.edusync.core.designsystem.glass.GlassView
         android:id="@+id/topBarWrapper"
         android:layout_width="match_parent"
@@ -27,7 +31,7 @@
         android:layout_gravity="top"
         android:visibility="gone"
         app:glassCornerRadius="0dp"
-        app:glassFadeBottom="20dp"
+        app:glassFadeBottom="22dp"
         app:glassLiquid="false"
         app:glassTint="@color/meetube_bar_tint">
 
@@ -35,122 +39,177 @@
             android:id="@+id/topBar"
             android:layout_width="match_parent"
             android:layout_height="@dimen/mobile_title_bar_height"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="16dp">
+            android:paddingHorizontal="18dp">
 
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_marginEnd="8dp"
-                android:src="@drawable/ic_edusync_logo" />
-
-            <TextView
-                android:id="@+id/tvBrandTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.025"
-                android:maxLines="1"
-                android:text="EduSync"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="18.5sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <!-- Compact AI Spark Pill -->
-            <LinearLayout
-                android:id="@+id/btnAiAssistant"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp">
-
-                <ImageView
-                    android:layout_width="14dp"
-                    android:layout_height="14dp"
-                    android:layout_marginEnd="5dp"
-                    android:src="@drawable/ic_ai_spark"
-                    app:tint="@color/edusync_accent" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_body"
-                    android:maxLines="1"
-                    android:text="INIXA"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <!-- Theme Toggle Glass Circle -->
+            <!-- Floating Circular Back Button (auto-shown on nested inner pages) -->
             <ImageButton
-                android:id="@+id/btnThemeToggle"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="8dp"
+                android:id="@+id/btnTopBack"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_glass_pill"
-                android:contentDescription="Toggle theme"
+                android:contentDescription="Navigate back"
                 android:foreground="@drawable/glass_press"
-                android:padding="8dp"
-                android:src="@drawable/ic_theme"
+                android:padding="7dp"
+                android:src="@drawable/ic_back_chevron"
+                android:visibility="gone"
                 app:tint="@color/mobile_color_on_surface" />
 
-            <!-- Sign Out Glass Circle -->
-            <ImageButton
-                android:id="@+id/btnLogout"
-                android:layout_width="34dp"
-                android:layout_height="34dp"
+            <!-- Minimal Brand Mark (hidden when nested back button is active) -->
+            <ImageView
+                android:id="@+id/ivBrandLogo"
+                android:layout_width="26dp"
+                android:layout_height="26dp"
+                android:layout_marginEnd="9dp"
+                android:src="@drawable/ic_edusync_logo" />
+
+            <!-- Dynamic Contextual Collapsing Title -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:id="@+id/tvBrandTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.028"
+                    android:maxLines="1"
+                    android:text="EduSync"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvCollapsedContext"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/edusync_body"
+                    android:maxLines="1"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11sp"
+                    android:visibility="gone" />
+            </LinearLayout>
+
+            <!-- Single Tactile Account & Appearance Control Orb -->
+            <FrameLayout
+                android:id="@+id/btnControlOrb"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
                 android:background="@drawable/bg_glass_pill"
-                android:contentDescription="Sign out"
-                android:foreground="@drawable/glass_press"
-                android:padding="8dp"
-                android:src="@drawable/ic_logout"
-                app:tint="@color/mobile_color_on_surface_secondary" />
+                android:clickable="true"
+                android:contentDescription="Account and appearance controls"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press">
+
+                <TextView
+                    android:id="@+id/tvControlInitials"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.02"
+                    android:text="ES"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="7dp"
+                    android:layout_height="7dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="4dp"
+                    android:layout_marginEnd="4dp"
+                    android:background="@drawable/bg_status_dot_live" />
+            </FrameLayout>
         </LinearLayout>
     </com.edusync.core.designsystem.glass.GlassView>
 
-    <!-- MeeTube Floating Liquid-Glass Pill Bottom Navigation (live AGSL refraction + blur + rim) -->
-    <com.edusync.core.designsystem.glass.GlassView
-        android:id="@+id/navGlassContainer"
+    <!-- Signature iOS 26 Bottom Floating Dock: 4-Tab Liquid Capsule + Detached Circular INIXA AI Orb -->
+    <LinearLayout
+        android:id="@+id/bottomDockRow"
         android:layout_width="match_parent"
-        android:layout_height="@dimen/meetube_nav_height"
+        android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
         android:layout_marginHorizontal="@dimen/meetube_nav_side_margin"
         android:layout_marginBottom="@dimen/meetube_nav_bottom_margin"
-        android:elevation="8dp"
-        android:visibility="gone"
-        app:glassCornerRadius="32dp"
-        app:glassLiquid="true"
-        app:glassTint="@color/meetube_glass_tint">
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
 
-        <LinearLayout
-            android:id="@+id/floatingNavPill"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:orientation="horizontal"
-            android:paddingHorizontal="6dp"
-            android:paddingVertical="6dp" />
-    </com.edusync.core.designsystem.glass.GlassView>
+        <!-- Left Floating Liquid Glass 4-Tab Capsule -->
+        <com.edusync.core.designsystem.glass.GlassView
+            android:id="@+id/navGlassContainer"
+            android:layout_width="0dp"
+            android:layout_height="@dimen/meetube_nav_height"
+            android:layout_marginEnd="10dp"
+            android:layout_weight="1"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:elevation="8dp"
+            app:glassCornerRadius="@dimen/meetube_nav_corner"
+            app:glassLiquid="true"
+            app:glassTint="@color/meetube_glass_tint">
 
-    <!-- Scroll-Morphing Liquid Glass Bubble (NavLens) -->
+            <com.edusync.core.designsystem.glass.LiquidNavPillContainer
+                android:id="@+id/liquidNavPillContainer"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:paddingHorizontal="5dp"
+                android:paddingVertical="5dp" />
+        </com.edusync.core.designsystem.glass.GlassView>
+
+        <!-- Right Detached Circular Floating INIXA AI Orb (iOS 26 Detached Island Architecture) -->
+        <com.edusync.core.designsystem.glass.GlassView
+            android:id="@+id/aiOrbContainer"
+            android:layout_width="@dimen/meetube_nav_height"
+            android:layout_height="@dimen/meetube_nav_height"
+            android:clickable="true"
+            android:contentDescription="Open INIXA AI Assistant"
+            android:elevation="8dp"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            app:glassCornerRadius="@dimen/meetube_nav_corner"
+            app:glassLiquid="true"
+            app:glassTint="@color/meetube_glass_tint">
+
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:padding="11dp">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_accent_soft_pill" />
+
+                <ImageView
+                    android:id="@+id/ivAiOrbSpark"
+                    android:layout_width="22dp"
+                    android:layout_height="22dp"
+                    android:layout_gravity="center"
+                    android:src="@drawable/ic_ai_spark"
+                    app:tint="@color/edusync_accent" />
+            </FrameLayout>
+        </com.edusync.core.designsystem.glass.GlassView>
+    </LinearLayout>
+
+    <!-- Scroll-Morphing iOS 26 Liquid Glass Droplet Bubble (NavLens) -->
     <com.edusync.core.designsystem.glass.NavLens
         android:id="@+id/navLens"
-        android:layout_width="80dp"
-        android:layout_height="64dp"
-        android:elevation="12dp"
+        android:layout_width="84dp"
+        android:layout_height="68dp"
+        android:elevation="14dp"
         android:visibility="gone" />
 
 </FrameLayout>

@@ -1,93 +1,180 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
     android:paddingTop="12dp"
-    android:paddingBottom="24dp">
+    android:paddingBottom="26dp">
 
-    <!-- Sheet Handle -->
+    <!-- Grab Handle -->
     <View
-        android:layout_width="36dp"
+        android:layout_width="38dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
         android:layout_marginBottom="16dp"
         android:background="@drawable/bg_glass_pill" />
 
+    <!-- Header -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <TextView
+        <FrameLayout
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_accent_soft_pill">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_gravity="center"
+                android:src="@drawable/ic_ai_spark"
+                app:tint="@color/edusync_accent" />
+        </FrameLayout>
+
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.02"
-            android:text="INIXA Study Assistant"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="18.5sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="22dp"
-            android:background="@drawable/bg_accent_soft_pill"
-            android:gravity="center"
-            android:letterSpacing="0.06"
-            android:paddingHorizontal="9dp"
-            android:text="AI TUTOR"
-            android:textColor="@color/edusync_accent"
-            android:textSize="9.5sp"
-            android:textStyle="bold" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="INIXA Intelligence"
+                android:textAppearance="@style/TextAppearance.EduSync.Headline" />
+
+            <TextView
+                android:id="@+id/tvAiSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Context-aware study &amp; career co-pilot"
+                android:textAppearance="@style/TextAppearance.EduSync.Caption" />
+        </LinearLayout>
     </LinearLayout>
 
-    <TextView
-        android:id="@+id/tvAiReply"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:background="@drawable/bg_glass_card"
-        android:lineSpacingExtra="2dp"
-        android:padding="16dp"
-        android:text="Ask me to explain a concept, debug your DSA code, or help prep for your next mock interview."
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="14sp" />
-
-    <LinearLayout
+    <!-- Quick Prompt Suggestion Chips -->
+    <HorizontalScrollView
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
+        android:clipToPadding="false"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingVertical="4dp">
+
+            <TextView
+                android:id="@+id/chipPrompt1"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="Explain Sliding Window"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/chipPrompt2"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:layout_marginEnd="8dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="Prep Mock Interview"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="12sp" />
+
+            <TextView
+                android:id="@+id/chipPrompt3"
+                android:layout_width="wrap_content"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="Summarize My Week"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="12sp" />
+        </LinearLayout>
+    </HorizontalScrollView>
+
+    <!-- Sculpted Response Canvas -->
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:maxHeight="240dp"
+        android:scrollbars="none">
+
+        <TextView
+            android:id="@+id/tvAiReply"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_card"
+            android:lineSpacingExtra="3dp"
+            android:padding="18dp"
+            android:text="Ask me to break down a concept, review your code logic, or prepare tailored interview questions."
+            android:textAppearance="@style/TextAppearance.EduSync.Body" />
+    </ScrollView>
+
+    <!-- Recessed Input Bar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="16dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <EditText
             android:id="@+id/etAiPrompt"
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="8dp"
+            android:layout_height="50dp"
+            android:layout_marginEnd="10dp"
             android:layout_weight="1"
             android:background="@drawable/bg_neu_inset"
-            android:hint="Ask anything..."
-            android:paddingHorizontal="16dp"
+            android:hint="Ask INIXA anything..."
+            android:paddingHorizontal="18dp"
             android:textColor="@color/mobile_color_on_surface"
             android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="14sp" />
+            android:textSize="14.5sp" />
 
         <Button
             android:id="@+id/btnSendPrompt"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="50dp"
             android:background="@drawable/bg_primary_pill"
             android:fontFamily="@font/edusync_display"
-            android:paddingHorizontal="18dp"
-            android:text="Send"
+            android:paddingHorizontal="20dp"
+            android:text="Ask"
             android:textAllCaps="false"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="13.5sp"
+            android:textSize="14sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

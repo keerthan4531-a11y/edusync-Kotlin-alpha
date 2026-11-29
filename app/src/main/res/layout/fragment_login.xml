@@ -3,6 +3,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:overScrollMode="always"
     android:scrollbars="none">
@@ -12,318 +14,203 @@
         android:layout_height="wrap_content"
         android:clipChildren="false"
         android:clipToPadding="false"
-        android:gravity="center"
         android:orientation="vertical"
-        android:paddingHorizontal="20dp"
-        android:paddingVertical="32dp">
+        android:paddingHorizontal="22dp"
+        android:paddingTop="56dp"
+        android:paddingBottom="40dp">
 
-        <!-- Brand Mark & Editorial Header -->
-        <ImageView
-            android:id="@+id/ivLoginLogo"
-            android:layout_width="56dp"
-            android:layout_height="56dp"
-            android:layout_marginBottom="12dp"
-            android:scaleType="centerCrop"
-            android:src="@drawable/ic_edusync_logo" />
+        <!-- Minimal Top Utility Bar: Live Appearance Preview Pill -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="end|center_vertical"
+            android:orientation="horizontal">
 
-        <TextView
+            <LinearLayout
+                android:id="@+id/btnLoginAppearance"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="14dp">
+
+                <ImageView
+                    android:layout_width="15dp"
+                    android:layout_height="15dp"
+                    android:layout_marginEnd="7dp"
+                    android:src="@drawable/ic_sliders"
+                    app:tint="@color/mobile_color_on_surface" />
+
+                <TextView
+                    android:id="@+id/tvLoginStyleLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Liquid Glass"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Editorial Brand Hero (Calm, Spacious, Apple Flagship Proportion) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="28dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_horizontal"
+            android:orientation="vertical">
+
+            <FrameLayout
+                android:layout_width="76dp"
+                android:layout_height="76dp"
+                android:background="@drawable/bg_glass_card"
+                android:padding="12dp">
+
+                <ImageView
+                    android:id="@+id/ivLoginLogo"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_edusync_logo" />
+            </FrameLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:text="EduSync"
+                android:textAppearance="@style/TextAppearance.EduSync.LargeTitle"
+                android:textSize="36sp" />
+
+            <TextView
+                android:id="@+id/tvRoleTagline"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:gravity="center"
+                android:text="Master skills, track stages, and accelerate your career."
+                android:textAppearance="@style/TextAppearance.EduSync.Body"
+                android:textColor="@color/mobile_color_on_surface_secondary" />
+        </LinearLayout>
+
+        <!-- Sleek Segmented Jelly Role Switcher (Replaces AI 2x2 Role Box Spam) -->
+        <com.edusync.core.designsystem.glass.GlassChipTrack
+            android:id="@+id/roleChipTrack"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.03"
-            android:text="EduSync"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="34sp"
-            android:textStyle="bold" />
+            android:layout_gravity="center_horizontal"
+            android:layout_marginTop="28dp"
+            android:layout_marginBottom="20dp" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_marginBottom="24dp"
-            android:gravity="center"
-            android:text="Learn, practice, and launch your career."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="14sp" />
-
-        <!-- Primary Sign-In Card -->
+        <!-- Primary Sculpted Ceramic / Liquid Glass Sign-In Surface -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:padding="20dp">
+            android:padding="22dp">
+
+            <TextView
+                android:id="@+id/tvSignInHeading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Student Sign In"
+                android:textAppearance="@style/TextAppearance.EduSync.Headline" />
+
+            <TextView
+                android:id="@+id/tvSignInSubheading"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Enter your campus credentials or continue instantly"
+                android:textAppearance="@style/TextAppearance.EduSync.Caption" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.02"
-                android:text="Welcome back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="Sign in with your campus account"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12.5sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:layout_marginBottom="6dp"
-                android:letterSpacing="0.06"
-                android:text="EMAIL"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="7dp"
+                android:text="CAMPUS EMAIL"
+                android:textAppearance="@style/TextAppearance.EduSync.Overline" />
 
             <EditText
                 android:id="@+id/etEmail"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_neu_inset"
                 android:hint="student@edusync.edu"
                 android:inputType="textEmailAddress"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="18dp"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
-                android:textSize="14sp" />
+                android:textSize="14.5sp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:layout_marginBottom="6dp"
-                android:letterSpacing="0.06"
+                android:layout_marginTop="14dp"
+                android:layout_marginBottom="7dp"
                 android:text="PASSWORD"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
+                android:textAppearance="@style/TextAppearance.EduSync.Overline" />
 
             <EditText
                 android:id="@+id/etPassword"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
+                android:layout_height="52dp"
                 android:background="@drawable/bg_neu_inset"
-                android:hint="Enter your password"
+                android:hint="••••••••"
                 android:inputType="textPassword"
-                android:paddingHorizontal="16dp"
+                android:paddingHorizontal="18dp"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
-                android:textSize="14sp" />
+                android:textSize="14.5sp" />
 
             <Button
                 android:id="@+id/btnSignIn"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="18dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="22dp"
                 android:background="@drawable/bg_primary_pill"
                 android:fontFamily="@font/edusync_display"
                 android:text="Continue as Student"
                 android:textAllCaps="false"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14.5sp"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnInstantDemo"
+                android:layout_width="match_parent"
+                android:layout_height="40dp"
+                android:layout_marginTop="8dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:text="Instant Demo Access  ›"
+                android:textColor="@color/edusync_accent"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 2x2 Role Picker Section -->
+        <!-- Minimal Editorial Footer -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
+            android:layout_gravity="center_horizontal"
             android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
-            android:text="OR EXPLORE A ROLE"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <!-- Row 1: Student + Faculty -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/btnRoleStudent"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_rocket_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Student"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Stages, XP &amp; Arena"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btnRoleFaculty"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_briefcase_vec"
-                    app:tint="@color/stage_2_color" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Faculty"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Classes &amp; Co-Pilot"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Row 2: HOD + AI Admin -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:baselineAligned="false"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/btnRoleHod"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_shield_vec"
-                    app:tint="@color/stage_3_color" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="HOD"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Analytics &amp; Approvals"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/btnRoleAdmin"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="14dp">
-
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:padding="7dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/xp_gold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="AI Admin"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Models &amp; Operations"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
-        </LinearLayout>
+            android:text="Protected by Campus SSO • EduSync 2026"
+            android:textAppearance="@style/TextAppearance.EduSync.Caption" />
     </LinearLayout>
 </ScrollView>

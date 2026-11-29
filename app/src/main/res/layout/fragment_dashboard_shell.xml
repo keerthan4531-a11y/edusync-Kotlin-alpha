@@ -2,11 +2,12 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
+    android:paddingHorizontal="18dp"
     android:paddingTop="106dp"
-    android:paddingBottom="104dp"
+    android:paddingBottom="112dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,98 +18,35 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
-        <!-- Greeting Glass Card -->
-        <LinearLayout
-            android:layout_width="match_parent"
+        <!-- Editorial Large Title Header -->
+        <TextView
+            android:id="@+id/tvWelcomeTitle"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp">
+            android:text="AI Operations"
+            android:textAppearance="@style/TextAppearance.EduSync.LargeTitle" />
 
-            <TextView
-                android:id="@+id/tvWelcomeTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.025"
-                android:text="Welcome back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="22sp"
-                android:textStyle="bold" />
+        <TextView
+            android:id="@+id/tvRoleSubtitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="Multi-tier inference routing &amp; live telemetry"
+            android:textAppearance="@style/TextAppearance.EduSync.Body"
+            android:textColor="@color/mobile_color_on_surface_secondary" />
 
-            <TextView
-                android:id="@+id/tvRoleSubtitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="AI Admin Portal • Tab: Models"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
-
-            <LinearLayout
-                android:id="@+id/statsRow"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tvXpPill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
-                    android:text="1,450 XP"
-                    android:textColor="@color/xp_gold"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvStreakPill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
-                    android:text="7d Streak"
-                    android:textColor="@color/streak_flame"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvLevelPill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:gravity="center"
-                    android:paddingHorizontal="12dp"
-                    android:text="Lv 4"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="11.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- INIXA AI Gateway Banner -->
+        <!-- Flagship Gateway Status Hero Card -->
         <LinearLayout
             android:id="@+id/cardAiBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="20dp"
             android:background="@drawable/bg_glass_card"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/glass_press"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="20dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -119,30 +57,23 @@
                 <View
                     android:layout_width="8dp"
                     android:layout_height="8dp"
-                    android:layout_marginEnd="8dp"
+                    android:layout_marginEnd="9dp"
                     android:background="@drawable/bg_status_dot_live" />
 
                 <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="INIXA AI Gateway"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                    android:text="INIXA Multi-Tier Gateway"
+                    android:textAppearance="@style/TextAppearance.EduSync.Headline" />
 
                 <TextView
                     android:layout_width="wrap_content"
-                    android:layout_height="22dp"
-                    android:background="@drawable/bg_accent_soft_pill"
+                    android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
-                    android:gravity="center"
-                    android:letterSpacing="0.06"
-                    android:paddingHorizontal="9dp"
-                    android:text="4-TIER"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="9.5sp"
+                    android:text="Online"
+                    android:textColor="@color/status_success"
+                    android:textSize="12sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
@@ -151,18 +82,106 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:lineSpacingExtra="2dp"
-                android:text="Status: Ready • Tap to test AI assistant sheet"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
+                android:text="Automatic failover across Gemini, OpenAI-compatible, and offline coaching tiers."
+                android:textAppearance="@style/TextAppearance.EduSync.Caption" />
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="16dp"
+                android:background="@color/mobile_color_divider" />
+
+            <!-- 3-Column Operational Metrics -->
+            <LinearLayout
+                android:id="@+id/statsRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvXpPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="4 Tiers"
+                        android:textAppearance="@style/TextAppearance.EduSync.Stat"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="ROUTING"
+                        android:textAppearance="@style/TextAppearance.EduSync.Overline" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvStreakPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="99.9%"
+                        android:textAppearance="@style/TextAppearance.EduSync.Stat"
+                        android:textColor="@color/status_success"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="UPTIME"
+                        android:textAppearance="@style/TextAppearance.EduSync.Overline" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvLevelPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="210 ms"
+                        android:textAppearance="@style/TextAppearance.EduSync.Stat"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="17sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="MEDIAN P50"
+                        android:textAppearance="@style/TextAppearance.EduSync.Overline" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="12dp"
+            android:text="ACTIVE CAPABILITIES"
+            android:textAppearance="@style/TextAppearance.EduSync.Overline" />
 
         <!-- Dynamic Portal Modules Container -->
         <LinearLayout
             android:id="@+id/modulesContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical" />

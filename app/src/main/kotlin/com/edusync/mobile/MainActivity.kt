@@ -2,7 +2,10 @@ package com.edusync.mobile
 
 import android.os.Bundle
 import android.view.LayoutInflater
+import android.view.MotionEvent
 import android.view.View
+import android.view.ViewConfiguration
+import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
@@ -18,11 +21,11 @@ import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.designsystem.glass.IosPageChromeHelper
 import com.edusync.core.designsystem.glass.Motion
 import com.edusync.core.designsystem.glass.NavLens
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
-import com.edusync.feature.faculty.ai.FacultyAiFragment
 import com.edusync.feature.faculty.classrooms.FacultyClassroomsFragment
 import com.edusync.feature.faculty.dashboard.FacultyDashboardFragment
 import com.edusync.feature.faculty.schedule.FacultyScheduleFragment
@@ -31,7 +34,6 @@ import com.edusync.feature.hod.approvals.HodApprovalsFragment
 import com.edusync.feature.hod.curriculum.HodCurriculumFragment
 import com.edusync.feature.hod.dashboard.HodDashboardFragment
 import com.edusync.feature.hod.faculty.HodFacultyFragment
-import com.edusync.feature.hod.reports.HodReportsFragment
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.home.StudentHomeFragment
 import com.edusync.feature.student.mail.MailFragment
@@ -40,11 +42,13 @@ import com.edusync.feature.student.stages.StagesFragment
 import com.edusync.mobile.databinding.ActivityMainBinding
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 class MainActivity : AppCompatActivity() {
 
     private lateinit var binding: ActivityMainBinding
     private var selectedTabIndex = 0
+    private var renderedRole: UserRole? = null
 
     data class NavTab(val label: String, val iconRes: Int)
 
@@ -54,20 +58,11 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
-        if (ThemeManager.isDarkNeumorphism(this)) {
-            binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
-            binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
-            binding.rootContainer.clipChildren = false
-            binding.navGlassContainer.elevation = 0f
-        } else if (ThemeManager.isLightNeumorphism(this)) {
-            binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_light_backdrop)
-            binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_light_backdrop)
-            binding.rootContainer.clipChildren = false
-            binding.navGlassContainer.elevation = 0f
-        }
+        configureMaterialBackdrop()
 
         binding.topBarWrapper.setSource(binding.glassSource)
         binding.navGlassContainer.setSource(binding.glassSource)
+        binding.aiOrbContainer.setSource(binding.glassSource)
 
         supportFragmentManager.registerFragmentLifecycleCallbacks(
             object : FragmentManager.FragmentLifecycleCallbacks() {
@@ -77,25 +72,35 @@ class MainActivity : AppCompatActivity() {
                     v: View,
                     savedInstanceState: Bundle?
                 ) {
+                    if (f is QuickControlBottomSheet || f is AiStubBottomSheet) return
                     v.post {
                         ThemeManager.applyAppearanceToTree(v)
                         GlassRimHelper.applyToTree(v)
                         applySafeScrollPadding(v)
+                        val session = SessionRepository.session.value
+                        if (session != null && binding.topBarWrapper.visibility == View.VISIBLE) {
+                            val fallback = tabsForRole(session.role).getOrNull(selectedTabIndex)?.label
+                            IosPageChromeHelper.enhanceFragmentView(v, fallback) { frac, title ->
+                                updateScrollReactiveTopBar(frac, title)
+                            }
+                        }
                     }
                 }
             },
             true
         )
+
         binding.rootContainer.post {
             ThemeManager.applyAppearanceToTree(binding.rootContainer)
             GlassRimHelper.applyToTree(binding.topBarWrapper)
         }
 
         applyEdgeToEdgeInsets()
-        setupTopBarActions()
+        setupTopBarAndOrbActions()
 
         supportFragmentManager.addOnBackStackChangedListener {
-            setBottomNavHidden(hidden = false, animate = true)
+            syncTopBarBackVisibility()
+            setBottomDockHidden(hidden = false, animate = true)
         }
 
         lifecycleScope.launch {
@@ -103,21 +108,65 @@ class MainActivity : AppCompatActivity() {
                 .distinctUntilChangedBy { it?.id to it?.role }
                 .collect { session ->
                     if (session == null) {
+                        renderedRole = null
                         binding.topBarWrapper.visibility = View.GONE
-                        binding.navGlassContainer.visibility = View.GONE
+                        binding.bottomDockRow.visibility = View.GONE
+                        binding.navLens.visibility = View.GONE
                         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
                         supportFragmentManager.beginTransaction()
                             .replace(R.id.fragmentContainer, LoginFragment())
                             .commit()
                     } else {
                         binding.topBarWrapper.visibility = View.VISIBLE
-                        binding.navGlassContainer.visibility = View.VISIBLE
+                        binding.bottomDockRow.visibility = View.VISIBLE
+                        binding.tvControlInitials.text = initialsFor(session.name)
                         selectedTabIndex = 0
-                        renderBottomNav(session)
+                        buildBottomNavTabs(session)
+                        syncTopBarBackVisibility()
                         openTab(session, 0)
                     }
                 }
         }
+    }
+
+    private fun configureMaterialBackdrop() {
+        when {
+            ThemeManager.isDarkNeumorphism(this) -> {
+                binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
+                binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
+                binding.rootContainer.clipChildren = false
+                binding.bottomDockRow.clipChildren = false
+                binding.navGlassContainer.elevation = 0f
+                binding.aiOrbContainer.elevation = 0f
+            }
+            ThemeManager.isLightNeumorphism(this) -> {
+                binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_light_backdrop)
+                binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_light_backdrop)
+                binding.rootContainer.clipChildren = false
+                binding.bottomDockRow.clipChildren = false
+                binding.navGlassContainer.elevation = 0f
+                binding.aiOrbContainer.elevation = 0f
+            }
+        }
+    }
+
+    private fun updateScrollReactiveTopBar(fraction: Float, inferredTitle: String?) {
+        val f = fraction.coerceIn(0f, 1f)
+        if (!inferredTitle.isNullOrBlank() && f > 0.25f) {
+            binding.tvCollapsedContext.text = inferredTitle
+            binding.tvCollapsedContext.visibility = View.VISIBLE
+            binding.tvCollapsedContext.alpha = ((f - 0.25f) / 0.75f).coerceIn(0f, 1f)
+            binding.tvCollapsedContext.translationY = (1f - f) * 4f * resources.displayMetrics.density
+        } else {
+            binding.tvCollapsedContext.alpha = 0f
+            binding.tvCollapsedContext.visibility = View.GONE
+        }
+    }
+
+    private fun syncTopBarBackVisibility() {
+        val hasBack = supportFragmentManager.backStackEntryCount > 0
+        binding.btnTopBack.visibility = if (hasBack) View.VISIBLE else View.GONE
+        binding.ivBrandLogo.visibility = if (hasBack) View.GONE else View.VISIBLE
     }
 
     private var lastSystemTopInset = 0
@@ -131,10 +180,11 @@ class MainActivity : AppCompatActivity() {
             lastSystemTopInset = bars.top
             lastSystemBottomInset = bars.bottom
             binding.topBarWrapper.updatePadding(top = bars.top)
-            val params = binding.navGlassContainer.layoutParams as android.widget.FrameLayout.LayoutParams
+
+            val params = binding.bottomDockRow.layoutParams as android.widget.FrameLayout.LayoutParams
             val baseBottom = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_bottom_margin)
             params.bottomMargin = baseBottom + bars.bottom
-            binding.navGlassContainer.layoutParams = params
+            binding.bottomDockRow.layoutParams = params
 
             supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view?.let { v ->
                 applySafeScrollPadding(v)
@@ -150,7 +200,7 @@ class MainActivity : AppCompatActivity() {
         val navH = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_height)
         val navBottom = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_bottom_margin)
         val minTopPad = lastSystemTopInset + titleH + (12 * density).toInt()
-        val minBottomPad = lastSystemBottomInset + navH + navBottom + (16 * density).toInt()
+        val minBottomPad = lastSystemBottomInset + navH + navBottom + (20 * density).toInt()
 
         if (fragmentRoot.paddingTop > 0 && fragmentRoot.paddingTop < minTopPad) {
             fragmentRoot.updatePadding(top = minTopPad)
@@ -160,90 +210,192 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun setupTopBarActions() {
-        binding.btnThemeToggle.setOnClickListener {
+    private fun setupTopBarAndOrbActions() {
+        binding.btnTopBack.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            if (supportFragmentManager.backStackEntryCount > 0) {
+                supportFragmentManager.popBackStack()
+            }
+        }
+
+        binding.btnControlOrb.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            QuickControlBottomSheet().apply {
+                onOpenInbox = { openCampusMail() }
+            }.show(supportFragmentManager, "quick_controls")
+        }
+
+        // Long-press power shortcut to cycle between the 3 material engines instantly
+        binding.btnControlOrb.setOnLongClickListener {
+            Haptics.nav(it, dragging = false)
             val wasDark = ThemeManager.isDarkMode(this)
             ThemeManager.toggleTheme(this)
             val willBeLight = ThemeManager.getUiStyle(this) == ThemeManager.UiStyle.NEUMORPHISM_LIGHT
             if (wasDark && !willBeLight) {
                 recreate()
             }
+            true
         }
-        binding.btnAiAssistant.setOnClickListener {
+
+        // Detached iOS 26 Circular INIXA AI Orb
+        binding.aiOrbContainer.setOnClickListener { orb ->
+            Haptics.nav(orb, dragging = false)
+            orb.animate().cancel()
+            orb.animate()
+                .scaleX(0.92f)
+                .scaleY(0.92f)
+                .setDuration(90L)
+                .withEndAction {
+                    orb.animate()
+                        .scaleX(1f)
+                        .scaleY(1f)
+                        .setDuration(220L)
+                        .setInterpolator(Motion.EMPHASIZED_DECELERATE)
+                        .start()
+                }
+                .start()
             AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
-        }
-        binding.btnLogout.setOnClickListener {
-            SessionRepository.signOut()
         }
     }
 
+    private fun openCampusMail() {
+        setBottomDockHidden(hidden = false, animate = true)
+        Motion.frostIn(binding.fragmentContainer)
+        supportFragmentManager.beginTransaction()
+            .replace(R.id.fragmentContainer, MailFragment())
+            .addToBackStack("campus_mail")
+            .commit()
+    }
+
+    /**
+     * Signature iOS 26 4-tab floating capsule layout per role (paired with detached circular INIXA AI orb).
+     */
     private fun tabsForRole(role: UserRole): List<NavTab> = when (role) {
         UserRole.STUDENT -> listOf(
             NavTab("Home", R.drawable.ic_home),
             NavTab("Stages", R.drawable.ic_stages),
             NavTab("Classes", R.drawable.ic_classrooms),
-            NavTab("Mail", R.drawable.ic_courses),
             NavTab("Profile", R.drawable.ic_profile)
         )
         UserRole.FACULTY -> listOf(
             NavTab("Home", R.drawable.ic_home),
             NavTab("Classes", R.drawable.ic_classrooms),
             NavTab("Students", R.drawable.ic_profile),
-            NavTab("Schedule", R.drawable.ic_stages),
-            NavTab("AI", R.drawable.ic_ai_spark)
+            NavTab("Schedule", R.drawable.ic_stages)
         )
         UserRole.HOD -> listOf(
             NavTab("Home", R.drawable.ic_home),
             NavTab("Faculty", R.drawable.ic_profile),
             NavTab("Curriculum", R.drawable.ic_courses),
-            NavTab("Approvals", R.drawable.ic_stages),
-            NavTab("Reports", R.drawable.ic_classrooms)
+            NavTab("Approvals", R.drawable.ic_stages)
         )
         UserRole.AI_ADMIN -> listOf(
             NavTab("Models", R.drawable.ic_ai_spark),
-            NavTab("Logs", R.drawable.ic_stages),
-            NavTab("Config", R.drawable.ic_classrooms),
-            NavTab("Test", R.drawable.ic_home)
+            NavTab("Routing", R.drawable.ic_stages),
+            NavTab("Telemetry", R.drawable.ic_classrooms),
+            NavTab("Studio", R.drawable.ic_home)
         )
     }
 
-    private fun renderBottomNav(session: UserSession) {
+    /**
+     * Inflates the 4 tab items ONCE per role session so their measured bounds stay valid
+     * during [NavLens] droplet glides (fixes the zero-width layout teleportation bug).
+     */
+    private fun buildBottomNavTabs(session: UserSession) {
+        val tabRow = binding.liquidNavPillContainer.tabRow
+        if (renderedRole == session.role && tabRow.childCount > 0) {
+            updateNavSelectionVisuals(selectedTabIndex, hoveredIdx = -1)
+            binding.liquidNavPillContainer.snapToTab(selectedTabIndex)
+            return
+        }
+        renderedRole = session.role
         val tabs = tabsForRole(session.role)
-        binding.floatingNavPill.removeAllViews()
-        val activeColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        val inactiveColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.meetube_nav_inactive)
+        tabRow.removeAllViews()
 
         tabs.forEachIndexed { index, tab ->
             val itemView = LayoutInflater.from(this)
-                .inflate(R.layout.item_nav_tab, binding.floatingNavPill, false)
+                .inflate(R.layout.item_nav_tab, tabRow, false)
             val icon = itemView.findViewById<ImageView>(R.id.ivNavIcon)
             val label = itemView.findViewById<TextView>(R.id.tvNavLabel)
 
             icon.setImageResource(tab.iconRes)
             label.text = tab.label
 
-            val isSelected = index == selectedTabIndex
-            itemView.isSelected = isSelected
-            val tint = if (isSelected) activeColor else inactiveColor
+            itemView.setOnClickListener {
+                selectTabWithLiquidMotion(session, index, fromDragX = null)
+            }
+            tabRow.addView(itemView)
+        }
+
+        updateNavSelectionVisuals(selectedTabIndex, hoveredIdx = -1)
+        tabRow.post {
+            binding.liquidNavPillContainer.snapToTab(selectedTabIndex)
+        }
+    }
+
+    private fun selectTabWithLiquidMotion(session: UserSession, targetIndex: Int, fromDragX: Float?) {
+        val tabRow = binding.liquidNavPillContainer.tabRow
+        val targetView = tabRow.getChildAt(targetIndex) ?: return
+        val changed = targetIndex != selectedTabIndex
+        val prevView = tabRow.getChildAt(selectedTabIndex)
+        val startX = fromDragX ?: if (prevView != null && prevView.width > 0) {
+            NavLens.centreInBar(prevView, binding.navGlassContainer)
+        } else {
+            NavLens.centreInBar(targetView, binding.navGlassContainer)
+        }
+
+        selectedTabIndex = targetIndex
+        updateNavSelectionVisuals(targetIndex, hoveredIdx = -1)
+
+        if (!changed && fromDragX == null) {
+            // Subtle tactile tap jiggle on active tab
+            NavLens.jiggle(binding.navGlassContainer, 0)
+            return
+        }
+
+        binding.liquidNavPillContainer.setHiddenForLens(true)
+        binding.navLens.play(
+            barView = binding.navGlassContainer,
+            fromX = startX,
+            to = targetView,
+            grown = fromDragX != null
+        ) {
+            binding.liquidNavPillContainer.snapToTab(targetIndex)
+            binding.liquidNavPillContainer.setHiddenForLens(false)
+        }
+
+        if (changed) {
+            openTab(session, targetIndex)
+        }
+    }
+
+    private fun updateNavSelectionVisuals(activeIdx: Int, hoveredIdx: Int) {
+        val tabRow = binding.liquidNavPillContainer.tabRow
+        val accentColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.edusync_accent)
+        val activeColor = if (ThemeManager.isLiquidGlass(this)) {
+            ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        } else {
+            accentColor
+        }
+        val inactiveColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.meetube_nav_inactive)
+        val highlightIdx = if (hoveredIdx >= 0) hoveredIdx else activeIdx
+
+        for (i in 0 until tabRow.childCount) {
+            val child = tabRow.getChildAt(i) ?: continue
+            val icon = child.findViewById<ImageView>(R.id.ivNavIcon) ?: continue
+            val label = child.findViewById<TextView>(R.id.tvNavLabel) ?: continue
+            val isFocused = i == highlightIdx
+            val tint = if (isFocused) activeColor else inactiveColor
             icon.setColorFilter(tint)
             label.setTextColor(tint)
 
-            itemView.setOnClickListener {
-                if (selectedTabIndex != index) {
-                    val prevView = binding.floatingNavPill.getChildAt(selectedTabIndex)
-                    val fromX = if (prevView != null) {
-                        NavLens.centreInBar(prevView, binding.navGlassContainer)
-                    } else {
-                        NavLens.centreInBar(itemView, binding.navGlassContainer)
-                    }
-                    selectedTabIndex = index
-                    renderBottomNav(session)
-                    val targetView = binding.floatingNavPill.getChildAt(index) ?: itemView
-                    binding.navLens.play(binding.navGlassContainer, fromX, targetView, grown = false) {}
-                    openTab(session, index)
-                }
-            }
-            binding.floatingNavPill.addView(itemView)
+            val targetScale = if (isFocused) 1.09f else 1.0f
+            icon.animate()
+                .scaleX(targetScale)
+                .scaleY(targetScale)
+                .setDuration(180L)
+                .setInterpolator(Motion.EMPHASIZED_DECELERATE)
+                .start()
         }
     }
 
@@ -254,52 +406,60 @@ class MainActivity : AppCompatActivity() {
     private var scrollLastX = Float.NaN
     private var scrollLastY = Float.NaN
     private var scrollAccumY = 0f
-    private var isBottomNavHidden = false
+    private var isBottomDockHidden = false
 
-    private fun setBottomNavHidden(hidden: Boolean, animate: Boolean = true) {
-        val bar = binding.navGlassContainer
-        if (bar.visibility != View.VISIBLE) {
-            isBottomNavHidden = false
-            bar.translationY = 0f
-            bar.alpha = 1f
+    private fun setBottomDockHidden(hidden: Boolean, animate: Boolean = true) {
+        val dock = binding.bottomDockRow
+        if (dock.visibility != View.VISIBLE) {
+            isBottomDockHidden = false
+            dock.translationY = 0f
+            dock.alpha = 1f
+            dock.scaleX = 1f
+            dock.scaleY = 1f
             return
         }
-        if (isBottomNavHidden == hidden && animate) return
-        isBottomNavHidden = hidden
-        val lp = bar.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+        if (isBottomDockHidden == hidden && animate) return
+        isBottomDockHidden = hidden
+        val lp = dock.layoutParams as? ViewGroup.MarginLayoutParams
         val bottomMargin = lp?.bottomMargin ?: 0
-        val hideOffset = (bar.height.takeIf { it > 0 } ?: (72 * resources.displayMetrics.density).toInt()) +
-            bottomMargin + 24f * resources.displayMetrics.density
+        val hideOffset = (dock.height.takeIf { it > 0 } ?: (72 * resources.displayMetrics.density).toInt()) +
+            bottomMargin + 26f * resources.displayMetrics.density
         val targetY = if (hidden) hideOffset else 0f
         val targetAlpha = if (hidden) 0f else 1f
+        val targetScale = if (hidden) 0.92f else 1f
 
-        bar.animate().cancel()
+        dock.animate().cancel()
         if (!animate) {
-            bar.translationY = targetY
-            bar.alpha = targetAlpha
+            dock.translationY = targetY
+            dock.alpha = targetAlpha
+            dock.scaleX = targetScale
+            dock.scaleY = targetScale
             return
         }
-        bar.animate()
+        dock.animate()
             .translationY(targetY)
             .alpha(targetAlpha)
-            .setDuration(if (hidden) 220L else 280L)
+            .scaleX(targetScale)
+            .scaleY(targetScale)
+            .setDuration(if (hidden) 230L else 300L)
             .setInterpolator(
-                if (hidden) android.view.animation.AccelerateInterpolator(1.2f)
-                else android.view.animation.OvershootInterpolator(0.85f)
+                if (hidden) android.view.animation.AccelerateInterpolator(1.25f)
+                else android.view.animation.OvershootInterpolator(0.75f)
             )
             .start()
     }
 
-    override fun dispatchTouchEvent(ev: android.view.MotionEvent): Boolean {
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
         Haptics.onTouch(binding.rootContainer, ev)
         val bar = binding.navGlassContainer
-        if (bar.visibility == View.VISIBLE) {
+        val tabRow = binding.liquidNavPillContainer.tabRow
+        if (binding.bottomDockRow.visibility == View.VISIBLE && bar.visibility == View.VISIBLE) {
             when (ev.actionMasked) {
-                android.view.MotionEvent.ACTION_DOWN -> {
+                MotionEvent.ACTION_DOWN -> {
                     navDragging = false
                     val loc = IntArray(2)
                     bar.getLocationOnScreen(loc)
-                    val inside = !isBottomNavHidden &&
+                    val inside = !isBottomDockHidden &&
                         ev.rawX >= loc[0] && ev.rawX <= loc[0] + bar.width &&
                         ev.rawY >= loc[1] && ev.rawY <= loc[1] + bar.height
                     navDownX = if (inside) ev.rawX else Float.NaN
@@ -307,30 +467,35 @@ class MainActivity : AppCompatActivity() {
                     scrollLastY = if (inside) Float.NaN else ev.rawY
                     scrollAccumY = 0f
                 }
-                android.view.MotionEvent.ACTION_MOVE -> {
+                MotionEvent.ACTION_MOVE -> {
                     if (!navDownX.isNaN() && !navDragging &&
-                        kotlin.math.abs(ev.rawX - navDownX) >= android.view.ViewConfiguration.get(this).scaledTouchSlop
+                        abs(ev.rawX - navDownX) >= ViewConfiguration.get(this).scaledTouchSlop
                     ) {
                         navDragging = true
                         navDragOverIndex = selectedTabIndex
+                        binding.liquidNavPillContainer.setHiddenForLens(true)
                     }
                     if (navDragging) {
                         val loc = IntArray(2)
                         bar.getLocationOnScreen(loc)
-                        val xInBar = (ev.rawX - loc[0]).coerceIn(0f, bar.width.toFloat())
+                        val xInBar = ev.rawX - loc[0]
                         var nearestIdx = selectedTabIndex
                         var bestDist = Float.MAX_VALUE
-                        for (i in 0 until binding.floatingNavPill.childCount) {
-                            val tab = binding.floatingNavPill.getChildAt(i)
+                        for (i in 0 until tabRow.childCount) {
+                            val tab = tabRow.getChildAt(i)
                             val cx = NavLens.centreInBar(tab, bar)
-                            val d = kotlin.math.abs(cx - xInBar)
+                            val d = abs(cx - xInBar)
                             if (d < bestDist) {
                                 bestDist = d
                                 nearestIdx = i
                             }
                         }
-                        navDragOverIndex = nearestIdx
-                        val tab = binding.floatingNavPill.getChildAt(nearestIdx)
+                        if (nearestIdx != navDragOverIndex) {
+                            navDragOverIndex = nearestIdx
+                            Haptics.nav(bar, dragging = true)
+                            updateNavSelectionVisuals(selectedTabIndex, hoveredIdx = nearestIdx)
+                        }
+                        val tab = tabRow.getChildAt(nearestIdx)
                         if (tab != null) {
                             binding.navLens.follow(bar, tab, xInBar)
                         }
@@ -340,23 +505,23 @@ class MainActivity : AppCompatActivity() {
                         val dy = ev.rawY - scrollLastY
                         scrollLastX = ev.rawX
                         scrollLastY = ev.rawY
-                        if (kotlin.math.abs(dy) > kotlin.math.abs(dx)) {
+                        if (abs(dy) > abs(dx)) {
                             if ((dy < 0f && scrollAccumY > 0f) || (dy > 0f && scrollAccumY < 0f)) {
                                 scrollAccumY = 0f
                             }
                             scrollAccumY += dy
                             val density = resources.displayMetrics.density
-                            if (scrollAccumY < -24f * density) {
-                                setBottomNavHidden(hidden = true, animate = true)
+                            if (scrollAccumY < -28f * density) {
+                                setBottomDockHidden(hidden = true, animate = true)
                                 scrollAccumY = 0f
                             } else if (scrollAccumY > 14f * density) {
-                                setBottomNavHidden(hidden = false, animate = true)
+                                setBottomDockHidden(hidden = false, animate = true)
                                 scrollAccumY = 0f
                             }
                         }
                     }
                 }
-                android.view.MotionEvent.ACTION_UP, android.view.MotionEvent.ACTION_CANCEL -> {
+                MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                     scrollLastX = Float.NaN
                     scrollLastY = Float.NaN
                     scrollAccumY = 0f
@@ -364,16 +529,12 @@ class MainActivity : AppCompatActivity() {
                         val loc = IntArray(2)
                         bar.getLocationOnScreen(loc)
                         val xInBar = (ev.rawX - loc[0]).coerceIn(0f, bar.width.toFloat())
-                        val targetIdx = navDragOverIndex.coerceIn(0, (binding.floatingNavPill.childCount - 1).coerceAtLeast(0))
-                        val targetTab = binding.floatingNavPill.getChildAt(targetIdx)
+                        val targetIdx = navDragOverIndex.coerceIn(0, (tabRow.childCount - 1).coerceAtLeast(0))
                         val session = SessionRepository.session.value
-                        if (targetTab != null && session != null) {
-                            val changed = targetIdx != selectedTabIndex
-                            selectedTabIndex = targetIdx
-                            renderBottomNav(session)
-                            val settledTab = binding.floatingNavPill.getChildAt(targetIdx) ?: targetTab
-                            binding.navLens.play(bar, xInBar, settledTab, grown = true) {}
-                            if (changed) openTab(session, targetIdx)
+                        if (session != null) {
+                            selectTabWithLiquidMotion(session, targetIdx, fromDragX = xInBar)
+                        } else {
+                            binding.liquidNavPillContainer.setHiddenForLens(false)
                         }
                         navDragging = false
                         navDownX = Float.NaN
@@ -387,7 +548,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun openTab(session: UserSession, index: Int) {
-        setBottomNavHidden(hidden = false, animate = true)
+        setBottomDockHidden(hidden = false, animate = true)
         Motion.frostIn(binding.fragmentContainer)
         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val fragment: Fragment = when (session.role) {
@@ -395,30 +556,36 @@ class MainActivity : AppCompatActivity() {
                 0 -> StudentHomeFragment()
                 1 -> StagesFragment()
                 2 -> ClassroomsFragment()
-                3 -> MailFragment()
                 else -> ProfileFragment()
             }
             UserRole.FACULTY -> when (index) {
                 0 -> FacultyDashboardFragment()
                 1 -> FacultyClassroomsFragment()
                 2 -> FacultyStudentsFragment()
-                3 -> FacultyScheduleFragment()
-                else -> FacultyAiFragment()
+                else -> FacultyScheduleFragment()
             }
             UserRole.HOD -> when (index) {
                 0 -> HodDashboardFragment()
                 1 -> HodFacultyFragment()
                 2 -> HodCurriculumFragment()
-                3 -> HodApprovalsFragment()
-                else -> HodReportsFragment()
+                else -> HodApprovalsFragment()
             }
             else -> {
-                val tabName = tabsForRole(session.role).getOrNull(index)?.label ?: "Home"
+                val tabName = tabsForRole(session.role).getOrNull(index)?.label ?: "Models"
                 DashboardShellFragment.newInstance(tabName)
             }
         }
         supportFragmentManager.beginTransaction()
             .replace(R.id.fragmentContainer, fragment)
             .commit()
+    }
+
+    private fun initialsFor(name: String): String {
+        val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+        return when {
+            parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
+            parts.size == 1 -> parts[0].take(2).uppercase()
+            else -> "ES"
+        }
     }
 }

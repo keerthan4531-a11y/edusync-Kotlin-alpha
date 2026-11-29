@@ -82,10 +82,12 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:padding="10dp">
+            android:padding="12dp">
 
-            <!-- 1. Liquid Glass Dark -->
+            <!-- 1. iOS 26 Liquid Glass -->
             <LinearLayout
                 android:id="@+id/cardStyleLiquidGlass"
                 android:layout_width="match_parent"
@@ -108,7 +110,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Liquid Glass (Dark)"
+                        android:text="iOS 26 Liquid Glass"
                         android:textColor="@color/mobile_color_on_surface"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -117,7 +119,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Translucent AGSL refraction &amp; AMOLED glass"
+                        android:text="Translucent AGSL refraction &amp; spatial dark glass"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -136,7 +138,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 2. High-End Neumorphism Dark -->
+            <!-- 2. Obsidian Neumorphism 2.0 -->
             <LinearLayout
                 android:id="@+id/cardStyleDarkNeu"
                 android:layout_width="match_parent"
@@ -160,7 +162,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Neumorphism (Dark)"
+                        android:text="Obsidian Neumorphism 2.0"
                         android:textColor="@color/mobile_color_on_surface"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -169,7 +171,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="High-end matte #1E222B 3D soft depth"
+                        android:text="Sculpted velvet #1B1E26 soft-depth dark mode"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
@@ -188,7 +190,7 @@
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- 3. High-End Neumorphism Light -->
+            <!-- 3. Ceramic Neumorphism 2.0 -->
             <LinearLayout
                 android:id="@+id/cardStyleLightNeu"
                 android:layout_width="match_parent"
@@ -212,7 +214,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Neumorphism (Light)"
+                        android:text="Ceramic Neumorphism 2.0"
                         android:textColor="@color/mobile_color_on_surface"
                         android:textSize="15sp"
                         android:textStyle="bold" />
@@ -221,7 +223,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Soft #E0E5EC extruded daylight UI"
+                        android:text="Flagship alabaster #E8ECF2 Gaussian light ceramic"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>

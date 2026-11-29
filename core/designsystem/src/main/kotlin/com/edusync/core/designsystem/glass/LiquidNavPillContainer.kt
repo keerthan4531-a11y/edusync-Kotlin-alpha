@@ -1,0 +1,201 @@
+package com.edusync.core.designsystem.glass
+
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.RectF
+import android.graphics.Shader
+import android.util.AttributeSet
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.LinearLayout
+import androidx.core.content.ContextCompat
+import androidx.dynamicanimation.animation.FloatValueHolder
+import androidx.dynamicanimation.animation.SpringAnimation
+import androidx.dynamicanimation.animation.SpringForce
+import com.edusync.core.designsystem.DesignTokens.CeramicLight
+import com.edusync.core.designsystem.DesignTokens.ObsidianDark
+import com.edusync.core.designsystem.R
+import com.edusync.core.designsystem.ThemeManager
+
+/**
+ * Continuous Resting Liquid Capsule Indicator for the iOS 26 Floating Bottom Tab Bar.
+ *
+ * Unlike a static selector background that teleports between tabs, this container renders
+ * an elastic jelly-spring capsule behind the active tab (with asymmetric leading/trailing
+ * spring stiffness) and seamlessly yields to [NavLens] whenever the magnifying droplet lifts.
+ * Works identically across iOS 26 Liquid Glass, Ceramic Light Neumorphism 2.0, and Obsidian Dark.
+ */
+class LiquidNavPillContainer @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null
+) : FrameLayout(context, attrs) {
+
+    private val density = resources.displayMetrics.density
+    private val pillRect = RectF()
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 0.85f * density
+    }
+
+    private val leftHolder = FloatValueHolder(0f)
+    private val rightHolder = FloatValueHolder(0f)
+    private val alphaHolder = FloatValueHolder(1f)
+
+    private val leftSpring = SpringAnimation(leftHolder).apply {
+        addUpdateListener { _, _, _ -> invalidate() }
+    }
+    private val rightSpring = SpringAnimation(rightHolder).apply {
+        addUpdateListener { _, _, _ -> invalidate() }
+    }
+    private val alphaSpring = SpringAnimation(alphaHolder).apply {
+        spring = SpringForce(1f).setStiffness(520f).setDampingRatio(0.95f)
+        addUpdateListener { _, _, _ -> invalidate() }
+    }
+
+    val tabRow: LinearLayout = LinearLayout(context).apply {
+        orientation = LinearLayout.HORIZONTAL
+        gravity = Gravity.CENTER
+        clipChildren = false
+        clipToPadding = false
+    }
+
+    private var activeIndex = 0
+    private var placed = false
+    private var pillHiddenForLens = false
+
+    init {
+        setWillNotDraw(false)
+        clipChildren = false
+        clipToPadding = false
+        addView(
+            tabRow,
+            LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
+        )
+    }
+
+    fun setActiveTab(index: Int, animate: Boolean) {
+        if (index !in 0 until tabRow.childCount) return
+        val prev = activeIndex
+        activeIndex = index
+        val target = tabRow.getChildAt(index) ?: return
+        if (target.width <= 0) {
+            placed = false
+            requestLayout()
+            return
+        }
+        val pad = 2f * density
+        val toLeft = target.left.toFloat() + pad
+        val toRight = target.right.toFloat() - pad
+
+        if (!placed || !animate) {
+            leftSpring.cancel()
+            rightSpring.cancel()
+            leftHolder.value = toLeft
+            rightHolder.value = toRight
+            placed = true
+            invalidate()
+            return
+        }
+
+        val movingRight = index >= prev
+        // Asymmetric jelly physics: leading edge leaps ahead while trailing edge follows with surface tension
+        leftSpring.spring = SpringForce(toLeft)
+            .setStiffness(if (movingRight) 360f else 840f)
+            .setDampingRatio(if (movingRight) 0.72f else 0.62f)
+        rightSpring.spring = SpringForce(toRight)
+            .setStiffness(if (movingRight) 840f else 360f)
+            .setDampingRatio(if (movingRight) 0.62f else 0.72f)
+        leftSpring.start()
+        rightSpring.start()
+    }
+
+    /**
+     * Smoothly fades the resting pill out while [NavLens] is lifted/magnifying above the bar,
+     * preventing double-pill artifacts, then restores it when the droplet settles.
+     */
+    fun setHiddenForLens(hidden: Boolean) {
+        if (pillHiddenForLens == hidden) return
+        pillHiddenForLens = hidden
+        alphaSpring.animateToFinalPosition(if (hidden) 0f else 1f)
+    }
+
+    fun snapToTab(index: Int) {
+        activeIndex = index
+        val target = tabRow.getChildAt(index) ?: return
+        if (target.width > 0) {
+            val pad = 2f * density
+            leftSpring.cancel()
+            rightSpring.cancel()
+            leftHolder.value = target.left.toFloat() + pad
+            rightHolder.value = target.right.toFloat() - pad
+            placed = true
+            invalidate()
+        }
+    }
+
+    override fun onLayout(changed: Boolean, left: Int, top: Int, right: Int, bottom: Int) {
+        super.onLayout(changed, left, top, right, bottom)
+        if (!placed && activeIndex in 0 until tabRow.childCount) {
+            val target = tabRow.getChildAt(activeIndex)
+            if (target != null && target.width > 0) {
+                val pad = 2f * density
+                leftHolder.value = target.left.toFloat() + pad
+                rightHolder.value = target.right.toFloat() - pad
+                placed = true
+                invalidate()
+            }
+        }
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        val alphaFactor = alphaHolder.value.coerceIn(0f, 1f)
+        if (!placed || rightHolder.value <= leftHolder.value || alphaFactor <= 0.01f) return
+
+        val vPad = 1.5f * density
+        pillRect.set(
+            leftHolder.value + paddingLeft,
+            paddingTop + vPad,
+            rightHolder.value + paddingLeft,
+            height - paddingBottom - vPad
+        )
+        val radius = pillRect.height() / 2f
+
+        when {
+            ThemeManager.isLightNeumorphism(context) -> {
+                fillPaint.shader = LinearGradient(
+                    pillRect.left, pillRect.top, pillRect.right, pillRect.bottom,
+                    CeramicLight.INSET_TOP, CeramicLight.INSET_BOTTOM,
+                    Shader.TileMode.CLAMP
+                )
+                fillPaint.alpha = (235 * alphaFactor).toInt()
+                rimPaint.color = 0xCCFFFFFF.toInt()
+                rimPaint.alpha = (210 * alphaFactor).toInt()
+            }
+            ThemeManager.isDarkNeumorphism(context) -> {
+                fillPaint.shader = LinearGradient(
+                    pillRect.left, pillRect.top, pillRect.right, pillRect.bottom,
+                    ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
+                    Shader.TileMode.CLAMP
+                )
+                fillPaint.alpha = (240 * alphaFactor).toInt()
+                rimPaint.color = 0x26FFFFFF
+                rimPaint.alpha = (180 * alphaFactor).toInt()
+            }
+            else -> {
+                fillPaint.shader = null
+                fillPaint.color = ContextCompat.getColor(context, R.color.meetube_glass_selected)
+                fillPaint.alpha = (225 * alphaFactor).toInt()
+                rimPaint.color = 0x38FFFFFF
+                rimPaint.alpha = (200 * alphaFactor).toInt()
+            }
+        }
+
+        canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+        canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
+    }
+}

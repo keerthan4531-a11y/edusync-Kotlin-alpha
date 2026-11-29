@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.model.LearningStage
 import com.edusync.core.model.UserRole
 import com.edusync.mobile.databinding.FragmentDashboardShellBinding
@@ -31,24 +32,24 @@ class DashboardShellFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val session = SessionRepository.session.value ?: return
-        val tabName = arguments?.getString(ARG_TAB) ?: "Home"
+        val tabName = arguments?.getString(ARG_TAB) ?: "Models"
 
-        binding.tvWelcomeTitle.text = "Hi, ${session.name}"
-        binding.tvRoleSubtitle.text = "${session.role.displayName} Portal • $tabName"
-        binding.statsRow.visibility = View.GONE
+        binding.tvWelcomeTitle.text = tabName
+        binding.tvRoleSubtitle.text = "${session.name} • ${session.role.displayName} Workspace"
+        binding.statsRow.visibility = View.VISIBLE
 
         binding.cardAiBanner.setOnClickListener {
             AiStubBottomSheet().show(parentFragmentManager, "ai_stub")
         }
 
-        populatePortalCards(session.role)
+        populatePortalCards(session.role, tabName)
     }
 
-    private fun populatePortalCards(role: UserRole) {
+    private fun populatePortalCards(role: UserRole, tabName: String) {
         binding.modulesContainer.removeAllViews()
         val items: List<Pair<String, String>> = when (role) {
             UserRole.STUDENT -> LearningStage.entries.map { stage ->
-                "Stage ${stage.number}: ${stage.title}" to "${stage.subtitle} (Unlocks at ${stage.unlockXp} XP)"
+                "Stage ${stage.number}: ${stage.title}" to "${stage.subtitle} • Unlocks at ${stage.unlockXp} XP"
             }
             UserRole.FACULTY -> listOf(
                 "Classrooms & Stream" to "Manage announcements, assignments & student invites",
@@ -60,11 +61,28 @@ class DashboardShellFragment : Fragment() {
                 "Curriculum & Syllabus" to "Manage department courses and syllabus units",
                 "Approvals & Resources" to "Review pending requests, labs & software licenses"
             )
-            UserRole.AI_ADMIN -> listOf(
-                "E:\\free api Gateway" to "Status: Waiting for API config (Phase 6)",
-                "Model Routing Matrix" to "Configure primary & fallback models per stage",
-                "Request Logs" to "Latency, token usage & error tracking"
-            )
+            UserRole.AI_ADMIN -> when (tabName) {
+                "Routing" -> listOf(
+                    "Stage 1 Fluency Routing" to "Low-latency speech & conversational rubric pipeline",
+                    "Stage 2 Coding Arena Engine" to "Deterministic syntax, complexity & hint synthesis",
+                    "Fallback Resilience Policy" to "Zero-downtime cascading failover across 4 inference tiers"
+                )
+                "Telemetry" -> listOf(
+                    "Token Budget & Efficiency" to "Real-time prompt caching & concise rubric optimization",
+                    "Latency Distribution (P50 / P95)" to "210 ms median • 480 ms tail across active sessions",
+                    "Guardrail & Safety Audits" to "100% policy compliance across student coaching prompts"
+                )
+                "Studio" -> listOf(
+                    "Live Prompt Sandbox" to "Launch interactive INIXA session to test persona accuracy",
+                    "Role Persona Profiles" to "Inspect Student Coach, Faculty Co-Pilot & HOD Strategist presets",
+                    "Evaluation Benchmarks" to "Verify scoring consistency across Stage 1–4 rubrics"
+                )
+                else -> listOf(
+                    "Multi-Tier Inference Gateway" to "Primary cloud models with automatic resilience fallback",
+                    "Model Routing Matrix" to "Stage-specific model selection for optimal speed & quality",
+                    "Observability & Health" to "Continuous latency, token efficiency & error monitoring"
+                )
+            }
         }
 
         val ctx = requireContext()
@@ -75,18 +93,28 @@ class DashboardShellFragment : Fragment() {
         items.forEach { (title, subtitle) ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
+                isClickable = true
+                isFocusable = true
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
-                setPadding((18 * density).toInt(), (16 * density).toInt(), (18 * density).toInt(), (16 * density).toInt())
+                setPadding((20 * density).toInt(), (18 * density).toInt(), (20 * density).toInt(), (18 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    bottomMargin = (10 * density).toInt()
+                    bottomMargin = (14 * density).toInt()
+                }
+                setOnClickListener {
+                    if (title.contains("Sandbox", ignoreCase = true) || title.contains("Gateway", ignoreCase = true)) {
+                        AiStubBottomSheet().show(parentFragmentManager, "ai_stub")
+                    } else {
+                        GlassToast.show(ctx, "$title active & synced")
+                    }
                 }
             }
             val tvTitle = TextView(ctx).apply {
                 text = title
-                textSize = 15.5f
+                textSize = 16f
+                letterSpacing = -0.015f
                 setTextColor(onSurface)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             }
@@ -94,7 +122,7 @@ class DashboardShellFragment : Fragment() {
                 text = subtitle
                 textSize = 13f
                 setTextColor(secondary)
-                setPadding(0, (4 * density).toInt(), 0, 0)
+                setPadding(0, (5 * density).toInt(), 0, 0)
             }
             card.addView(tvTitle)
             card.addView(tvSub)

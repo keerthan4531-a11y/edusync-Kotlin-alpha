@@ -71,12 +71,12 @@ class UiAppearanceFragment : Fragment() {
         val scale = ThemeManager.getFontScale(ctx)
 
         val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
-        val white = 0xFFFFFFFF.toInt()
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
 
         fun styleBadge(tv: TextView, active: Boolean) {
             tv.text = if (active) "Active" else "Select"
             tv.setBackgroundResource(if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
-            tv.setTextColor(if (active) white else onSurface)
+            tv.setTextColor(if (active) onInverse else onSurface)
         }
 
         styleBadge(binding.badgeLiquidGlass, style == ThemeManager.UiStyle.LIQUID_GLASS)
@@ -85,7 +85,7 @@ class UiAppearanceFragment : Fragment() {
 
         fun styleChip(tv: TextView, active: Boolean) {
             tv.setBackgroundResource(if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
-            tv.setTextColor(if (active) white else onSurface)
+            tv.setTextColor(if (active) onInverse else onSurface)
         }
 
         styleChip(binding.btnFontSans, font == ThemeManager.FontChoice.SANS)
