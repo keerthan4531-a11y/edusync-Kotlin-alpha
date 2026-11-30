@@ -2,185 +2,318 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clipChildren="false"
     android:clipToPadding="false"
-    android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="84dp"
-    android:paddingBottom="96dp"
+    android:fillViewport="true"
+    android:overScrollMode="never"
+    android:paddingStart="20dp"
+    android:paddingTop="106dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="104dp"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
             <TextView
                 android:id="@+id/btnBackBug"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
-
-            <TextView
-                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="sans-serif-black"
-                android:text="Bug Hunter"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="9dp"
+                android:text="← Stage 2"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp" />
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
 
             <TextView
                 android:id="@+id/btnBugDifficulty"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:background="@drawable/bg_glass_pill"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="Medium"
-                android:textColor="@color/xp_gold"
-                android:textSize="12sp" />
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_accent_soft_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp"
+                android:text="Difficulty: Medium ▾"
+                android:textColor="@color/stage_2_color"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
+            android:text="DEBUGGING LAB"
+            android:textColor="@color/stage_2_color"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.02"
+            android:text="Bug Hunter"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/edusync_body"
+            android:text="Inspect broken code, patch the root cause, and verify test cases."
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="13sp" />
 
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingVertical="2dp"
             android:scrollbars="none">
 
             <LinearLayout
                 android:id="@+id/bugChallengePills"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:padding="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="ISSUE BRIEF"
+                android:textColor="@color/stage_2_color"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvBugTitle"
-                android:layout_width="wrap_content"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:text="Find Maximum Element"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="Bug Challenge"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="16.5sp" />
+                android:textSize="18sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvBugDesc"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:lineSpacingExtra="3dp"
+                android:text="Find and fix the bug in the snippet below."
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="13sp" />
         </LinearLayout>
 
-        <EditText
-            android:id="@+id/etBugCode"
-            android:layout_width="match_parent"
-            android:layout_height="170dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:fontFamily="monospace"
-            android:gravity="top|start"
-            android:inputType="textMultiLine|textNoSuggestions"
-            android:padding="14dp"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12.5sp" />
-
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:padding="16dp">
 
-            <Button
-                android:id="@+id/btnBugHint"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_pill"
-                android:text="Show Hint"
-                android:textColor="@color/xp_gold"
-                android:textSize="13sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="CODE EDITOR"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnBugVerify"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_primary_pill"
-                android:text="Verify Fix"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="13sp" />
+            <EditText
+                android:id="@+id/etBugCode"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_neu_inset"
+                android:fontFamily="monospace"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:lineSpacingExtra="3dp"
+                android:minLines="7"
+                android:padding="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="12.5sp" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnBugHint"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Hint"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnBugVerify"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginHorizontal="4dp"
+                    android:layout_weight="1.35"
+                    android:background="@drawable/bg_primary_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Verify Fix"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnBugReset"
+                    android:layout_width="0dp"
+                    android:layout_height="44dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Reset"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnBugAiNext"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="AI Next Bug"
+                    android:textAllCaps="false"
+                    android:textColor="@color/stage_2_color"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnBugEfficiency"
+                    android:layout_width="0dp"
+                    android:layout_height="42dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="AI Efficiency"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnBugReset"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_pill"
-                android:text="Reset Code"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/btnBugAiNext"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_pill"
-                android:text="AI Next Bug"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp" />
-
-            <Button
-                android:id="@+id/btnBugEfficiency"
-                android:layout_width="0dp"
-                android:layout_height="40dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_pill"
-                android:text="Efficiency"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvBugStatus"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
-            android:padding="14dp"
-            android:text="Fix the bug and tap Verify Fix"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="DIAGNOSTICS"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvBugStatus"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="monospace"
+                android:lineSpacingExtra="3dp"
+                android:text="Ready to inspect your fix."
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="12.5sp" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

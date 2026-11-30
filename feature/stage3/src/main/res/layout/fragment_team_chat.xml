@@ -2,79 +2,138 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="84dp"
-    android:paddingBottom="96dp">
+    android:paddingStart="20dp"
+    android:paddingTop="106dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="104dp">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
             android:id="@+id/btnBackTeamChat"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
-            android:layout_marginEnd="10dp"
+            android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_pill"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:text="← Back"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="9dp"
+            android:text="← Stage 3"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12.5sp" />
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
-        <TextView
+        <View
+            android:layout_width="0dp"
+            android:layout_height="1dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-black"
-            android:text="Team Chat"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="20sp" />
+            android:background="@drawable/bg_accent_soft_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp"
+            android:paddingVertical="6dp">
+
+            <View
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_status_dot_live" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Squad Channel"
+                android:textColor="@color/stage_3_color"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="14dp"
+        android:fontFamily="@font/edusync_display"
+        android:letterSpacing="-0.02"
+        android:text="Team Chat"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="24sp"
+        android:textStyle="bold" />
 
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_marginTop="10dp"
         android:layout_weight="1"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:overScrollMode="never"
         android:scrollbars="none">
 
         <LinearLayout
             android:id="@+id/teamChatContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical" />
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:paddingBottom="8dp" />
     </ScrollView>
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:orientation="horizontal">
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_glass_card"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp">
 
         <EditText
             android:id="@+id/etTeamChatInput"
             android:layout_width="0dp"
-            android:layout_height="46dp"
+            android:layout_height="44dp"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_glass_pill"
+            android:background="@drawable/bg_neu_inset"
+            android:fontFamily="@font/edusync_body"
             android:hint="Message teammates..."
-            android:paddingHorizontal="16dp"
+            android:inputType="textCapSentences"
+            android:paddingHorizontal="14dp"
             android:textColor="@color/mobile_color_on_surface"
             android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="14sp" />
+            android:textSize="13.5sp" />
 
         <Button
             android:id="@+id/btnSendTeamChat"
             android:layout_width="wrap_content"
-            android:layout_height="46dp"
+            android:layout_height="44dp"
             android:background="@drawable/bg_primary_pill"
+            android:fontFamily="@font/edusync_display"
             android:paddingHorizontal="18dp"
             android:text="Send"
+            android:textAllCaps="false"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="13.5sp" />
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

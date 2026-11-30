@@ -2,121 +2,217 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/transparent"
+    android:clipChildren="false"
     android:clipToPadding="false"
-    android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
-    android:paddingTop="84dp"
-    android:paddingBottom="96dp"
+    android:fillViewport="true"
+    android:overScrollMode="never"
+    android:paddingStart="20dp"
+    android:paddingTop="106dp"
+    android:paddingEnd="20dp"
+    android:paddingBottom="104dp"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/btnBackCoach"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:paddingHorizontal="14dp"
+            android:paddingVertical="9dp"
+            android:text="← Stage 2"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
+            android:text="GUIDED MENTORSHIP"
+            android:textColor="@color/stage_2_color"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.02"
+            android:text="AI Code Coach"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="26sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/edusync_body"
+            android:text="Practice classic interview algorithms with step-by-step AI guidance."
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="13sp" />
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBackCoach"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:padding="18dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:text="AI Code Coach"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="ACTIVE PROBLEM"
+                android:textColor="@color/stage_2_color"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="Valid Parentheses"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp" />
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:lineSpacingExtra="3dp"
+                android:text="Use a stack to match every opening bracket with its corresponding closing bracket in order."
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="13sp" />
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:text="Guided Challenge: Valid Parentheses"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="16sp" />
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="CODE EDITOR"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
 
-            <TextView
+            <EditText
+                android:id="@+id/etCoachCode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:text="Given a string containing '(', ')', '{', '}', '[', ']', determine if the input string is valid."
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
-        </LinearLayout>
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_neu_inset"
+                android:fontFamily="monospace"
+                android:gravity="top|start"
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:lineSpacingExtra="3dp"
+                android:minLines="8"
+                android:padding="14dp"
+                android:text="def isValid(s):\n    stack = []\n    # Complete guided solution\n    return len(stack) == 0"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="12.5sp" />
 
-        <EditText
-            android:id="@+id/etCoachCode"
-            android:layout_width="match_parent"
-            android:layout_height="170dp"
-            android:layout_marginTop="12dp"
-            android:background="@drawable/bg_glass_card"
-            android:fontFamily="monospace"
-            android:gravity="top|start"
-            android:inputType="textMultiLine|textNoSuggestions"
-            android:padding="14dp"
-            android:text="def isValid(s):\n    stack = []\n    # Complete guided solution\n    return len(stack) == 0"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12.5sp" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="horizontal">
+
+                <Button
+                    android:id="@+id/btnCoachHint"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="AI Hint"
+                    android:textAllCaps="false"
+                    android:textColor="@color/stage_2_color"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <Button
+                    android:id="@+id/btnCoachRun"
+                    android:layout_width="0dp"
+                    android:layout_height="46dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1.3"
+                    android:background="@drawable/bg_primary_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Run &amp; Review"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:orientation="horizontal">
-
-            <Button
-                android:id="@+id/btnCoachHint"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="8dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_pill"
-                android:text="AI Coach Hint"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp" />
-
-            <Button
-                android:id="@+id/btnCoachRun"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_primary_pill"
-                android:text="▶ Run Coach"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvCoachOutput"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
-            android:padding="14dp"
-            android:text="Coach Status: Ready"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="COACH FEEDBACK"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvCoachOutput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="monospace"
+                android:lineSpacingExtra="3dp"
+                android:text="Ask for a hint or run your code for feedback."
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="12.5sp" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>
