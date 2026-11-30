@@ -5,13 +5,15 @@
     android:clipToPadding="false"
     android:overScrollMode="always"
     android:paddingHorizontal="16dp"
-    android:paddingTop="84dp"
-    android:paddingBottom="96dp"
+    android:paddingTop="106dp"
+    android:paddingBottom="104dp"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <LinearLayout
@@ -26,44 +28,183 @@
                 android:layout_height="34dp"
                 android:layout_marginEnd="10dp"
                 android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
                 android:text="← Back"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:text="Resume Builder"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.025"
+                    android:text="Resume Builder"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="ATS-ready sections structured for recruiters"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="20dp">
 
-            <EditText android:id="@+id/etResName" android:layout_width="match_parent" android:layout_height="44dp" android:background="@drawable/bg_glass_pill" android:hint="Full Name" android:paddingHorizontal="14dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="14sp" />
-            <EditText android:id="@+id/etResHeadline" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_pill" android:hint="Target Role / Headline" android:paddingHorizontal="14dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="14sp" />
-            <EditText android:id="@+id/etResSummary" android:layout_width="match_parent" android:layout_height="76dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_card" android:gravity="top|start" android:hint="Professional Summary" android:padding="12dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="13.5sp" />
-            <EditText android:id="@+id/etResSkills" android:layout_width="match_parent" android:layout_height="44dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_pill" android:hint="Skills" android:paddingHorizontal="14dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="14sp" />
-            <EditText android:id="@+id/etResProjects" android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginTop="8dp" android:background="@drawable/bg_glass_card" android:gravity="top|start" android:hint="Key Projects" android:padding="12dp" android:textColor="@color/mobile_color_on_surface" android:textColorHint="@color/mobile_color_on_surface_secondary" android:textSize="13.5sp" />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="FULL NAME"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etResName"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="Full Name"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="TARGET ROLE / HEADLINE"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etResHeadline"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="e.g. Android &amp; Full-Stack Software Engineer"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="PROFESSIONAL SUMMARY"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etResSummary"
+                android:layout_width="match_parent"
+                android:layout_height="88dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:gravity="top|start"
+                android:hint="Concise impact-driven summary..."
+                android:padding="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="13.5sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="CORE SKILLS"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etResSkills"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="Kotlin, DSA, System Design, SQL..."
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="KEY PROJECTS"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etResProjects"
+                android:layout_width="match_parent"
+                android:layout_height="80dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:gravity="top|start"
+                android:hint="Highlight top 2–3 shipped projects with metrics..."
+                android:padding="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="13.5sp" />
 
             <Button
                 android:id="@+id/btnSaveResume"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="14dp"
+                android:layout_height="48dp"
+                android:layout_marginTop="18dp"
                 android:background="@drawable/bg_primary_pill"
+                android:fontFamily="@font/edusync_display"
                 android:text="Save ATS Resume (+30 XP)"
+                android:textAllCaps="false"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

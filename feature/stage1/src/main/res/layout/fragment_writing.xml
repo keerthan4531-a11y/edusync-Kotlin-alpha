@@ -5,13 +5,15 @@
     android:clipToPadding="false"
     android:overScrollMode="always"
     android:paddingHorizontal="16dp"
-    android:paddingTop="84dp"
-    android:paddingBottom="96dp"
+    android:paddingTop="106dp"
+    android:paddingBottom="104dp"
     android:scrollbars="none">
 
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="vertical">
 
         <LinearLayout
@@ -28,62 +30,95 @@
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
                 android:text="← Back"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-black"
-                android:text="Writing"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="20sp" />
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.025"
+                    android:text="Writing Studio"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="21sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Grammar, scene essays &amp; AI critique"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- 3 Sub-feature Pills: Write In, Write About, Write Out -->
+        <!-- Segmented 3-Mode Track: Write In, Write About, Write Out -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:orientation="horizontal">
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_neu_inset"
+            android:orientation="horizontal"
+            android:padding="4dp">
 
             <TextView
                 android:id="@+id/tabWriteIn"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
                 android:gravity="center"
                 android:text="Write In"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="12.5sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tabWriteAbout"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
-                android:layout_marginEnd="6dp"
+                android:layout_height="36dp"
+                android:layout_marginEnd="4dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
                 android:gravity="center"
                 android:text="Write About"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tabWriteOut"
                 android:layout_width="0dp"
-                android:layout_height="34dp"
+                android:layout_height="36dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
                 android:gravity="center"
                 android:text="Write Out"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp" />
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <LinearLayout
@@ -92,16 +127,29 @@
             android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="20dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="WRITING PROMPT"
+                android:textColor="@color/stage_1_color"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvWritingPrompt"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="sans-serif-medium"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/edusync_display"
+                android:lineSpacingExtra="3dp"
                 android:text="Prompt"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="15sp" />
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvWritingHint"
@@ -116,22 +164,22 @@
                 android:id="@+id/writeAboutImageBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="12dp"
                 android:orientation="vertical"
                 android:visibility="gone">
 
                 <ImageView
                     android:id="@+id/ivWriteAboutScene"
                     android:layout_width="match_parent"
-                    android:layout_height="190dp"
-                    android:background="@drawable/bg_glass_pill"
+                    android:layout_height="196dp"
+                    android:background="@drawable/bg_neu_inset"
                     android:scaleType="centerCrop"
                     android:visibility="gone" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="8dp"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
@@ -147,10 +195,13 @@
                     <TextView
                         android:id="@+id/btnRegenerateImage"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:background="@drawable/bg_glass_pill"
-                        android:paddingHorizontal="10dp"
-                        android:paddingVertical="5dp"
+                        android:layout_height="28dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
                         android:text="New Image"
                         android:textColor="@color/edusync_accent"
                         android:textSize="11sp"
@@ -161,11 +212,12 @@
             <EditText
                 android:id="@+id/etWritingInput"
                 android:layout_width="match_parent"
-                android:layout_height="130dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_glass_pill"
+                android:layout_height="136dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_neu_inset"
                 android:gravity="top|start"
                 android:hint="Write your response here..."
+                android:lineSpacingExtra="3dp"
                 android:padding="14dp"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
@@ -175,17 +227,21 @@
                 android:id="@+id/btnSubmitWriting"
                 android:layout_width="match_parent"
                 android:layout_height="46dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:background="@drawable/bg_primary_pill"
+                android:fontFamily="@font/edusync_display"
                 android:text="Evaluate Writing"
+                android:textAllCaps="false"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp" />
+                android:textSize="14sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvWritingFeedback"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
+                android:lineSpacingExtra="2.5dp"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="13.5sp"
                 android:visibility="gone" />

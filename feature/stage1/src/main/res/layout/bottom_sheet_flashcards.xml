@@ -2,6 +2,8 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
     android:paddingTop="12dp"
@@ -11,7 +13,7 @@
         android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="14dp"
+        android:layout_marginBottom="16dp"
         android:background="@drawable/bg_glass_pill" />
 
     <LinearLayout
@@ -24,163 +26,214 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.02"
             android:text="Advanced Flashcards"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="18sp" />
+            android:textSize="19sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvFlashcardCount"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
             android:text="1 / 4"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- 4 Mode Filters: All, Flagged, Unlearned, Learned -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:orientation="horizontal">
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_neu_inset"
+        android:orientation="horizontal"
+        android:padding="4dp">
 
         <TextView
             android:id="@+id/filterAll"
             android:layout_width="0dp"
-            android:layout_height="30dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="3dp"
             android:layout_weight="1"
             android:background="@drawable/bg_primary_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:gravity="center"
             android:text="All"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/filterFlagged"
             android:layout_width="0dp"
-            android:layout_height="30dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="3dp"
             android:layout_weight="1"
             android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:gravity="center"
             android:text="Flagged"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/filterUnlearned"
             android:layout_width="0dp"
-            android:layout_height="30dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="3dp"
             android:layout_weight="1"
             android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:gravity="center"
             android:text="Unlearned"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="11sp" />
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/filterLearned"
             android:layout_width="0dp"
-            android:layout_height="30dp"
+            android:layout_height="32dp"
             android:layout_weight="1"
             android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
             android:gravity="center"
             android:text="Learned"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="11sp" />
+            android:textSize="11sp"
+            android:textStyle="bold" />
     </LinearLayout>
 
     <!-- Flip Card -->
     <LinearLayout
         android:id="@+id/flashcardSurface"
         android:layout_width="match_parent"
-        android:layout_height="180dp"
-        android:layout_marginTop="14dp"
+        android:layout_height="196dp"
+        android:layout_marginTop="16dp"
         android:background="@drawable/bg_glass_card"
         android:clickable="true"
         android:focusable="true"
+        android:foreground="@drawable/glass_press"
         android:gravity="center"
         android:orientation="vertical"
-        android:padding="20dp">
+        android:padding="22dp">
 
         <TextView
             android:id="@+id/tvCardMain"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-black"
+            android:fontFamily="@font/edusync_display"
             android:gravity="center"
+            android:letterSpacing="-0.02"
             android:text="Concise"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="22sp" />
+            android:textSize="24sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/tvCardSub"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:gravity="center"
+            android:lineSpacingExtra="2.5dp"
             android:text="Tap card to flip"
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="13.5sp" />
     </LinearLayout>
 
-    <!-- Prev / Speak / Flag / Next / Got It -->
+    <!-- Prev / Speak / Flag / Got It / Next -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="14dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:orientation="horizontal">
 
         <Button
             android:id="@+id/btnCardPrev"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="5dp"
             android:layout_weight="0.8"
             android:background="@drawable/bg_glass_pill"
+            android:fontFamily="@font/edusync_display"
             android:text="←"
-            android:textColor="@color/mobile_color_on_surface" />
+            android:textAllCaps="false"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnCardSpeak"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="5dp"
             android:layout_weight="0.8"
             android:background="@drawable/bg_glass_pill"
-            android:text="•"
-            android:textColor="@color/mobile_color_on_surface" />
+            android:fontFamily="@font/edusync_display"
+            android:text="♪"
+            android:textAllCaps="false"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnCardFlag"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="4dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="5dp"
             android:layout_weight="0.8"
             android:background="@drawable/bg_glass_pill"
-            android:text="•"
-            android:textColor="@color/xp_gold" />
+            android:fontFamily="@font/edusync_display"
+            android:text="★"
+            android:textAllCaps="false"
+            android:textColor="@color/xp_gold"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnCardGotIt"
             android:layout_width="0dp"
-            android:layout_height="40dp"
-            android:layout_marginEnd="4dp"
-            android:layout_weight="1.3"
+            android:layout_height="44dp"
+            android:layout_marginEnd="5dp"
+            android:layout_weight="1.35"
             android:background="@drawable/bg_primary_pill"
-            android:text="Got It "
-            android:textColor="@color/mobile_color_on_inverse_surface" />
+            android:fontFamily="@font/edusync_display"
+            android:text="Got It ✓"
+            android:textAllCaps="false"
+            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
 
         <Button
             android:id="@+id/btnCardNext"
             android:layout_width="0dp"
-            android:layout_height="40dp"
+            android:layout_height="44dp"
             android:layout_weight="0.8"
             android:background="@drawable/bg_glass_pill"
+            android:fontFamily="@font/edusync_display"
             android:text="→"
-            android:textColor="@color/mobile_color_on_surface" />
+            android:textAllCaps="false"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="15sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>
