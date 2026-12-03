@@ -15,6 +15,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.core.model.Stage1McqQuestion
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
@@ -32,6 +34,7 @@ class ListeningFragment : Fragment() {
     private var currentMode = "mcq"
     private var currentDifficulty = Stage1Difficulty.MEDIUM
     private var currentScript = Stage1Repository.listeningMcqScript
+    private var loadGeneration = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -55,7 +58,7 @@ class ListeningFragment : Fragment() {
         binding.tabListenMcq.setOnClickListener { pickDifficultyAndSelect("mcq", "Listen & Answer (MCQ)") }
         binding.tabListenFill.setOnClickListener { pickDifficultyAndSelect("fill", "Fill in the Blanks") }
         binding.tabListenDir.setOnClickListener { pickDifficultyAndSelect("directions", "Listen & Go (Directions)") }
-        binding.tabListenTone.setOnClickListener { selectMode("tone", Stage1Difficulty.MEDIUM) }
+        binding.tabListenTone.setOnClickListener { pickDifficultyAndSelect("tone", "Speaker Tone") }
 
         selectMode("mcq", Stage1Difficulty.MEDIUM)
     }
@@ -69,6 +72,7 @@ class ListeningFragment : Fragment() {
     private fun selectMode(mode: String, difficulty: Stage1Difficulty) {
         currentMode = mode
         currentDifficulty = difficulty
+        val gen = ++loadGeneration
         val ctx = requireContext()
         val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
@@ -88,34 +92,65 @@ class ListeningFragment : Fragment() {
         }
 
         binding.listeningDynamicContent.removeAllViews()
+        binding.btnPlayAudio.isEnabled = false
         when (mode) {
             "mcq" -> {
                 binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Generating AI listening quiz..."
                 viewLifecycleOwner.lifecycleScope.launch {
                     val (script, qs) = Stage1AiHarness.generateListeningMcq(difficulty)
-                    if (_binding == null || currentMode != "mcq") return@launch
+                    if (_binding == null || gen != loadGeneration) return@launch
                     currentScript = script
+                    binding.btnPlayAudio.isEnabled = true
                     binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Tap Play Audio, then answer"
                     renderMcqs(qs)
+                    applyDynamicAppearance()
                 }
             }
             "fill" -> {
-                val item = Stage1Repository.listeningGapItems.first()
-                currentScript = item.audioScript
-                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Listen and fill the blank"
-                renderGapFill(item.sentenceWithBlank, item.missingWord)
+                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Generating AI gap-fill exercise..."
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val item = Stage1AiHarness.generateListeningGapFill(difficulty)
+                    if (_binding == null || gen != loadGeneration) return@launch
+                    currentScript = item.audioScript
+                    binding.btnPlayAudio.isEnabled = true
+                    binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Tap Play Audio, then fill the blank"
+                    renderGapFill(item.sentenceWithBlank, item.missingWord)
+                    applyDynamicAppearance()
+                }
             }
             "directions" -> {
-                val item = Stage1Repository.listeningDirections.first()
-                currentScript = item.audioScript
-                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Follow spoken directions on the grid"
-                renderDirectionsPad(item.expectedMoves)
+                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Generating AI route puzzle..."
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val item = Stage1AiHarness.generateListeningDirection(difficulty)
+                    if (_binding == null || gen != loadGeneration) return@launch
+                    currentScript = item.audioScript
+                    binding.btnPlayAudio.isEnabled = true
+                    binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Tap Play Audio & follow directions"
+                    renderDirectionsPad(item.expectedMoves)
+                    applyDynamicAppearance()
+                }
             }
             "tone" -> {
-                val item = Stage1Repository.listeningTones.first()
-                currentScript = item.audioScript
-                binding.tvListenContext.text = "Context: ${item.speakerContext}"
-                renderMcqs(listOf(Stage1McqQuestion(item.id, "Identify the speaker's tone:", item.options, item.correctIndex)))
+                binding.tvListenContext.text = "Difficulty: ${difficulty.label} • Generating AI speaker-tone prompt..."
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val item = Stage1AiHarness.generateListeningTone(difficulty)
+                    if (_binding == null || gen != loadGeneration) return@launch
+                    currentScript = item.audioScript
+                    binding.btnPlayAudio.isEnabled = true
+                    binding.tvListenContext.text = "Context: ${item.speakerContext} (${difficulty.label})"
+                    renderMcqs(listOf(Stage1McqQuestion(item.id, "Identify the speaker's tone:", item.options, item.correctIndex)))
+                    applyDynamicAppearance()
+                }
+            }
+        }
+    }
+
+    private fun applyDynamicAppearance() {
+        val b = _binding ?: return
+        b.listeningDynamicContent.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(b.listeningDynamicContent)
+                GlassRimHelper.applyToTree(b.listeningDynamicContent)
             }
         }
     }
@@ -182,6 +217,8 @@ class ListeningFragment : Fragment() {
             layoutParams = LinearLayout.LayoutParams(0, (42 * density).toInt(), 1.5f)
             setOnClickListener {
                 if (moves == expectedMoves) {
+                    isEnabled = false
+                    alpha = 0.6f
                     Stage1Repository.recordStage1Completion(currentDifficulty, 45, 20)
                     GlassToast.show(ctx, "Destination reached! +45 XP & Daily Challenge updated!")
                 } else {
@@ -193,6 +230,7 @@ class ListeningFragment : Fragment() {
         actionRow.addView(btnCheck)
         card.addView(actionRow)
         binding.listeningDynamicContent.addView(card)
+        addNextExerciseButton()
     }
 
     private fun renderMcqs(questions: List<Stage1McqQuestion>) {
@@ -279,6 +317,7 @@ class ListeningFragment : Fragment() {
         }
         binding.listeningDynamicContent.addView(btnCheck)
         binding.listeningDynamicContent.addView(tvFeedback)
+        addNextExerciseButton()
     }
 
     private fun renderGapFill(sentence: String, answer: String) {
@@ -320,16 +359,39 @@ class ListeningFragment : Fragment() {
             setOnClickListener {
                 val input = et.text?.toString()?.trim().orEmpty()
                 if (input.equals(answer, ignoreCase = true)) {
+                    isEnabled = false
+                    alpha = 0.6f
                     Stage1Repository.recordStage1Completion(currentDifficulty, 35, 15)
                     GlassToast.show(ctx, "Correct! +35 XP earned!")
                 } else {
-                    GlassToast.show(ctx, "Try again (Hint: starts with '${answer.first()}')")
+                    val firstChar = answer.firstOrNull()?.lowercaseChar() ?: '?'
+                    GlassToast.show(ctx, "Try again (Hint: starts with '$firstChar')")
                 }
             }
         }
         card.addView(et)
         card.addView(btn)
         binding.listeningDynamicContent.addView(card)
+        addNextExerciseButton()
+    }
+
+    private fun addNextExerciseButton() {
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        binding.listeningDynamicContent.addView(Button(ctx).apply {
+            text = "New Exercise"
+            setTextColor(onSurface)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (12 * density).toInt() }
+            setOnClickListener {
+                speech.stop()
+                selectMode(currentMode, currentDifficulty)
+            }
+        })
     }
 
     override fun onDestroyView() {

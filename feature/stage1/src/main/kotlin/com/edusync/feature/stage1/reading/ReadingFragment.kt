@@ -15,6 +15,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.ReadingChallenge
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.common.Stage1AiHarness
@@ -123,6 +125,12 @@ class ReadingFragment : Fragment() {
             }
             card.addView(rg)
             binding.questionsContainer.addView(card)
+        }
+        binding.questionsContainer.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(binding.questionsContainer)
+                GlassRimHelper.applyToTree(binding.questionsContainer)
+            }
         }
     }
 

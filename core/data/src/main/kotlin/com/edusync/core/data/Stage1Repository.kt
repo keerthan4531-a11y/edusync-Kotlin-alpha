@@ -56,7 +56,9 @@ object Stage1Repository {
 
     val listeningGapItems = listOf(
         ListeningGapItem("g1", "Clear communication builds _____ in engineering teams.", "Clear communication builds trust in engineering teams.", "trust"),
-        ListeningGapItem("g2", "Always test your edge cases before _____ your code.", "Always test your edge cases before deploying your code.", "deploying")
+        ListeningGapItem("g2", "Always test your edge cases before _____ your code.", "Always test your edge cases before deploying your code.", "deploying"),
+        ListeningGapItem("g3", "Consistent daily practice improves spoken _____ rapidly.", "Consistent daily practice improves spoken fluency rapidly.", "fluency"),
+        ListeningGapItem("g4", "Please summarize the key _____ before ending the meeting.", "Please summarize the key takeaways before ending the meeting.", "takeaways")
     )
 
     val listeningDirections = listOf(
@@ -64,6 +66,16 @@ object Stage1Repository {
             "d1",
             "Move one step North, then turn East, and finally move one step North to reach the Science Block.",
             listOf("UP", "RIGHT", "UP")
+        ),
+        ListeningDirectionItem(
+            "d2",
+            "Start at the main gate, walk East, then head South, and turn West to enter the Central Library.",
+            listOf("RIGHT", "DOWN", "LEFT")
+        ),
+        ListeningDirectionItem(
+            "d3",
+            "Go two steps North, then move East, and go one step South to reach the Innovation Lab.",
+            listOf("UP", "UP", "RIGHT", "DOWN")
         )
     )
 
@@ -73,6 +85,20 @@ object Stage1Repository {
             "I appreciate you flagging this bug early—let's pair up after standup and get a clean fix shipped before the release.",
             "Team Lead replying to a junior developer",
             listOf("Sarcastic & angry", "Supportive & collaborative", "Indifferent", "Confused"),
+            1
+        ),
+        ListeningToneItem(
+            "t2",
+            "We need to finalize the API contract by five today, or the mobile build will miss tomorrow's QA window.",
+            "Project Manager during afternoon sync",
+            listOf("Casual & joking", "Urgent & direct", "Apologetic", "Uncertain"),
+            1
+        ),
+        ListeningToneItem(
+            "t3",
+            "Could you walk me through why this caching layer was chosen over a simple in-memory map?",
+            "Senior Architect during design review",
+            listOf("Hostile & dismissive", "Curious & analytical", "Exhausted", "Overly excited"),
             1
         )
     )
@@ -105,6 +131,16 @@ object Stage1Repository {
             mapOf(
                 "nice" to listOf("polished", "intuitive", "refined"),
                 "bad" to listOf("sluggish", "subpar", "unresponsive")
+            )
+        ),
+        WritingOutPrompt(
+            "wo3",
+            "She was very tired after the big presentation, so she made a small summary.",
+            listOf("very", "big", "small"),
+            mapOf(
+                "very" to listOf("extremely", "utterly"),
+                "big" to listOf("major", "pivotal", "extensive"),
+                "small" to listOf("concise", "brief", "compact")
             )
         )
     )
@@ -204,5 +240,16 @@ object Stage1Repository {
         _chatMessages.value = _chatMessages.value.map { msg ->
             if (msg.id == id) msg.copy(content = newContent) else msg
         }
+    }
+
+    fun clearChat() {
+        _chatMessages.value = listOf(
+            Stage1ChatMessage(
+                id = "welcome-${System.currentTimeMillis()}",
+                isUser = false,
+                content = "Fresh session started! Ask me anything in English and I will help you improve.",
+                timeLabel = "Now"
+            )
+        )
     }
 }

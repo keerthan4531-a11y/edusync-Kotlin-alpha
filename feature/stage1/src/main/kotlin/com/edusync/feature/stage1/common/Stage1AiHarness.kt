@@ -4,10 +4,15 @@ import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
+import com.edusync.core.model.ListeningDirectionItem
+import com.edusync.core.model.ListeningGapItem
+import com.edusync.core.model.ListeningToneItem
 import com.edusync.core.model.ReadingChallenge
+import com.edusync.core.model.Stage1ChatMessage
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.core.model.Stage1McqQuestion
 import com.edusync.core.model.UserRole
+import com.edusync.core.model.WritingOutPrompt
 import org.json.JSONObject
 
 /**
@@ -151,6 +156,151 @@ object Stage1AiHarness {
         }
     }
 
+    suspend fun generateListeningGapFill(difficulty: Stage1Difficulty): ListeningGapItem {
+        val fallback = Stage1Repository.listeningGapItems.random()
+        val topic = LISTENING_TOPICS.random()
+        val systemPrompt = """
+            You are an English teacher creating a fill-in-the-blank listening exercise.
+            CRITICAL: Return ONLY a raw valid JSON object (no markdown fences):
+            {"sentence":"Clear communication builds _____ in engineering teams.","missingWord":"trust"}
+        """.trimIndent()
+        val userPrompt = "Generate a ${difficulty.label} sentence (8-14 words) about $topic with ONE blank written as _____ and its single missingWord. Seed: ${System.currentTimeMillis()}"
+
+        val res = AiServiceLocator.gateway.generate(
+            AiRequest("stage-1", AiFeature.CHAT, UserRole.STUDENT, userPrompt, systemContext = systemPrompt)
+        )
+        if (!res.isConfigured) return fallback
+
+        return try {
+            val json = extractJsonObject(res.message) ?: return fallback
+            val sentence = json.optString("sentence").trim()
+            val missing = json.optString("missingWord").trim().split(Regex("\\s+")).firstOrNull().orEmpty()
+            if (!sentence.contains("_____") || missing.length < 2) return fallback
+            val fullScript = sentence.replace("_____", missing)
+            ListeningGapItem("ai_g_${System.currentTimeMillis()}", sentence, fullScript, missing)
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+
+    suspend fun generateListeningDirection(difficulty: Stage1Difficulty): ListeningDirectionItem {
+        val fallback = Stage1Repository.listeningDirections.random()
+        val stepsCount = when (difficulty) {
+            Stage1Difficulty.EASY -> 3
+            Stage1Difficulty.MEDIUM -> 4
+            Stage1Difficulty.HARD -> 5
+        }
+        val systemPrompt = """
+            You are an English teacher creating a campus navigation listening exercise.
+            CRITICAL: Return ONLY a raw valid JSON object (no markdown fences):
+            {"script":"Move one step North, then turn East, and walk one step North to reach the Lab.","moves":["UP","RIGHT","UP"]}
+            Valid moves ONLY: "UP" (North), "DOWN" (South), "LEFT" (West), "RIGHT" (East).
+        """.trimIndent()
+        val userPrompt = "Generate a $stepsCount-step campus direction script using North/South/East/West and matching moves array. Seed: ${System.currentTimeMillis()}"
+
+        val res = AiServiceLocator.gateway.generate(
+            AiRequest("stage-1", AiFeature.CHAT, UserRole.STUDENT, userPrompt, systemContext = systemPrompt)
+        )
+        if (!res.isConfigured) return fallback
+
+        return try {
+            val json = extractJsonObject(res.message) ?: return fallback
+            val script = json.optString("script").trim()
+            val arr = json.optJSONArray("moves") ?: return fallback
+            val validMoves = setOf("UP", "DOWN", "LEFT", "RIGHT")
+            val moves = (0 until arr.length())
+                .map { arr.optString(it).trim().uppercase() }
+                .filter { it in validMoves }
+            if (script.length < 20 || moves.size < 2) return fallback
+            ListeningDirectionItem("ai_d_${System.currentTimeMillis()}", script, moves)
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+
+    suspend fun generateListeningTone(difficulty: Stage1Difficulty): ListeningToneItem {
+        val fallback = Stage1Repository.listeningTones.random()
+        val systemPrompt = """
+            You are an English communication coach creating a speaker-tone listening question.
+            CRITICAL: Return ONLY a raw valid JSON object (no markdown fences):
+            {"script":"...","context":"Who is speaking to whom","options":["Tone A","Tone B","Tone C","Tone D"],"correctIndex":1}
+        """.trimIndent()
+        val userPrompt = "Generate a ${difficulty.label} 1-2 sentence spoken workplace/campus quote, speaker context, 4 tone options, and correctIndex 0-3. Seed: ${System.currentTimeMillis()}"
+
+        val res = AiServiceLocator.gateway.generate(
+            AiRequest("stage-1", AiFeature.CHAT, UserRole.STUDENT, userPrompt, systemContext = systemPrompt)
+        )
+        if (!res.isConfigured) return fallback
+
+        return try {
+            val json = extractJsonObject(res.message) ?: return fallback
+            val script = json.optString("script").trim()
+            val context = json.optString("context").trim().ifBlank { "Workplace conversation" }
+            val arr = json.optJSONArray("options") ?: return fallback
+            val opts = (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.isNotBlank() }
+            if (script.length < 15 || opts.size < 3) return fallback
+            val correct = json.optInt("correctIndex", 0).coerceIn(0, opts.size - 1)
+            ListeningToneItem("ai_t_${System.currentTimeMillis()}", script, context, opts, correct)
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+
+    suspend fun generateWritingOutPrompt(difficulty: Stage1Difficulty): WritingOutPrompt {
+        val fallback = Stage1Repository.writingOutPrompts.random()
+        val systemPrompt = """
+            You are an English vocabulary coach creating a "Write Out" paraphrase challenge.
+            CRITICAL: Return ONLY a raw valid JSON object (no markdown fences):
+            {"original":"The weather was very good and I felt happy.","bannedWords":["good","happy","very"],"hints":{"good":["pleasant","delightful"],"happy":["thrilled","elated"],"very":["incredibly","exceptionally"]}}
+        """.trimIndent()
+        val userPrompt = "Generate a ${difficulty.label} sentence containing 2-3 common words to ban and richer synonym hints for each. Seed: ${System.currentTimeMillis()}"
+
+        val res = AiServiceLocator.gateway.generate(
+            AiRequest("stage-1", AiFeature.WRITING_GRADE, UserRole.STUDENT, userPrompt, systemContext = systemPrompt)
+        )
+        if (!res.isConfigured) return fallback
+
+        return try {
+            val json = extractJsonObject(res.message) ?: return fallback
+            val original = json.optString("original").trim()
+            val bannedArr = json.optJSONArray("bannedWords") ?: return fallback
+            val banned = (0 until bannedArr.length())
+                .map { bannedArr.optString(it).trim().lowercase() }
+                .filter { it.isNotBlank() }
+            if (original.length < 15 || banned.isEmpty()) return fallback
+
+            val hintsObj = json.optJSONObject("hints")
+            val hints = buildMap {
+                for (word in banned) {
+                    val arr = hintsObj?.optJSONArray(word)
+                    val list = if (arr != null) {
+                        (0 until arr.length()).map { arr.optString(it).trim() }.filter { it.isNotBlank() }
+                    } else emptyList()
+                    if (list.isNotEmpty()) put(word, list)
+                }
+            }
+            WritingOutPrompt("ai_wo_${System.currentTimeMillis()}", original, banned, hints)
+        } catch (_: Exception) {
+            fallback
+        }
+    }
+
+    fun buildConvoPrompt(history: List<Stage1ChatMessage>, latestUserMessage: String): String {
+        val recent = history
+            .filter { it.content.isNotBlank() && it.content != "Thinking..." }
+            .takeLast(8)
+        if (recent.isEmpty()) return latestUserMessage
+        return buildString {
+            appendLine("Recent conversation:")
+            recent.forEach { msg ->
+                val speaker = if (msg.isUser) "Student" else "Coach"
+                appendLine("$speaker: ${msg.content}")
+            }
+            appendLine()
+            append("Student's latest message: $latestUserMessage")
+        }
+    }
+
     suspend fun generateWritingPrompt(mode: String, difficulty: Stage1Difficulty): String {
         val fallback = when (mode) {
             "about" -> Stage1Repository.writingAboutScenarios.random()
@@ -247,7 +397,9 @@ object Stage1AiHarness {
         val res = AiServiceLocator.gateway.generate(
             AiRequest("stage-1", AiFeature.WRITING_GRADE, UserRole.STUDENT, userPrompt, systemContext = systemPrompt)
         )
-        if (!res.isConfigured) return res.message
+        if (!res.isConfigured) {
+            return buildLocalWritingFallback(submissionText)
+        }
 
         val json = extractJsonObject(res.message) ?: return res.message.trim()
         val score = json.optInt("score", 75).coerceIn(0, 100)
@@ -294,7 +446,9 @@ object Stage1AiHarness {
         val res = AiServiceLocator.gateway.generate(
             AiRequest("stage-1", AiFeature.SPEAKING_GRADE, UserRole.STUDENT, userPrompt, systemContext = systemPrompt)
         )
-        if (!res.isConfigured) return res.message
+        if (!res.isConfigured) {
+            return buildLocalSpeakingFallback(targetSentence, spokenText)
+        }
 
         val json = extractJsonObject(res.message) ?: return res.message.trim()
         val score = json.optInt("score", 75).coerceIn(0, 100)
@@ -317,6 +471,43 @@ object Stage1AiHarness {
             appendLine()
             appendLine("தமிழ் வழிகாட்டுதல்:")
             append(fbTa)
+        }
+    }
+
+    private fun buildLocalWritingFallback(submissionText: String): String {
+        val words = submissionText.trim().split(Regex("\\s+")).filter { it.isNotBlank() }
+        val sentences = submissionText.split(Regex("[.!?]+")).count { it.trim().isNotEmpty() }
+        val score = (55 + (words.size * 2).coerceAtMost(25) + (sentences * 5).coerceAtMost(15)).coerceIn(50, 95)
+        return """
+            Score: $score / 100 (Offline Check)
+
+            English Feedback:
+            Good effort with ${words.size} words across $sentences sentence(s). Connect to the internet for full AI grammar & vocabulary suggestions.
+
+            தமிழ் விளக்கம்:
+            ${words.size} வார்த்தைகள் எழுதியுள்ளீர்கள். முழுமையான இலக்கணத் திருத்தத்திற்கு இணைய இணைப்புடன் மீண்டும் முயற்சிக்கவும்.
+        """.trimIndent()
+    }
+
+    private fun buildLocalSpeakingFallback(targetSentence: String, spokenText: String): String {
+        val targetWords = targetSentence.lowercase().split(Regex("[^a-z0-9]+")).filter { it.length > 2 }.toSet()
+        val spokenWords = spokenText.lowercase().split(Regex("[^a-z0-9]+")).filter { it.isNotBlank() }.toSet()
+        val matched = if (targetWords.isEmpty()) spokenWords.size else targetWords.count { it in spokenWords }
+        val ratio = if (targetWords.isEmpty()) 0.75 else matched.toDouble() / targetWords.size
+        val score = (50 + (ratio * 45).toInt()).coerceIn(50, 95)
+        val missed = targetWords.filterNot { it in spokenWords }.take(4)
+        return buildString {
+            appendLine("Offline Speech Score: $score / 100")
+            appendLine()
+            appendLine("English Coach:")
+            appendLine("Captured ${spokenWords.size} words. Practice clear pacing and full sentence delivery.")
+            if (missed.isNotEmpty()) {
+                appendLine()
+                appendLine("Focus Words: ${missed.joinToString(", ")}")
+            }
+            appendLine()
+            appendLine("தமிழ் வழிகாட்டுதல்:")
+            append("நல்ல முயற்சி! தெளிவான உச்சரிப்புடன் முழு வாக்கியத்தையும் தொடர்ந்து பேசிப் பழகுங்கள்.")
         }
     }
 

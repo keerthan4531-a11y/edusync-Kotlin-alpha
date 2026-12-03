@@ -3,6 +3,9 @@ package com.edusync.core.ai
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.AiResponse
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
@@ -94,20 +97,20 @@ class MultiTierAiGateway : AiGateway {
         val errors = mutableListOf<String>()
 
         // Tier 1: ChatGPT Free Proxy (Stream)
-        val liveT1 = StringBuilder()
-        var lastEmitT1 = 0L
-        val t1 = OpenAiHttpClient.postChatCompletionStream(
-            endpoint = AiConfig.chatGptFreeUrl,
-            model = AiConfig.MODEL_CHATGPT_FREE,
-            systemPrompt = systemPrompt,
-            userPrompt = request.prompt
-        ) { delta ->
-            liveT1.append(delta)
-            val now = System.currentTimeMillis()
-            if (now - lastEmitT1 >= 35L || liveT1.length <= 8) {
-                lastEmitT1 = now
-                kotlinx.coroutines.runBlocking {
-                    withContext(Dispatchers.Main) { onChunk(liveT1.toString()) }
+        val t1 = streamWithUiRelay(onChunk) { emit ->
+            val liveT1 = StringBuilder()
+            var lastEmitT1 = 0L
+            OpenAiHttpClient.postChatCompletionStream(
+                endpoint = AiConfig.chatGptFreeUrl,
+                model = AiConfig.MODEL_CHATGPT_FREE,
+                systemPrompt = systemPrompt,
+                userPrompt = request.prompt
+            ) { delta ->
+                liveT1.append(delta)
+                val now = System.currentTimeMillis()
+                if (now - lastEmitT1 >= 35L || liveT1.length <= 8) {
+                    lastEmitT1 = now
+                    emit(liveT1.toString())
                 }
             }
         }
@@ -121,13 +124,13 @@ class MultiTierAiGateway : AiGateway {
         errors.add("• Tier 1 • ChatGPT Free: ${t1.error}")
 
         // Tier 2: Direct Gemini 3.7 Flash (Stream)
-        var lastEmitT2 = 0L
-        val t2 = GeminiNoAuthClient.generate(systemPrompt, request.prompt) { snapshot ->
-            val now = System.currentTimeMillis()
-            if (now - lastEmitT2 >= 35L || snapshot.length <= 12) {
-                lastEmitT2 = now
-                kotlinx.coroutines.runBlocking {
-                    withContext(Dispatchers.Main) { onChunk(snapshot) }
+        val t2 = streamWithUiRelay(onChunk) { emit ->
+            var lastEmitT2 = 0L
+            GeminiNoAuthClient.generate(systemPrompt, request.prompt) { snapshot ->
+                val now = System.currentTimeMillis()
+                if (now - lastEmitT2 >= 35L || snapshot.length <= 12) {
+                    lastEmitT2 = now
+                    emit(snapshot)
                 }
             }
         }
@@ -147,23 +150,21 @@ class MultiTierAiGateway : AiGateway {
 
         for ((tierName, endpoint, modelAndKey) in fallbacks) {
             val (model, key) = modelAndKey
-            val liveText = StringBuilder()
-            var lastEmitMs = 0L
-            val result = OpenAiHttpClient.postChatCompletionStream(
-                endpoint = endpoint,
-                model = model,
-                systemPrompt = systemPrompt,
-                userPrompt = request.prompt,
-                bearerToken = key
-            ) { delta ->
-                liveText.append(delta)
-                val now = System.currentTimeMillis()
-                if (now - lastEmitMs >= 35L || liveText.length <= 8) {
-                    lastEmitMs = now
-                    kotlinx.coroutines.runBlocking {
-                        withContext(Dispatchers.Main) {
-                            onChunk(liveText.toString())
-                        }
+            val result = streamWithUiRelay(onChunk) { emit ->
+                val liveText = StringBuilder()
+                var lastEmitMs = 0L
+                OpenAiHttpClient.postChatCompletionStream(
+                    endpoint = endpoint,
+                    model = model,
+                    systemPrompt = systemPrompt,
+                    userPrompt = request.prompt,
+                    bearerToken = key
+                ) { delta ->
+                    liveText.append(delta)
+                    val now = System.currentTimeMillis()
+                    if (now - lastEmitMs >= 35L || liveText.length <= 8) {
+                        lastEmitMs = now
+                        emit(liveText.toString())
                     }
                 }
             }
@@ -184,6 +185,24 @@ class MultiTierAiGateway : AiGateway {
             modelLabel = "All Providers Failed",
             latencyMs = totalMs
         )
+    }
+
+    private suspend fun streamWithUiRelay(
+        onChunk: suspend (String) -> Unit,
+        block: (emit: (String) -> Unit) -> OpenAiHttpClient.HttpCallResult
+    ): OpenAiHttpClient.HttpCallResult = coroutineScope {
+        val channel = Channel<String>(Channel.CONFLATED)
+        val relayJob = launch(Dispatchers.Main) {
+            for (snapshot in channel) {
+                onChunk(snapshot)
+            }
+        }
+        try {
+            block { snapshot -> channel.trySend(snapshot) }
+        } finally {
+            channel.close()
+            relayJob.join()
+        }
     }
 
     override suspend fun executeCodeStub(language: String, sourceCode: String): CodeExecutionResult =

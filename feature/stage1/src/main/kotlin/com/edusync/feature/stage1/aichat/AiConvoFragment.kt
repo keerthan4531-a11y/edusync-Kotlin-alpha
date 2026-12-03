@@ -30,6 +30,7 @@ class AiConvoFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val adapter = ChatMessageAdapter()
+    private var isSending = false
 
     private val micLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -55,6 +56,12 @@ class AiConvoFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.btnBackAiConvo.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.btnClearChat.setOnClickListener {
+            if (!isSending) {
+                Stage1Repository.clearChat()
+                GlassToast.show(requireContext(), "Conversation cleared")
+            }
+        }
 
         binding.rvChatMessages.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -77,6 +84,10 @@ class AiConvoFragment : Fragment() {
         }
 
         binding.btnSendChat.setOnClickListener {
+            if (isSending) {
+                GlassToast.show(requireContext(), "Wait for the current reply...")
+                return@setOnClickListener
+            }
             val text = binding.etChatMessage.text?.toString()?.trim().orEmpty()
             if (text.isNotEmpty()) {
                 binding.etChatMessage.text?.clear()
@@ -124,23 +135,32 @@ class AiConvoFragment : Fragment() {
     }
 
     private fun sendMessage(prompt: String) {
+        if (isSending) return
+        isSending = true
+        binding.btnSendChat.isEnabled = false
+        val contextualPrompt = Stage1AiHarness.buildConvoPrompt(Stage1Repository.chatMessages.value, prompt)
         Stage1Repository.appendChatMessage(isUser = true, content = prompt)
         val aiMsgId = Stage1Repository.appendChatMessage(isUser = false, content = "Thinking...")
         binding.tvAiTyping.visibility = View.VISIBLE
         viewLifecycleOwner.lifecycleScope.launch {
-            val res = AiServiceLocator.gateway.generateStream(
-                AiRequest(
-                    stage = "stage-1",
-                    feature = AiFeature.CHAT,
-                    role = UserRole.STUDENT,
-                    prompt = prompt,
-                    systemContext = Stage1AiHarness.CHAT_SYSTEM_PROMPT
-                )
-            ) { live ->
-                Stage1Repository.updateChatMessage(aiMsgId, live)
+            try {
+                val res = AiServiceLocator.gateway.generateStream(
+                    AiRequest(
+                        stage = "stage-1",
+                        feature = AiFeature.CHAT,
+                        role = UserRole.STUDENT,
+                        prompt = contextualPrompt,
+                        systemContext = Stage1AiHarness.CHAT_SYSTEM_PROMPT
+                    )
+                ) { live ->
+                    Stage1Repository.updateChatMessage(aiMsgId, live)
+                }
+                Stage1Repository.updateChatMessage(aiMsgId, res.message)
+            } finally {
+                isSending = false
+                _binding?.tvAiTyping?.visibility = View.GONE
+                _binding?.btnSendChat?.isEnabled = true
             }
-            _binding?.tvAiTyping?.visibility = View.GONE
-            Stage1Repository.updateChatMessage(aiMsgId, res.message)
         }
     }
 

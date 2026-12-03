@@ -14,6 +14,7 @@ import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.model.Stage1Difficulty
+import com.edusync.core.model.WritingOutPrompt
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
 import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.databinding.FragmentWritingBinding
@@ -28,6 +29,8 @@ class WritingFragment : Fragment() {
     private val binding get() = _binding!!
     private var mode = "in"
     private var currentDifficulty = Stage1Difficulty.MEDIUM
+    private var activeOutPrompt: WritingOutPrompt = Stage1Repository.writingOutPrompts.first()
+    private var loadGeneration = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -59,6 +62,7 @@ class WritingFragment : Fragment() {
     private fun selectMode(nextMode: String, difficulty: Stage1Difficulty) {
         mode = nextMode
         currentDifficulty = difficulty
+        val gen = ++loadGeneration
         val ctx = requireContext()
         val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
@@ -78,6 +82,7 @@ class WritingFragment : Fragment() {
 
         binding.etWritingInput.text?.clear()
         binding.tvWritingFeedback.visibility = View.GONE
+        binding.btnSubmitWriting.isEnabled = false
 
         when (mode) {
             "in" -> {
@@ -86,8 +91,9 @@ class WritingFragment : Fragment() {
                 binding.writeAboutImageBox.visibility = View.GONE
                 viewLifecycleOwner.lifecycleScope.launch {
                     val prompt = Stage1AiHarness.generateWritingPrompt("in", difficulty)
-                    if (_binding != null && mode == "in") {
+                    if (_binding != null && gen == loadGeneration) {
                         binding.tvWritingPrompt.text = "[${difficulty.label}] $prompt"
+                        binding.btnSubmitWriting.isEnabled = true
                     }
                 }
             }
@@ -97,18 +103,26 @@ class WritingFragment : Fragment() {
                 binding.writeAboutImageBox.visibility = View.VISIBLE
                 viewLifecycleOwner.lifecycleScope.launch {
                     val scenario = Stage1AiHarness.generateWritingPrompt("about", difficulty)
-                    if (_binding == null || mode != "about") return@launch
+                    if (_binding == null || gen != loadGeneration) return@launch
                     binding.tvWritingPrompt.text = "[${difficulty.label}] $scenario"
+                    binding.btnSubmitWriting.isEnabled = true
                     binding.btnRegenerateImage.setOnClickListener { generateWriteAboutImage(scenario) }
                     generateWriteAboutImage(scenario)
                 }
             }
             "out" -> {
-                val prompt = Stage1Repository.writingOutPrompts.first()
-                binding.tvWritingPrompt.text = "[${difficulty.label}] Rewrite without banned words:\n\"${prompt.original}\""
-                binding.tvWritingHint.visibility = View.VISIBLE
-                binding.tvWritingHint.text = "Banned: ${prompt.bannedWords.joinToString(", ")}"
+                binding.tvWritingPrompt.text = "[${difficulty.label}] Generating AI paraphrase challenge..."
+                binding.tvWritingHint.visibility = View.GONE
                 binding.writeAboutImageBox.visibility = View.GONE
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val prompt = Stage1AiHarness.generateWritingOutPrompt(difficulty)
+                    if (_binding == null || gen != loadGeneration) return@launch
+                    activeOutPrompt = prompt
+                    binding.tvWritingPrompt.text = "[${difficulty.label}] Rewrite without banned words:\n\"${prompt.original}\""
+                    binding.tvWritingHint.visibility = View.VISIBLE
+                    binding.tvWritingHint.text = "Banned: ${prompt.bannedWords.joinToString(", ")}"
+                    binding.btnSubmitWriting.isEnabled = true
+                }
             }
         }
     }
@@ -164,13 +178,20 @@ class WritingFragment : Fragment() {
         }
 
         if (mode == "out") {
-            val prompt = Stage1Repository.writingOutPrompts.first()
+            val prompt = activeOutPrompt
+            val wordsCount = text.split(Regex("\\s+")).count { it.isNotBlank() }
+            if (wordsCount < 3) {
+                GlassToast.show(requireContext(), "Write a complete sentence rewrite first")
+                return
+            }
             val lower = text.lowercase()
-            val violations = prompt.bannedWords.filter { lower.contains(it) }
+            val violations = prompt.bannedWords.filter { banned ->
+                Regex("\\b${Regex.escape(banned.lowercase())}\\b").containsMatchIn(lower)
+            }
             binding.tvWritingFeedback.visibility = View.VISIBLE
             if (violations.isNotEmpty()) {
                 val hints = violations.joinToString(" | ") { w ->
-                    "$w → ${prompt.hints[w]?.joinToString("/") ?: "synonym"}"
+                    "$w → ${prompt.hints[w.lowercase()]?.joinToString("/") ?: "synonym"}"
                 }
                 binding.tvWritingFeedback.text = "Contains banned word(s): ${violations.joinToString(", ")}\nTry: $hints"
             } else {

@@ -1,6 +1,7 @@
 package com.edusync.core.designsystem.glass
 
 import android.graphics.drawable.LayerDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -22,7 +23,7 @@ object GlassRimHelper {
 
         if (root.getTag(TAG_RIM_APPLIED) != true) {
             val bg = root.background
-            if (bg is LayerDrawable) {
+            if (bg is LayerDrawable && bg !is RippleDrawable) {
                 val density = root.resources.displayMetrics.density
                 val cornerPx = if (root is ViewGroup || root.height > (56 * density)) {
                     DesignTokens.RADIUS_CARD_DP * density

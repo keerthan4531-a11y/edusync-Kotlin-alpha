@@ -17,6 +17,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.core.model.VocabWord
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
@@ -35,6 +37,8 @@ class VocabularyFragment : Fragment() {
     private var wordSearchQuery = ""
     private var quizType: String? = null // "meaning" or "fill"
     private var quizDifficulty = Stage1Difficulty.MEDIUM
+    private var dailyWordIndex = java.util.Calendar.getInstance().get(java.util.Calendar.DAY_OF_YEAR)
+    private var lastQuizWordId: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -97,6 +101,12 @@ class VocabularyFragment : Fragment() {
             "list" -> renderWordList()
             "quiz" -> renderQuizHomeOrActive()
         }
+        binding.vocabDynamicContainer.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(binding.vocabDynamicContainer)
+                GlassRimHelper.applyToTree(binding.vocabDynamicContainer)
+            }
+        }
     }
 
     private fun renderDailyWord() {
@@ -106,7 +116,8 @@ class VocabularyFragment : Fragment() {
         val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
-        val word = Stage1Repository.vocabWords.value.firstOrNull() ?: return
+        val words = Stage1Repository.vocabWords.value
+        val word = words.getOrNull(dailyWordIndex % words.size.coerceAtLeast(1)) ?: return
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
@@ -124,12 +135,36 @@ class VocabularyFragment : Fragment() {
             setTextColor(secondary)
             setPadding(0, (8 * density).toInt(), 0, (14 * density).toInt())
         })
-        card.addView(Button(ctx).apply {
+        val btnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            setPadding(0, (4 * density).toInt(), 0, 0)
+        }
+        btnRow.addView(Button(ctx).apply {
             text = "Pronounce"
+            isAllCaps = false
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(onInverse)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
+            layoutParams = LinearLayout.LayoutParams(0, (46 * density).toInt(), 1f).apply {
+                marginEnd = (10 * density).toInt()
+            }
             setOnClickListener { speech.speak(word.word) }
         })
+        btnRow.addView(Button(ctx).apply {
+            text = "Next Word"
+            isAllCaps = false
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(onSurface)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            layoutParams = LinearLayout.LayoutParams(0, (46 * density).toInt(), 1f)
+            setOnClickListener {
+                dailyWordIndex++
+                renderTab()
+            }
+        })
+        card.addView(btnRow)
         binding.vocabDynamicContainer.addView(card)
     }
 
@@ -139,6 +174,12 @@ class VocabularyFragment : Fragment() {
         val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
         val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
+
+        val rowsContainer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+        }
 
         // Search Bar
         val etSearch = EditText(ctx).apply {
@@ -156,6 +197,7 @@ class VocabularyFragment : Fragment() {
                 override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
                 override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                     wordSearchQuery = s?.toString().orEmpty()
+                    renderFilteredWordRows(rowsContainer)
                 }
                 override fun afterTextChanged(s: Editable?) {}
             })
@@ -225,14 +267,34 @@ class VocabularyFragment : Fragment() {
         form.addView(etNotes)
         form.addView(btnSave)
         binding.vocabDynamicContainer.addView(form)
+        binding.vocabDynamicContainer.addView(rowsContainer)
+        renderFilteredWordRows(rowsContainer)
+    }
+
+    private fun renderFilteredWordRows(rowsContainer: LinearLayout) {
+        val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
+        rowsContainer.removeAllViews()
 
         val q = wordSearchQuery.trim().lowercase()
         val list = Stage1Repository.vocabWords.value.filter {
             q.isEmpty() || it.word.lowercase().contains(q) || it.meaning.lowercase().contains(q)
         }
+        if (list.isEmpty()) {
+            rowsContainer.addView(TextView(ctx).apply {
+                text = "No matching words found."
+                textSize = 13.5f
+                setTextColor(secondary)
+                setPadding((8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt(), (8 * density).toInt())
+            })
+            return
+        }
         list.forEach { item ->
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
                 setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
@@ -256,33 +318,52 @@ class VocabularyFragment : Fragment() {
                 setTextColor(secondary)
             })
             val btnSpeak = TextView(ctx).apply {
-                text = ""
-                textSize = 16f
-                setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
+                text = "Speak"
+                textSize = 11.5f
+                setTextColor(onSurface)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+                setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginEnd = (6 * density).toInt()
+                }
                 setOnClickListener { speech.speak(item.word) }
             }
             val btnEdit = TextView(ctx).apply {
-                text = ""
-                textSize = 16f
+                text = "Edit"
+                textSize = 11.5f
                 setTextColor(onSurface)
-                setPadding((8 * density).toInt(), 0, (8 * density).toInt(), 0)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+                setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply {
+                    marginEnd = (6 * density).toInt()
+                }
                 setOnClickListener {
                     editingWordId = item.id
                     renderTab()
                 }
             }
             val btnDel = TextView(ctx).apply {
-                text = ""
-                textSize = 15f
+                text = "Del"
+                textSize = 11.5f
                 setTextColor(ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.edusync_accent))
-                setPadding((8 * density).toInt(), 0, 0, 0)
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_accent_soft_pill)
+                setPadding((10 * density).toInt(), (6 * density).toInt(), (10 * density).toInt(), (6 * density).toInt())
                 setOnClickListener { Stage1Repository.deleteWord(item.id) }
             }
             row.addView(textCol)
             row.addView(btnSpeak)
             row.addView(btnEdit)
             row.addView(btnDel)
-            binding.vocabDynamicContainer.addView(row)
+            rowsContainer.addView(row)
+        }
+        rowsContainer.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(rowsContainer)
+                GlassRimHelper.applyToTree(rowsContainer)
+            }
         }
     }
 
@@ -296,20 +377,25 @@ class VocabularyFragment : Fragment() {
         if (quizType == null) {
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
-                setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt())
+                setPadding((20 * density).toInt(), (20 * density).toInt(), (20 * density).toInt(), (20 * density).toInt())
             }
             card.addView(TextView(ctx).apply {
                 text = "Choose Quiz Mode"
-                textSize = 16.5f
+                textSize = 17f
                 setTextColor(onSurface)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             })
             card.addView(Button(ctx).apply {
                 text = "1. Meaning Quiz (MCQ)"
+                isAllCaps = false
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onInverse)
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (12 * density).toInt() }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (48 * density).toInt()).apply { topMargin = (14 * density).toInt() }
                 setOnClickListener {
                     val picker = DifficultyPickerBottomSheet.newInstance("Meaning Quiz")
                     picker.onSelect = { d ->
@@ -322,9 +408,12 @@ class VocabularyFragment : Fragment() {
             })
             card.addView(Button(ctx).apply {
                 text = "2. Fill in the Blanks Quiz"
+                isAllCaps = false
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onSurface)
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * density).toInt() }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (48 * density).toInt()).apply { topMargin = (10 * density).toInt() }
                 setOnClickListener {
                     val picker = DifficultyPickerBottomSheet.newInstance("Fill in the Blanks")
                     picker.onSelect = { d ->
@@ -341,83 +430,186 @@ class VocabularyFragment : Fragment() {
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
-            setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt())
+            setPadding((20 * density).toInt(), (20 * density).toInt(), (20 * density).toInt(), (20 * density).toInt())
+        }
+
+        val allWords = Stage1Repository.vocabWords.value
+        if (allWords.isEmpty()) {
+            card.addView(TextView(ctx).apply {
+                text = "Add at least one vocabulary word in Word List to take a quiz."
+                textSize = 14f
+                setTextColor(secondary)
+            })
+            binding.vocabDynamicContainer.addView(card)
+            return
         }
 
         if (quizType == "meaning") {
+            val candidates = allWords.filter { it.id != lastQuizWordId }.ifEmpty { allWords }
+            val targetWord = candidates.random()
+            lastQuizWordId = targetWord.id
+
+            val fallbackDistractors = listOf(
+                "Speaking very slowly without pauses",
+                "Repeating the exact same sentence twice",
+                "Avoiding eye contact during discussions",
+                "Writing overly complex technical jargon"
+            )
+            val distractors = (allWords
+                .filter { it.id != targetWord.id && it.meaning.isNotBlank() }
+                .map { it.meaning }
+                .shuffled() + fallbackDistractors)
+                .distinct()
+                .filterNot { it.equals(targetWord.meaning, ignoreCase = true) }
+                .take(3)
+            val options = (listOf(targetWord.meaning) + distractors).shuffled()
+            val correctIdx = options.indexOf(targetWord.meaning)
+
             card.addView(TextView(ctx).apply {
-                text = "[${quizDifficulty.label}] What does 'Concise' mean?"
-                textSize = 15.5f
+                text = "[${quizDifficulty.label}] What does '${targetWord.word}' mean?"
+                textSize = 16f
+                setLineSpacing(2f * density, 1.15f)
                 setTextColor(onSurface)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, 0, 0, (14 * density).toInt())
             })
             var selectedIdx = -1
-            val options = listOf(
-                "Giving information clearly in a few words",
-                "Speaking very slowly",
-                "Repeating the same point",
-                "Writing long paragraphs"
-            )
-            val rg = RadioGroup(ctx)
+            val rg = RadioGroup(ctx).apply {
+                orientation = RadioGroup.VERTICAL
+                clipChildren = false
+                clipToPadding = false
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                )
+            }
             options.forEachIndexed { i, opt ->
                 rg.addView(RadioButton(ctx).apply {
-                    text = opt
+                    id = View.generateViewId()
+                    text = "  $opt"
+                    textSize = 14f
+                    setLineSpacing(2f * density, 1.08f)
+                    gravity = android.view.Gravity.CENTER_VERTICAL
+                    minHeight = (48 * density).toInt()
                     setTextColor(onSurface)
+                    setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
+                    setPadding(
+                        (14 * density).toInt(),
+                        (12 * density).toInt(),
+                        (16 * density).toInt(),
+                        (12 * density).toInt()
+                    )
+                    layoutParams = RadioGroup.LayoutParams(
+                        RadioGroup.LayoutParams.MATCH_PARENT,
+                        RadioGroup.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        if (i < options.lastIndex) bottomMargin = (10 * density).toInt()
+                    }
                     setOnClickListener { selectedIdx = i }
                 })
             }
             card.addView(rg)
             card.addView(Button(ctx).apply {
                 text = "Submit Meaning Quiz"
+                isAllCaps = false
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onInverse)
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * density).toInt() }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (48 * density).toInt()).apply { topMargin = (16 * density).toInt() }
                 setOnClickListener {
-                    if (selectedIdx == 0) {
+                    if (selectedIdx == -1) {
+                        GlassToast.show(ctx, "Select an option first")
+                        return@setOnClickListener
+                    }
+                    val isCorrect = selectedIdx == correctIdx
+                    Stage1Repository.updateWordMastery(targetWord.id, correctIncrement = isCorrect)
+                    if (isCorrect) {
                         Stage1Repository.recordStage1Completion(quizDifficulty, 30, 15)
                         GlassToast.show(ctx, "Correct! +30 XP & Daily Challenge updated!")
-                        quizType = null
                         renderTab()
                     } else {
-                        GlassToast.show(ctx, "Not quite — try again!")
+                        GlassToast.show(ctx, "Not quite — '${targetWord.word}' means: ${targetWord.meaning}")
                     }
                 }
             })
         } else {
+            val fillCandidates = allWords.filter { w ->
+                Regex("\\b${Regex.escape(w.word)}\\b", RegexOption.IGNORE_CASE).containsMatchIn(w.example)
+            }
+            val pool = fillCandidates.filter { it.id != lastQuizWordId }.ifEmpty { fillCandidates }
+            val targetWord = pool.randomOrNull()
+            val sentenceWithBlank: String
+            val expectedWord: String
+            if (targetWord != null) {
+                lastQuizWordId = targetWord.id
+                expectedWord = targetWord.word
+                sentenceWithBlank = Regex("\\b${Regex.escape(targetWord.word)}\\b", RegexOption.IGNORE_CASE)
+                    .replace(targetWord.example, "_____")
+            } else {
+                val gapItem = Stage1Repository.listeningGapItems.random()
+                expectedWord = gapItem.missingWord
+                sentenceWithBlank = gapItem.sentenceWithBlank
+            }
+
             card.addView(TextView(ctx).apply {
-                text = "[${quizDifficulty.label}] Fill in the blank:\n\"Automated tests _____ regression risks.\""
-                textSize = 15.5f
+                text = "[${quizDifficulty.label}] Fill in the blank:\n\n\"$sentenceWithBlank\""
+                textSize = 16f
+                setLineSpacing(2f * density, 1.15f)
                 setTextColor(onSurface)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setPadding(0, 0, 0, (14 * density).toInt())
             })
             val etBlank = EditText(ctx).apply {
-                hint = "Type missing word (e.g. mitigate)"
+                hint = "Type the missing word..."
+                textSize = 14f
+                minHeight = (48 * density).toInt()
                 setTextColor(onSurface)
                 setHintTextColor(secondary)
-                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
-                setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * density).toInt() }
+                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
+                setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
             }
             card.addView(etBlank)
             card.addView(Button(ctx).apply {
                 text = "Submit Fill Quiz"
+                isAllCaps = false
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onInverse)
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
-                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * density).toInt() }
+                layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (48 * density).toInt()).apply { topMargin = (16 * density).toInt() }
                 setOnClickListener {
                     val ans = etBlank.text?.toString()?.trim().orEmpty()
-                    if (ans.equals("mitigate", ignoreCase = true)) {
+                    val isCorrect = ans.equals(expectedWord, ignoreCase = true)
+                    targetWord?.let { Stage1Repository.updateWordMastery(it.id, correctIncrement = isCorrect) }
+                    if (isCorrect) {
                         Stage1Repository.recordStage1Completion(quizDifficulty, 35, 15)
                         GlassToast.show(ctx, "Correct! +35 XP & Daily Challenge updated!")
-                        quizType = null
                         renderTab()
                     } else {
-                        GlassToast.show(ctx, "Hint: starts with 'm'")
+                        val firstChar = expectedWord.firstOrNull()?.lowercaseChar() ?: '?'
+                        GlassToast.show(ctx, "Hint: starts with '$firstChar' (${expectedWord.length} letters)")
                     }
                 }
             })
         }
+        card.addView(Button(ctx).apply {
+            text = "Back to Quiz Menu"
+            isAllCaps = false
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(onSurface)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, (46 * density).toInt()).apply { topMargin = (10 * density).toInt() }
+            setOnClickListener {
+                quizType = null
+                renderTab()
+            }
+        })
         binding.vocabDynamicContainer.addView(card)
     }
 
