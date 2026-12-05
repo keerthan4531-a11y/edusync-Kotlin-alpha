@@ -1,20 +1,62 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark Mode: Spatial Obsidian #06070A Canvas with whisper cool titanium top luminance (Zero AI Purple) -->
+<!-- Dark Mode: iOS 26 Spatial Obsidian Canvas with Deep Sapphire, Teal & Cobalt Ambient Orbs -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Base Obsidian Void -->
     <item>
         <shape android:shape="rectangle">
-            <solid android:color="@color/mobile_color_background" />
+            <solid android:color="#06080E" />
         </shape>
     </item>
+    <!-- Top-Right Deep Sapphire Ambient Orb -->
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:type="radial"
-                android:gradientRadius="460dp"
-                android:centerX="0.5"
-                android:centerY="0.0"
-                android:startColor="#1660A5FA"
-                android:endColor="#0006070A" />
+                android:gradientRadius="390dp"
+                android:centerX="0.86"
+                android:centerY="0.10"
+                android:startColor="#3A2563EB"
+                android:centerColor="#181D4ED8"
+                android:endColor="#0006080E" />
+        </shape>
+    </item>
+    <!-- Mid-Left Luminous Deep Teal Ambient Orb -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="350dp"
+                android:centerX="0.10"
+                android:centerY="0.44"
+                android:startColor="#2E0D9488"
+                android:centerColor="#140F766E"
+                android:endColor="#0006080E" />
+        </shape>
+    </item>
+    <!-- Lower-Right Royal Cobalt Orb (illuminates floating dock & AI orb refraction) -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="360dp"
+                android:centerX="0.82"
+                android:centerY="0.88"
+                android:startColor="#363B82F6"
+                android:centerColor="#161E40AF"
+                android:endColor="#0006080E" />
+        </shape>
+    </item>
+    <!-- Lower-Left Soft Glacial Cyan Accent Orb -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="300dp"
+                android:centerX="0.16"
+                android:centerY="0.84"
+                android:startColor="#240EA5E9"
+                android:centerColor="#0C0369A1"
+                android:endColor="#0006080E" />
         </shape>
     </item>
 </layer-list>

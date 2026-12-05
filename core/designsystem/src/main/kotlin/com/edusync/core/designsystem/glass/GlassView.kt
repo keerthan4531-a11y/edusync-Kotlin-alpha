@@ -57,7 +57,9 @@ class GlassView @JvmOverloads constructor(
     private val noisePaint = Paint()
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fadePaint = Paint()
+    private val barSheenPaint = Paint()
     private val rimRect = RectF()
+    private val rimStrokeRect = RectF()
     private val bevelRect = RectF()
     private val loc = IntArray(2)
     private val sourceLoc = IntArray(2)
@@ -82,6 +84,7 @@ class GlassView @JvmOverloads constructor(
     private var effectW = 0
     private var effectH = 0
     private var blurDp = BLUR_DP
+    private var backdropFraction = 1f
     private var specularAngleRad = Math.toRadians(HIGHLIGHT_ANGLE.toDouble()).toFloat()
 
     private var source: GlassSource? = null
@@ -99,6 +102,15 @@ class GlassView @JvmOverloads constructor(
         ) {
             sourceRedrawPending = true
             postInvalidateOnAnimation()
+        }
+    }
+
+    private val onSourceScroll = Runnable {
+        if (isAttachedToWindow &&
+            visibility == VISIBLE &&
+            ThemeManager.isLiquidGlass(context)
+        ) {
+            invalidate()
         }
     }
 
@@ -156,26 +168,43 @@ class GlassView @JvmOverloads constructor(
     fun setSource(glassSource: GlassSource?) {
         if (source === glassSource) return
         source?.removeContentDrawListener(onSourceContentDrawn)
+        source?.removeScrollSyncListener(onSourceScroll)
         source = glassSource
         if (glassSource != null && glassSource.node != null && node == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             node = RenderNode("EduSync glass")
         }
         if (isAttachedToWindow) {
             glassSource?.addContentDrawListener(onSourceContentDrawn)
+            glassSource?.addScrollSyncListener(onSourceScroll)
         }
         recordedX = Int.MIN_VALUE
         invalidate()
     }
 
     fun setTint(tint: Int) {
-        tintColor = tint
-        invalidate()
+        if (tintColor != tint) {
+            tintColor = tint
+            invalidate()
+        }
+    }
+
+    /**
+     * Smoothly morphs live frosted backdrop intensity (`0f` matte/clear -> `1f` full liquid frost)
+     * using GPU RenderNode alpha with zero shader rebuild cost.
+     */
+    fun setBackdropFraction(fraction: Float) {
+        val clamped = fraction.coerceIn(0f, 1f)
+        if (kotlin.math.abs(backdropFraction - clamped) > 0.005f) {
+            backdropFraction = clamped
+            invalidate()
+        }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         viewTreeObserver.addOnPreDrawListener(trackPosition)
         source?.addContentDrawListener(onSourceContentDrawn)
+        source?.addScrollSyncListener(onSourceScroll)
         if (liquidEnabled && ThemeManager.isLiquidGlass(context)) {
             SpecularTiltController.register(context, tiltListener)
         }
@@ -184,6 +213,7 @@ class GlassView @JvmOverloads constructor(
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(trackPosition)
         source?.removeContentDrawListener(onSourceContentDrawn)
+        source?.removeScrollSyncListener(onSourceScroll)
         sourceRedrawPending = false
         SpecularTiltController.unregister(tiltListener)
         super.onDetachedFromWindow()
@@ -192,19 +222,27 @@ class GlassView @JvmOverloads constructor(
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
         rimRect.set(0f, 0f, w.toFloat(), h.toFloat())
+        val halfRim = rimPaint.strokeWidth * 0.5f
+        rimStrokeRect.set(halfRim, halfRim, (w - halfRim).coerceAtLeast(halfRim), (h - halfRim).coerceAtLeast(halfRim))
         val halfBevel = neuBevelPaint.strokeWidth * 0.5f
         bevelRect.set(halfBevel, halfBevel, w - halfBevel, h - halfBevel)
         val r = radius(w, h)
 
         if (w > 0 && h > 0) {
             configureNeumorphicPaints(w.toFloat(), h.toFloat())
+            barSheenPaint.shader = LinearGradient(
+                0f, 0f, 0f, h.toFloat(),
+                intArrayOf(0x16FFFFFF, 0x05FFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP
+            )
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && w > 0 && h > 0) {
             val shader = (highlightShader as? RuntimeShader) ?: RuntimeShader(HIGHLIGHT_AGSL).also {
-                it.setColorUniform("color", 0x8AFFFFFF.toInt())
+                it.setColorUniform("color", 0xA6FFFFFF.toInt())
                 it.setFloatUniform("angle", specularAngleRad)
-                it.setFloatUniform("falloff", 1.15f)
+                it.setFloatUniform("falloff", 1.2f)
                 highlightShader = it
             }
             shader.setFloatUniform("size", w.toFloat(), h.toFloat())
@@ -213,7 +251,7 @@ class GlassView @JvmOverloads constructor(
         } else if (h > 0) {
             rimPaint.shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
-                intArrayOf(0x70FFFFFF, 0x16FFFFFF, 0x0AFFFFFF, 0x32FFFFFF),
+                intArrayOf(0x88FFFFFF.toInt(), 0x1AFFFFFF, 0x0AFFFFFF, 0x3AFFFFFF),
                 floatArrayOf(0f, 0.35f, 0.7f, 1f),
                 Shader.TileMode.CLAMP
             )
@@ -276,9 +314,13 @@ class GlassView @JvmOverloads constructor(
 
         val faded = if (fadeBottomPx > 0) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
         if (live && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            drawBackdrop(canvas, hwNode!!, src!!)
+            if (backdropFraction > 0.01f) {
+                drawBackdrop(canvas, hwNode!!, src!!)
+            }
             tintPaint.color = tintColor
         } else if (onGlass) {
+            tintPaint.color = tintColor
+        } else if (fadeBottomPx > 0) {
             tintPaint.color = tintColor
         } else {
             tintPaint.color = (tintColor and 0x00FFFFFF) or (FALLBACK_ALPHA shl 24)
@@ -287,8 +329,12 @@ class GlassView @JvmOverloads constructor(
 
         if (liquidEnabled) {
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), noisePaint)
-            val r = radius(width, height)
-            canvas.drawRoundRect(rimRect, r, r, rimPaint)
+            val r = min(radius(width, height), min(rimStrokeRect.width(), rimStrokeRect.height()) / 2f)
+                .coerceAtLeast(0f)
+            canvas.drawRoundRect(rimStrokeRect, r, r, rimPaint)
+        } else if (fadeBottomPx > 0 && backdropFraction > 0.05f && barSheenPaint.shader != null) {
+            barSheenPaint.alpha = (backdropFraction * 255f).toInt().coerceIn(0, 255)
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), barSheenPaint)
         }
         if (faded >= 0) {
             canvas.drawRect(0f, (height - fadeBottomPx).toFloat(), width.toFloat(), height.toFloat(), fadePaint)
@@ -341,6 +387,7 @@ class GlassView @JvmOverloads constructor(
         val w = width
         val h = height
         hwNode.setPosition(0, 0, w, h)
+        hwNode.alpha = backdropFraction
         if (w != effectW || h != effectH) {
             effectW = w
             effectH = h
@@ -388,13 +435,13 @@ class GlassView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val BLUR_DP = 10f
-        private const val SATURATION = 1.45f
-        private const val REFRACTION_HEIGHT_DP = 24f
-        private const val REFRACTION_AMOUNT_DP = 22f
+        private const val BLUR_DP = 12f
+        private const val SATURATION = 1.65f
+        private const val REFRACTION_HEIGHT_DP = 26f
+        private const val REFRACTION_AMOUNT_DP = 24f
         private const val HIGHLIGHT_ANGLE = 45f
-        private const val NOISE_ALPHA = 9
-        private const val FALLBACK_ALPHA = 0xEB
+        private const val NOISE_ALPHA = 8
+        private const val FALLBACK_ALPHA = 0xD4
 
         private var sNoise: Bitmap? = null
 
@@ -459,17 +506,17 @@ class GlassView @JvmOverloads constructor(
                     drawRadius = r
                     paint.shader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         RuntimeShader(HIGHLIGHT_AGSL).apply {
-                            setColorUniform("color", 0x80FFFFFF.toInt())
+                            setColorUniform("color", 0x9EFFFFFF.toInt())
                             setFloatUniform("angle", Math.toRadians(HIGHLIGHT_ANGLE.toDouble()).toFloat())
-                            setFloatUniform("falloff", 1.1f)
+                            setFloatUniform("falloff", 1.25f)
                             setFloatUniform("size", w.toFloat(), h.toFloat())
                             setFloatUniform("radius", r)
                         }
                     } else {
                         LinearGradient(
                             0f, 0f, 0f, h.toFloat(),
-                            intArrayOf(0x66FFFFFF, 0x14FFFFFF, 0x0AFFFFFF, 0x2EFFFFFF),
-                            floatArrayOf(0f, 0.35f, 0.7f, 1f),
+                            intArrayOf(0x80FFFFFF.toInt(), 0x1AFFFFFF, 0x0AFFFFFF, 0x34FFFFFF),
+                            floatArrayOf(0f, 0.32f, 0.72f, 1f),
                             Shader.TileMode.CLAMP
                         )
                     }

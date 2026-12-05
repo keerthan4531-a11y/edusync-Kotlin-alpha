@@ -117,6 +117,7 @@ class MainActivity : AppCompatActivity() {
         supportFragmentManager.addOnBackStackChangedListener {
             syncTopBarBackVisibility()
             setBottomDockHidden(hidden = false, animate = true)
+            updateScrollReactiveTopBar(0f, null)
         }
 
         lifecycleScope.launch {
@@ -172,11 +173,24 @@ class MainActivity : AppCompatActivity() {
                 binding.navGlassContainer.elevation = 0f
                 binding.aiOrbContainer.elevation = 0f
             }
+            else -> {
+                binding.topBarWrapper.setBackdropFraction(TOP_BAR_REST_FROST)
+                binding.topBarWrapper.setTint(TOP_BAR_REST_TINT)
+            }
         }
     }
 
     private fun updateScrollReactiveTopBar(fraction: Float, inferredTitle: String?) {
         val f = fraction.coerceIn(0f, 1f)
+        if (ThemeManager.isLiquidGlass(this)) {
+            val alpha = (TOP_BAR_REST_ALPHA + (TOP_BAR_SCROLLED_ALPHA - TOP_BAR_REST_ALPHA) * f)
+                .toInt()
+                .coerceIn(0, 255)
+            binding.topBarWrapper.setTint((alpha shl 24) or TOP_BAR_BASE_RGB)
+            binding.topBarWrapper.setBackdropFraction(
+                TOP_BAR_REST_FROST + (1f - TOP_BAR_REST_FROST) * f
+            )
+        }
         if (!inferredTitle.isNullOrBlank() && f > 0.25f) {
             binding.tvCollapsedContext.text = inferredTitle
             binding.tvCollapsedContext.visibility = View.VISIBLE
@@ -579,6 +593,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun openTab(session: UserSession, index: Int) {
         setBottomDockHidden(hidden = false, animate = true)
+        updateScrollReactiveTopBar(0f, null)
         Motion.frostIn(binding.fragmentContainer)
         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val fragment: Fragment = when (session.role) {
@@ -640,5 +655,10 @@ class MainActivity : AppCompatActivity() {
 
     companion object {
         private const val KEY_SELECTED_TAB = "edusync_selected_tab"
+        private const val TOP_BAR_BASE_RGB = 0x06080E
+        private const val TOP_BAR_REST_ALPHA = 0x1A
+        private const val TOP_BAR_SCROLLED_ALPHA = 0x55
+        private const val TOP_BAR_REST_TINT = (TOP_BAR_REST_ALPHA shl 24) or TOP_BAR_BASE_RGB
+        private const val TOP_BAR_REST_FROST = 0.18f
     }
 }
