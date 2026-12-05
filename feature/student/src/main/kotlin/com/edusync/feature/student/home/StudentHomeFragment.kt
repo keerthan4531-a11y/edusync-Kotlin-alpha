@@ -1,5 +1,6 @@
 package com.edusync.feature.student.home
 
+import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
@@ -7,15 +8,22 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
+import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LeaderboardEntry
+import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
@@ -46,7 +54,7 @@ class StudentHomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        if (com.edusync.core.designsystem.ThemeManager.isLiquidGlass(requireContext())) {
+        if (ThemeManager.isLiquidGlass(requireContext())) {
             val screenPaint = Paint().apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
             }
@@ -56,8 +64,8 @@ class StudentHomeFragment : Fragment() {
             val radius = 8f * resources.displayMetrics.density
             listOf(binding.ivXpCrystal, binding.ivPointsCoin).forEach { iv ->
                 iv.setLayerType(View.LAYER_TYPE_NONE, null)
-                iv.outlineProvider = object : android.view.ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: android.graphics.Outline) {
+                iv.outlineProvider = object : ViewOutlineProvider() {
+                    override fun getOutline(view: View, outline: Outline) {
                         outline.setRoundRect(0, 0, view.width, view.height, radius)
                     }
                 }
@@ -81,6 +89,11 @@ class StudentHomeFragment : Fragment() {
             onFlingListener = null
             PagerSnapHelper().attachToRecyclerView(this)
         }
+        binding.promoPageIndicator.attachToRecyclerView(
+            binding.rvPromoSlider,
+            StudentRepository.promoSlides.size
+        )
+
         binding.rvBadges.apply {
             layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
             adapter = badgesAdapter
@@ -131,7 +144,6 @@ class StudentHomeFragment : Fragment() {
         binding.quickPath.setOnClickListener { navigate(LearningPathFragment(), "path") }
         binding.quickAlerts.setOnClickListener { navigate(NotificationsFragment(), "alerts") }
         binding.focusTaskAssignment.setOnClickListener { navigate(ClassroomsFragment(), "classes") }
-        binding.focusTaskSprint.setOnClickListener { navigate(StagesFragment(), "stages") }
 
         val streakDots = listOf(
             binding.streakDot0,
@@ -143,6 +155,7 @@ class StudentHomeFragment : Fragment() {
             binding.streakDot6
         )
 
+        // 1. Live Session telemetry + Hero + Streak + Stages count + Leaderboard rank sync
         viewLifecycleOwner.lifecycleScope.launch {
             SessionRepository.session.collect { session ->
                 if (session != null) {
@@ -170,6 +183,9 @@ class StudentHomeFragment : Fragment() {
                     binding.tvCoinsValue.text = nf.format(session.coins)
                     binding.tvHeroStreak.text = "${session.currentStreak}d"
 
+                    val unlockedStages = LearningStage.entries.count { session.xp >= it.unlockXp }
+                    binding.tvQuickStagesMeta.text = "$unlockedStages/4 unlocked"
+
                     val activeDays = session.currentStreak.coerceIn(0, 7)
                     binding.tvStreakTitle.text = "${session.currentStreak}-Day Streak"
                     binding.tvStreakBadge.text = when {
@@ -181,8 +197,8 @@ class StudentHomeFragment : Fragment() {
                     streakDots.forEachIndexed { idx, dotView ->
                         val isActive = idx < activeDays
                         dotView.setBackgroundResource(
-                            if (isActive) com.edusync.core.designsystem.R.drawable.bg_streak_dot_active
-                            else com.edusync.core.designsystem.R.drawable.bg_streak_dot_inactive
+                            if (isActive) DesignR.drawable.bg_streak_dot_active
+                            else DesignR.drawable.bg_streak_dot_inactive
                         )
                         dotView.text = if (isActive) "✓" else ""
                     }
@@ -190,10 +206,52 @@ class StudentHomeFragment : Fragment() {
                     val weekly = (session.xp % 1000).coerceAtLeast(250)
                     binding.tvWeeklyGoalValue.text = "$weekly / 1000 XP"
                     binding.pbWeeklyGoal.progress = (weekly * 100) / 1000
+
+                    if (latestLeaderboard.isNotEmpty()) {
+                        renderLeaderboard(latestLeaderboard)
+                    }
                 }
             }
         }
 
+        // 2. Live 2x2 Quick Bento mini counts + Due Today assignment spotlight
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomRepository.classrooms.collect { classes ->
+                binding.tvQuickClassesMeta.text = "${classes.size} active"
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomRepository.assignments.collect { assignments ->
+                val pending = assignments.firstOrNull { it.submission == null }
+                if (pending != null) {
+                    binding.tvFocusAssignmentTitle.text = pending.title
+                    binding.tvFocusAssignmentMeta.text = "${pending.dueDate}  •  Classroom  •  +${pending.xpReward} XP"
+                } else {
+                    binding.tvFocusAssignmentTitle.text = "All Classroom Tasks Submitted ✓"
+                    binding.tvFocusAssignmentMeta.text = "Check grades & announcements"
+                }
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            StudentRepository.learningTasks.collect { tasks ->
+                val pendingCount = tasks.count { !it.completed }
+                binding.tvQuickPathMeta.text = if (pendingCount > 0) "$pendingCount pending" else "All done ✓"
+            }
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            MailAndNotifRepository.notifications.collect { items ->
+                val unread = items.count { it.isNew }
+                binding.tvQuickAlertsMeta.text = if (unread > 0) "$unread new" else "All caught up"
+                binding.tvQuickAlertsMeta.setTextColor(
+                    ContextCompat.getColor(
+                        requireContext(),
+                        if (unread > 0) DesignR.color.xp_gold else DesignR.color.mobile_color_on_surface_secondary
+                    )
+                )
+            }
+        }
+
+        // 3. Daily Challenges inside unified Today's Plan
         viewLifecycleOwner.lifecycleScope.launch {
             StudentRepository.dailyChallenges.collect { status ->
                 val done = status.doneCount
@@ -202,9 +260,9 @@ class StudentHomeFragment : Fragment() {
                 binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
                 binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
                 binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
-                binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.68f else 1f
-                binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.68f else 1f
-                binding.challengeHardRow.alpha = if (status.hard.isDone) 0.68f else 1f
+                binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.65f else 1f
+                binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.65f else 1f
+                binding.challengeHardRow.alpha = if (status.hard.isDone) 0.65f else 1f
             }
         }
 
@@ -221,13 +279,53 @@ class StudentHomeFragment : Fragment() {
     }
 
     private fun renderLeaderboard(list: List<LeaderboardEntry>) {
-        val sorted = if (sortByXpDesc) {
-            list.sortedByDescending { it.xp }
+        val currentSession = SessionRepository.session.value
+        val syncedList = if (currentSession != null) {
+            list.map { entry ->
+                if (entry.id == currentSession.id) {
+                    val liveLevel = (currentSession.xp / 500) + 1
+                    entry.copy(xp = currentSession.xp, level = liveLevel)
+                } else {
+                    entry
+                }
+            }
         } else {
-            list.sortedByDescending { it.level }
+            list
+        }
+
+        val sorted = if (sortByXpDesc) {
+            syncedList.sortedByDescending { it.xp }
+        } else {
+            syncedList.sortedByDescending { it.level }
         }.mapIndexed { idx, entry -> entry.copy(rank = idx + 1) }
 
         val nf = NumberFormat.getInstance()
+
+        // Personal Rank Strip above Top-3 Podium
+        val myId = currentSession?.id ?: "stu-1"
+        val myEntry = sorted.find { it.id == myId }
+        if (myEntry != null) {
+            binding.myRankStripCard.visibility = View.VISIBLE
+            binding.tvMyRankBadge.text = "#${myEntry.rank}"
+            binding.tvMyRankTitle.text = "Your Rank: #${myEntry.rank}"
+            binding.tvMyRankDelta.text = when {
+                myEntry.rank == 1 -> "Leading #1 🏆"
+                myEntry.rank <= 3 -> {
+                    val above = sorted[myEntry.rank - 2]
+                    val gap = (above.xp - myEntry.xp + 1).coerceAtLeast(1)
+                    "${nf.format(gap)} XP to #${myEntry.rank - 1}"
+                }
+                sorted.size >= 3 -> {
+                    val third = sorted[2]
+                    val gap = (third.xp - myEntry.xp + 1).coerceAtLeast(1)
+                    "${nf.format(gap)} XP to Top 3"
+                }
+                else -> "${nf.format(myEntry.xp)} XP"
+            }
+        } else {
+            binding.myRankStripCard.visibility = View.GONE
+        }
+
         if (sorted.size >= 3) {
             binding.podiumCard.visibility = View.VISIBLE
             val first = sorted[0]

@@ -1,12 +1,13 @@
 package com.edusync.feature.student.home
 
-import android.graphics.Paint
-import android.graphics.PorterDuff
-import android.graphics.PorterDuffXfermode
+import android.graphics.Outline
+import android.graphics.drawable.GradientDrawable
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.designsystem.DesignTokens
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.glass.GlassRimHelper
@@ -18,14 +19,28 @@ class PromoSliderAdapter(
     private val onExplore: ((PromoSlide) -> Unit)? = null
 ) : RecyclerView.Adapter<PromoSliderAdapter.Holder>() {
 
-    private val screenPaint = Paint().apply {
-        xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
-    }
-
     class Holder(val binding: ItemPromoSlideBinding) : RecyclerView.ViewHolder(binding.root)
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemPromoSlideBinding.inflate(LayoutInflater.from(parent.context), parent, false)
+        val density = parent.resources.displayMetrics.density
+        val cardRadius = DesignTokens.RADIUS_CARD_DP * density
+
+        // Clip artwork + bottom scrim cleanly to card radius without clipping outer Neumorphism shadows
+        binding.promoArtFrame.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                outline.setRoundRect(0, 0, view.width, view.height, cardRadius)
+            }
+        }
+        binding.promoArtFrame.clipToOutline = true
+
+        // Pill radius on editorial badge and CTA
+        binding.btnPromoCta.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 999f * density
+            setColor(0xF5FFFFFF.toInt())
+        }
+
         ThemeManager.applyAppearanceToTree(binding.root)
         GlassRimHelper.applyToTree(binding.root)
         return Holder(binding)
@@ -33,28 +48,27 @@ class PromoSliderAdapter(
 
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
+        val density = holder.itemView.resources.displayMetrics.density
+
         holder.binding.tvPromoBadge.text = item.badge
-        holder.binding.tvPromoBadge.setTextColor(item.accentHex.toInt())
+        holder.binding.tvPromoBadge.setTextColor(0xFFFFFFFF.toInt())
+        holder.binding.tvPromoBadge.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 999f * density
+            setColor(0xB80A0D16.toInt())
+            setStroke((1f * density).toInt().coerceAtLeast(1), item.accentHex.toInt())
+        }
+
         holder.binding.tvPromoTitle.text = item.title
         holder.binding.tvPromoSubtitle.text = item.subtitle
+
         val artRes = when (position % 3) {
             0 -> DesignR.drawable.img_slider_tech
             1 -> DesignR.drawable.img_slider_ai
             else -> DesignR.drawable.img_slider_capstone
         }
         holder.binding.ivPromoArt.setImageResource(artRes)
-        if (ThemeManager.isLiquidGlass(holder.itemView.context)) {
-            holder.binding.ivPromoArt.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
-        } else {
-            val r = 16f * holder.itemView.resources.displayMetrics.density
-            holder.binding.ivPromoArt.setLayerType(View.LAYER_TYPE_NONE, null)
-            holder.binding.ivPromoArt.outlineProvider = object : android.view.ViewOutlineProvider() {
-                override fun getOutline(view: View, outline: android.graphics.Outline) {
-                    outline.setRoundRect(0, 0, view.width, view.height, r)
-                }
-            }
-            holder.binding.ivPromoArt.clipToOutline = true
-        }
+
         val clickListener = View.OnClickListener { onExplore?.invoke(item) }
         holder.binding.promoCardRoot.setOnClickListener(clickListener)
         holder.binding.btnPromoCta.setOnClickListener(clickListener)

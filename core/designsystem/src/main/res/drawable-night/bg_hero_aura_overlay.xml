@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/mobile_card_corner_radius" />
+            <gradient
+                android:centerX="0.88"
+                android:centerY="0.18"
+                android:endColor="#0060A5FA"
+                android:gradientRadius="260dp"
+                android:startColor="#3060A5FA"
+                android:type="radial" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <corners android:radius="@dimen/mobile_card_corner_radius" />
+            <gradient
+                android:centerX="0.10"
+                android:centerY="0.95"
+                android:endColor="#002DD4BF"
+                android:gradientRadius="220dp"
+                android:startColor="#1E2DD4BF"
+                android:type="radial" />
+        </shape>
+    </item>
+</layer-list>
