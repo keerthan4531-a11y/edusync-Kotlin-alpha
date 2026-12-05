@@ -11,7 +11,10 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
@@ -43,6 +46,7 @@ import com.edusync.feature.student.mail.MailFragment
 import com.edusync.feature.student.profile.ProfileFragment
 import com.edusync.feature.student.stages.StagesFragment
 import com.edusync.mobile.databinding.ActivityMainBinding
+import com.edusync.mobile.ui.EduSyncAnimatedIntro
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -53,6 +57,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedTabIndex = 0
     private var renderedRole: UserRole? = null
     private var isRestoringActivity = false
+    private val isAppReady = mutableStateOf(false)
 
     data class NavTab(val label: String, val iconRes: Int)
 
@@ -62,12 +67,32 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         isRestoringActivity = savedInstanceState != null
         selectedTabIndex = savedInstanceState?.getInt(KEY_SELECTED_TAB, 0) ?: 0
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+
+        if (savedInstanceState == null) {
+            binding.introOverlay.apply {
+                visibility = View.VISIBLE
+                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
+                setContent {
+                    EduSyncAnimatedIntro(
+                        isAppReady = isAppReady.value,
+                        onIntroFinished = {
+                            visibility = View.GONE
+                            disposeComposition()
+                        }
+                    )
+                }
+            }
+        } else {
+            isAppReady.value = true
+            binding.introOverlay.visibility = View.GONE
+        }
 
         configureMaterialBackdrop()
 
@@ -120,38 +145,41 @@ class MainActivity : AppCompatActivity() {
             updateScrollReactiveTopBar(0f, null)
         }
 
-        lifecycleScope.launch {
-            SessionRepository.session
-                .distinctUntilChangedBy { it?.id to it?.role }
-                .collect { session ->
-                    if (session == null) {
-                        isRestoringActivity = false
-                        renderedRole = null
-                        binding.topBarWrapper.visibility = View.GONE
-                        binding.bottomDockRow.visibility = View.GONE
-                        binding.navLens.dismiss()
-                        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-                        supportFragmentManager.beginTransaction()
-                            .replace(R.id.fragmentContainer, LoginFragment())
-                            .commit()
-                    } else {
-                        val keepRestored = isRestoringActivity &&
-                            supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
-                        isRestoringActivity = false
-                        binding.topBarWrapper.visibility = View.VISIBLE
-                        binding.bottomDockRow.visibility = View.VISIBLE
-                        binding.btnTopMail.visibility = if (session.role == UserRole.STUDENT) View.VISIBLE else View.GONE
-                        binding.tvControlInitials.text = initialsFor(session.name)
-                        if (!keepRestored) {
-                            selectedTabIndex = 0
+        binding.introOverlay.post {
+            lifecycleScope.launch {
+                SessionRepository.session
+                    .distinctUntilChangedBy { it?.id to it?.role }
+                    .collect { session ->
+                        if (session == null) {
+                            isRestoringActivity = false
+                            renderedRole = null
+                            binding.topBarWrapper.visibility = View.GONE
+                            binding.bottomDockRow.visibility = View.GONE
+                            binding.navLens.dismiss()
+                            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+                            supportFragmentManager.beginTransaction()
+                                .replace(R.id.fragmentContainer, LoginFragment())
+                                .commit()
+                        } else {
+                            val keepRestored = isRestoringActivity &&
+                                supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
+                            isRestoringActivity = false
+                            binding.topBarWrapper.visibility = View.VISIBLE
+                            binding.bottomDockRow.visibility = View.VISIBLE
+                            binding.btnTopMail.visibility = if (session.role == UserRole.STUDENT) View.VISIBLE else View.GONE
+                            binding.tvControlInitials.text = initialsFor(session.name)
+                            if (!keepRestored) {
+                                selectedTabIndex = 0
+                            }
+                            buildBottomNavTabs(session)
+                            syncTopBarBackVisibility()
+                            if (!keepRestored) {
+                                openTab(session, 0)
+                            }
                         }
-                        buildBottomNavTabs(session)
-                        syncTopBarBackVisibility()
-                        if (!keepRestored) {
-                            openTab(session, 0)
-                        }
+                        isAppReady.value = true
                     }
-                }
+            }
         }
     }
 

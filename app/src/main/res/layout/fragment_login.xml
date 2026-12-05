@@ -85,7 +85,7 @@
                     android:id="@+id/ivLoginLogo"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/ic_edusync_logo" />
             </FrameLayout>
 
@@ -266,7 +266,7 @@
                     android:id="@+id/ivIntroLogo"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:scaleType="centerCrop"
+                    android:scaleType="fitCenter"
                     android:src="@drawable/ic_edusync_logo" />
             </FrameLayout>
 

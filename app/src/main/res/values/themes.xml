@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.EduSync.Splash" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">#0A0A0C</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.EduSync</item>
+    </style>
+</resources>

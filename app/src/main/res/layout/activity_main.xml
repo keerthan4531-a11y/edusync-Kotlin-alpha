@@ -229,4 +229,12 @@
         android:elevation="14dp"
         android:visibility="gone" />
 
+    <!-- GPU-Accelerated Jetpack Compose Cold-Start Launch Intro -->
+    <androidx.compose.ui.platform.ComposeView
+        android:id="@+id/introOverlay"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:elevation="32dp"
+        android:visibility="gone" />
+
 </FrameLayout>
