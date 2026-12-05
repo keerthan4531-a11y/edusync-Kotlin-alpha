@@ -94,58 +94,71 @@
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="13sp" />
 
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:tag="neu_hero">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
-                android:text="DAILY DROP"
-                android:textColor="@color/xp_gold"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/edusync_display"
-                android:text="Daily Coding Chest"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:padding="20dp">
 
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/edusync_body"
-                android:text="Open your daily chest for bonus coins and surprise XP boosts."
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.09"
+                    android:text="DAILY DROP • REWARD VAULT"
+                    android:textColor="@color/xp_gold"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
 
-            <Button
-                android:id="@+id/btnClaimChest"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_primary_pill"
-                android:fontFamily="@font/edusync_display"
-                android:text="Claim Daily Chest"
-                android:textAllCaps="false"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Daily Coding Chest"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="19sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:text="Open your daily chest for bonus coins and surprise XP boosts."
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13.5sp" />
+
+                <Button
+                    android:id="@+id/btnClaimChest"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_primary_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Claim Daily Chest"
+                    android:textAllCaps="false"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
 
         <TextView
             android:layout_width="wrap_content"

@@ -5,9 +5,9 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="18dp"
+    android:paddingHorizontal="20dp"
     android:paddingTop="106dp"
-    android:paddingBottom="112dp"
+    android:paddingBottom="116dp"
     android:scrollbars="none">
 
     <LinearLayout

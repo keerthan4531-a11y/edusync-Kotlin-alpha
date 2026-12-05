@@ -35,14 +35,27 @@ class ResumeScorerFragment : Fragment() {
 
         val draft = Stage4Repository.resumeDraft.value
         binding.etResumeText.setText("${draft.fullName} — ${draft.headline}\n${draft.summary}\nSkills: ${draft.skills}")
+        binding.atsScoreRing.setProgressPercent(8, animate = true)
 
         binding.btnScoreResume.setOnClickListener {
             val text = binding.etResumeText.text?.toString()?.trim().orEmpty()
+            binding.tvAtsGradeLabel.text = "Scanning ATS keywords..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-4", AiFeature.RESUME_SCORER, UserRole.STUDENT, text)
                 )
+                if (_binding == null) return@launch
                 binding.tvScorerResult.text = "ATS Score: ${res.message}"
+                val parsedScore = Regex("\\b(100|[1-9]\\d)\\s*(?:/100|%|pts|points)?")
+                    .find(res.message)?.groupValues?.getOrNull(1)?.toIntOrNull()
+                    ?: (74 + (text.length.coerceAtMost(240) / 12)).coerceAtMost(94)
+                binding.tvAtsRingPercent.text = "$parsedScore%"
+                binding.tvAtsGradeLabel.text = when {
+                    parsedScore >= 85 -> "Strong ATS Match"
+                    parsedScore >= 70 -> "Good — Polish Impact"
+                    else -> "Needs Keyword Boost"
+                }
+                binding.atsScoreRing.setProgressPercent(parsedScore.coerceIn(10, 100), animate = true)
             }
         }
     }

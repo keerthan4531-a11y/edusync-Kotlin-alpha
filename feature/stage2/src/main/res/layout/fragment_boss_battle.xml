@@ -10,7 +10,7 @@
     android:paddingStart="20dp"
     android:paddingTop="106dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="104dp"
+    android:paddingBottom="108dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -41,8 +41,8 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
-            android:text="ALGORITHM RAID"
+            android:letterSpacing="0.09"
+            android:text="ALGORITHM RAID • FINAL BOSS"
             android:textColor="@color/stage_2_color"
             android:textSize="11sp"
             android:textStyle="bold" />
@@ -52,7 +52,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.02"
+            android:letterSpacing="-0.025"
             android:text="Boss Battle"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="26sp"
@@ -67,6 +67,89 @@
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="13sp" />
 
+        <!-- Hero Boss HP HUD Pedestal -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:tag="neu_hero">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:padding="20dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:layout_width="9dp"
+                        android:layout_height="9dp"
+                        android:background="@drawable/bg_status_dot_live"
+                        android:backgroundTint="#EF4444" />
+
+                    <TextView
+                        android:id="@+id/tvBossHp"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="8dp"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:text="Boss HP: 100 / 100"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:paddingHorizontal="10dp"
+                        android:paddingVertical="4dp"
+                        android:text="+250 XP"
+                        android:textColor="@color/xp_gold"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbBossHp"
+                    style="@style/Widget.EduSync.ProgressBar.Capsule"
+                    android:layout_width="match_parent"
+                    android:layout_height="12dp"
+                    android:layout_marginTop="14dp"
+                    android:max="100"
+                    android:progress="100"
+                    android:progressTint="#EF4444" />
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="3dp"
+                    android:text="Task: Implement find_second_largest(arr) and pass all 5 test cases to defeat the Boss."
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Dark IDE Editor Console -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -75,7 +158,7 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -83,106 +166,74 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <TextView
-                    android:id="@+id/tvBossHp"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Boss HP: 100 / 100"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:backgroundTint="#EF4444" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:backgroundTint="#F59E0B" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:backgroundTint="#10B981" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:paddingHorizontal="10dp"
-                    android:paddingVertical="4dp"
-                    android:text="+250 XP"
-                    android:textColor="@color/xp_gold"
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="monospace"
+                    android:text="boss_raid.py • STRIKE EDITOR"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="11sp"
                     android:textStyle="bold" />
             </LinearLayout>
-
-            <ProgressBar
-                android:id="@+id/pbBossHp"
-                style="@style/Widget.EduSync.ProgressBar.Capsule"
-                android:layout_width="match_parent"
-                android:layout_height="10dp"
-                android:layout_marginTop="12dp"
-                android:max="100"
-                android:progress="100"
-                android:progressTint="@color/edusync_accent" />
-
-            <TextView
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:fontFamily="@font/edusync_body"
-                android:lineSpacingExtra="3dp"
-                android:text="Task: Implement find_second_largest(arr) and pass all 5 test cases to defeat the Boss."
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
-                android:text="CODE EDITOR"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
-                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etBossCode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_neu_inset"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_ide_surface"
                 android:fontFamily="monospace"
                 android:gravity="top|start"
                 android:inputType="textMultiLine|textNoSuggestions"
-                android:lineSpacingExtra="3dp"
+                android:lineSpacingExtra="4dp"
                 android:minLines="8"
-                android:padding="14dp"
+                android:padding="15dp"
+                android:tag="ide_editor"
                 android:text="def find_second_largest(arr):\n    unique_sorted = sorted(list(set(arr)))\n    if len(unique_sorted) &lt; 2: return None\n    return unique_sorted[-2]\n\nprint(find_second_largest([4, 7, 2, 9, 1]))"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textColor="#F1F5F9"
+                android:textColorHint="#64748B"
                 android:textSize="12.5sp" />
 
             <Button
                 android:id="@+id/btnFightBoss"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:background="@drawable/bg_primary_pill"
                 android:fontFamily="@font/edusync_display"
-                android:text="Attack Boss"
+                android:text="⚔  Attack Boss"
                 android:textAllCaps="false"
                 android:textColor="@color/mobile_color_on_inverse_surface"
                 android:textSize="14sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Battle Combat Log Console -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
@@ -192,22 +243,24 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
+                android:fontFamily="monospace"
                 android:letterSpacing="0.08"
-                android:text="BATTLE LOG"
+                android:text="COMBAT TEST LOG"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvBossOutput"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_ide_surface"
                 android:fontFamily="monospace"
-                android:lineSpacingExtra="3dp"
-                android:text="Status: Ready"
-                android:textColor="@color/mobile_color_on_surface"
+                android:lineSpacingExtra="4dp"
+                android:padding="14dp"
+                android:text="$ Status: Boss standing at 100% HP"
+                android:textColor="#34D399"
                 android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>

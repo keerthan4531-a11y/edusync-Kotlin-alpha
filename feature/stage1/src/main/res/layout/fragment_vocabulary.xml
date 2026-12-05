@@ -2,11 +2,12 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="16dp"
+    android:paddingHorizontal="20dp"
     android:paddingTop="106dp"
-    android:paddingBottom="104dp"
+    android:paddingBottom="108dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -39,21 +40,34 @@
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
-            <TextView
+            <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.025"
-                android:text="Vocabulary"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="21sp"
-                android:textStyle="bold" />
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.028"
+                    android:text="Vocabulary"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="22sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Daily word, curated lexicon &amp; mastery quiz"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12sp" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/btnOpenFlashcards"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
@@ -119,7 +133,7 @@
                 android:fontFamily="@font/edusync_display"
                 android:gravity="center"
                 android:text="Quiz"
-                android:textColor="@color/mobile_color_on_surface"
+                android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -128,7 +142,7 @@
             android:id="@+id/vocabDynamicContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical" />

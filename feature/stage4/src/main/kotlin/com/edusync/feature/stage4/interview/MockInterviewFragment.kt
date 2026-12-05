@@ -50,6 +50,11 @@ class MockInterviewFragment : Fragment() {
         binding.tvInterviewQuestion.text = "Q${qIdx + 1}: ${Stage4Repository.mockInterviewQuestions[qIdx]}"
 
         binding.btnInterviewMic.setOnClickListener {
+            binding.interviewWaveform.setActive(true)
+            viewLifecycleOwner.lifecycleScope.launch {
+                kotlinx.coroutines.delay(4000L)
+                _binding?.interviewWaveform?.setActive(false)
+            }
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
@@ -57,6 +62,7 @@ class MockInterviewFragment : Fragment() {
             try {
                 micLauncher.launch(intent)
             } catch (_: Exception) {
+                binding.interviewWaveform.setActive(false)
                 GlassToast.show(requireContext(), "Voice unavailable — type your answer")
             }
         }

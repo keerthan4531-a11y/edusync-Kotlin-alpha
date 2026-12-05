@@ -6,7 +6,7 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="18dp"
+    android:paddingHorizontal="20dp"
     android:paddingTop="104dp"
     android:paddingBottom="116dp"
     android:scrollbars="none">
@@ -82,7 +82,7 @@
             android:textSize="13sp" />
 
         <!-- Hero Pedestal: Competitive Coding Arena -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/cardCodingArena"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -93,8 +93,20 @@
             android:clipToPadding="false"
             android:focusable="true"
             android:foreground="@drawable/glass_press"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:tag="neu_hero">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:padding="22dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -232,7 +244,8 @@
                     android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </LinearLayout>
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Section 1: Compete & Solve -->
         <TextView

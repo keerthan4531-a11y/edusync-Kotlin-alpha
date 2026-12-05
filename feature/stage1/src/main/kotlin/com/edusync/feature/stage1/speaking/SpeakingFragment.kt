@@ -63,11 +63,21 @@ class SpeakingFragment : Fragment() {
         binding.tabPracticeSpeak.setOnClickListener { pickDifficulty("practice", "Practice Speaking") }
 
         binding.btnSpeakListenModel.setOnClickListener {
+            binding.speakingWaveform.setActive(true)
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(3200L)
+                _binding?.speakingWaveform?.setActive(false)
+            }
             speech.speak(targetSentence)
             if (mode == "shadowing") startWordByWordReveal()
         }
 
         binding.btnSpeakMic.setOnClickListener {
+            binding.speakingWaveform.setActive(true)
+            viewLifecycleOwner.lifecycleScope.launch {
+                delay(4000L)
+                _binding?.speakingWaveform?.setActive(false)
+            }
             if (mode == "shadowing") startWordByWordReveal()
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -77,6 +87,7 @@ class SpeakingFragment : Fragment() {
             try {
                 speechLauncher.launch(intent)
             } catch (_: Exception) {
+                binding.speakingWaveform.setActive(false)
                 GlassToast.show(requireContext(), "Mic unavailable — type your text below")
             }
         }

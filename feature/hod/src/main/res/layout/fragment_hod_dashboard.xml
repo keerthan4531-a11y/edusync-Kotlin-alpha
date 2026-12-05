@@ -5,8 +5,8 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="18dp"
-    android:paddingTop="104dp"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="106dp"
     android:paddingBottom="116dp"
     android:scrollbars="none">
 
@@ -154,96 +154,109 @@
             android:progressTint="@color/edusync_accent" />
 
         <!-- Executive Department Health Gauge + Momentum Sparkline Pedestal -->
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:tag="neu_hero">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:clipChildren="false"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:padding="22dp">
 
-                <FrameLayout
-                    android:layout_width="88dp"
-                    android:layout_height="88dp"
-                    android:layout_marginEnd="18dp">
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                    <com.edusync.core.designsystem.XpRingView
-                        android:id="@+id/hodHealthRing"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
+                    <FrameLayout
+                        android:layout_width="88dp"
+                        android:layout_height="88dp"
+                        android:layout_marginEnd="18dp">
+
+                        <com.edusync.core.designsystem.XpRingView
+                            android:id="@+id/hodHealthRing"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent" />
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_gravity="center"
+                            android:gravity="center"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:id="@+id/tvHodHealthScore"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/edusync_display"
+                                android:fontFeatureSettings="tnum"
+                                android:letterSpacing="-0.02"
+                                android:text="86%"
+                                android:textColor="@color/mobile_color_on_surface"
+                                android:textSize="18sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:letterSpacing="0.06"
+                                android:text="HEALTH"
+                                android:textColor="@color/mobile_color_on_surface_secondary"
+                                android:textSize="8.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </FrameLayout>
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
+                        android:layout_weight="1"
                         android:orientation="vertical">
 
                         <TextView
-                            android:id="@+id/tvHodHealthScore"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/edusync_display"
-                            android:fontFeatureSettings="tnum"
                             android:letterSpacing="-0.02"
-                            android:text="86%"
+                            android:text="Department Momentum"
                             android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="18sp"
+                            android:textSize="17sp"
                             android:textStyle="bold" />
 
                         <TextView
+                            android:id="@+id/tvHodHealthSummary"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:letterSpacing="0.06"
-                            android:text="HEALTH"
+                            android:layout_marginTop="2dp"
+                            android:text="Syllabus pace, faculty rating &amp; lab uptime"
                             android:textColor="@color/mobile_color_on_surface_secondary"
-                            android:textSize="8.5sp"
-                            android:textStyle="bold" />
+                            android:textSize="12sp" />
+
+                        <com.edusync.core.designsystem.SparklineChartView
+                            android:id="@+id/hodTrendSparkline"
+                            android:layout_width="match_parent"
+                            android:layout_height="62dp"
+                            android:layout_marginTop="8dp" />
                     </LinearLayout>
-                </FrameLayout>
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="-0.02"
-                        android:text="Department Momentum"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvHodHealthSummary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Syllabus pace, faculty rating &amp; lab uptime"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
-
-                    <com.edusync.core.designsystem.SparklineChartView
-                        android:id="@+id/hodTrendSparkline"
-                        android:layout_width="match_parent"
-                        android:layout_height="62dp"
-                        android:layout_marginTop="8dp" />
                 </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
+        </FrameLayout>
 
         <!-- Executive Quick Actions Strip -->
         <HorizontalScrollView

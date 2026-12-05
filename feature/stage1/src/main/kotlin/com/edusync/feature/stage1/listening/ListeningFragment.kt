@@ -51,6 +51,11 @@ class ListeningFragment : Fragment() {
 
         binding.btnBackListening.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.btnPlayAudio.setOnClickListener {
+            binding.listeningWaveform.setActive(true)
+            viewLifecycleOwner.lifecycleScope.launch {
+                kotlinx.coroutines.delay(4500L)
+                _binding?.listeningWaveform?.setActive(false)
+            }
             speech.speak(currentScript)
             GlassToast.show(requireContext(), "Playing audio...")
         }

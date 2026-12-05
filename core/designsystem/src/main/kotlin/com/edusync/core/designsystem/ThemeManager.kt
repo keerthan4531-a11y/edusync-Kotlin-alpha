@@ -144,6 +144,11 @@ object ThemeManager {
         return false
     }
 
+    private fun isIdeEditor(view: View): Boolean {
+        val rawTag = view.tag as? String
+        return rawTag != null && rawTag.equals("ide_editor", ignoreCase = true)
+    }
+
     fun applyAppearanceToTree(root: View) {
         val ctx = root.context
         val darkNeu = isDarkNeumorphism(ctx)
@@ -286,7 +291,7 @@ object ThemeManager {
                         view.setTag(R.id.tag_neu_dark_applied, true)
                     }
                 }
-                view is android.widget.EditText && view.background != null -> {
+                view is android.widget.EditText && view.background != null && !isIdeEditor(view) -> {
                     view.background = DarkNeumorphicDrawable(
                         DarkNeumorphicDrawable.Style.PRESSED,
                         DesignTokens.RADIUS_INSET_DP * density,
@@ -349,7 +354,7 @@ object ThemeManager {
                         view.setTag(R.id.tag_neu_light_applied, true)
                     }
                 }
-                view is android.widget.EditText && view.background != null -> {
+                view is android.widget.EditText && view.background != null && !isIdeEditor(view) -> {
                     view.background = LightNeumorphicDrawable(
                         LightNeumorphicDrawable.Style.PRESSED,
                         DesignTokens.RADIUS_INSET_DP * density,

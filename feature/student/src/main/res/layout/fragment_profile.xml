@@ -6,9 +6,9 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="18dp"
+    android:paddingHorizontal="20dp"
     android:paddingTop="106dp"
-    android:paddingBottom="112dp"
+    android:paddingBottom="116dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -19,222 +19,235 @@
         android:orientation="vertical">
 
         <!-- Hero Identity Pedestal with Circular XP Ring Avatar -->
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:gravity="center_horizontal"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:tag="neu_hero">
 
-            <FrameLayout
-                android:layout_width="104dp"
-                android:layout_height="104dp">
-
-                <com.edusync.core.designsystem.XpRingView
-                    android:id="@+id/xpRingProfile"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent" />
-
-                <TextView
-                    android:id="@+id/tvAvatarInitial"
-                    android:layout_width="76dp"
-                    android:layout_height="76dp"
-                    android:layout_gravity="center"
-                    android:background="@drawable/bg_avatar_circle"
-                    android:fontFamily="@font/edusync_display"
-                    android:gravity="center"
-                    android:text="A"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="31sp"
-                    android:textStyle="bold" />
-            </FrameLayout>
-
-            <TextView
-                android:id="@+id/tvProfileName"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="14dp"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.03"
-                android:text="Aarav Kumar"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="25sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvProfileMeta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:text="Student  •  Computer Science"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
-
-            <TextView
-                android:id="@+id/tvProfileBio"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:gravity="center"
-                android:lineSpacingExtra="2dp"
-                android:text="Building Android &amp; AI projects"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12.5sp" />
-
-            <!-- Crisp Hairline Divider -->
             <View
                 android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginTop="18dp"
-                android:layout_marginBottom="14dp"
-                android:background="@color/mobile_color_divider" />
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
 
-            <!-- 3-Column Hairline-Separated Stat Strip -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="22dp">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
+                <FrameLayout
+                    android:layout_width="104dp"
+                    android:layout_height="104dp">
+
+                    <com.edusync.core.designsystem.XpRingView
+                        android:id="@+id/xpRingProfile"
+                        android:layout_width="match_parent"
+                        android:layout_height="match_parent" />
 
                     <TextView
-                        android:id="@+id/tvProfileXp"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:id="@+id/tvAvatarInitial"
+                        android:layout_width="76dp"
+                        android:layout_height="76dp"
+                        android:layout_gravity="center"
+                        android:background="@drawable/bg_avatar_circle"
                         android:fontFamily="@font/edusync_display"
-                        android:fontFeatureSettings="tnum"
-                        android:text="1,450"
+                        android:gravity="center"
+                        android:text="A"
                         android:textColor="@color/edusync_accent"
-                        android:textSize="19.5sp"
+                        android:textSize="31sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:letterSpacing="0.07"
-                        android:text="TOTAL XP"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="30dp"
-                    android:background="@color/mobile_color_divider" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvProfileCoins"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:fontFeatureSettings="tnum"
-                        android:text="320"
-                        android:textColor="@color/xp_gold"
-                        android:textSize="19.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:letterSpacing="0.07"
-                        android:text="POINTS"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <View
-                    android:layout_width="1dp"
-                    android:layout_height="30dp"
-                    android:background="@color/mobile_color_divider" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tvProfileStreak"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:fontFeatureSettings="tnum"
-                        android:text="7d"
-                        android:textColor="@color/streak_flame"
-                        android:textSize="19.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:letterSpacing="0.07"
-                        android:text="STREAK"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="9.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- Level Progress Caption & Capsule Bar -->
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:orientation="horizontal">
+                </FrameLayout>
 
                 <TextView
-                    android:id="@+id/tvProfileLevelLabel"
-                    android:layout_width="0dp"
+                    android:id="@+id/tvProfileName"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
-                    android:text="Level 4"
+                    android:letterSpacing="-0.03"
+                    android:text="Aarav Kumar"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12.5sp"
+                    android:textSize="25sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvProfileNextLevel"
+                    android:id="@+id/tvProfileMeta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:fontFeatureSettings="tnum"
-                    android:text="450 / 500 XP to Lv 5"
+                    android:layout_marginTop="3dp"
+                    android:text="Student  •  Computer Science"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11.5sp" />
-            </LinearLayout>
+                    android:textSize="13sp" />
 
-            <ProgressBar
-                android:id="@+id/pbProfileLevel"
-                style="@style/Widget.EduSync.ProgressBar.Capsule"
-                android:layout_width="match_parent"
-                android:layout_height="7dp"
-                android:layout_marginTop="8dp"
-                android:max="100"
-                android:progress="45"
-                android:progressTint="@color/edusync_accent" />
-        </LinearLayout>
+                <TextView
+                    android:id="@+id/tvProfileBio"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:gravity="center"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Building Android &amp; AI projects"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12.5sp" />
+
+                <!-- Crisp Hairline Divider -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="@color/mobile_color_divider" />
+
+                <!-- 3-Column Hairline-Separated Stat Strip -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvProfileXp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="1,450"
+                            android:textColor="@color/edusync_accent"
+                            android:textSize="19.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:letterSpacing="0.07"
+                            android:text="TOTAL XP"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="30dp"
+                        android:background="@color/mobile_color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvProfileCoins"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="320"
+                            android:textColor="@color/xp_gold"
+                            android:textSize="19.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:letterSpacing="0.07"
+                            android:text="POINTS"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="30dp"
+                        android:background="@color/mobile_color_divider" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:gravity="center"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvProfileStreak"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="7d"
+                            android:textColor="@color/streak_flame"
+                            android:textSize="19.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:letterSpacing="0.07"
+                            android:text="STREAK"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Level Progress Caption & Capsule Bar -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvProfileLevelLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="Level 4"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvProfileNextLevel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="450 / 500 XP to Lv 5"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbProfileLevel"
+                    style="@style/Widget.EduSync.ProgressBar.Capsule"
+                    android:layout_width="match_parent"
+                    android:layout_height="7dp"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    android:progress="45"
+                    android:progressTint="@color/edusync_accent" />
+            </LinearLayout>
+        </FrameLayout>
 
         <!-- Quick Action Pills -->
         <LinearLayout

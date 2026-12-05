@@ -10,7 +10,7 @@
     android:paddingStart="20dp"
     android:paddingTop="106dp"
     android:paddingEnd="20dp"
-    android:paddingBottom="104dp"
+    android:paddingBottom="108dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -71,7 +71,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
+            android:letterSpacing="0.09"
             android:text="DEBUGGING LAB"
             android:textColor="@color/stage_2_color"
             android:textSize="11sp"
@@ -82,7 +82,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.02"
+            android:letterSpacing="-0.025"
             android:text="Bug Hunter"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="26sp"
@@ -93,7 +93,7 @@
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
             android:fontFamily="@font/edusync_body"
-            android:text="Inspect broken code, patch the root cause, and verify test cases."
+            android:text="Inspect broken code, patch the root cause, and pass every test case."
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="13sp" />
 
@@ -116,89 +116,130 @@
                 android:orientation="horizontal" />
         </HorizontalScrollView>
 
-        <LinearLayout
+        <!-- Hero Issue Ticket Card -->
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="18dp">
+            android:tag="neu_hero">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
-                android:text="ISSUE BRIEF"
-                android:textColor="@color/stage_2_color"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
 
-            <TextView
-                android:id="@+id/tvBugTitle"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:fontFamily="@font/edusync_display"
-                android:text="Bug Challenge"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:orientation="vertical"
+                android:padding="18dp">
 
-            <TextView
-                android:id="@+id/tvBugDesc"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="6dp"
-                android:fontFamily="@font/edusync_body"
-                android:lineSpacingExtra="3dp"
-                android:text="Find and fix the bug in the snippet below."
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
-        </LinearLayout>
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:letterSpacing="0.08"
+                    android:text="BUG TICKET • PRIORITY HIGH"
+                    android:textColor="@color/streak_flame"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
 
+                <TextView
+                    android:id="@+id/tvBugTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Bug Challenge"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="18.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBugDesc"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="3dp"
+                    android:text="Find and fix the bug in the snippet below."
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <!-- Dark IDE Editor Console -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="16dp">
 
-            <TextView
-                android:layout_width="wrap_content"
+            <LinearLayout
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
-                android:text="CODE EDITOR"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:backgroundTint="#EF4444" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:backgroundTint="#F59E0B" />
+
+                <View
+                    android:layout_width="8dp"
+                    android:layout_height="8dp"
+                    android:layout_marginStart="5dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:backgroundTint="#10B981" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:fontFamily="monospace"
+                    android:text="patch.py • DEBUGGER"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <EditText
                 android:id="@+id/etBugCode"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_neu_inset"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_ide_surface"
                 android:fontFamily="monospace"
                 android:gravity="top|start"
                 android:inputType="textMultiLine|textNoSuggestions"
-                android:lineSpacingExtra="3dp"
-                android:minLines="7"
-                android:padding="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:lineSpacingExtra="4dp"
+                android:minLines="8"
+                android:padding="15dp"
+                android:tag="ide_editor"
+                android:textColor="#F1F5F9"
+                android:textColorHint="#64748B"
                 android:textSize="12.5sp" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
+                android:layout_marginTop="14dp"
                 android:clipChildren="false"
                 android:clipToPadding="false"
                 android:orientation="horizontal">
@@ -284,10 +325,11 @@
             </LinearLayout>
         </LinearLayout>
 
+        <!-- Diagnostics Terminal -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
@@ -297,22 +339,24 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
+                android:fontFamily="monospace"
                 android:letterSpacing="0.08"
-                android:text="DIAGNOSTICS"
+                android:text="DIAGNOSTICS &amp; TEST CASES"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
+                android:textSize="10.5sp"
                 android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvBugStatus"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_ide_surface"
                 android:fontFamily="monospace"
-                android:lineSpacingExtra="3dp"
-                android:text="Ready to inspect your fix."
-                android:textColor="@color/mobile_color_on_surface"
+                android:lineSpacingExtra="4dp"
+                android:padding="14dp"
+                android:text="$ Ready to inspect your fix."
+                android:textColor="#34D399"
                 android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>

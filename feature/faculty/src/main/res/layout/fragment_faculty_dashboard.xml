@@ -6,8 +6,8 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="18dp"
-    android:paddingTop="104dp"
+    android:paddingHorizontal="20dp"
+    android:paddingTop="106dp"
     android:paddingBottom="116dp"
     android:scrollbars="none">
 
@@ -83,78 +83,91 @@
         </LinearLayout>
 
         <!-- Hero Pedestal: Interactive Class Grade Velocity Sparkline -->
-        <LinearLayout
+        <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="20dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="22dp">
+            android:tag="neu_hero">
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_hero_aura_overlay" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:padding="22dp">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:letterSpacing="0.09"
+                            android:text="LIVE TELEMETRY  ·  DRAG TO INSPECT"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="9.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:fontFamily="@font/edusync_display"
+                            android:letterSpacing="-0.02"
+                            android:text="Class Grade Velocity"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="18sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvFacultyTrendCaption"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="2dp"
+                            android:text="7-week average across active courses"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="12sp" />
+                    </LinearLayout>
 
                     <TextView
+                        android:id="@+id/tvFacultyTrendDelta"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="0.09"
-                        android:text="LIVE TELEMETRY  ·  DRAG TO INSPECT"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="9.5sp"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.01"
+                        android:text="+4.2% ↑"
+                        android:textColor="@color/stage_3_color"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="-0.02"
-                        android:text="Class Grade Velocity"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="18sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvFacultyTrendCaption"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="7-week average across active courses"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvFacultyTrendDelta"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:fontFeatureSettings="tnum"
-                    android:letterSpacing="-0.01"
-                    android:text="+4.2% ↑"
-                    android:textColor="@color/stage_3_color"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
+                <com.edusync.core.designsystem.SparklineChartView
+                    android:id="@+id/sparklineFaculty"
+                    android:layout_width="match_parent"
+                    android:layout_height="108dp"
+                    android:layout_marginTop="14dp" />
             </LinearLayout>
-
-            <com.edusync.core.designsystem.SparklineChartView
-                android:id="@+id/sparklineFaculty"
-                android:layout_width="match_parent"
-                android:layout_height="108dp"
-                android:layout_marginTop="14dp" />
-        </LinearLayout>
+        </FrameLayout>
 
         <!-- Sculpted 2x2 Editorial KPI Bento (Zero Pill Icon Boxes) -->
         <LinearLayout
