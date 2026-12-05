@@ -1,7 +1,7 @@
 package com.edusync.core.designsystem.glass
 
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.LayerDrawable
-import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.view.View
 import android.view.ViewGroup
@@ -11,7 +11,7 @@ import com.edusync.core.designsystem.ThemeManager
 
 /**
  * Automatically applies iOS 26 45° AGSL BlendMode.PLUS specular rim ([GlassView.rim])
- * to glass cards & pills inside a ViewGroup tree exclusively in Liquid Glass mode.
+ * exclusively to glass cards (`bg_glass_card`) and glass pills (`bg_glass_pill`) in Liquid Glass mode.
  */
 object GlassRimHelper {
 
@@ -19,30 +19,43 @@ object GlassRimHelper {
 
     fun applyToTree(root: View) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-        if (!ThemeManager.isLiquidGlass(root.context)) return
+        val ctx = root.context
+        if (!ThemeManager.isLiquidGlass(ctx)) return
 
-        if (root.getTag(TAG_RIM_APPLIED) != true) {
-            val bg = root.background
-            if (bg is LayerDrawable && bg !is RippleDrawable) {
-                val density = root.resources.displayMetrics.density
-                val cornerPx = if (root is ViewGroup || root.height > (56 * density)) {
-                    DesignTokens.RADIUS_CARD_DP * density
-                } else {
-                    22f * density
-                }
+        val cardCs = ctx.getDrawable(R.drawable.bg_glass_card)?.constantState
+        val pillCs = ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState
+        if (cardCs == null && pillCs == null) return
+
+        applyRecursive(root, cardCs, pillCs)
+    }
+
+    private fun applyRecursive(
+        view: View,
+        cardCs: Drawable.ConstantState?,
+        pillCs: Drawable.ConstantState?
+    ) {
+        if (view.getTag(TAG_RIM_APPLIED) != true) {
+            val bgCs = view.background?.constantState
+            val density = view.resources.displayMetrics.density
+            val cornerPx = when {
+                bgCs != null && bgCs == cardCs -> DesignTokens.RADIUS_CARD_DP * density
+                bgCs != null && bgCs == pillCs -> 999f * density
+                else -> -1f
+            }
+            if (cornerPx > 0f) {
                 val rim = GlassView.rim(cornerPx, density)
-                val existingFg = root.foreground
-                root.foreground = if (existingFg != null) {
+                val existingFg = view.foreground
+                view.foreground = if (existingFg != null) {
                     LayerDrawable(arrayOf(existingFg, rim))
                 } else {
                     rim
                 }
-                root.setTag(TAG_RIM_APPLIED, true)
+                view.setTag(TAG_RIM_APPLIED, true)
             }
         }
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) {
-                applyToTree(root.getChildAt(i))
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                applyRecursive(view.getChildAt(i), cardCs, pillCs)
             }
         }
     }

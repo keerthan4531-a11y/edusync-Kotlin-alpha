@@ -81,7 +81,7 @@ object StudentRepository {
     )
     val learningTasks: StateFlow<List<LearningTask>> = _learningTasks.asStateFlow()
 
-    fun completeDailyChallenge(key: String) {
+    fun completeDailyChallenge(key: String): Boolean {
         val current = _dailyChallenges.value
         val updated = when (key) {
             "easy" -> if (!current.easy.isDone) current.copy(easy = current.easy.copy(isDone = true, score = 100)) else current
@@ -89,7 +89,7 @@ object StudentRepository {
             "hard" -> if (!current.hard.isDone) current.copy(hard = current.hard.copy(isDone = true, score = 85)) else current
             else -> current
         }
-        if (updated == current) return
+        if (updated == current) return false
 
         val points = when (key) {
             "easy" -> 10
@@ -104,6 +104,7 @@ object StudentRepository {
             xpAwarded = if (allDone) 75 else updated.xpAwarded
         )
         SessionRepository.awardXpAndCoins(bonusXp, points)
+        return true
     }
 
     fun toggleTaskCompleted(taskId: Int) {

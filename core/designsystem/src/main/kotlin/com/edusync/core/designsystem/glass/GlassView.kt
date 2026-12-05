@@ -89,6 +89,19 @@ class GlassView @JvmOverloads constructor(
     private var lensShader: Any? = null
     private var highlightShader: Any? = null
 
+    private var sourceRedrawPending = false
+
+    private val onSourceContentDrawn = Runnable {
+        if (!sourceRedrawPending &&
+            isAttachedToWindow &&
+            visibility == VISIBLE &&
+            ThemeManager.isLiquidGlass(context)
+        ) {
+            sourceRedrawPending = true
+            postInvalidateOnAnimation()
+        }
+    }
+
     private val trackPosition = ViewTreeObserver.OnPreDrawListener {
         if (source != null && hasMoved()) {
             invalidate()
@@ -141,9 +154,14 @@ class GlassView @JvmOverloads constructor(
     }
 
     fun setSource(glassSource: GlassSource?) {
+        if (source === glassSource) return
+        source?.removeContentDrawListener(onSourceContentDrawn)
         source = glassSource
         if (glassSource != null && glassSource.node != null && node == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             node = RenderNode("EduSync glass")
+        }
+        if (isAttachedToWindow) {
+            glassSource?.addContentDrawListener(onSourceContentDrawn)
         }
         recordedX = Int.MIN_VALUE
         invalidate()
@@ -157,6 +175,7 @@ class GlassView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         viewTreeObserver.addOnPreDrawListener(trackPosition)
+        source?.addContentDrawListener(onSourceContentDrawn)
         if (liquidEnabled && ThemeManager.isLiquidGlass(context)) {
             SpecularTiltController.register(context, tiltListener)
         }
@@ -164,6 +183,8 @@ class GlassView @JvmOverloads constructor(
 
     override fun onDetachedFromWindow() {
         viewTreeObserver.removeOnPreDrawListener(trackPosition)
+        source?.removeContentDrawListener(onSourceContentDrawn)
+        sourceRedrawPending = false
         SpecularTiltController.unregister(tiltListener)
         super.onDetachedFromWindow()
     }
@@ -238,6 +259,7 @@ class GlassView @JvmOverloads constructor(
     }
 
     override fun onDraw(canvas: Canvas) {
+        sourceRedrawPending = false
         val isLightNeu = ThemeManager.isLightNeumorphism(context)
         val isDarkNeu = ThemeManager.isDarkNeumorphism(context)
         if (isLightNeu || isDarkNeu) {
@@ -415,16 +437,26 @@ class GlassView @JvmOverloads constructor(
                 }
             }
             val rect = RectF()
+            var drawRadius = 0f
             return object : android.graphics.drawable.Drawable() {
                 override fun onBoundsChange(bounds: android.graphics.Rect) {
-                    rect.set(bounds)
                     if (bounds.isEmpty) {
+                        rect.setEmpty()
+                        drawRadius = 0f
                         paint.shader = null
                         return
                     }
+                    val half = paint.strokeWidth * 0.5f
+                    rect.set(
+                        bounds.left + half,
+                        bounds.top + half,
+                        bounds.right - half,
+                        bounds.bottom - half
+                    )
                     val w = bounds.width()
                     val h = bounds.height()
-                    val r = min(cornerPx, min(w, h) / 2f)
+                    val r = min(cornerPx, min(rect.width(), rect.height()) / 2f).coerceAtLeast(0f)
+                    drawRadius = r
                     paint.shader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                         RuntimeShader(HIGHLIGHT_AGSL).apply {
                             setColorUniform("color", 0x80FFFFFF.toInt())
@@ -444,8 +476,8 @@ class GlassView @JvmOverloads constructor(
                 }
 
                 override fun draw(canvas: Canvas) {
-                    if (paint.shader != null) {
-                        canvas.drawRoundRect(rect, cornerPx, cornerPx, paint)
+                    if (paint.shader != null && !rect.isEmpty) {
+                        canvas.drawRoundRect(rect, drawRadius, drawRadius, paint)
                     }
                 }
 

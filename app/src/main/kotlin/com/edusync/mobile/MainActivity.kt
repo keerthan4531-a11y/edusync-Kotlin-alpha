@@ -7,6 +7,7 @@ import android.view.View
 import android.view.ViewConfiguration
 import android.view.ViewGroup
 import android.widget.ImageView
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
@@ -14,8 +15,10 @@ import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
+import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
+import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
@@ -49,12 +52,20 @@ class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private var selectedTabIndex = 0
     private var renderedRole: UserRole? = null
+    private var isRestoringActivity = false
 
     data class NavTab(val label: String, val iconRes: Int)
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt(KEY_SELECTED_TAB, selectedTabIndex)
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        isRestoringActivity = savedInstanceState != null
+        selectedTabIndex = savedInstanceState?.getInt(KEY_SELECTED_TAB, 0) ?: 0
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -80,7 +91,12 @@ class MainActivity : AppCompatActivity() {
                         val session = SessionRepository.session.value
                         if (session != null && binding.topBarWrapper.visibility == View.VISIBLE) {
                             val fallback = tabsForRole(session.role).getOrNull(selectedTabIndex)?.label
-                            IosPageChromeHelper.enhanceFragmentView(v, fallback) { frac, title ->
+                            val hasTopBack = supportFragmentManager.backStackEntryCount > 0
+                            IosPageChromeHelper.enhanceFragmentView(
+                                root = v,
+                                fallbackTitle = fallback,
+                                hideInlineBackButtons = hasTopBack
+                            ) { frac, title ->
                                 updateScrollReactiveTopBar(frac, title)
                             }
                         }
@@ -108,23 +124,31 @@ class MainActivity : AppCompatActivity() {
                 .distinctUntilChangedBy { it?.id to it?.role }
                 .collect { session ->
                     if (session == null) {
+                        isRestoringActivity = false
                         renderedRole = null
                         binding.topBarWrapper.visibility = View.GONE
                         binding.bottomDockRow.visibility = View.GONE
-                        binding.navLens.visibility = View.GONE
+                        binding.navLens.dismiss()
                         supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
                         supportFragmentManager.beginTransaction()
                             .replace(R.id.fragmentContainer, LoginFragment())
                             .commit()
                     } else {
+                        val keepRestored = isRestoringActivity &&
+                            supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
+                        isRestoringActivity = false
                         binding.topBarWrapper.visibility = View.VISIBLE
                         binding.bottomDockRow.visibility = View.VISIBLE
                         binding.btnTopMail.visibility = if (session.role == UserRole.STUDENT) View.VISIBLE else View.GONE
                         binding.tvControlInitials.text = initialsFor(session.name)
-                        selectedTabIndex = 0
+                        if (!keepRestored) {
+                            selectedTabIndex = 0
+                        }
                         buildBottomNavTabs(session)
                         syncTopBarBackVisibility()
-                        openTab(session, 0)
+                        if (!keepRestored) {
+                            openTab(session, 0)
+                        }
                     }
                 }
         }
@@ -420,6 +444,10 @@ class MainActivity : AppCompatActivity() {
         }
         if (isBottomDockHidden == hidden && animate) return
         isBottomDockHidden = hidden
+        if (hidden) {
+            binding.navLens.dismiss()
+            binding.liquidNavPillContainer.setHiddenForLens(false)
+        }
         val lp = dock.layoutParams as? ViewGroup.MarginLayoutParams
         val bottomMargin = lp?.bottomMargin ?: 0
         val hideOffset = (dock.height.takeIf { it > 0 } ?: (72 * resources.displayMetrics.density).toInt()) +
@@ -511,8 +539,10 @@ class MainActivity : AppCompatActivity() {
                             }
                             scrollAccumY += dy
                             val density = resources.displayMetrics.density
-                            if (scrollAccumY < -28f * density) {
-                                setBottomDockHidden(hidden = true, animate = true)
+                            if (scrollAccumY < -36f * density) {
+                                if (canActiveFragmentScrollVertically()) {
+                                    setBottomDockHidden(hidden = true, animate = true)
+                                }
                                 scrollAccumY = 0f
                             } else if (scrollAccumY > 14f * density) {
                                 setBottomDockHidden(hidden = false, animate = true)
@@ -580,6 +610,25 @@ class MainActivity : AppCompatActivity() {
             .commit()
     }
 
+    private fun canActiveFragmentScrollVertically(): Boolean {
+        val root = supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view ?: return false
+        return hasVerticallyScrollableDescendant(root)
+    }
+
+    private fun hasVerticallyScrollableDescendant(view: View): Boolean {
+        if ((view is ScrollView || view is NestedScrollView || view is RecyclerView) &&
+            (view.canScrollVertically(1) || view.canScrollVertically(-1))
+        ) {
+            return true
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                if (hasVerticallyScrollableDescendant(view.getChildAt(i))) return true
+            }
+        }
+        return false
+    }
+
     private fun initialsFor(name: String): String {
         val parts = name.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
         return when {
@@ -587,5 +636,9 @@ class MainActivity : AppCompatActivity() {
             parts.size == 1 -> parts[0].take(2).uppercase()
             else -> "ES"
         }
+    }
+
+    companion object {
+        private const val KEY_SELECTED_TAB = "edusync_selected_tab"
     }
 }

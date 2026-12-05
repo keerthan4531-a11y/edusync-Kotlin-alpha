@@ -37,6 +37,7 @@ object IosPageChromeHelper {
     fun enhanceFragmentView(
         root: View,
         fallbackTitle: String?,
+        hideInlineBackButtons: Boolean = false,
         scrollCallback: ScrollChromeCallback
     ) {
         val primaryTitleView = findPrimaryScreenTitleView(root)
@@ -44,7 +45,7 @@ object IosPageChromeHelper {
             ?: fallbackTitle
         scrollCallback.onScrollFractionChanged(0f, inferredTitle)
 
-        polishLegacyBackButtons(root)
+        polishLegacyBackButtons(root, hideInlineBackButtons)
         polishEditorialHierarchy(root, primaryTitleView)
         ensureShadowBleed(root)
         attachDynamicMaterialObservers(root, depth = 0)
@@ -101,14 +102,24 @@ object IosPageChromeHelper {
 
     private fun findPrimaryScreenTitleView(view: View): TextView? {
         if (view is TextView) {
+            val entryName = if (view.id != View.NO_ID) {
+                runCatching { view.resources.getResourceEntryName(view.id) }.getOrNull()
+            } else {
+                null
+            }
             val text = view.text?.toString()?.trim().orEmpty()
-            val sp = view.textSize / view.resources.displayMetrics.scaledDensity
-            val isLarge = sp >= 19.5f
-            val isKnownHeader = view.id != View.NO_ID && sp >= 17f &&
-                runCatching { view.resources.getResourceEntryName(view.id) }
-                    .getOrNull() in setOf("tvTitle", "tvHodGreeting", "tvClassName", "tvDetailTitle")
-            if (text.length in 2..36 && (isLarge || isKnownHeader) && !text.startsWith("←") && !text.startsWith("‹")) {
-                return view
+            val isGreeting = entryName == "tvHomeGreeting" ||
+                text.startsWith("Good morning", ignoreCase = true) ||
+                text.startsWith("Good afternoon", ignoreCase = true) ||
+                text.startsWith("Good evening", ignoreCase = true)
+            if (!isGreeting) {
+                val sp = view.textSize / view.resources.displayMetrics.scaledDensity
+                val isLarge = sp >= 19.5f
+                val isKnownHeader = sp >= 17f &&
+                    entryName in setOf("tvTitle", "tvHodGreeting", "tvClassName", "tvDetailTitle")
+                if (text.length in 2..36 && (isLarge || isKnownHeader) && !text.startsWith("←") && !text.startsWith("‹")) {
+                    return view
+                }
             }
         }
         if (view is ViewGroup) {
@@ -121,30 +132,52 @@ object IosPageChromeHelper {
     }
 
     /**
-     * Automatically refines legacy "← Back" / "← Projects" pills across all feature modules
-     * into sleek iOS 26 compact chevron-back capsules ("‹  Back") with tighter optical balance.
+     * Handles legacy inline "← Back" / "← Stage ..." pills across all feature modules:
+     * - When MainActivity's top-bar back button is already active ([hideInlineBackButtons]),
+     *   hides redundant inline page back buttons cleanly so users never see double back buttons.
+     * - Preserves directional controls like "← W" or flashcard prev arrows ("←").
      */
-    private fun polishLegacyBackButtons(view: View) {
+    private fun polishLegacyBackButtons(view: View, hideInlineBackButtons: Boolean) {
         if (view is TextView) {
             val raw = view.text?.toString()?.trim().orEmpty()
-            if (raw.startsWith("←")) {
-                val label = raw.removePrefix("←").trim().ifEmpty { "Back" }
-                val density = view.resources.displayMetrics.density
-                view.text = "‹  $label"
-                view.letterSpacing = -0.015f
-                view.gravity = Gravity.CENTER
-                view.minHeight = (36 * density).toInt()
-                view.setPadding(
-                    (13 * density).toInt(),
-                    0,
-                    (15 * density).toInt(),
-                    0
-                )
+            val isPageBackPill = raw == "← Back" ||
+                raw.startsWith("← Stage") ||
+                raw == "‹  Back" ||
+                raw.startsWith("‹  Stage")
+            if (isPageBackPill) {
+                if (hideInlineBackButtons) {
+                    view.visibility = View.GONE
+                    val parent = view.parent as? LinearLayout
+                    if (parent != null && parent.orientation == LinearLayout.HORIZONTAL) {
+                        val idx = parent.indexOfChild(view)
+                        if (idx == 0 && parent.childCount > 1) {
+                            val next = parent.getChildAt(1)
+                            val lp = next?.layoutParams as? ViewGroup.MarginLayoutParams
+                            if (lp != null && lp.marginStart > 0 && next is TextView) {
+                                lp.marginStart = 0
+                                next.layoutParams = lp
+                            }
+                        }
+                    }
+                } else if (raw.startsWith("←")) {
+                    val label = raw.removePrefix("←").trim().ifEmpty { "Back" }
+                    val density = view.resources.displayMetrics.density
+                    view.text = "‹  $label"
+                    view.letterSpacing = -0.015f
+                    view.gravity = Gravity.CENTER
+                    view.minHeight = (36 * density).toInt()
+                    view.setPadding(
+                        (13 * density).toInt(),
+                        0,
+                        (15 * density).toInt(),
+                        0
+                    )
+                }
             }
         }
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
-                polishLegacyBackButtons(view.getChildAt(i))
+                polishLegacyBackButtons(view.getChildAt(i), hideInlineBackButtons)
             }
         }
     }
@@ -269,13 +302,12 @@ object IosPageChromeHelper {
         for (i in 0 until count) {
             val child = scrollChild.getChildAt(i) ?: continue
             if (child.visibility != View.VISIBLE) continue
-            child.alpha = 0f
-            child.translationY = 12f * density
+            // Subtle translation glide without snapping alpha to 0f (prevents 1-frame blink after post{})
+            child.translationY = 8f * density
             child.animate()
-                .alpha(1f)
                 .translationY(0f)
-                .setStartDelay(i * 28L)
-                .setDuration(260L)
+                .setStartDelay(i * 22L)
+                .setDuration(220L)
                 .setInterpolator(Motion.EMPHASIZED_DECELERATE)
                 .start()
         }

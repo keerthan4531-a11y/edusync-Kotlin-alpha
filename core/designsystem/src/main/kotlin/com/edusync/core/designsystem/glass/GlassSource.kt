@@ -23,6 +23,18 @@ class GlassSource @JvmOverloads constructor(
         null
     }
 
+    private val contentDrawListeners = ArrayList<Runnable>(4)
+
+    fun addContentDrawListener(listener: Runnable) {
+        if (!contentDrawListeners.contains(listener)) {
+            contentDrawListeners.add(listener)
+        }
+    }
+
+    fun removeContentDrawListener(listener: Runnable) {
+        contentDrawListeners.remove(listener)
+    }
+
     var sampling: Boolean = true
         set(value) {
             if (field != value) {
@@ -43,6 +55,9 @@ class GlassSource @JvmOverloads constructor(
             super.dispatchDraw(recording)
             hwNode.endRecording()
             canvas.drawRenderNode(hwNode)
+            for (i in 0 until contentDrawListeners.size) {
+                contentDrawListeners[i].run()
+            }
         } else {
             super.dispatchDraw(canvas)
         }

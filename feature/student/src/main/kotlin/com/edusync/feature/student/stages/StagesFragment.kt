@@ -70,7 +70,7 @@ class StagesFragment : Fragment() {
         val dividerColor = ContextCompat.getColor(ctx, DesignR.color.mobile_color_divider)
         val accentBrand = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
         val density = resources.displayMetrics.density
-        val isDark = ThemeManager.isDarkMode(ctx)
+        val isLiquidGlass = ThemeManager.isLiquidGlass(ctx)
         val screenPaint = Paint().apply { xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN) }
 
         val stageColors = listOf(
@@ -265,7 +265,7 @@ class StagesFragment : Fragment() {
                     }
                 }
                 clipToOutline = true
-                if (isDark && (stage == LearningStage.STAGE_2 || stage == LearningStage.STAGE_4)) {
+                if (isLiquidGlass && (stage == LearningStage.STAGE_2 || stage == LearningStage.STAGE_4)) {
                     setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
                 }
                 layoutParams = LinearLayout.LayoutParams((58 * density).toInt(), (58 * density).toInt()).apply {

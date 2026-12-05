@@ -11,6 +11,8 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage2Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.feature.stage2.databinding.FragmentLanguageCoursesBinding
 import kotlinx.coroutines.launch
 
@@ -47,7 +49,7 @@ class LanguageCoursesFragment : Fragment() {
     private fun selectCourse(id: String) {
         selectedCourseId = id
         val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
         listOf(
@@ -58,9 +60,9 @@ class LanguageCoursesFragment : Fragment() {
             val selected = key == id
             tab.setBackgroundResource(
                 if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
+                else android.R.color.transparent
             )
-            tab.setTextColor(if (selected) onInverse else onSurface)
+            tab.setTextColor(if (selected) onInverse else secondary)
         }
         renderCourse()
     }
@@ -112,7 +114,7 @@ class LanguageCoursesFragment : Fragment() {
                 }
             }
             card.addView(TextView(ctx).apply {
-                text = if (mod.completed) "${mod.title} " else "${mod.title} (+${mod.credits} XP)"
+                text = if (mod.completed) "${mod.title} ✓" else "${mod.title} (+${mod.credits} XP)"
                 textSize = 14.5f
                 setTextColor(if (mod.completed) green else onSurface)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
@@ -124,6 +126,12 @@ class LanguageCoursesFragment : Fragment() {
                 setPadding(0, (3 * density).toInt(), 0, 0)
             })
             binding.coursesContainer.addView(card)
+        }
+        binding.coursesContainer.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(binding.coursesContainer)
+                GlassRimHelper.applyToTree(binding.coursesContainer)
+            }
         }
     }
 

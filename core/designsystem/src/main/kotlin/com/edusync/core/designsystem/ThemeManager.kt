@@ -11,6 +11,7 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.NestedScrollView
+import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.glass.DarkNeumorphicDrawable
 import com.edusync.core.designsystem.glass.LightNeumorphicDrawable
@@ -219,7 +220,8 @@ object ThemeManager {
         }
 
         if (view is TextView) {
-            if (fontScale != FontScale.DEFAULT) {
+            val isAutoSized = TextViewCompat.getAutoSizeTextType(view) != TextViewCompat.AUTO_SIZE_TEXT_TYPE_NONE
+            if (!isAutoSized && (fontScale != FontScale.DEFAULT || view.getTag(R.id.tag_base_text_size) != null)) {
                 val basePx = (view.getTag(R.id.tag_base_text_size) as? Float) ?: view.textSize.also {
                     view.setTag(R.id.tag_base_text_size, it)
                 }

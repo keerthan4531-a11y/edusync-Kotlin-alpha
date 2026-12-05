@@ -64,7 +64,7 @@ class WritingFragment : Fragment() {
         currentDifficulty = difficulty
         val gen = ++loadGeneration
         val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
         listOf(
@@ -75,9 +75,9 @@ class WritingFragment : Fragment() {
             val selected = key == mode
             tab.setBackgroundResource(
                 if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
+                else android.R.color.transparent
             )
-            tab.setTextColor(if (selected) onInverse else onSurface)
+            tab.setTextColor(if (selected) onInverse else secondary)
         }
 
         binding.etWritingInput.text?.clear()

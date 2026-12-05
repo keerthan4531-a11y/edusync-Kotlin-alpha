@@ -46,7 +46,7 @@ class StudentHomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        if (com.edusync.core.designsystem.ThemeManager.isDarkMode(requireContext())) {
+        if (com.edusync.core.designsystem.ThemeManager.isLiquidGlass(requireContext())) {
             val screenPaint = Paint().apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
             }
@@ -91,19 +91,28 @@ class StudentHomeFragment : Fragment() {
         }
 
         binding.challengeEasyRow.setOnClickListener {
-            Haptics.confirm(it)
-            StudentRepository.completeDailyChallenge("easy")
-            GlassToast.show(requireContext(), "Warmup completed! +10 pts")
+            if (StudentRepository.completeDailyChallenge("easy")) {
+                Haptics.confirm(it)
+                GlassToast.show(requireContext(), "Warmup completed! +10 pts")
+            } else {
+                GlassToast.show(requireContext(), "Already completed today ✓")
+            }
         }
         binding.challengeMediumRow.setOnClickListener {
-            Haptics.confirm(it)
-            StudentRepository.completeDailyChallenge("medium")
-            GlassToast.show(requireContext(), "Core Practice completed! +30 pts")
+            if (StudentRepository.completeDailyChallenge("medium")) {
+                Haptics.confirm(it)
+                GlassToast.show(requireContext(), "Core Practice completed! +30 pts")
+            } else {
+                GlassToast.show(requireContext(), "Already completed today ✓")
+            }
         }
         binding.challengeHardRow.setOnClickListener {
-            Haptics.confirm(it)
-            StudentRepository.completeDailyChallenge("hard")
-            GlassToast.show(requireContext(), "Deep Focus completed! +50 pts")
+            if (StudentRepository.completeDailyChallenge("hard")) {
+                Haptics.confirm(it)
+                GlassToast.show(requireContext(), "Deep Focus completed! +50 pts")
+            } else {
+                GlassToast.show(requireContext(), "Already completed today ✓")
+            }
         }
 
         binding.btnSortLeaderboard.setOnClickListener {
@@ -193,6 +202,9 @@ class StudentHomeFragment : Fragment() {
                 binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
                 binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
                 binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
+                binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.68f else 1f
+                binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.68f else 1f
+                binding.challengeHardRow.alpha = if (status.hard.isDone) 0.68f else 1f
             }
         }
 

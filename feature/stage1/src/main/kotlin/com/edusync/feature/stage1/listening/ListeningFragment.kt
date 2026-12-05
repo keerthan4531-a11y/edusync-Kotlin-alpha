@@ -84,11 +84,16 @@ class ListeningFragment : Fragment() {
             binding.tabListenTone to "tone"
         ).forEach { (tab, key) ->
             val selected = key == mode
+            tab.setTag(com.edusync.core.designsystem.R.id.tag_neu_dark_applied, null)
+            tab.setTag(com.edusync.core.designsystem.R.id.tag_neu_light_applied, null)
             tab.setBackgroundResource(
                 if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
                 else com.edusync.core.designsystem.R.drawable.bg_glass_pill
             )
             tab.setTextColor(if (selected) onInverse else onSurface)
+            if (!selected) {
+                ThemeManager.applyAppearanceToTree(tab)
+            }
         }
 
         binding.listeningDynamicContent.removeAllViews()
@@ -180,6 +185,7 @@ class ListeningFragment : Fragment() {
         listOf("UP" to "↑ N", "DOWN" to "↓ S", "LEFT" to "← W", "RIGHT" to "→ E").forEach { (dir, label) ->
             val btn = Button(ctx).apply {
                 text = label
+                isAllCaps = false
                 setTextColor(onSurface)
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
                 layoutParams = LinearLayout.LayoutParams(0, (42 * density).toInt(), 1f).apply {
@@ -200,6 +206,7 @@ class ListeningFragment : Fragment() {
         }
         val btnReset = Button(ctx).apply {
             text = "Reset"
+            isAllCaps = false
             setTextColor(secondary)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
             layoutParams = LinearLayout.LayoutParams(0, (42 * density).toInt(), 1f).apply {
@@ -212,6 +219,7 @@ class ListeningFragment : Fragment() {
         }
         val btnCheck = Button(ctx).apply {
             text = "Verify Route"
+            isAllCaps = false
             setTextColor(onInverse)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
             layoutParams = LinearLayout.LayoutParams(0, (42 * density).toInt(), 1.5f)
@@ -282,6 +290,7 @@ class ListeningFragment : Fragment() {
 
         val btnCheck = Button(ctx).apply {
             text = "Check Answers"
+            isAllCaps = false
             setTextColor(onInverse)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
             setOnClickListener {
@@ -341,7 +350,7 @@ class ListeningFragment : Fragment() {
             hint = "Missing word..."
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
             setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -350,6 +359,7 @@ class ListeningFragment : Fragment() {
         }
         val btn = Button(ctx).apply {
             text = "Verify Blank"
+            isAllCaps = false
             setTextColor(onInverse)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
             layoutParams = LinearLayout.LayoutParams(
@@ -381,6 +391,7 @@ class ListeningFragment : Fragment() {
         val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
         binding.listeningDynamicContent.addView(Button(ctx).apply {
             text = "New Exercise"
+            isAllCaps = false
             setTextColor(onSurface)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
             layoutParams = LinearLayout.LayoutParams(

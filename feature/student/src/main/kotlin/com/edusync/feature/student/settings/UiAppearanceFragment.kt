@@ -46,21 +46,30 @@ class UiAppearanceFragment : Fragment() {
     }
 
     private fun selectStyle(style: ThemeManager.UiStyle) {
-        if (ThemeManager.getUiStyle(requireContext()) == style) return
-        ThemeManager.setUiStyle(requireContext(), style)
-        GlassToast.show(requireContext(), "Switched to ${style.title}")
-        requireActivity().recreate()
+        val ctx = requireContext()
+        if (ThemeManager.getUiStyle(ctx) == style) return
+        val wasDark = ThemeManager.isDarkMode(ctx)
+        val willBeDark = style != ThemeManager.UiStyle.NEUMORPHISM_LIGHT
+        ThemeManager.setUiStyle(ctx, style)
+        GlassToast.show(ctx, "Switched to ${style.title}")
+        if (wasDark == willBeDark) {
+            requireActivity().recreate()
+        }
     }
 
     private fun selectFont(choice: ThemeManager.FontChoice) {
-        ThemeManager.setFontChoice(requireContext(), choice)
-        GlassToast.show(requireContext(), "Font: ${choice.label}")
+        val ctx = requireContext()
+        if (ThemeManager.getFontChoice(ctx) == choice) return
+        ThemeManager.setFontChoice(ctx, choice)
+        GlassToast.show(ctx, "Font: ${choice.label}")
         requireActivity().recreate()
     }
 
     private fun selectScale(scale: ThemeManager.FontScale) {
-        ThemeManager.setFontScale(requireContext(), scale)
-        GlassToast.show(requireContext(), "Text Size: ${scale.label}")
+        val ctx = requireContext()
+        if (ThemeManager.getFontScale(ctx) == scale) return
+        ThemeManager.setFontScale(ctx, scale)
+        GlassToast.show(ctx, "Text Size: ${scale.label}")
         requireActivity().recreate()
     }
 

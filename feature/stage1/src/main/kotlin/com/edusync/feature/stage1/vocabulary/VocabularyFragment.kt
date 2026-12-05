@@ -76,7 +76,7 @@ class VocabularyFragment : Fragment() {
     private fun selectTab(tab: String) {
         activeTab = tab
         val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
         listOf(
@@ -87,9 +87,9 @@ class VocabularyFragment : Fragment() {
             val selected = key == tab
             view.setBackgroundResource(
                 if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
+                else android.R.color.transparent
             )
-            view.setTextColor(if (selected) onInverse else onSurface)
+            view.setTextColor(if (selected) onInverse else secondary)
         }
         renderTab()
     }
@@ -187,7 +187,7 @@ class VocabularyFragment : Fragment() {
             setText(wordSearchQuery)
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
             setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -220,7 +220,7 @@ class VocabularyFragment : Fragment() {
             setText(editingWord?.word.orEmpty())
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
             setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
         }
         val etMeaning = EditText(ctx).apply {
@@ -228,7 +228,7 @@ class VocabularyFragment : Fragment() {
             setText(editingWord?.meaning.orEmpty())
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
             setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * density).toInt() }
         }
@@ -237,12 +237,13 @@ class VocabularyFragment : Fragment() {
             setText(editingWord?.notes.orEmpty())
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
             setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (8 * density).toInt() }
         }
         val btnSave = Button(ctx).apply {
             text = if (editingWord != null) "Save Word Changes" else "+ Add to Word List"
+            isAllCaps = false
             setTextColor(onInverse)
             setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT).apply { topMargin = (10 * density).toInt() }
@@ -312,8 +313,9 @@ class VocabularyFragment : Fragment() {
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
             })
             textCol.addView(TextView(ctx).apply {
+                val tamilPart = if (item.tamil.isNotBlank()) " (${item.tamil})" else ""
                 val extra = if (item.notes.isNotEmpty()) " • ${item.notes}" else ""
-                text = "${item.meaning} (${item.tamil})$extra"
+                text = "${item.meaning}$tamilPart$extra"
                 textSize = 12.5f
                 setTextColor(secondary)
             })

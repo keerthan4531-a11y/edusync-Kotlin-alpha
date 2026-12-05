@@ -45,7 +45,7 @@ class ReadingFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val diffName = arguments?.getString(ARG_DIFF) ?: Stage1Difficulty.MEDIUM.name
-        val difficulty = Stage1Difficulty.valueOf(diffName)
+        val difficulty = runCatching { Stage1Difficulty.valueOf(diffName) }.getOrDefault(Stage1Difficulty.MEDIUM)
         challenge = Stage1Repository.readingChallengeFor(difficulty)
 
         binding.btnBackReading.setOnClickListener { parentFragmentManager.popBackStack() }
@@ -140,7 +140,7 @@ class ReadingFragment : Fragment() {
             if (selectedAnswers[q.id] == q.correctIndex) correctCount++
         }
         val total = challenge.questions.size
-        val scorePct = (correctCount * 100) / total
+        val scorePct = (correctCount * 100) / total.coerceAtLeast(1)
         val xp = 30 + (correctCount * 20)
         Stage1Repository.recordStage1Completion(challenge.difficulty, xp, 15)
 

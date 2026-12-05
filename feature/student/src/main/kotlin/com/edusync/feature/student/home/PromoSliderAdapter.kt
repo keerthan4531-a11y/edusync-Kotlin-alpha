@@ -43,7 +43,7 @@ class PromoSliderAdapter(
             else -> DesignR.drawable.img_slider_capstone
         }
         holder.binding.ivPromoArt.setImageResource(artRes)
-        if (ThemeManager.isDarkMode(holder.itemView.context)) {
+        if (ThemeManager.isLiquidGlass(holder.itemView.context)) {
             holder.binding.ivPromoArt.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
         } else {
             val r = 16f * holder.itemView.resources.displayMetrics.density

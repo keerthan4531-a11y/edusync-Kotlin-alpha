@@ -20,7 +20,9 @@
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/fragmentContainer"
             android:layout_width="match_parent"
-            android:layout_height="match_parent" />
+            android:layout_height="match_parent"
+            android:clipChildren="false"
+            android:clipToPadding="false" />
     </com.edusync.core.designsystem.glass.GlassSource>
 
     <!-- iOS 26 Adaptive Top Floating Chrome (Zero Logout / Theme Clutter) -->
@@ -111,7 +113,7 @@
                 android:focusable="true"
                 android:foreground="@drawable/glass_press"
                 android:padding="9dp"
-                android:src="@drawable/ic_courses"
+                android:src="@drawable/ic_mail"
                 app:tint="@color/mobile_color_on_surface" />
 
             <!-- Single Tactile Account & Appearance Control Orb -->

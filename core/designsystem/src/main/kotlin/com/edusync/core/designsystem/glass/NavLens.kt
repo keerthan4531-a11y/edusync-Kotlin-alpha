@@ -62,6 +62,9 @@ class NavLens @JvmOverloads constructor(
     private var smoothedVelocityX = 0f
     private var lastDragX = Float.NaN
     private var dragging = false
+    private var cachedDropletStyle: ThemeManager.UiStyle? = null
+    private var cachedDropletW = 0
+    private var cachedDropletH = 0
 
     /**
      * Continuously tracks finger dragging across the floating tab bar with:
@@ -206,6 +209,14 @@ class NavLens @JvmOverloads constructor(
         barClip.addRoundRect(0f, 0f, barView.width.toFloat(), barView.height.toFloat(), corner, corner, Path.Direction.CW)
     }
 
+    fun dismiss() {
+        stop()
+        dragging = false
+        lastDragX = Float.NaN
+        smoothedVelocityX = 0f
+        visibility = GONE
+    }
+
     private fun stop() {
         animate().cancel()
         animator?.let {
@@ -276,30 +287,36 @@ class NavLens @JvmOverloads constructor(
      */
     private fun drawSculptedDroplet(canvas: Canvas) {
         val r = fallbackRect.height() / 2f
-        when {
-            ThemeManager.isLightNeumorphism(context) -> {
-                fallbackFillPaint.shader = LinearGradient(
-                    0f, 0f, width.toFloat(), height.toFloat(),
-                    0xB8FFFFFF.toInt(), 0x88DCE3EE.toInt(),
-                    Shader.TileMode.CLAMP
-                )
-                fallbackRimPaint.color = 0xE6FFFFFF.toInt()
-            }
-            ThemeManager.isDarkNeumorphism(context) -> {
-                fallbackFillPaint.shader = LinearGradient(
-                    0f, 0f, width.toFloat(), height.toFloat(),
-                    0x44FFFFFF, 0x18FFFFFF,
-                    Shader.TileMode.CLAMP
-                )
-                fallbackRimPaint.color = 0x52FFFFFF
-            }
-            else -> {
-                fallbackFillPaint.shader = LinearGradient(
-                    0f, 0f, 0f, height.toFloat(),
-                    0x38FFFFFF, 0x16FFFFFF,
-                    Shader.TileMode.CLAMP
-                )
-                fallbackRimPaint.color = 0x66FFFFFF
+        val style = ThemeManager.getUiStyle(context)
+        if (style != cachedDropletStyle || width != cachedDropletW || height != cachedDropletH) {
+            cachedDropletStyle = style
+            cachedDropletW = width
+            cachedDropletH = height
+            when (style) {
+                ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> {
+                    fallbackFillPaint.shader = LinearGradient(
+                        0f, 0f, width.toFloat(), height.toFloat(),
+                        0xB8FFFFFF.toInt(), 0x88DCE3EE.toInt(),
+                        Shader.TileMode.CLAMP
+                    )
+                    fallbackRimPaint.color = 0xE6FFFFFF.toInt()
+                }
+                ThemeManager.UiStyle.NEUMORPHISM_DARK -> {
+                    fallbackFillPaint.shader = LinearGradient(
+                        0f, 0f, width.toFloat(), height.toFloat(),
+                        0x44FFFFFF, 0x18FFFFFF,
+                        Shader.TileMode.CLAMP
+                    )
+                    fallbackRimPaint.color = 0x52FFFFFF
+                }
+                ThemeManager.UiStyle.LIQUID_GLASS -> {
+                    fallbackFillPaint.shader = LinearGradient(
+                        0f, 0f, 0f, height.toFloat(),
+                        0x38FFFFFF, 0x16FFFFFF,
+                        Shader.TileMode.CLAMP
+                    )
+                    fallbackRimPaint.color = 0x66FFFFFF
+                }
             }
         }
         canvas.drawRoundRect(fallbackRect, r, r, fallbackFillPaint)

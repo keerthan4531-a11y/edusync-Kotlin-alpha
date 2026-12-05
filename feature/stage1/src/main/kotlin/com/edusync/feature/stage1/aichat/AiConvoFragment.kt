@@ -17,6 +17,8 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -131,6 +133,12 @@ class AiConvoFragment : Fragment() {
                 setOnClickListener { sendMessage(text) }
             }
             binding.quickStartersRow.addView(pill)
+        }
+        binding.quickStartersRow.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(binding.quickStartersRow)
+                GlassRimHelper.applyToTree(binding.quickStartersRow)
+            }
         }
     }
 

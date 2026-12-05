@@ -963,14 +963,14 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFamily="sans-serif-medium"
-                        android:text="Stage 2: Coding Sprint"
+                        android:text="Stage 1: Communication Drill"
                         android:textColor="@color/mobile_color_on_surface"
                         android:textSize="14sp" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Solve 2 array problems  •  +50 XP"
+                        android:text="5-min Fluency &amp; Reading  •  +35 XP"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="11.5sp" />
                 </LinearLayout>

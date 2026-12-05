@@ -3,6 +3,7 @@ package com.edusync.core.designsystem.glass
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
@@ -35,11 +36,15 @@ class LiquidNavPillContainer @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
     private val pillRect = RectF()
+    private val unitRect = RectF(0f, 0f, 1f, 1f)
+    private val shaderMatrix = Matrix()
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 0.85f * density
     }
+    private var cachedStyle: ThemeManager.UiStyle? = null
+    private var cachedShader: LinearGradient? = null
 
     private val leftHolder = FloatValueHolder(0f)
     private val rightHolder = FloatValueHolder(0f)
@@ -165,33 +170,45 @@ class LiquidNavPillContainer @JvmOverloads constructor(
         )
         val radius = pillRect.height() / 2f
 
-        when {
-            ThemeManager.isLightNeumorphism(context) -> {
-                fillPaint.shader = LinearGradient(
-                    pillRect.left, pillRect.top, pillRect.right, pillRect.bottom,
+        val style = ThemeManager.getUiStyle(context)
+        if (style != cachedStyle || cachedShader == null) {
+            cachedStyle = style
+            cachedShader = when (style) {
+                ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> LinearGradient(
+                    0f, 0f, 1f, 1f,
                     CeramicLight.INSET_TOP, CeramicLight.INSET_BOTTOM,
                     Shader.TileMode.CLAMP
                 )
+                ThemeManager.UiStyle.NEUMORPHISM_DARK -> LinearGradient(
+                    0f, 0f, 1f, 1f,
+                    ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
+                    Shader.TileMode.CLAMP
+                )
+                ThemeManager.UiStyle.LIQUID_GLASS -> LinearGradient(
+                    0f, 0f, 0f, 1f,
+                    0x2CFFFFFF, 0x12FFFFFF,
+                    Shader.TileMode.CLAMP
+                )
+            }
+            fillPaint.shader = cachedShader
+        }
+        cachedShader?.let { shader ->
+            shaderMatrix.setRectToRect(unitRect, pillRect, Matrix.ScaleToFit.FILL)
+            shader.setLocalMatrix(shaderMatrix)
+        }
+
+        when (style) {
+            ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> {
                 fillPaint.alpha = (235 * alphaFactor).toInt()
                 rimPaint.color = 0xCCFFFFFF.toInt()
                 rimPaint.alpha = (210 * alphaFactor).toInt()
             }
-            ThemeManager.isDarkNeumorphism(context) -> {
-                fillPaint.shader = LinearGradient(
-                    pillRect.left, pillRect.top, pillRect.right, pillRect.bottom,
-                    ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
-                    Shader.TileMode.CLAMP
-                )
+            ThemeManager.UiStyle.NEUMORPHISM_DARK -> {
                 fillPaint.alpha = (240 * alphaFactor).toInt()
                 rimPaint.color = 0x26FFFFFF
                 rimPaint.alpha = (180 * alphaFactor).toInt()
             }
-            else -> {
-                fillPaint.shader = LinearGradient(
-                    pillRect.left, pillRect.top, pillRect.left, pillRect.bottom,
-                    0x2CFFFFFF, 0x12FFFFFF,
-                    Shader.TileMode.CLAMP
-                )
+            ThemeManager.UiStyle.LIQUID_GLASS -> {
                 fillPaint.alpha = (255 * alphaFactor).toInt()
                 rimPaint.color = 0x44FFFFFF
                 rimPaint.alpha = (255 * alphaFactor).toInt()
