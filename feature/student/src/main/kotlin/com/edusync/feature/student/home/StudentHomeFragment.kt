@@ -194,12 +194,33 @@ class StudentHomeFragment : Fragment() {
                         session.currentStreak > 0 -> "Active today"
                         else -> "Start today"
                     }
+                    val isDarkNeu = com.edusync.core.designsystem.ThemeManager.isDarkNeumorphism(requireContext())
+                    val density = resources.displayMetrics.density
                     streakDots.forEachIndexed { idx, dotView ->
                         val isActive = idx < activeDays
-                        dotView.setBackgroundResource(
-                            if (isActive) DesignR.drawable.bg_streak_dot_active
-                            else DesignR.drawable.bg_streak_dot_inactive
-                        )
+                        if (isDarkNeu) {
+                            (dotView.parent as? ViewGroup)?.apply {
+                                clipChildren = false
+                                clipToPadding = false
+                            }
+                            dotView.background = if (isActive) {
+                                com.edusync.core.designsystem.glass.LuminousGlowDrawable(
+                                    com.edusync.core.designsystem.glass.LuminousGlowDrawable.Style.STREAK_DOT,
+                                    density
+                                )
+                            } else {
+                                com.edusync.core.designsystem.glass.DarkNeumorphicDrawable(
+                                    com.edusync.core.designsystem.glass.DarkNeumorphicDrawable.Style.PRESSED,
+                                    999f * density,
+                                    density
+                                )
+                            }
+                        } else {
+                            dotView.setBackgroundResource(
+                                if (isActive) DesignR.drawable.bg_streak_dot_active
+                                else DesignR.drawable.bg_streak_dot_inactive
+                            )
+                        }
                         dotView.text = if (isActive) "✓" else ""
                     }
 

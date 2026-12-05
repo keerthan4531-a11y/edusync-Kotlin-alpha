@@ -6,7 +6,7 @@
     android:clipChildren="false"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="18dp"
+    android:paddingHorizontal="20dp"
     android:paddingTop="106dp"
     android:paddingBottom="114dp"
     android:scrollbars="none">
@@ -88,7 +88,8 @@
             android:layout_height="wrap_content"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
-            android:clipToPadding="false">
+            android:clipToPadding="false"
+            android:tag="neu_hero">
 
             <!-- Soft Tinted Stage Aura Mesh Glow (clipped cleanly inside card corners) -->
             <View
@@ -376,7 +377,7 @@
                 android:id="@+id/quickStages"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="7dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -434,7 +435,7 @@
                 android:id="@+id/quickClasses"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -492,7 +493,7 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="16dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="horizontal">
@@ -501,7 +502,7 @@
                 android:id="@+id/quickPath"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="7dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -559,7 +560,7 @@
                 android:id="@+id/quickAlerts"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:background="@drawable/bg_glass_card"
                 android:clickable="true"
@@ -696,12 +697,16 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
                 android:baselineAligned="false"
+                android:clipChildren="false"
+                android:clipToPadding="false"
                 android:orientation="horizontal">
 
                 <LinearLayout
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
                     android:gravity="center"
                     android:orientation="vertical">
 
@@ -1311,7 +1316,7 @@
             android:id="@+id/myRankStripCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
+            android:layout_marginBottom="16dp"
             android:background="@drawable/bg_neu_inset"
             android:gravity="center_vertical"
             android:orientation="horizontal"
@@ -1362,7 +1367,7 @@
             android:id="@+id/podiumCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="14dp"
+            android:layout_marginBottom="16dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"

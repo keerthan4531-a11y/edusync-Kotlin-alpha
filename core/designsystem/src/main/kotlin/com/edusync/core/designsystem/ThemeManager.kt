@@ -129,6 +129,21 @@ object ThemeManager {
             .apply()
     }
 
+    fun markAsHeroSurface(view: View) {
+        view.setTag(R.id.tag_neu_hero, true)
+    }
+
+    private fun isHeroSurface(view: View): Boolean {
+        if (view.getTag(R.id.tag_neu_hero) == true) return true
+        val rawTag = view.tag as? String
+        if (rawTag != null && rawTag.equals("neu_hero", ignoreCase = true)) return true
+        if (view.id != View.NO_ID) {
+            val entryName = runCatching { view.resources.getResourceEntryName(view.id) }.getOrNull()
+            if (entryName != null && entryName.contains("hero", ignoreCase = true)) return true
+        }
+        return false
+    }
+
     fun applyAppearanceToTree(root: View) {
         val ctx = root.context
         val darkNeu = isDarkNeumorphism(ctx)
@@ -137,12 +152,54 @@ object ThemeManager {
         val fontChoice = getFontChoice(ctx)
         val fontScale = getFontScale(ctx)
 
+        if (isNeu) {
+            ensureShadowSafeRootPadding(root)
+        }
+
         val cardCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
         val pillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
         val insetCs = if (isNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
+        val primaryPillCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
+        val streakDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_streak_dot_active)?.constantState else null
+        val liveDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_status_dot_live)?.constantState else null
 
-        applyRecursive(root, darkNeu, lightNeu, cardCs, pillCs, insetCs, fontChoice, fontScale)
+        applyRecursive(
+            view = root,
+            darkNeu = darkNeu,
+            lightNeu = lightNeu,
+            cardCs = cardCs,
+            pillCs = pillCs,
+            insetCs = insetCs,
+            primaryPillCs = primaryPillCs,
+            streakDotCs = streakDotCs,
+            liveDotCs = liveDotCs,
+            fontChoice = fontChoice,
+            fontScale = fontScale
+        )
         TactileSpringHelper.applyToTree(root)
+    }
+
+    /**
+     * Guarantees outer Neumorphism dual-shadows have at least 20dp horizontal breathing room
+     * on top-level scrollable pages so extruded cards never clip against viewport edges.
+     */
+    private fun ensureShadowSafeRootPadding(root: View) {
+        if (root is ScrollView || root is NestedScrollView) {
+            val minPadPx = (20f * root.resources.displayMetrics.density).toInt()
+            if (root.paddingLeft in 1 until minPadPx || root.paddingRight in 1 until minPadPx) {
+                root.setPadding(
+                    maxOf(root.paddingLeft, minPadPx),
+                    root.paddingTop,
+                    maxOf(root.paddingRight, minPadPx),
+                    root.paddingBottom
+                )
+            }
+            root.clipToPadding = false
+            (root.getChildAt(0) as? ViewGroup)?.let { inner ->
+                inner.clipChildren = false
+                inner.clipToPadding = false
+            }
+        }
     }
 
     private fun applyRecursive(
@@ -152,18 +209,23 @@ object ThemeManager {
         cardCs: Drawable.ConstantState?,
         pillCs: Drawable.ConstantState?,
         insetCs: Drawable.ConstantState?,
+        primaryPillCs: Drawable.ConstantState?,
+        streakDotCs: Drawable.ConstantState?,
+        liveDotCs: Drawable.ConstantState?,
         fontChoice: FontChoice,
         fontScale: FontScale
     ) {
+        val density = view.resources.displayMetrics.density
         if (darkNeu && view.getTag(R.id.tag_neu_dark_applied) != true) {
             val bgCs = view.background?.constantState
-            val density = view.resources.displayMetrics.density
+            val isPressedTag = (view.tag as? String)?.equals("neu_pressed", ignoreCase = true) == true
             when {
                 bgCs != null && bgCs == cardCs -> {
                     allowShadowBleed(view)
+                    val isHero = isHeroSurface(view)
                     view.background = DarkNeumorphicDrawable(
-                        DarkNeumorphicDrawable.Style.RAISED,
-                        DesignTokens.RADIUS_CARD_DP * density,
+                        if (isHero) DarkNeumorphicDrawable.Style.HERO else DarkNeumorphicDrawable.Style.RAISED,
+                        (if (isHero) DesignTokens.RADIUS_HERO_DP else DesignTokens.RADIUS_CARD_DP) * density,
                         density
                     )
                     view.setTag(R.id.tag_neu_dark_applied, true)
@@ -177,7 +239,54 @@ object ThemeManager {
                     )
                     view.setTag(R.id.tag_neu_dark_applied, true)
                 }
-                bgCs != null && bgCs == insetCs -> {
+                (bgCs != null && bgCs == insetCs) || isPressedTag -> {
+                    view.background = DarkNeumorphicDrawable(
+                        DarkNeumorphicDrawable.Style.PRESSED,
+                        DesignTokens.RADIUS_INSET_DP * density,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_dark_applied, true)
+                }
+                bgCs != null && bgCs == primaryPillCs -> {
+                    allowShadowBleed(view)
+                    view.background = com.edusync.core.designsystem.glass.LuminousGlowDrawable(
+                        com.edusync.core.designsystem.glass.LuminousGlowDrawable.Style.PRIMARY_CTA,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_dark_applied, true)
+                }
+                bgCs != null && bgCs == streakDotCs -> {
+                    allowShadowBleed(view)
+                    view.background = com.edusync.core.designsystem.glass.LuminousGlowDrawable(
+                        com.edusync.core.designsystem.glass.LuminousGlowDrawable.Style.STREAK_DOT,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_dark_applied, true)
+                }
+                bgCs != null && bgCs == liveDotCs -> {
+                    allowShadowBleed(view)
+                    view.background = com.edusync.core.designsystem.glass.LuminousGlowDrawable(
+                        com.edusync.core.designsystem.glass.LuminousGlowDrawable.Style.LIVE_DOT,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_dark_applied, true)
+                }
+                view is android.widget.ProgressBar && !view.isIndeterminate -> {
+                    val layers = (view.progressDrawable?.mutate() as? android.graphics.drawable.LayerDrawable)
+                    if (layers != null && layers.findDrawableByLayerId(android.R.id.background) != null) {
+                        layers.setDrawableByLayerId(
+                            android.R.id.background,
+                            DarkNeumorphicDrawable(
+                                DarkNeumorphicDrawable.Style.PRESSED,
+                                DesignTokens.RADIUS_PILL_DP * density,
+                                density
+                            )
+                        )
+                        view.progressDrawable = layers
+                        view.setTag(R.id.tag_neu_dark_applied, true)
+                    }
+                }
+                view is android.widget.EditText && view.background != null -> {
                     view.background = DarkNeumorphicDrawable(
                         DarkNeumorphicDrawable.Style.PRESSED,
                         DesignTokens.RADIUS_INSET_DP * density,
@@ -188,13 +297,14 @@ object ThemeManager {
             }
         } else if (lightNeu && view.getTag(R.id.tag_neu_light_applied) != true) {
             val bgCs = view.background?.constantState
-            val density = view.resources.displayMetrics.density
+            val isPressedTag = (view.tag as? String)?.equals("neu_pressed", ignoreCase = true) == true
             when {
                 bgCs != null && bgCs == cardCs -> {
                     allowShadowBleed(view)
+                    val isHero = isHeroSurface(view)
                     view.background = LightNeumorphicDrawable(
-                        LightNeumorphicDrawable.Style.RAISED,
-                        DesignTokens.RADIUS_CARD_DP * density,
+                        if (isHero) LightNeumorphicDrawable.Style.HERO else LightNeumorphicDrawable.Style.RAISED,
+                        (if (isHero) DesignTokens.RADIUS_HERO_DP else DesignTokens.RADIUS_CARD_DP) * density,
                         density
                     )
                     view.setTag(R.id.tag_neu_light_applied, true)
@@ -208,7 +318,30 @@ object ThemeManager {
                     )
                     view.setTag(R.id.tag_neu_light_applied, true)
                 }
-                bgCs != null && bgCs == insetCs -> {
+                (bgCs != null && bgCs == insetCs) || isPressedTag -> {
+                    view.background = LightNeumorphicDrawable(
+                        LightNeumorphicDrawable.Style.PRESSED,
+                        DesignTokens.RADIUS_INSET_DP * density,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_light_applied, true)
+                }
+                view is android.widget.ProgressBar && !view.isIndeterminate -> {
+                    val layers = (view.progressDrawable?.mutate() as? android.graphics.drawable.LayerDrawable)
+                    if (layers != null && layers.findDrawableByLayerId(android.R.id.background) != null) {
+                        layers.setDrawableByLayerId(
+                            android.R.id.background,
+                            LightNeumorphicDrawable(
+                                LightNeumorphicDrawable.Style.PRESSED,
+                                DesignTokens.RADIUS_PILL_DP * density,
+                                density
+                            )
+                        )
+                        view.progressDrawable = layers
+                        view.setTag(R.id.tag_neu_light_applied, true)
+                    }
+                }
+                view is android.widget.EditText && view.background != null -> {
                     view.background = LightNeumorphicDrawable(
                         LightNeumorphicDrawable.Style.PRESSED,
                         DesignTokens.RADIUS_INSET_DP * density,
@@ -244,14 +377,17 @@ object ThemeManager {
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
                 applyRecursive(
-                    view.getChildAt(i),
-                    darkNeu,
-                    lightNeu,
-                    cardCs,
-                    pillCs,
-                    insetCs,
-                    fontChoice,
-                    fontScale
+                    view = view.getChildAt(i),
+                    darkNeu = darkNeu,
+                    lightNeu = lightNeu,
+                    cardCs = cardCs,
+                    pillCs = pillCs,
+                    insetCs = insetCs,
+                    primaryPillCs = primaryPillCs,
+                    streakDotCs = streakDotCs,
+                    liveDotCs = liveDotCs,
+                    fontChoice = fontChoice,
+                    fontScale = fontScale
                 )
             }
         }

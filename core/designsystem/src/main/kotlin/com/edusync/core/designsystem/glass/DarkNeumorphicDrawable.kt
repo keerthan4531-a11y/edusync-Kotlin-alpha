@@ -31,29 +31,35 @@ class DarkNeumorphicDrawable(
 
     private var pressedState = false
 
-    private val blurPx = when (style) {
+    private val lightBlurPx = when (style) {
         Style.HERO -> 13.5f * density
-        Style.RAISED -> 11f * density
+        Style.RAISED -> 10f * density
+        Style.PILL -> 7.5f * density
+        Style.PRESSED -> 6.5f * density
+    }
+    private val darkBlurPx = when (style) {
+        Style.HERO -> 14.5f * density
+        Style.RAISED -> 10.5f * density
         Style.PILL -> 8f * density
-        Style.PRESSED -> 7f * density
+        Style.PRESSED -> 6.5f * density
     }
     private val offsetPx = when (style) {
-        Style.HERO -> 5.8f * density
+        Style.HERO -> 6.4f * density
         Style.RAISED -> 4.8f * density
-        Style.PILL -> 3.5f * density
-        Style.PRESSED -> 3.5f * density
+        Style.PILL -> 3.4f * density
+        Style.PRESSED -> 3.6f * density
     }
 
     private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ObsidianDark.SHADOW_LIGHT
         this.style = Paint.Style.FILL
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(lightBlurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val darkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ObsidianDark.SHADOW_DARK
         this.style = Paint.Style.FILL
-        maskFilter = BlurMaskFilter(blurPx * 1.15f, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(darkBlurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -62,21 +68,21 @@ class DarkNeumorphicDrawable(
 
     private val bevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
-        strokeWidth = 0.75f * density
+        strokeWidth = if (this@DarkNeumorphicDrawable.style == Style.HERO) 1.15f * density else 1.0f * density
     }
 
     private val innerDarkStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ObsidianDark.INNER_SHADOW_DARK
         this.style = Paint.Style.STROKE
-        strokeWidth = 5f * density
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        strokeWidth = 5.2f * density
+        maskFilter = BlurMaskFilter(darkBlurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val innerLightStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ObsidianDark.INNER_SHADOW_LIGHT
         this.style = Paint.Style.STROKE
-        strokeWidth = 4f * density
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        strokeWidth = 4.2f * density
+        maskFilter = BlurMaskFilter(lightBlurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val rectF = RectF()
@@ -115,9 +121,11 @@ class DarkNeumorphicDrawable(
         )
         resolvedRadius = min(cornerRadiusPx, min(rectF.width(), rectF.height()) / 2f)
 
+        val topColor = if (style == Style.HERO) ObsidianDark.HERO_SURFACE_TOP else ObsidianDark.SURFACE_TOP
+        val bottomColor = if (style == Style.HERO) ObsidianDark.HERO_SURFACE_BOTTOM else ObsidianDark.SURFACE_BOTTOM
         raisedShader = LinearGradient(
             rectF.left, rectF.top, rectF.right, rectF.bottom,
-            ObsidianDark.SURFACE_TOP, ObsidianDark.SURFACE_BOTTOM,
+            topColor, bottomColor,
             Shader.TileMode.CLAMP
         )
         pressedShader = LinearGradient(
@@ -125,10 +133,16 @@ class DarkNeumorphicDrawable(
             ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
             Shader.TileMode.CLAMP
         )
+        val topBevel = when (style) {
+            Style.HERO -> ObsidianDark.HERO_BEVEL_TOP
+            Style.PRESSED -> 0x0CFFFFFF
+            else -> ObsidianDark.BEVEL_TOP
+        }
+        val bottomBevel = if (style == Style.PRESSED) 0x1EFFFFFF else ObsidianDark.BEVEL_BOTTOM
         bevelPaint.shader = LinearGradient(
             rectF.left, rectF.top, rectF.right, rectF.bottom,
-            intArrayOf(ObsidianDark.BEVEL_TOP, 0x06FFFFFF, ObsidianDark.BEVEL_BOTTOM),
-            floatArrayOf(0f, 0.5f, 1f),
+            intArrayOf(topBevel, 0x08FFFFFF, bottomBevel),
+            floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
 
@@ -168,21 +182,21 @@ class DarkNeumorphicDrawable(
             return
         }
 
-        // 1. Top-Left Soft Titanium Highlight
+        // 1. Top-Left Crisp Titanium Highlight
         shadowRect.set(rectF)
         shadowRect.offset(-offsetPx, -offsetPx)
         canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, lightShadowPaint)
 
-        // 2. Bottom-Right Deep Obsidian Ambient Shadow
+        // 2. Bottom-Right Tighter Deep Obsidian Ambient Shadow
         shadowRect.set(rectF)
         shadowRect.offset(offsetPx, offsetPx)
         canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, darkShadowPaint)
 
-        // 3. Seamless Velvet Convex Surface
+        // 3. Seamless Velvet Matte Titanium Convex Surface
         surfacePaint.shader = raisedShader
         canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
 
-        // 4. Micro Specular Top-Left Rim Bevel
+        // 4. Crisp 1dp Top-Left Specular Machined Rim Bevel
         canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
     }
 

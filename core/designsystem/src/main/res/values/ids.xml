@@ -7,4 +7,5 @@
     <item name="tag_base_text_size" type="id" />
     <item name="tag_font_applied" type="id" />
     <item name="tag_dynamic_material_observer" type="id" />
+    <item name="tag_neu_hero" type="id" />
 </resources>

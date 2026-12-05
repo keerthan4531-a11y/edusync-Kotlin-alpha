@@ -280,6 +280,7 @@ class GlassView @JvmOverloads constructor(
                 Shader.TileMode.CLAMP
             )
         } else if (ThemeManager.isDarkNeumorphism(context)) {
+            neuBevelPaint.strokeWidth = 1.0f * density
             neuLightShadowPaint.color = ObsidianDark.SHADOW_LIGHT
             neuDarkShadowPaint.color = ObsidianDark.SHADOW_DARK
             neuSurfacePaint.shader = LinearGradient(
@@ -289,8 +290,8 @@ class GlassView @JvmOverloads constructor(
             )
             neuBevelPaint.shader = LinearGradient(
                 0f, 0f, w, h,
-                intArrayOf(ObsidianDark.BEVEL_TOP, 0x06FFFFFF, ObsidianDark.BEVEL_BOTTOM),
-                floatArrayOf(0f, 0.5f, 1f),
+                intArrayOf(ObsidianDark.BEVEL_TOP, 0x08FFFFFF, ObsidianDark.BEVEL_BOTTOM),
+                floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
             )
         }

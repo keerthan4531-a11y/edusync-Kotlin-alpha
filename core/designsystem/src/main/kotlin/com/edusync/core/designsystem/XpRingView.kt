@@ -127,13 +127,15 @@ class XpRingView @JvmOverloads constructor(
         val cobalt = ContextCompat.getColor(context, R.color.edusync_accent)
         val sky = ContextCompat.getColor(context, R.color.stage_2_color)
         val teal = ContextCompat.getColor(context, R.color.stage_3_color)
-        progressPaint.shader = SweepGradient(
+        val sweepGradient = SweepGradient(
             w / 2f,
             h / 2f,
             intArrayOf(cobalt, sky, teal, cobalt),
             floatArrayOf(0f, 0.45f, 0.82f, 1f)
         )
-        glowPaint.color = Color.argb(64, Color.red(cobalt), Color.green(cobalt), Color.blue(cobalt))
+        progressPaint.shader = sweepGradient
+        glowPaint.shader = sweepGradient
+        glowPaint.alpha = if (ThemeManager.isDarkNeumorphism(context)) 135 else 92
 
         if (ThemeManager.isLightNeumorphism(context)) {
             trackPaint.color = DesignTokens.CeramicLight.INSET_TOP
@@ -141,8 +143,8 @@ class XpRingView @JvmOverloads constructor(
             grooveLightPaint.color = 0xCCFFFFFF.toInt()
         } else if (ThemeManager.isDarkNeumorphism(context)) {
             trackPaint.color = DesignTokens.ObsidianDark.INSET_TOP
-            grooveDarkPaint.color = 0xAA080A0E.toInt()
-            grooveLightPaint.color = 0x55303747.toInt()
+            grooveDarkPaint.color = 0xD907090D.toInt()
+            grooveLightPaint.color = 0x7A323A4D.toInt()
         } else {
             trackPaint.color = ContextCompat.getColor(context, R.color.mobile_color_track)
         }
@@ -164,7 +166,7 @@ class XpRingView @JvmOverloads constructor(
         if (sweep > 0f) {
             canvas.save()
             canvas.rotate(-90f, width / 2f, height / 2f)
-            if (ThemeManager.isLiquidGlass(context)) {
+            if (ThemeManager.isLiquidGlass(context) || ThemeManager.isDarkNeumorphism(context)) {
                 canvas.drawArc(arcRect, 0f, sweep, false, glowPaint)
             }
             canvas.drawArc(arcRect, 0f, sweep, false, progressPaint)
@@ -176,8 +178,8 @@ class XpRingView @JvmOverloads constructor(
             val ry = arcRect.height() / 2f
             val tipX = arcRect.centerX() + (rx * cos(rad)).toFloat()
             val tipY = arcRect.centerY() + (ry * sin(rad)).toFloat()
-            tipDotPaint.alpha = 215
-            canvas.drawCircle(tipX, tipY, strokeWidthPx * 0.22f, tipDotPaint)
+            tipDotPaint.alpha = 230
+            canvas.drawCircle(tipX, tipY, strokeWidthPx * 0.24f, tipDotPaint)
         }
     }
 

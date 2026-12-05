@@ -1,6 +1,7 @@
 package com.edusync.core.designsystem.glass
 
 import android.content.Context
+import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
@@ -41,8 +42,18 @@ class LiquidNavPillContainer @JvmOverloads constructor(
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 0.85f * density
+        strokeWidth = 0.9f * density
     }
+    private val ledGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = 0xAA60A5FA.toInt()
+        maskFilter = BlurMaskFilter(5.5f * density, BlurMaskFilter.Blur.NORMAL)
+    }
+    private val ledCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = 0xFF93C5FD.toInt()
+    }
+    private val ledRect = RectF()
     private var cachedStyle: ThemeManager.UiStyle? = null
     private var cachedShader: LinearGradient? = null
 
@@ -204,9 +215,9 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                 rimPaint.alpha = (210 * alphaFactor).toInt()
             }
             ThemeManager.UiStyle.NEUMORPHISM_DARK -> {
-                fillPaint.alpha = (240 * alphaFactor).toInt()
-                rimPaint.color = 0x26FFFFFF
-                rimPaint.alpha = (180 * alphaFactor).toInt()
+                fillPaint.alpha = (245 * alphaFactor).toInt()
+                rimPaint.color = 0x5260A5FA
+                rimPaint.alpha = (220 * alphaFactor).toInt()
             }
             ThemeManager.UiStyle.LIQUID_GLASS -> {
                 fillPaint.alpha = (255 * alphaFactor).toInt()
@@ -217,5 +228,18 @@ class LiquidNavPillContainer @JvmOverloads constructor(
 
         canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
         canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
+
+        // Bang & Olufsen precision Cobalt Blue LED micro-glow beneath active nav icon in Dark Neumorphism 2.0
+        if (style == ThemeManager.UiStyle.NEUMORPHISM_DARK) {
+            val barHalfW = minOf(13f * density, pillRect.width() * 0.22f)
+            val barH = 2.2f * density
+            val cx = pillRect.centerX()
+            val bottomY = pillRect.bottom - 3.2f * density
+            ledRect.set(cx - barHalfW, bottomY - barH, cx + barHalfW, bottomY)
+            ledGlowPaint.alpha = (185 * alphaFactor).toInt()
+            ledCorePaint.alpha = (235 * alphaFactor).toInt()
+            canvas.drawRoundRect(ledRect, barH, barH, ledGlowPaint)
+            canvas.drawRoundRect(ledRect, barH, barH, ledCorePaint)
+        }
     }
 }

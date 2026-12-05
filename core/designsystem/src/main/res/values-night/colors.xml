@@ -23,8 +23,8 @@
 
     <!-- Spatial Obsidian Liquid Glass & Dark Neumorphism 2.0 Chrome Tokens -->
     <color name="neu_surface">#1B1E26</color>
-    <color name="neu_highlight">#2B3140</color>
-    <color name="neu_shadow_dark">#D9080A0E</color>
+    <color name="neu_highlight">#323A4D</color>
+    <color name="neu_shadow_dark">#EB07090D</color>
     <color name="meetube_glass_tint">#660C0F18</color>
     <color name="meetube_frost_tint">#24FFFFFF</color>
     <color name="meetube_bar_tint">#5506080E</color>

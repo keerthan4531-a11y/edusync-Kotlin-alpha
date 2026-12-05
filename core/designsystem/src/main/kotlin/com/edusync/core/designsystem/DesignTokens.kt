@@ -51,18 +51,21 @@ object DesignTokens {
         const val BEVEL_BOTTOM = 0x1F8A96AA.toInt()
     }
 
-    /** Obsidian Dark Neumorphism 2.0 calibrated palette constants. */
+    /** Obsidian Dark Neumorphism 2.0 calibrated Bang & Olufsen Matte Titanium palette constants. */
     object ObsidianDark {
         const val CANVAS = 0xFF1B1E26.toInt()
-        const val SURFACE_TOP = 0xFF232732.toInt()
-        const val SURFACE_BOTTOM = 0xFF181B22.toInt()
-        const val INSET_TOP = 0xFF13161C.toInt()
-        const val INSET_BOTTOM = 0xFF1E222B.toInt()
-        const val SHADOW_LIGHT = 0xFF2B3140.toInt()
-        const val SHADOW_DARK = 0xFF0A0C10.toInt()
-        const val INNER_SHADOW_DARK = 0xD9080A0E.toInt()
-        const val INNER_SHADOW_LIGHT = 0x99303747.toInt()
-        const val BEVEL_TOP = 0x1EFFFFFF.toInt()
+        const val HERO_SURFACE_TOP = 0xFF2B3140.toInt()
+        const val HERO_SURFACE_BOTTOM = 0xFF161921.toInt()
+        const val SURFACE_TOP = 0xFF262B38.toInt()
+        const val SURFACE_BOTTOM = 0xFF171A22.toInt()
+        const val INSET_TOP = 0xFF11131A.toInt()
+        const val INSET_BOTTOM = 0xFF202532.toInt()
+        const val SHADOW_LIGHT = 0xFF323A4D.toInt()
+        const val SHADOW_DARK = 0xFF07090D.toInt()
+        const val INNER_SHADOW_DARK = 0xEA06080C.toInt()
+        const val INNER_SHADOW_LIGHT = 0xB8384258.toInt()
+        const val BEVEL_TOP = 0x26FFFFFF.toInt()
+        const val HERO_BEVEL_TOP = 0x30FFFFFF.toInt()
         const val BEVEL_BOTTOM = 0x05FFFFFF.toInt()
     }
 
