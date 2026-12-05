@@ -1,19 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Light Mode: Flagship Obsidian Ink Tactile Primary CTA Capsule -->
+<!-- Light Mode: Glossy Obsidian Porcelain Primary CTA Capsule -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <gradient
                 android:angle="270"
-                android:startColor="#182235"
-                android:endColor="#0B1120" />
+                android:startColor="#26334D"
+                android:centerColor="#111A2E"
+                android:endColor="#080D18" />
             <corners android:radius="999dp" />
         </shape>
     </item>
-    <!-- Crisp inner top specular rim -->
+    <!-- Glossy top-half specular sheen -->
     <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
         <shape android:shape="rectangle">
-            <stroke android:width="0.75dp" android:color="#26FFFFFF" />
+            <gradient
+                android:angle="270"
+                android:startColor="#28FFFFFF"
+                android:centerColor="#06FFFFFF"
+                android:endColor="#00FFFFFF" />
+            <stroke android:width="0.85dp" android:color="#38FFFFFF" />
             <corners android:radius="999dp" />
         </shape>
     </item>

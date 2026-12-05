@@ -33,6 +33,17 @@ class PromoSliderAdapter(
             }
         }
         binding.promoArtFrame.clipToOutline = true
+        if (!ThemeManager.isLiquidGlass(parent.context)) {
+            binding.promoArtFrame.foreground = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = cardRadius
+                setColor(0x00000000)
+                setStroke(
+                    (1f * density).toInt().coerceAtLeast(1),
+                    if (ThemeManager.isLightNeumorphism(parent.context)) 0x260B1220 else 0x20FFFFFF
+                )
+            }
+        }
 
         // Pill radius on editorial badge and CTA
         binding.btnPromoCta.background = GradientDrawable().apply {

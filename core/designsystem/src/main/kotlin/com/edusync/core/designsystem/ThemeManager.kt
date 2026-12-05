@@ -159,7 +159,7 @@ object ThemeManager {
         val cardCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
         val pillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
         val insetCs = if (isNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
-        val primaryPillCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
+        val primaryPillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
         val streakDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_streak_dot_active)?.constantState else null
         val liveDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_status_dot_live)?.constantState else null
 
@@ -322,6 +322,14 @@ object ThemeManager {
                     view.background = LightNeumorphicDrawable(
                         LightNeumorphicDrawable.Style.PRESSED,
                         DesignTokens.RADIUS_INSET_DP * density,
+                        density
+                    )
+                    view.setTag(R.id.tag_neu_light_applied, true)
+                }
+                bgCs != null && bgCs == primaryPillCs -> {
+                    allowShadowBleed(view)
+                    view.background = com.edusync.core.designsystem.glass.LuminousGlowDrawable(
+                        com.edusync.core.designsystem.glass.LuminousGlowDrawable.Style.LIGHT_OBSIDIAN_CTA,
                         density
                     )
                     view.setTag(R.id.tag_neu_light_applied, true)

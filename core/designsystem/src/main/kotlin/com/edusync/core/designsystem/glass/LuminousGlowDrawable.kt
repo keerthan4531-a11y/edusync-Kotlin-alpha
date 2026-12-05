@@ -24,7 +24,7 @@ class LuminousGlowDrawable(
     private val density: Float
 ) : Drawable() {
 
-    enum class Style { PRIMARY_CTA, STREAK_DOT, LIVE_DOT }
+    enum class Style { PRIMARY_CTA, LIGHT_OBSIDIAN_CTA, STREAK_DOT, LIVE_DOT }
 
     private var pressedState = false
 
@@ -34,6 +34,10 @@ class LuminousGlowDrawable(
             Style.PRIMARY_CTA -> {
                 color = 0x7A3B82F6
                 maskFilter = BlurMaskFilter(9.5f * density, BlurMaskFilter.Blur.NORMAL)
+            }
+            Style.LIGHT_OBSIDIAN_CTA -> {
+                color = 0x580F172A
+                maskFilter = BlurMaskFilter(8.0f * density, BlurMaskFilter.Blur.NORMAL)
             }
             Style.STREAK_DOT -> {
                 color = 0x88FB7185.toInt()
@@ -50,11 +54,16 @@ class LuminousGlowDrawable(
         this.style = Paint.Style.FILL
     }
 
+    private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.style = Paint.Style.FILL
+    }
+
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
         strokeWidth = 0.85f * density
         color = when (this@LuminousGlowDrawable.style) {
             Style.PRIMARY_CTA -> 0xA693C5FD.toInt()
+            Style.LIGHT_OBSIDIAN_CTA -> 0x48FFFFFF
             Style.STREAK_DOT -> 0x66FDE68A
             Style.LIVE_DOT -> 0x77A7F3D0
         }
@@ -65,10 +74,11 @@ class LuminousGlowDrawable(
     private val rimRect = RectF()
     private var radius = 0f
 
-    override fun isStateful(): Boolean = style == Style.PRIMARY_CTA
+    override fun isStateful(): Boolean =
+        style == Style.PRIMARY_CTA || style == Style.LIGHT_OBSIDIAN_CTA
 
     override fun onStateChange(state: IntArray): Boolean {
-        if (style != Style.PRIMARY_CTA) return false
+        if (!isStateful) return false
         val pressed = state.contains(android.R.attr.state_pressed)
         if (pressed != pressedState) {
             pressedState = pressed
@@ -93,6 +103,12 @@ class LuminousGlowDrawable(
                 0xFFF8FBFF.toInt(), 0xFFDCEBFF.toInt(),
                 Shader.TileMode.CLAMP
             )
+            Style.LIGHT_OBSIDIAN_CTA -> LinearGradient(
+                rectF.left, rectF.top, rectF.left, rectF.bottom,
+                intArrayOf(0xFF283652.toInt(), 0xFF111A2E.toInt(), 0xFF070C17.toInt()),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
             Style.STREAK_DOT -> LinearGradient(
                 rectF.left, rectF.top, rectF.right, rectF.bottom,
                 0xFFFB7185.toInt(), 0xFFF59E0B.toInt(),
@@ -104,19 +120,36 @@ class LuminousGlowDrawable(
                 Shader.TileMode.CLAMP
             )
         }
+
+        if (style == Style.LIGHT_OBSIDIAN_CTA) {
+            glossPaint.shader = LinearGradient(
+                rectF.left, rectF.top, rectF.left, rectF.centerY() + rectF.height() * 0.1f,
+                intArrayOf(0x36FFFFFF, 0x0AFFFFFF, 0x00FFFFFF),
+                floatArrayOf(0f, 0.55f, 1f),
+                Shader.TileMode.CLAMP
+            )
+        }
     }
 
     override fun draw(canvas: Canvas) {
         if (rectF.isEmpty) return
 
-        val glowAlpha = if (pressedState) 165 else 255
+        val glowAlpha = if (pressedState) 145 else 255
         glowPaint.alpha = glowAlpha
         glowRect.set(rectF)
-        if (style == Style.PRIMARY_CTA) {
-            glowRect.offset(0f, 1.8f * density)
+        when (style) {
+            Style.PRIMARY_CTA -> glowRect.offset(0f, 1.8f * density)
+            Style.LIGHT_OBSIDIAN_CTA -> {
+                val dy = if (pressedState) 1.5f * density else 3.5f * density
+                glowRect.offset(0f, dy)
+            }
+            else -> Unit
         }
         canvas.drawRoundRect(glowRect, radius, radius, glowPaint)
         canvas.drawRoundRect(rectF, radius, radius, fillPaint)
+        if (style == Style.LIGHT_OBSIDIAN_CTA && glossPaint.shader != null) {
+            canvas.drawRoundRect(rectF, radius, radius, glossPaint)
+        }
         canvas.drawRoundRect(rimRect, radius, radius, rimPaint)
     }
 

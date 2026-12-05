@@ -139,8 +139,8 @@ class XpRingView @JvmOverloads constructor(
 
         if (ThemeManager.isLightNeumorphism(context)) {
             trackPaint.color = DesignTokens.CeramicLight.INSET_TOP
-            grooveDarkPaint.color = 0x88B8C2D1.toInt()
-            grooveLightPaint.color = 0xCCFFFFFF.toInt()
+            grooveDarkPaint.color = 0xB89BA9BF.toInt()
+            grooveLightPaint.color = 0xFAFFFFFF.toInt()
         } else if (ThemeManager.isDarkNeumorphism(context)) {
             trackPaint.color = DesignTokens.ObsidianDark.INSET_TOP
             grooveDarkPaint.color = 0xD907090D.toInt()

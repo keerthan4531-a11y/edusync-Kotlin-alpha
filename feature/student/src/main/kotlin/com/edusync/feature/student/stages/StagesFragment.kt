@@ -86,6 +86,7 @@ class StagesFragment : Fragment() {
         val summaryCard = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundResource(DesignR.drawable.bg_glass_card)
+            ThemeManager.markAsHeroSurface(this)
             setPadding((20 * density).toInt(), (18 * density).toInt(), (20 * density).toInt(), (18 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
@@ -255,26 +256,49 @@ class StagesFragment : Fragment() {
                 LearningStage.STAGE_3 -> DesignR.drawable.img_slider_capstone
                 LearningStage.STAGE_4 -> DesignR.drawable.img_slider_ai
             }
-            val artView = ImageView(ctx).apply {
-                setImageResource(artRes)
-                scaleType = ImageView.ScaleType.CENTER_CROP
-                val r = 16f * density
+            val artRadius = 16f * density
+            val artFrame = android.widget.FrameLayout(ctx).apply {
                 outlineProvider = object : ViewOutlineProvider() {
                     override fun getOutline(view: View, outline: Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, r)
+                        outline.setRoundRect(0, 0, view.width, view.height, artRadius)
                     }
                 }
                 clipToOutline = true
-                if (isLiquidGlass && (stage == LearningStage.STAGE_2 || stage == LearningStage.STAGE_4)) {
-                    setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
+                if (!isLiquidGlass) {
+                    setBackgroundColor(
+                        if (ThemeManager.isLightNeumorphism(ctx)) 0xFFF2F5FA.toInt() else 0xFF14171F.toInt()
+                    )
+                    foreground = GradientDrawable().apply {
+                        shape = GradientDrawable.RECTANGLE
+                        cornerRadius = artRadius
+                        setColor(0x00000000)
+                        setStroke(
+                            (1f * density).toInt().coerceAtLeast(1),
+                            if (ThemeManager.isLightNeumorphism(ctx)) 0x260B1220 else 0x22FFFFFF
+                        )
+                    }
                 }
                 layoutParams = LinearLayout.LayoutParams((58 * density).toInt(), (58 * density).toInt()).apply {
                     marginStart = (12 * density).toInt()
                 }
             }
+            val artView = ImageView(ctx).apply {
+                setImageResource(artRes)
+                scaleType = ImageView.ScaleType.CENTER_CROP
+                if (isLiquidGlass && (stage == LearningStage.STAGE_2 || stage == LearningStage.STAGE_4)) {
+                    setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
+                } else {
+                    setLayerType(View.LAYER_TYPE_NONE, null)
+                }
+                layoutParams = android.widget.FrameLayout.LayoutParams(
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT,
+                    android.widget.FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            }
+            artFrame.addView(artView)
 
             topRow.addView(textCol)
-            topRow.addView(artView)
+            topRow.addView(artFrame)
             card.addView(topRow)
 
             // Editorial dot-separated module line (eliminates 12-pill spam)

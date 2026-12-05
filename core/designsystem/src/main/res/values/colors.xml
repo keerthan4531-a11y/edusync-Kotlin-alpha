@@ -10,7 +10,7 @@
     <color name="mobile_color_background">#E8ECF2</color>
     <color name="mobile_color_surface">#EEF1F6</color>
     <color name="mobile_color_on_surface">#0B1220</color>
-    <color name="mobile_color_on_surface_secondary">#5A6578</color>
+    <color name="mobile_color_on_surface_secondary">#475569</color>
     <color name="mobile_color_card">#EEF1F6</color>
     <color name="mobile_color_field">#E0E5EE</color>
     <color name="mobile_color_pill">#EDF0F5</color>
@@ -25,8 +25,8 @@
 
     <!-- Ceramic Neumorphism 2.0 & Liquid Glass Chrome Tokens (Light) -->
     <color name="neu_surface">#E8ECF2</color>
-    <color name="neu_highlight">#FAFFFFFF</color>
-    <color name="neu_shadow_dark">#C0C9D7</color>
+    <color name="neu_highlight">#FFFFFF</color>
+    <color name="neu_shadow_dark">#B8C4D6</color>
 
     <color name="meetube_glass_tint">#D9EEF1F6</color>
     <color name="meetube_frost_tint">#E8F2F5FA</color>
@@ -37,7 +37,7 @@
     <color name="meetube_glass_rim">#A8FFFFFF</color>
     <color name="meetube_glass_sheen">#99FFFFFF</color>
     <color name="meetube_glass_selected">#141D4ED8</color>
-    <color name="meetube_nav_inactive">#7A0B1220</color>
+    <color name="meetube_nav_inactive">#960B1220</color>
     <color name="meetube_toast_glass">#F20B1220</color>
     <color name="meetube_toast_rim">#29FFFFFF</color>
 
@@ -47,11 +47,11 @@
     <color name="glass_press_core">#141D4ED8</color>
 
     <!-- Curated Editorial Stage Accents (Harmonious Sapphire / Teal / Amber / Rose) -->
-    <color name="stage_1_color">#0F766E</color>
+    <color name="stage_1_color">#0D6E66</color>
     <color name="stage_2_color">#1D4ED8</color>
-    <color name="stage_3_color">#059669</color>
+    <color name="stage_3_color">#047857</color>
     <color name="stage_4_color">#B45309</color>
-    <color name="xp_gold">#C27803</color>
+    <color name="xp_gold">#B45309</color>
     <color name="streak_flame">#E11D48</color>
 
     <!-- Status accents -->

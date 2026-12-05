@@ -65,13 +65,13 @@ class GlassView @JvmOverloads constructor(
     private val sourceLoc = IntArray(2)
 
     // Cached zero-allocation Neumorphism 2.0 paints
-    private val neuBlur = 10f * density
-    private val neuOffset = 4.2f * density
+    private val neuBlur = 9.5f * density
+    private val neuOffset = 4.0f * density
     private val neuLightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         maskFilter = BlurMaskFilter(neuBlur, BlurMaskFilter.Blur.NORMAL)
     }
     private val neuDarkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        maskFilter = BlurMaskFilter(neuBlur * 1.12f, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(neuBlur, BlurMaskFilter.Blur.NORMAL)
     }
     private val neuSurfacePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val neuBevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {

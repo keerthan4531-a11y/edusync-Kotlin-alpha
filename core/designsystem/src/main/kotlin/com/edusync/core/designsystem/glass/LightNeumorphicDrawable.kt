@@ -36,17 +36,17 @@ class LightNeumorphicDrawable(
     private var pressedState = false
 
     private val blurPx = when (style) {
-        Style.HERO -> 14f * density
-        Style.RAISED -> 11f * density
-        Style.PILL -> 8f * density
+        Style.HERO -> 12.5f * density
+        Style.RAISED -> 9.5f * density
+        Style.PILL -> 7.0f * density
         Style.PRESSED -> 6.5f * density
     }
 
     private val offsetPx = when (style) {
-        Style.HERO -> 6f * density
-        Style.RAISED -> 4.8f * density
-        Style.PILL -> 3.4f * density
-        Style.PRESSED -> 3.2f * density
+        Style.HERO -> 5.2f * density
+        Style.RAISED -> 4.0f * density
+        Style.PILL -> 3.0f * density
+        Style.PRESSED -> 3.5f * density
     }
 
     private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -58,7 +58,7 @@ class LightNeumorphicDrawable(
     private val darkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.SHADOW_DARK
         this.style = Paint.Style.FILL
-        maskFilter = BlurMaskFilter(blurPx * 1.12f, BlurMaskFilter.Blur.NORMAL)
+        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -67,20 +67,20 @@ class LightNeumorphicDrawable(
 
     private val bevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
-        strokeWidth = 0.85f * density
+        strokeWidth = if (this@LightNeumorphicDrawable.style == Style.HERO) 1.0f * density else 0.9f * density
     }
 
     private val innerDarkStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.INNER_SHADOW_DARK
         this.style = Paint.Style.STROKE
-        strokeWidth = 4.5f * density
+        strokeWidth = 5.2f * density
         maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
     private val innerLightStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.INNER_SHADOW_LIGHT
         this.style = Paint.Style.STROKE
-        strokeWidth = 4.2f * density
+        strokeWidth = 4.4f * density
         maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
     }
 
@@ -121,9 +121,11 @@ class LightNeumorphicDrawable(
 
         resolvedRadius = min(cornerRadiusPx, min(rectF.width(), rectF.height()) / 2f)
 
+        val topColor = if (style == Style.HERO) CeramicLight.HERO_SURFACE_TOP else CeramicLight.SURFACE_TOP
+        val bottomColor = if (style == Style.HERO) CeramicLight.HERO_SURFACE_BOTTOM else CeramicLight.SURFACE_BOTTOM
         raisedShader = LinearGradient(
             rectF.left, rectF.top, rectF.right, rectF.bottom,
-            CeramicLight.SURFACE_TOP, CeramicLight.SURFACE_BOTTOM,
+            topColor, bottomColor,
             Shader.TileMode.CLAMP
         )
         pressedShader = LinearGradient(
@@ -131,9 +133,15 @@ class LightNeumorphicDrawable(
             CeramicLight.INSET_TOP, CeramicLight.INSET_BOTTOM,
             Shader.TileMode.CLAMP
         )
+        val topBevel = when (style) {
+            Style.HERO -> CeramicLight.HERO_BEVEL_TOP
+            Style.PRESSED -> 0x3393A3BC
+            else -> CeramicLight.BEVEL_TOP
+        }
+        val bottomBevel = if (style == Style.PRESSED) 0xE6FFFFFF.toInt() else CeramicLight.BEVEL_BOTTOM
         bevelPaint.shader = LinearGradient(
             rectF.left, rectF.top, rectF.right, rectF.bottom,
-            intArrayOf(CeramicLight.BEVEL_TOP, 0x33FFFFFF, CeramicLight.BEVEL_BOTTOM),
+            intArrayOf(topBevel, 0x38FFFFFF, bottomBevel),
             floatArrayOf(0f, 0.45f, 1f),
             Shader.TileMode.CLAMP
         )
@@ -152,20 +160,20 @@ class LightNeumorphicDrawable(
             canvas.clipPath(clipPath)
             canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
 
-            val depth = if (style == Style.PRESSED) offsetPx else offsetPx * 0.7f
-            // Top-left carved-in cool shadow
+            val depth = if (style == Style.PRESSED) offsetPx else offsetPx * 0.72f
+            // Top-left carved-in cool blue-slate shadow
             shadowRect.set(
                 rectF.left - depth,
                 rectF.top - depth,
-                rectF.right + depth * 1.5f,
-                rectF.bottom + depth * 1.5f
+                rectF.right + depth * 1.55f,
+                rectF.bottom + depth * 1.55f
             )
             canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerDarkStrokePaint)
 
-            // Bottom-right reflected ceramic bounce light
+            // Bottom-right crisp pure porcelain bounce light
             shadowRect.set(
-                rectF.left - depth * 1.5f,
-                rectF.top - depth * 1.5f,
+                rectF.left - depth * 1.55f,
+                rectF.top - depth * 1.55f,
                 rectF.right + depth,
                 rectF.bottom + depth
             )

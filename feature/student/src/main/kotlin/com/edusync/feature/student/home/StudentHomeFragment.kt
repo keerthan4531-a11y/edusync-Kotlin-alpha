@@ -61,7 +61,9 @@ class StudentHomeFragment : Fragment() {
             binding.ivXpCrystal.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
             binding.ivPointsCoin.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
         } else {
-            val radius = 8f * resources.displayMetrics.density
+            val density = resources.displayMetrics.density
+            val radius = 8f * density
+            val isLight = ThemeManager.isLightNeumorphism(requireContext())
             listOf(binding.ivXpCrystal, binding.ivPointsCoin).forEach { iv ->
                 iv.setLayerType(View.LAYER_TYPE_NONE, null)
                 iv.outlineProvider = object : ViewOutlineProvider() {
@@ -70,6 +72,15 @@ class StudentHomeFragment : Fragment() {
                     }
                 }
                 iv.clipToOutline = true
+                iv.foreground = android.graphics.drawable.GradientDrawable().apply {
+                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+                    cornerRadius = radius
+                    setColor(0x00000000)
+                    setStroke(
+                        (0.85f * density).toInt().coerceAtLeast(1),
+                        if (isLight) 0x220B1220 else 0x20FFFFFF
+                    )
+                }
             }
         }
 

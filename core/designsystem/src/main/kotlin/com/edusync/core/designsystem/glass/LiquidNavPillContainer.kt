@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.LinearGradient
 import android.graphics.Matrix
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
@@ -53,6 +54,20 @@ class LiquidNavPillContainer @JvmOverloads constructor(
         style = Paint.Style.FILL
         color = 0xFF93C5FD.toInt()
     }
+    private val lightInnerDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 4.2f * density
+        color = CeramicLight.INNER_SHADOW_DARK
+        maskFilter = BlurMaskFilter(5.0f * density, BlurMaskFilter.Blur.NORMAL)
+    }
+    private val lightInnerBrightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 3.6f * density
+        color = CeramicLight.INNER_SHADOW_LIGHT
+        maskFilter = BlurMaskFilter(4.5f * density, BlurMaskFilter.Blur.NORMAL)
+    }
+    private val pillClipPath = Path()
+    private val innerShadowRect = RectF()
     private val ledRect = RectF()
     private var cachedStyle: ThemeManager.UiStyle? = null
     private var cachedShader: LinearGradient? = null
@@ -210,9 +225,9 @@ class LiquidNavPillContainer @JvmOverloads constructor(
 
         when (style) {
             ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> {
-                fillPaint.alpha = (235 * alphaFactor).toInt()
-                rimPaint.color = 0xCCFFFFFF.toInt()
-                rimPaint.alpha = (210 * alphaFactor).toInt()
+                fillPaint.alpha = (250 * alphaFactor).toInt()
+                rimPaint.color = 0xE6FFFFFF.toInt()
+                rimPaint.alpha = (230 * alphaFactor).toInt()
             }
             ThemeManager.UiStyle.NEUMORPHISM_DARK -> {
                 fillPaint.alpha = (245 * alphaFactor).toInt()
@@ -226,8 +241,39 @@ class LiquidNavPillContainer @JvmOverloads constructor(
             }
         }
 
-        canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
-        canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
+        if (style == ThemeManager.UiStyle.NEUMORPHISM_LIGHT) {
+            // True Porsche/Braun carved-in concave ceramic nav capsule with clipped inner dual-shadow
+            pillClipPath.reset()
+            pillClipPath.addRoundRect(pillRect, radius, radius, Path.Direction.CW)
+            canvas.save()
+            canvas.clipPath(pillClipPath)
+            canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+
+            val depth = 2.8f * density
+            lightInnerDarkPaint.alpha = (210 * alphaFactor).toInt()
+            innerShadowRect.set(
+                pillRect.left - depth,
+                pillRect.top - depth,
+                pillRect.right + depth * 1.5f,
+                pillRect.bottom + depth * 1.5f
+            )
+            canvas.drawRoundRect(innerShadowRect, radius, radius, lightInnerDarkPaint)
+
+            lightInnerBrightPaint.alpha = (235 * alphaFactor).toInt()
+            innerShadowRect.set(
+                pillRect.left - depth * 1.5f,
+                pillRect.top - depth * 1.5f,
+                pillRect.right + depth,
+                pillRect.bottom + depth
+            )
+            canvas.drawRoundRect(innerShadowRect, radius, radius, lightInnerBrightPaint)
+            canvas.restore()
+
+            canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
+        } else {
+            canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+            canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
+        }
 
         // Bang & Olufsen precision Cobalt Blue LED micro-glow beneath active nav icon in Dark Neumorphism 2.0
         if (style == ThemeManager.UiStyle.NEUMORPHISM_DARK) {
