@@ -2,8 +2,6 @@ package com.edusync.feature.hod.approvals
 
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -40,8 +38,6 @@ class HodApprovalsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.tvTitle.text = "Approvals Management"
         binding.tvSubtitle.text = "Faculty leaves, budgets, communities & appeals"
-        binding.etSearch.visibility = View.VISIBLE
-        binding.etSearch.hint = "Search request title or requester..."
         binding.filterScroll.visibility = View.VISIBLE
         binding.btnAction.visibility = View.VISIBLE
         binding.btnAction.text = "Approve All"
@@ -51,19 +47,16 @@ class HodApprovalsFragment : Fragment() {
             GlassToast.show(requireContext(), "Approved $count pending requests")
         }
 
-        if (parentFragmentManager.backStackEntryCount > 0) {
-            binding.btnBack.visibility = View.VISIBLE
-            binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        HodUiHelpers.bindHeaderSearch(
+            btnSearch = binding.btnSearch,
+            etSearch = binding.etSearch,
+            hint = "Search request title or requester..."
+        ) { query ->
+            searchQuery = query
+            renderList()
         }
 
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                searchQuery = s?.toString().orEmpty().trim()
-                renderList()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
+        binding.btnBack.visibility = View.GONE
 
         renderFilters()
         renderList()
@@ -217,6 +210,7 @@ class HodApprovalsFragment : Fragment() {
             }
             binding.listContainer.addView(card)
         }
+        HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
     override fun onDestroyView() {

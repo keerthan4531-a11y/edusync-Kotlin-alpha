@@ -103,7 +103,11 @@ object IosPageChromeHelper {
         if (view is TextView) {
             val text = view.text?.toString()?.trim().orEmpty()
             val sp = view.textSize / view.resources.displayMetrics.scaledDensity
-            if (text.length in 2..36 && sp >= 19.5f && !text.startsWith("←") && !text.startsWith("‹")) {
+            val isLarge = sp >= 19.5f
+            val isKnownHeader = view.id != View.NO_ID && sp >= 17f &&
+                runCatching { view.resources.getResourceEntryName(view.id) }
+                    .getOrNull() in setOf("tvTitle", "tvHodGreeting", "tvClassName", "tvDetailTitle")
+            if (text.length in 2..36 && (isLarge || isKnownHeader) && !text.startsWith("←") && !text.startsWith("‹")) {
                 return view
             }
         }
@@ -155,7 +159,11 @@ object IosPageChromeHelper {
         val dm = root.resources.displayMetrics
         if (primaryTitleView != null) {
             val sp = primaryTitleView.textSize / dm.scaledDensity
-            if (sp in 20f..23.5f) {
+            val rowParent = (primaryTitleView.parent as? View)?.parent as? LinearLayout
+            val inCompactActionRow = rowParent != null &&
+                rowParent.orientation == LinearLayout.HORIZONTAL &&
+                rowParent.childCount > 1
+            if (sp in 20f..23.5f && !inCompactActionRow) {
                 primaryTitleView.setTextSize(TypedValue.COMPLEX_UNIT_SP, 24.5f)
                 primaryTitleView.letterSpacing = -0.03f
             }
@@ -231,8 +239,8 @@ object IosPageChromeHelper {
 
     private fun unclipRecursive(view: View, depth: Int) {
         if (depth > 8 || view !is ViewGroup || view is RecyclerView) return
-        view.clipChildren = false
-        if (view !is HorizontalScrollView) {
+        if (ThemeManager.canUnclipForShadowBleed(view)) {
+            view.clipChildren = false
             view.clipToPadding = false
         }
         for (i in 0 until view.childCount) {

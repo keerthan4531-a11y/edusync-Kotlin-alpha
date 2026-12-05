@@ -1,12 +1,12 @@
 package com.edusync.feature.hod.dashboard
 
-import android.app.AlertDialog
 import android.os.Bundle
+import android.text.InputType
+import android.util.Patterns
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -140,6 +140,8 @@ class HodDashboardFragment : Fragment() {
                         settings = settings
                     )
                 }
+                .combine(HodRepository.syllabusState) { data, _ -> data }
+                .combine(HodRepository.calendarState) { data, _ -> data }
                 .collect { data -> render(data) }
         }
 
@@ -184,7 +186,7 @@ class HodDashboardFragment : Fragment() {
         binding.tvStatCourses.text = data.courses.size.toString()
         binding.tvStatAssets.text = data.resources.size.toString()
         val rating = data.faculty.map { it.rating }.takeIf { it.isNotEmpty() }?.average() ?: 0.0
-        binding.tvStatRating.text = String.format("%.1f", rating)
+        binding.tvStatRating.text = String.format(java.util.Locale.US, "%.1f", rating)
         binding.tvStatInactive.text = data.faculty.count { it.status != "Active" }.toString()
 
         // Compute live executive Department Health score & momentum trend
@@ -304,6 +306,12 @@ class HodDashboardFragment : Fragment() {
         binding.calendarContainer.removeAllViews()
         val displayFont = ResourcesCompat.getFont(ctx, DesignR.font.edusync_display)
         val events = HodRepository.calendarEvents().take(3)
+        if (events.isEmpty()) {
+            binding.calendarContainer.addView(
+                HodUiHelpers.subtitleText(ctx, "No upcoming academic calendar events.", 4)
+            )
+            return
+        }
         events.forEachIndexed { index, event ->
             val color = calendarColor(event)
             val row = LinearLayout(ctx).apply {
@@ -419,68 +427,76 @@ class HodDashboardFragment : Fragment() {
 
     private fun showAddFacultyDialog() {
         val ctx = requireContext()
-        val nameInput = EditText(ctx).apply { hint = "Faculty name" }
-        val emailInput = EditText(ctx).apply { hint = "Email (optional)" }
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(HodUiHelpers.dp(ctx, 20), HodUiHelpers.dp(ctx, 12), HodUiHelpers.dp(ctx, 20), 0)
-            addView(nameInput)
-            addView(emailInput.apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = HodUiHelpers.dp(ctx, 8) }
-            })
-        }
-        AlertDialog.Builder(ctx)
-            .setTitle("Add faculty")
-            .setView(box)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Add") { _, _ ->
-                val name = nameInput.text.toString().trim()
-                if (name.isEmpty()) {
-                    GlassToast.show(ctx, "Enter a faculty name")
-                    return@setPositiveButton
-                }
-                val email = emailInput.text.toString().trim().ifEmpty {
-                    "${name.lowercase().replace(Regex("\\s+"), ".")}@edusync.edu"
-                }
-                HodRepository.addFaculty(name, email)
-                GlassToast.show(ctx, "$name added to the faculty directory")
+        HodUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Add Faculty Member",
+            subtitle = "Onboard a new member to the department directory",
+            confirmLabel = "Add Faculty",
+            fields = listOf(
+                HodUiHelpers.ModalField.Text("name", "Full Name", "e.g., Dr. Kavitha Rao"),
+                HodUiHelpers.ModalField.Text(
+                    key = "email",
+                    label = "Institutional Email (optional)",
+                    hint = "Leave blank to auto-generate @edusync.edu",
+                    inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+                )
+            )
+        ) { values ->
+            val name = values["name"].orEmpty()
+            if (name.isEmpty()) {
+                GlassToast.show(ctx, "Enter a faculty name")
+                return@showFormSheet false
             }
-            .show()
+            val email = values["email"].orEmpty().ifEmpty {
+                HodRepository.sanitizeInstitutionalEmail(name)
+            }
+            if (!Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+                GlassToast.show(ctx, "Enter a valid email address")
+                return@showFormSheet false
+            }
+            if (!HodRepository.addFaculty(name, email)) {
+                GlassToast.show(ctx, "A faculty member with $email already exists")
+                return@showFormSheet false
+            }
+            Haptics.confirm(binding.root)
+            GlassToast.show(ctx, "$name added to the faculty directory")
+            true
+        }
     }
 
     private fun showNewReportDialog() {
         val ctx = requireContext()
-        val titleInput = EditText(ctx).apply { hint = "Report title" }
-        val formatInput = EditText(ctx).apply { hint = "Format (PDF / Excel / CSV / JSON)" }
-        val box = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(HodUiHelpers.dp(ctx, 20), HodUiHelpers.dp(ctx, 12), HodUiHelpers.dp(ctx, 20), 0)
-            addView(titleInput)
-            addView(formatInput.apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = HodUiHelpers.dp(ctx, 8) }
-            })
-        }
-        AlertDialog.Builder(ctx)
-            .setTitle("Generate report")
-            .setView(box)
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Generate") { _, _ ->
-                val title = titleInput.text.toString().trim()
-                if (title.isEmpty()) {
-                    GlassToast.show(ctx, "Enter a report title")
-                    return@setPositiveButton
-                }
-                val format = formatInput.text.toString().trim().ifEmpty { "PDF" }.uppercase()
-                HodRepository.generateReport(title, "Custom", format)
-                GlassToast.show(ctx, "$title ($format) generated")
+        HodUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Generate Report",
+            subtitle = "Create a department summary ready to share",
+            confirmLabel = "Generate",
+            fields = listOf(
+                HodUiHelpers.ModalField.Text("title", "Report Title", "e.g., Monthly Lab Audit"),
+                HodUiHelpers.ModalField.Options(
+                    key = "type",
+                    label = "Category",
+                    options = listOf("Academic", "Attendance", "Faculty", "Resource", "Financial")
+                ),
+                HodUiHelpers.ModalField.Options(
+                    key = "format",
+                    label = "Export Format",
+                    options = listOf("PDF", "Excel", "CSV", "JSON")
+                )
+            )
+        ) { values ->
+            val title = values["title"].orEmpty()
+            if (title.isEmpty()) {
+                GlassToast.show(ctx, "Enter a report title")
+                return@showFormSheet false
             }
-            .show()
+            val type = values["type"].orEmpty().ifEmpty { "Academic" }
+            val format = values["format"].orEmpty().ifEmpty { "PDF" }
+            HodRepository.generateReport(title, type, format)
+            Haptics.confirm(binding.root)
+            GlassToast.show(ctx, "$title ($format) generated")
+            true
+        }
     }
 
     private fun go(target: Fragment) {

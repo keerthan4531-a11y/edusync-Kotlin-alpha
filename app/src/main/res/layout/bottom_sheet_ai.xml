@@ -1,11 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/aiSheetRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:background="@drawable/bg_glass_sheet"
-    android:clipChildren="false"
-    android:clipToPadding="false"
     android:orientation="vertical"
     android:paddingHorizontal="20dp"
     android:paddingTop="12dp"
@@ -13,6 +12,7 @@
 
     <!-- Grab Handle -->
     <View
+        android:id="@+id/aiGrabHandle"
         android:layout_width="38dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
@@ -26,15 +26,30 @@
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
+        <ImageView
+            android:id="@+id/btnBackAi"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:contentDescription="Back"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            android:padding="8dp"
+            android:src="@drawable/ic_arrow_back_vec"
+            android:visibility="gone"
+            app:tint="@color/mobile_color_on_surface" />
+
         <FrameLayout
-            android:layout_width="42dp"
-            android:layout_height="42dp"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_accent_soft_pill">
 
             <ImageView
-                android:layout_width="21dp"
-                android:layout_height="21dp"
+                android:layout_width="20dp"
+                android:layout_height="20dp"
                 android:layout_gravity="center"
                 android:src="@drawable/ic_ai_spark"
                 app:tint="@color/edusync_accent" />
@@ -44,11 +59,14 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingEnd="8dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="INIXA Intelligence"
                 android:textAppearance="@style/TextAppearance.EduSync.Headline" />
 
@@ -56,6 +74,8 @@
                 android:id="@+id/tvAiSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Ready • 4-Tier Live Streaming Co-Pilot"
                 android:textAppearance="@style/TextAppearance.EduSync.Caption" />
         </LinearLayout>
@@ -77,6 +97,7 @@
 
     <!-- Quick Prompt Suggestion Chips -->
     <HorizontalScrollView
+        android:id="@+id/hsQuickPrompts"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="14dp"
@@ -140,7 +161,7 @@
         </LinearLayout>
     </HorizontalScrollView>
 
-    <!-- Spacious Sculpted Response Canvas -->
+    <!-- Spacious Sculpted Response Canvas (expands to full-screen chat container on first send) -->
     <ScrollView
         android:id="@+id/svAiReply"
         android:layout_width="match_parent"
@@ -150,55 +171,297 @@
         android:padding="18dp"
         android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/tvAiReply"
+        <LinearLayout
+            android:id="@+id/chatMessagesContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:lineSpacingExtra="4dp"
-            android:text="Ask me to break down a concept, review your code logic, or prepare tailored interview questions."
-            android:textAppearance="@style/TextAppearance.EduSync.Body"
-            android:textColor="@color/mobile_color_on_surface" />
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvAiReply"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="4dp"
+                android:text="Ask me to break down a concept, review your code logic, or prepare tailored interview questions."
+                android:textAppearance="@style/TextAppearance.EduSync.Body"
+                android:textColor="@color/mobile_color_on_surface" />
+        </LinearLayout>
     </ScrollView>
 
-    <!-- Recessed Input Bar + High-Contrast Primary Send Pill -->
+    <!-- Pending Attachment Chips -->
+    <HorizontalScrollView
+        android:id="@+id/hsAttachments"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:clipToPadding="false"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/attachmentsContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal"
+            android:paddingVertical="2dp" />
+    </HorizontalScrollView>
+
+    <!-- Sculpted Liquid Glass / Neumorphism Attachment Tray -->
+    <LinearLayout
+        android:id="@+id/attachmentTray"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_glass_card"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:orientation="vertical"
+        android:padding="12dp"
+        android:visibility="gone">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.09"
+            android:text="ATTACH TO INIXA"
+            android:textColor="@color/edusync_accent"
+            android:textSize="10sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal">
+
+            <LinearLayout
+                android:id="@+id/btnAttachImage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="12dp">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_accent_soft_pill">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_image_vec"
+                        app:tint="@color/edusync_accent" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Images"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Photos"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnAttachFile"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="12dp">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_accent_soft_pill">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_file_vec"
+                        app:tint="@color/edusync_accent" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Files"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="PDF, Code"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/btnAttachAudio"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="12dp">
+
+                <FrameLayout
+                    android:layout_width="36dp"
+                    android:layout_height="36dp"
+                    android:background="@drawable/bg_accent_soft_pill">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_audio_vec"
+                        app:tint="@color/edusync_accent" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="7dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Audio"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Voice clip"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp" />
+            </LinearLayout>
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Recessed Input Box (+ inside left, Voice mic & Send on right) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
-        <EditText
-            android:id="@+id/etAiPrompt"
+        <LinearLayout
+            android:id="@+id/inputBoxContainer"
             android:layout_width="0dp"
-            android:layout_height="48dp"
-            android:layout_marginEnd="10dp"
+            android:layout_height="wrap_content"
             android:layout_weight="1"
             android:background="@drawable/bg_neu_inset"
-            android:hint="Ask INIXA anything..."
-            android:imeOptions="actionSend"
-            android:inputType="textCapSentences"
-            android:paddingHorizontal="16dp"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="14sp" />
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:orientation="horizontal"
+            android:paddingHorizontal="6dp"
+            android:paddingVertical="4dp">
+
+            <ImageView
+                android:id="@+id/btnAttach"
+                android:layout_width="34dp"
+                android:layout_height="34dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Attach images or files"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="7dp"
+                android:src="@drawable/ic_plus_vec"
+                app:tint="@color/mobile_color_on_surface" />
+
+            <EditText
+                android:id="@+id/etAiPrompt"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:background="@null"
+                android:hint="Ask INIXA anything..."
+                android:imeOptions="actionSend"
+                android:inputType="textCapSentences|textMultiLine"
+                android:maxLines="4"
+                android:minHeight="40dp"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="6dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <ImageView
+            android:id="@+id/btnVoice"
+            android:layout_width="42dp"
+            android:layout_height="42dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:contentDescription="Voice input"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            android:padding="10dp"
+            android:src="@drawable/ic_mic_vec"
+            app:tint="@color/mobile_color_on_surface" />
 
         <TextView
             android:id="@+id/btnSendPrompt"
             android:layout_width="wrap_content"
-            android:layout_height="48dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="8dp"
             android:background="@drawable/bg_primary_pill"
             android:clickable="true"
             android:focusable="true"
-            android:foreground="@drawable/glass_press"
             android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
             android:gravity="center"
-            android:paddingHorizontal="20dp"
+            android:paddingHorizontal="15dp"
             android:text="Ask"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="14sp"
+            android:textSize="13.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 </LinearLayout>

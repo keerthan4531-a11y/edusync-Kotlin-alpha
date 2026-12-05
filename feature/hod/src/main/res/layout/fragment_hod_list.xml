@@ -1,9 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clipChildren="false"
-    android:clipToPadding="false"
     android:orientation="vertical">
 
     <LinearLayout
@@ -39,17 +38,18 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:paddingEnd="8dp">
 
             <TextView
                 android:id="@+id/tvTitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.03"
+                android:letterSpacing="-0.02"
                 android:text="HOD Portal"
                 android:textColor="@color/mobile_color_on_surface"
-                android:textSize="25sp"
+                android:textSize="18sp"
                 android:textStyle="bold" />
 
             <TextView
@@ -59,7 +59,7 @@
                 android:layout_marginTop="2dp"
                 android:text=""
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12.5sp" />
+                android:textSize="11sp" />
         </LinearLayout>
 
         <TextView
@@ -72,12 +72,27 @@
             android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
             android:gravity="center"
-            android:paddingHorizontal="15dp"
+            android:paddingHorizontal="13dp"
             android:text="+ New"
             android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="12.5sp"
+            android:textSize="12sp"
             android:textStyle="bold"
             android:visibility="gone" />
+
+        <ImageView
+            android:id="@+id/btnSearch"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:contentDescription="Search"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            android:padding="9dp"
+            android:src="@drawable/ic_search_vec"
+            android:visibility="gone"
+            app:tint="@color/mobile_color_on_surface" />
     </LinearLayout>
 
     <EditText
@@ -120,7 +135,6 @@
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_weight="1"
-        android:clipChildren="false"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingBottom="116dp"
@@ -134,6 +148,6 @@
             android:clipToPadding="false"
             android:orientation="vertical"
             android:paddingHorizontal="18dp"
-            android:paddingTop="4dp" />
+            android:paddingTop="6dp" />
     </ScrollView>
 </LinearLayout>

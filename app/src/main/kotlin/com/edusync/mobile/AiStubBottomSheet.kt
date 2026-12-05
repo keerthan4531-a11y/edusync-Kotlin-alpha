@@ -1,15 +1,38 @@
 package com.edusync.mobile
 
+import android.app.Activity
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.drawable.ColorDrawable
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.speech.RecognizerIntent
+import android.transition.AutoTransition
+import android.transition.TransitionManager
+import android.view.Gravity
+import android.view.KeyEvent
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.designsystem.DesignTokens
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.MarkdownFormatter
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.glass.GlassRimHelper
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -20,18 +43,81 @@ import kotlinx.coroutines.launch
 
 class AiStubBottomSheet : BottomSheetDialogFragment() {
 
+    private data class ChatAttachment(
+        val uri: Uri,
+        val name: String,
+        val mimeType: String,
+        val isImage: Boolean,
+        val sizeLabel: String,
+        val textPreview: String?
+    )
+
+    private data class ChatEntry(
+        val isUser: Boolean,
+        var text: String,
+        var modelLabel: String? = null,
+        val attachments: List<ChatAttachment> = emptyList()
+    )
+
     private var _binding: BottomSheetAiBinding? = null
     private val binding get() = _binding!!
 
+    private val messages = mutableListOf<ChatEntry>()
+    private val pendingAttachments = mutableListOf<ChatAttachment>()
+    private var isExpandedChat = false
+    private var hasSuccessfulChat = false
+    private var isSending = false
+    private var activeReplyTextView: TextView? = null
+
+    private val speechLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (result.resultCode == Activity.RESULT_OK && _binding != null) {
+            val spoken = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull()
+                ?.trim()
+            if (!spoken.isNullOrEmpty()) {
+                val existing = binding.etAiPrompt.text?.toString()?.trim().orEmpty()
+                val combined = if (existing.isEmpty()) spoken else "$existing $spoken"
+                binding.etAiPrompt.setText(combined)
+                binding.etAiPrompt.setSelection(combined.length)
+                if (!isSending) {
+                    submitInput()
+                }
+            }
+        }
+    }
+
+    private val pickImagesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> addPickedAttachments(uris, forceImage = true) }
+
+    private val pickFilesLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> addPickedAttachments(uris, forceImage = false) }
+
+    private val pickAudioLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenMultipleDocuments()
+    ) { uris -> addPickedAttachments(uris, forceImage = false) }
+
     override fun onStart() {
         super.onStart()
+        @Suppress("DEPRECATION")
+        dialog?.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
         val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
         sheet?.setBackgroundResource(android.R.color.transparent)
         sheet?.let {
             BottomSheetBehavior.from(it).apply {
                 state = BottomSheetBehavior.STATE_EXPANDED
                 skipCollapsed = true
+                if (isExpandedChat) {
+                    isDraggable = false
+                }
             }
+        }
+        if (isExpandedChat) {
+            applyFullScreenWindowBounds()
         }
     }
 
@@ -52,51 +138,553 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         }
 
         binding.btnCloseAi.setOnClickListener { dismiss() }
+        binding.btnBackAi.setOnClickListener { dismiss() }
+
         binding.chipPrompt1.setOnClickListener { sendPrompt("Explain the Sliding Window technique with a clean example.") }
         binding.chipPrompt2.setOnClickListener { sendPrompt("Give me 3 behavioral interview questions and strong answer tips.") }
         binding.chipPrompt3.setOnClickListener { sendPrompt("Suggest a focused 5-day study sprint plan for DSA and system design.") }
 
-        binding.btnSendPrompt.setOnClickListener {
-            val prompt = binding.etAiPrompt.text?.toString()?.trim().orEmpty()
-            if (prompt.isNotEmpty()) {
-                sendPrompt(prompt)
+        binding.btnAttach.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            toggleAttachmentTray()
+        }
+
+        binding.btnAttachImage.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            setAttachmentTrayVisible(false)
+            pickImagesLauncher.launch(arrayOf("image/*"))
+        }
+
+        binding.btnAttachFile.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            setAttachmentTrayVisible(false)
+            pickFilesLauncher.launch(arrayOf("application/pdf", "text/*", "application/*", "*/*"))
+        }
+
+        binding.btnAttachAudio.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            setAttachmentTrayVisible(false)
+            pickAudioLauncher.launch(arrayOf("audio/*"))
+        }
+
+        binding.btnVoice.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            setAttachmentTrayVisible(false)
+            launchVoiceInput()
+        }
+
+        binding.btnSendPrompt.setOnClickListener { submitInput() }
+        binding.etAiPrompt.setOnEditorActionListener { _, actionId, event ->
+            val isSend = actionId == EditorInfo.IME_ACTION_SEND ||
+                (event?.keyCode == KeyEvent.KEYCODE_ENTER && event.action == KeyEvent.ACTION_DOWN)
+            if (isSend) {
+                submitInput()
+                true
+            } else {
+                false
             }
         }
+        binding.etAiPrompt.setOnFocusChangeListener { _, hasFocus ->
+            if (hasFocus) {
+                setAttachmentTrayVisible(false)
+                if (isExpandedChat) scrollToLatest()
+            }
+        }
+
+        // Keep the latest chat bubble visible cleanly when the soft keyboard resizes the sheet
+        binding.svAiReply.addOnLayoutChangeListener { _, _, _, _, bottom, _, _, _, oldBottom ->
+            if (isExpandedChat && oldBottom > 0 && bottom < oldBottom) {
+                scrollToLatest()
+            }
+        }
+    }
+
+    private fun toggleAttachmentTray() {
+        val show = binding.attachmentTray.visibility != View.VISIBLE
+        setAttachmentTrayVisible(show)
+    }
+
+    private fun setAttachmentTrayVisible(visible: Boolean) {
+        if (_binding == null) return
+        val currentlyVisible = binding.attachmentTray.visibility == View.VISIBLE
+        if (currentlyVisible == visible) return
+        TransitionManager.beginDelayedTransition(
+            binding.aiSheetRoot,
+            AutoTransition().setDuration(180L)
+        )
+        binding.attachmentTray.visibility = if (visible) View.VISIBLE else View.GONE
+        binding.btnAttach.animate()
+            .rotation(if (visible) 45f else 0f)
+            .setDuration(180L)
+            .start()
+        if (visible) {
+            ThemeManager.applyAppearanceToTree(binding.attachmentTray)
+            GlassRimHelper.applyToTree(binding.attachmentTray)
+            if (isExpandedChat) scrollToLatest()
+        }
+    }
+
+    private fun launchVoiceInput() {
+        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your question for INIXA...")
+        }
+        try {
+            speechLauncher.launch(intent)
+        } catch (_: Exception) {
+            // Fallback to attaching a recorded audio file when offline speech recognizer is absent
+            val ctx = context ?: return
+            GlassToast.show(ctx, "Live mic unavailable — pick an audio recording")
+            pickAudioLauncher.launch(arrayOf("audio/*"))
+        }
+    }
+
+    private fun addPickedAttachments(uris: List<Uri>, forceImage: Boolean) {
+        val ctx = context ?: return
+        if (uris.isEmpty()) return
+        val cr = ctx.contentResolver
+        uris.forEach { uri ->
+            val mime = cr.getType(uri).orEmpty()
+            var displayName = "attachment"
+            var sizeBytes = -1L
+            cr.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE), null, null, null)?.use { c ->
+                if (c.moveToFirst()) {
+                    val nameIdx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                    val sizeIdx = c.getColumnIndex(OpenableColumns.SIZE)
+                    if (nameIdx >= 0) displayName = c.getString(nameIdx) ?: displayName
+                    if (sizeIdx >= 0) sizeBytes = c.getLong(sizeIdx)
+                }
+            }
+            val isImage = forceImage || mime.startsWith("image/")
+            val sizeLabel = formatSize(sizeBytes)
+            val textPreview = if (!isImage && shouldReadText(mime, displayName)) {
+                readTextPreview(uri)
+            } else {
+                null
+            }
+            pendingAttachments.add(
+                ChatAttachment(
+                    uri = uri,
+                    name = displayName,
+                    mimeType = mime.ifEmpty { if (isImage) "image/*" else "application/octet-stream" },
+                    isImage = isImage,
+                    sizeLabel = sizeLabel,
+                    textPreview = textPreview
+                )
+            )
+        }
+        renderPendingAttachments()
+    }
+
+    private fun shouldReadText(mime: String, name: String): Boolean {
+        if (mime.startsWith("text/") || mime == "application/json") return true
+        val ext = name.substringAfterLast('.', "").lowercase()
+        return ext in setOf("txt", "md", "csv", "json", "kt", "java", "py", "js", "ts", "xml", "html", "sql", "c", "cpp")
+    }
+
+    private fun readTextPreview(uri: Uri): String? {
+        return try {
+            requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
+                val raw = reader.readText()
+                if (raw.length > 5000) raw.take(5000) + "\n...[truncated]" else raw
+            }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun formatSize(bytes: Long): String {
+        if (bytes <= 0L) return "File"
+        val kb = bytes / 1024.0
+        return if (kb < 1024.0) "${kb.toInt().coerceAtLeast(1)} KB"
+        else String.format(java.util.Locale.US, "%.1f MB", kb / 1024.0)
+    }
+
+    private fun renderPendingAttachments() {
+        val ctx = context ?: return
+        val container = binding.attachmentsContainer
+        container.removeAllViews()
+        if (pendingAttachments.isEmpty()) {
+            binding.hsAttachments.visibility = View.GONE
+            return
+        }
+        binding.hsAttachments.visibility = View.VISIBLE
+        pendingAttachments.forEachIndexed { idx, att ->
+            val chip = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_pill)
+                setPadding(dp(10), dp(6), dp(10), dp(6))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    marginEnd = dp(8)
+                }
+                setOnClickListener {
+                    pendingAttachments.removeAt(idx)
+                    renderPendingAttachments()
+                }
+            }
+            if (att.isImage) {
+                loadThumbnail(att.uri, dp(20))?.let { bmp ->
+                    chip.addView(ImageView(ctx).apply {
+                        setImageBitmap(bmp)
+                        scaleType = ImageView.ScaleType.CENTER_CROP
+                        layoutParams = LinearLayout.LayoutParams(dp(20), dp(20)).apply {
+                            marginEnd = dp(6)
+                        }
+                    })
+                }
+            }
+            chip.addView(TextView(ctx).apply {
+                val tag = if (att.isImage) "IMG" else if (att.mimeType.startsWith("audio/")) "AUDIO" else "FILE"
+                text = "$tag · ${att.name}  ×"
+                textSize = 11.5f
+                maxLines = 1
+                setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
+            })
+            ThemeManager.applyAppearanceToTree(chip)
+            GlassRimHelper.applyToTree(chip)
+            container.addView(chip)
+        }
+    }
+
+    private fun submitInput() {
+        val typed = binding.etAiPrompt.text?.toString()?.trim().orEmpty()
+        if (typed.isEmpty() && pendingAttachments.isEmpty()) return
+        val displayPrompt = if (typed.isNotEmpty()) {
+            typed
+        } else {
+            val names = pendingAttachments.joinToString(", ") { it.name }
+            "Analyze attached: $names"
+        }
+        sendPrompt(displayPrompt)
     }
 
     private fun sendPrompt(prompt: String) {
+        if (isSending) return
+        isSending = true
+        setAttachmentTrayVisible(false)
+
+        val attachedCopy = pendingAttachments.toList()
+        pendingAttachments.clear()
+        renderPendingAttachments()
+
+        expandToFullScreenChat()
+
         val role = SessionRepository.session.value?.role ?: UserRole.STUDENT
-        val accent = ContextCompat.getColor(
-            requireContext(),
-            com.edusync.core.designsystem.R.color.edusync_accent
-        )
+        val accent = ContextCompat.getColor(requireContext(), DesignR.color.edusync_accent)
+
         binding.btnSendPrompt.isEnabled = false
-        binding.tvAiSubtitle.text = "Streaming live..."
-        binding.tvAiReply.text = "Thinking..."
+        binding.tvAiSubtitle.text = "Thinking..."
         binding.etAiPrompt.text?.clear()
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            val res = AiServiceLocator.gateway.generateStream(
-                AiRequest(
-                    stage = "general",
-                    feature = AiFeature.CHAT,
-                    role = role,
-                    prompt = prompt,
-                    systemContext = "You are INIXA Intelligence, EduSync's concise study & career co-pilot. Use clean Markdown headings and bullets. Do not use emojis."
-                )
-            ) { live ->
-                if (_binding != null && isAdded) {
-                    binding.tvAiReply.text = MarkdownFormatter.format(live, accent)
-                    binding.svAiReply.post { binding.svAiReply.fullScroll(View.FOCUS_DOWN) }
+        val promptWithAttachments = buildString {
+            if (attachedCopy.isNotEmpty()) {
+                appendLine("User attached ${attachedCopy.size} item(s):")
+                attachedCopy.forEach { att ->
+                    appendLine("- ${att.name} (${att.mimeType}, ${att.sizeLabel})")
+                    if (!att.textPreview.isNullOrBlank()) {
+                        appendLine("  Excerpt:\n${att.textPreview}")
+                    }
                 }
+                appendLine()
             }
-            if (_binding != null && isAdded) {
-                binding.tvAiReply.text = MarkdownFormatter.format(res.message, accent)
-                binding.tvAiSubtitle.text = "Answered via ${res.modelLabel}"
-                binding.btnSendPrompt.isEnabled = true
+            append(prompt)
+        }
+
+        messages.add(ChatEntry(isUser = true, text = prompt, attachments = attachedCopy))
+        val aiEntry = ChatEntry(isUser = false, text = "Thinking...")
+        messages.add(aiEntry)
+        renderChatMessages()
+        scrollToLatest()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val res = AiServiceLocator.gateway.generateStream(
+                    AiRequest(
+                        stage = "general",
+                        feature = AiFeature.CHAT,
+                        role = role,
+                        prompt = promptWithAttachments,
+                        systemContext = "You are INIXA Intelligence, EduSync's concise study & career co-pilot. Use clean Markdown headings and bulleted lists. Never use Markdown pipe tables or emojis."
+                    )
+                ) { live ->
+                    aiEntry.text = live
+                    if (_binding != null && isAdded) {
+                        activeReplyTextView?.text = MarkdownFormatter.format(live, accent)
+                        scrollToLatest()
+                    }
+                }
+                aiEntry.text = res.message
+                aiEntry.modelLabel = res.modelLabel
+                if (_binding != null && isAdded) {
+                    onFirstChatSuccess()
+                    binding.tvAiSubtitle.text = "Live Multi-Tier Co-Pilot"
+                }
+            } catch (e: Exception) {
+                aiEntry.text = "AI gateway is unavailable right now (${e.message ?: "unknown error"})."
+                if (_binding != null && isAdded) {
+                    binding.tvAiSubtitle.text = "Tap Send to retry"
+                }
+            } finally {
+                isSending = false
+                if (_binding != null && isAdded) {
+                    binding.btnSendPrompt.isEnabled = true
+                    renderChatMessages()
+                    scrollToLatest()
+                }
             }
         }
     }
+
+    private fun onFirstChatSuccess() {
+        if (hasSuccessfulChat || _binding == null) return
+        hasSuccessfulChat = true
+        TransitionManager.beginDelayedTransition(
+            binding.aiSheetRoot,
+            AutoTransition().setDuration(180L)
+        )
+        binding.btnCloseAi.visibility = View.GONE
+        binding.btnBackAi.visibility = View.VISIBLE
+    }
+
+    private fun expandToFullScreenChat() {
+        if (isExpandedChat) return
+        isExpandedChat = true
+
+        TransitionManager.beginDelayedTransition(
+            binding.aiSheetRoot,
+            AutoTransition().setDuration(220L)
+        )
+
+        val canvasColor = resolveCanvasColor()
+        applyFullScreenWindowBounds(canvasColor)
+
+        binding.aiSheetRoot.apply {
+            layoutParams = layoutParams?.apply {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            } ?: ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+            setBackgroundColor(canvasColor)
+            setPadding(dp(18), dp(14), dp(18), dp(14))
+        }
+
+        binding.aiGrabHandle.visibility = View.GONE
+        binding.hsQuickPrompts.visibility = View.GONE
+        binding.tvAiReply.visibility = View.GONE
+
+        binding.svAiReply.apply {
+            background = null
+            setPadding(0, dp(4), 0, dp(4))
+            layoutParams = (layoutParams as LinearLayout.LayoutParams).apply {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+                height = 0
+                weight = 1f
+                topMargin = dp(10)
+            }
+        }
+
+        binding.etAiPrompt.hint = "Message INIXA..."
+        binding.btnSendPrompt.text = "Send"
+    }
+
+    private fun resolveCanvasColor(): Int {
+        val ctx = requireContext()
+        return when (ThemeManager.getUiStyle(ctx)) {
+            ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> DesignTokens.CeramicLight.CANVAS
+            ThemeManager.UiStyle.NEUMORPHISM_DARK -> DesignTokens.ObsidianDark.CANVAS
+            ThemeManager.UiStyle.LIQUID_GLASS -> ContextCompat.getColor(ctx, DesignR.color.mobile_color_background)
+        }
+    }
+
+    private fun applyFullScreenWindowBounds(canvasColor: Int = resolveCanvasColor()) {
+        dialog?.window?.apply {
+            setLayout(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
+            setBackgroundDrawable(ColorDrawable(canvasColor))
+            setDimAmount(0f)
+        }
+        val sheet = dialog?.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        sheet?.apply {
+            layoutParams = layoutParams?.apply {
+                width = ViewGroup.LayoutParams.MATCH_PARENT
+                height = ViewGroup.LayoutParams.MATCH_PARENT
+            }
+            requestLayout()
+            BottomSheetBehavior.from(this).apply {
+                state = BottomSheetBehavior.STATE_EXPANDED
+                skipCollapsed = true
+                isDraggable = false
+            }
+        }
+    }
+
+    private fun renderChatMessages() {
+        val ctx = context ?: return
+        val accent = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
+        val container = binding.chatMessagesContainer
+
+        for (i in container.childCount - 1 downTo 0) {
+            val child = container.getChildAt(i)
+            if (child !== binding.tvAiReply) {
+                container.removeViewAt(i)
+            }
+        }
+        activeReplyTextView = null
+
+        messages.forEachIndexed { idx, msg ->
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                clipChildren = false
+                clipToPadding = false
+                gravity = if (msg.isUser) Gravity.END else Gravity.START
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = dp(12)
+                }
+            }
+
+            val bubble = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(
+                    if (msg.isUser) DesignR.drawable.bg_chat_user_bubble else DesignR.drawable.bg_glass_card
+                )
+                setPadding(dp(15), dp(11), dp(15), dp(11))
+                layoutParams = if (msg.isUser) {
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginStart = dp(48)
+                    }
+                } else {
+                    LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        marginEnd = dp(20)
+                    }
+                }
+            }
+
+            if (!msg.isUser) {
+                bubble.addView(TextView(ctx).apply {
+                    text = "INIXA"
+                    textSize = 10f
+                    letterSpacing = 0.08f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(accent)
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        bottomMargin = dp(4)
+                    }
+                })
+            }
+
+            if (msg.attachments.isNotEmpty()) {
+                msg.attachments.forEach { att ->
+                    if (att.isImage) {
+                        loadThumbnail(att.uri, dp(160))?.let { bmp ->
+                            bubble.addView(ImageView(ctx).apply {
+                                setImageBitmap(bmp)
+                                scaleType = ImageView.ScaleType.CENTER_CROP
+                                layoutParams = LinearLayout.LayoutParams(dp(160), dp(110)).apply {
+                                    bottomMargin = dp(6)
+                                }
+                            })
+                        }
+                    }
+                    bubble.addView(TextView(ctx).apply {
+                        text = "[${if (att.isImage) "Image" else "File"}] ${att.name} (${att.sizeLabel})"
+                        textSize = 11.5f
+                        setTextColor(
+                            ContextCompat.getColor(
+                                ctx,
+                                if (msg.isUser) DesignR.color.mobile_color_on_inverse_surface
+                                else DesignR.color.mobile_color_on_surface_secondary
+                            )
+                        )
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.WRAP_CONTENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply {
+                            bottomMargin = dp(4)
+                        }
+                    })
+                }
+            }
+
+            val messageTv = TextView(ctx).apply {
+                text = if (msg.isUser) msg.text else MarkdownFormatter.format(msg.text, accent)
+                textSize = 13.5f
+                setLineSpacing(0f, 1.24f)
+                setTextColor(
+                    ContextCompat.getColor(
+                        ctx,
+                        if (msg.isUser) DesignR.color.mobile_color_on_inverse_surface
+                        else DesignR.color.mobile_color_on_surface
+                    )
+                )
+            }
+            if (!msg.isUser && idx == messages.lastIndex) {
+                activeReplyTextView = messageTv
+            }
+            bubble.addView(messageTv)
+
+            val label = msg.modelLabel
+            if (!msg.isUser && !label.isNullOrBlank()) {
+                bubble.addView(TextView(ctx).apply {
+                    text = label
+                    textSize = 10f
+                    setTextColor(
+                        ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        topMargin = dp(6)
+                    }
+                })
+            }
+
+            row.addView(bubble)
+            ThemeManager.applyAppearanceToTree(row)
+            GlassRimHelper.applyToTree(row)
+            container.addView(row)
+        }
+    }
+
+    private fun loadThumbnail(uri: Uri, targetPx: Int): Bitmap? {
+        return try {
+            val cr = context?.contentResolver ?: return null
+            val opts = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, opts) }
+            val maxDim = maxOf(opts.outWidth, opts.outHeight).coerceAtLeast(1)
+            val sample = (maxDim / targetPx.coerceAtLeast(1)).coerceAtLeast(1)
+            val decodeOpts = BitmapFactory.Options().apply { inSampleSize = sample }
+            cr.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, decodeOpts) }
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    private fun scrollToLatest() {
+        binding.svAiReply.post {
+            _binding?.svAiReply?.fullScroll(View.FOCUS_DOWN)
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroyView() {
         super.onDestroyView()

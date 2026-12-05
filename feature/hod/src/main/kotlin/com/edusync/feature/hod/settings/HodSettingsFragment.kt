@@ -6,7 +6,11 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
@@ -43,9 +47,16 @@ class HodSettingsFragment : Fragment() {
         binding.btnAction.text = "Save All"
         binding.btnAction.setOnClickListener { saveSettings() }
 
-        if (parentFragmentManager.backStackEntryCount > 0) {
-            binding.btnBack.visibility = View.VISIBLE
-            binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        binding.btnBack.visibility = View.GONE
+
+        (binding.listContainer.parent as? ScrollView)?.let { scroll ->
+            val baseBottom = scroll.paddingBottom
+            ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
+                val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
+                val pad = if (ime.bottom > 0) ime.bottom + HodUiHelpers.dp(v.context, 14) else baseBottom
+                v.updatePadding(bottom = pad)
+                insets
+            }
         }
 
         renderForm()
@@ -57,18 +68,18 @@ class HodSettingsFragment : Fragment() {
         return EditText(ctx).apply {
             setText(initialValue)
             textSize = 14f
-            setBackgroundResource(DesignR.drawable.bg_glass_pill)
+            setBackgroundResource(DesignR.drawable.bg_neu_inset)
             setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
             setPadding(
-                HodUiHelpers.dp(ctx, 14),
-                HodUiHelpers.dp(ctx, 10),
-                HodUiHelpers.dp(ctx, 14),
-                HodUiHelpers.dp(ctx, 10)
+                HodUiHelpers.dp(ctx, 16),
+                HodUiHelpers.dp(ctx, 12),
+                HodUiHelpers.dp(ctx, 16),
+                HodUiHelpers.dp(ctx, 12)
             )
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = HodUiHelpers.dp(ctx, 4) }
+            ).apply { topMargin = HodUiHelpers.dp(ctx, 6) }
             binding.listContainer.addView(this)
         }
     }
@@ -92,17 +103,34 @@ class HodSettingsFragment : Fragment() {
         }
         (resetBtn.layoutParams as LinearLayout.LayoutParams).topMargin = HodUiHelpers.dp(ctx, 16)
         binding.listContainer.addView(resetBtn)
+        HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
     private fun saveSettings() {
+        val deptName = etDeptName.text.toString().trim()
+        val deptCode = etDeptCode.text.toString().trim().uppercase()
+        val email = etEmail.text.toString().trim()
+        val building = etBuilding.text.toString().trim()
+        val room = etRoom.text.toString().trim()
+        val academicYear = etAcademicYear.text.toString().trim()
+
+        if (deptName.isEmpty() || deptCode.isEmpty() || academicYear.isEmpty()) {
+            GlassToast.show(requireContext(), "Department name, code & year are required")
+            return
+        }
+        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
+            GlassToast.show(requireContext(), "Enter a valid contact email")
+            return
+        }
+
         HodRepository.updateSettings(
-            HodDepartmentSettings(
-                deptName = etDeptName.text.toString().trim(),
-                deptCode = etDeptCode.text.toString().trim(),
-                email = etEmail.text.toString().trim(),
-                building = etBuilding.text.toString().trim(),
-                room = etRoom.text.toString().trim(),
-                academicYear = etAcademicYear.text.toString().trim()
+            HodRepository.settings.copy(
+                deptName = deptName,
+                deptCode = deptCode,
+                email = email,
+                building = building.ifEmpty { "Tech Block A" },
+                room = room.ifEmpty { "A-401" },
+                academicYear = academicYear
             )
         )
         GlassToast.show(requireContext(), "Department settings saved")

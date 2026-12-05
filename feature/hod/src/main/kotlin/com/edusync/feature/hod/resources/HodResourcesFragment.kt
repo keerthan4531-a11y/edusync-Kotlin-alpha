@@ -1,14 +1,9 @@
 package com.edusync.feature.hod.resources
 
-import android.app.AlertDialog
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
-import android.widget.LinearLayout
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
@@ -35,26 +30,21 @@ class HodResourcesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.tvTitle.text = "Department Resources"
         binding.tvSubtitle.text = "Lab equipment, inventory & maintenance tracker"
-        binding.etSearch.visibility = View.VISIBLE
-        binding.etSearch.hint = "Search equipment or serial number..."
         binding.filterScroll.visibility = View.VISIBLE
         binding.btnAction.visibility = View.VISIBLE
         binding.btnAction.text = "+ Add Asset"
         binding.btnAction.setOnClickListener { showAddResourceDialog() }
 
-        if (parentFragmentManager.backStackEntryCount > 0) {
-            binding.btnBack.visibility = View.VISIBLE
-            binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        HodUiHelpers.bindHeaderSearch(
+            btnSearch = binding.btnSearch,
+            etSearch = binding.etSearch,
+            hint = "Search equipment or serial number..."
+        ) { query ->
+            searchQuery = query
+            renderResources()
         }
 
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                searchQuery = s?.toString().orEmpty().trim()
-                renderResources()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
+        binding.btnBack.visibility = View.GONE
 
         renderTabs()
         renderResources()
@@ -86,46 +76,85 @@ class HodResourcesFragment : Fragment() {
             matchTab && matchSearch
         }
 
+        if (list.isEmpty()) {
+            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No resources match this filter."))
+            return
+        }
+
         list.forEach { res ->
-            val card = HodUiHelpers.createGlassCard(ctx)
+            val card = HodUiHelpers.createGlassCard(ctx).apply {
+                setOnClickListener { showUpdateResourceStatusDialog(res) }
+            }
             card.addView(HodUiHelpers.titleText(ctx, "${res.name} (${res.serial})", 15f))
             card.addView(HodUiHelpers.subtitleText(ctx, "${res.model}  •  ${res.category}  •  ${res.location}", 2))
-            card.addView(HodUiHelpers.subtitleText(ctx, "Status: ${res.status}  •  Last Maintenance: ${res.lastMaintenance}", 6))
+            card.addView(HodUiHelpers.subtitleText(ctx, "Status: ${res.status}  •  Last Maintenance: ${res.lastMaintenance}  •  Tap to update", 6))
             binding.listContainer.addView(card)
+        }
+        HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
+    }
+
+    private fun showUpdateResourceStatusDialog(res: com.edusync.core.model.HodResourceItem) {
+        val ctx = requireContext()
+        val options = listOf(
+            "Available" to "Ready for faculty and lab allocation",
+            "In Use" to "Currently assigned to ${res.location}",
+            "Maintenance" to "Flag for repair and calibration"
+        )
+        HodUiHelpers.showChoiceSheet(
+            context = ctx,
+            title = res.name,
+            subtitle = "Serial: ${res.serial} · Current: ${res.status}",
+            options = options,
+            selectedTitle = res.status
+        ) { idx ->
+            val chosen = options[idx].first
+            val maintenance = if (chosen == "Maintenance" || chosen == "Available") "Today" else res.lastMaintenance
+            HodRepository.updateResourceStatus(res.id, chosen, maintenance)
+            renderResources()
+            GlassToast.show(ctx, "${res.name} marked $chosen")
         }
     }
 
     private fun showAddResourceDialog() {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val etName = EditText(ctx).apply { hint = "Asset Name (e.g., HP Z4 Workstation)" }
-        val etModel = EditText(ctx).apply { hint = "Specs / Model" }
-        val etSerial = EditText(ctx).apply { hint = "Serial Number (e.g., HPZ4-009)" }
-        val etLocation = EditText(ctx).apply { hint = "Location (e.g., AI Lab)" }
-        layout.addView(etName)
-        layout.addView(etModel)
-        layout.addView(etSerial)
-        layout.addView(etLocation)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Add New Resource")
-            .setView(layout)
-            .setPositiveButton("Add") { _, _ ->
-                val name = etName.text.toString().trim()
-                val model = etModel.text.toString().trim().ifEmpty { "Standard" }
-                val serial = etSerial.text.toString().trim().ifEmpty { "SN-${System.currentTimeMillis() % 1000}" }
-                val loc = etLocation.text.toString().trim().ifEmpty { "Lab 101" }
-                if (name.isNotEmpty()) {
-                    HodRepository.addResource(name, model, serial, "Lab Equipment", loc)
-                    renderResources()
-                    GlassToast.show(ctx, "Added $name")
-                }
+        HodUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Add New Resource",
+            subtitle = "Register lab equipment or department inventory",
+            confirmLabel = "Add Asset",
+            fields = listOf(
+                HodUiHelpers.ModalField.Text("name", "Asset Name", "e.g., HP Z4 Workstation"),
+                HodUiHelpers.ModalField.Text("model", "Specs / Model", "e.g., Xeon W, 32GB RAM"),
+                HodUiHelpers.ModalField.Text(
+                    key = "serial",
+                    label = "Serial Number (optional)",
+                    hint = "Leave blank to auto-assign serial"
+                ),
+                HodUiHelpers.ModalField.Options(
+                    key = "category",
+                    label = "Category",
+                    options = listOf("Lab Equipment", "Computers", "Networking", "Other")
+                ),
+                HodUiHelpers.ModalField.Text("location", "Location", "e.g., AI Lab", initialValue = "Lab 101")
+            )
+        ) { values ->
+            val name = values["name"].orEmpty()
+            if (name.isEmpty()) {
+                GlassToast.show(ctx, "Enter an asset name")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val model = values["model"].orEmpty().ifEmpty { "Standard" }
+            val serial = values["serial"].orEmpty().ifEmpty { "SN-${System.currentTimeMillis() % 10000}" }
+            val category = values["category"].orEmpty().ifEmpty { "Lab Equipment" }
+            val loc = values["location"].orEmpty().ifEmpty { "Lab 101" }
+            if (!HodRepository.addResource(name, model, serial, category, loc)) {
+                GlassToast.show(ctx, "Serial number $serial is already registered")
+                return@showFormSheet false
+            }
+            renderResources()
+            GlassToast.show(ctx, "Added $name")
+            true
+        }
     }
 
     override fun onDestroyView() {

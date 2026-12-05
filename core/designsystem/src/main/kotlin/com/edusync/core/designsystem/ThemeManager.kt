@@ -6,8 +6,12 @@ import android.graphics.drawable.Drawable
 import android.util.TypedValue
 import android.view.View
 import android.view.ViewGroup
+import android.widget.HorizontalScrollView
+import android.widget.ScrollView
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.widget.NestedScrollView
+import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.glass.DarkNeumorphicDrawable
 import com.edusync.core.designsystem.glass.LightNeumorphicDrawable
 import com.edusync.core.designsystem.glass.TactileSpringHelper
@@ -252,14 +256,40 @@ object ThemeManager {
     }
 
     private fun allowShadowBleed(view: View) {
-        (view.parent as? ViewGroup)?.apply {
-            clipChildren = false
-            clipToPadding = false
+        val parent = view.parent as? ViewGroup ?: return
+        if (canUnclipForShadowBleed(parent)) {
+            parent.clipChildren = false
+            parent.clipToPadding = false
         }
-        // Also allow grandparent scroll container content column to let outer Gaussian shadows breathe
-        ((view.parent as? View)?.parent as? ViewGroup)?.apply {
-            clipChildren = false
-            clipToPadding = false
+        // Also allow grandparent non-scroll container to let outer Gaussian shadows breathe
+        val grandParent = parent.parent as? ViewGroup ?: return
+        if (canUnclipForShadowBleed(grandParent)) {
+            grandParent.clipChildren = false
+            grandParent.clipToPadding = false
         }
+    }
+
+    /**
+     * Returns true only when disabling clipping on [group] for outer shadow bleed will not leak
+     * scrolled child content outside its viewport over fixed headers, toolbars, or input bars.
+     */
+    fun canUnclipForShadowBleed(group: ViewGroup): Boolean {
+        if (group is ScrollView ||
+            group is NestedScrollView ||
+            group is HorizontalScrollView ||
+            group is RecyclerView
+        ) {
+            return false
+        }
+        for (i in 0 until group.childCount) {
+            val child = group.getChildAt(i)
+            if (child is ScrollView ||
+                child is NestedScrollView ||
+                child is RecyclerView
+            ) {
+                return false
+            }
+        }
+        return true
     }
 }

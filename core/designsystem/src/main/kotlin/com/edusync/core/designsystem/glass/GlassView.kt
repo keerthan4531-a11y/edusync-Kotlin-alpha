@@ -281,8 +281,10 @@ class GlassView @JvmOverloads constructor(
         val r = if (liquidEnabled) radius(width, height) else 0f
         if (r > 0f) {
             (parent as? ViewGroup)?.let { p ->
-                p.clipChildren = false
-                p.clipToPadding = false
+                if (ThemeManager.canUnclipForShadowBleed(p)) {
+                    p.clipChildren = false
+                    p.clipToPadding = false
+                }
             }
             // Top-left light highlight shadow
             canvas.save()

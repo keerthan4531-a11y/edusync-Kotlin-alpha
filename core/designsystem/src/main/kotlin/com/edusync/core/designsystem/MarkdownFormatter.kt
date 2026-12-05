@@ -19,41 +19,110 @@ object MarkdownFormatter {
         val sanitized = sanitizeEmojis(raw)
         val out = SpannableStringBuilder()
         val lines = sanitized.lines()
+        var tableHeaders: List<String>? = null
 
         lines.forEachIndexed { idx, rawLine ->
             val trimmed = rawLine.trimEnd()
             val t = trimmed.trim()
+            val nextTrimmed = lines.getOrNull(idx + 1)?.trim().orEmpty()
+            var emitNewline = true
 
             when {
-                t == "---" || t == "***" || t == "___" -> {
-                    // Subtle divider spacing
-                    if (out.isNotEmpty() && !out.endsWith("\n\n")) {
-                        out.append("\n")
-                    }
+                isTableSeparator(t) -> {
+                    emitNewline = false
                 }
-                t.startsWith("### ") -> {
-                    appendStyledLine(out, t.removePrefix("### ").trim(), accentColor, 1.08f, bold = true)
+                isTableRow(t) && isTableSeparator(nextTrimmed) -> {
+                    tableHeaders = parseTableCells(t)
+                    emitNewline = false
                 }
-                t.startsWith("## ") -> {
-                    appendStyledLine(out, t.removePrefix("## ").trim(), accentColor, 1.14f, bold = true)
-                }
-                t.startsWith("# ") -> {
-                    appendStyledLine(out, t.removePrefix("# ").trim(), accentColor, 1.20f, bold = true)
-                }
-                t.startsWith("- ") || t.startsWith("* ") -> {
-                    out.append("  • ")
-                    appendInlineMarkdown(out, t.substring(2).trim())
+                isTableRow(t) -> {
+                    appendTableRow(out, parseTableCells(t), tableHeaders)
                 }
                 else -> {
-                    appendInlineMarkdown(out, trimmed)
+                    tableHeaders = null
+                    when {
+                        t == "---" || t == "***" || t == "___" -> {
+                            // Subtle divider spacing
+                            if (out.isNotEmpty() && !out.endsWith("\n\n")) {
+                                out.append("\n")
+                            }
+                            emitNewline = false
+                        }
+                        t.startsWith("### ") -> {
+                            appendStyledLine(out, t.removePrefix("### ").trim(), accentColor, 1.08f, bold = true)
+                        }
+                        t.startsWith("## ") -> {
+                            appendStyledLine(out, t.removePrefix("## ").trim(), accentColor, 1.14f, bold = true)
+                        }
+                        t.startsWith("# ") -> {
+                            appendStyledLine(out, t.removePrefix("# ").trim(), accentColor, 1.20f, bold = true)
+                        }
+                        t.startsWith("- ") || t.startsWith("* ") -> {
+                            out.append("  • ")
+                            appendInlineMarkdown(out, t.substring(2).trim())
+                        }
+                        else -> {
+                            appendInlineMarkdown(out, trimmed)
+                        }
+                    }
                 }
             }
 
-            if (idx < lines.lastIndex) {
+            if (emitNewline && idx < lines.lastIndex) {
                 out.append('\n')
             }
         }
         return out
+    }
+
+    private fun isTableRow(line: String): Boolean {
+        if (!line.startsWith("|") || line.count { it == '|' } < 2) return false
+        return parseTableCells(line).isNotEmpty()
+    }
+
+    private fun isTableSeparator(line: String): Boolean {
+        if (!line.contains('|') || !line.contains('-')) return false
+        val cells = parseTableCells(line)
+        return cells.isNotEmpty() && cells.all { cell ->
+            cell.isNotEmpty() && cell.all { ch -> ch == '-' || ch == ':' || ch == ' ' }
+        }
+    }
+
+    private fun parseTableCells(line: String): List<String> =
+        line.trim().trim('|').split('|').map { it.trim() }.filterIndexed { index, cell ->
+            cell.isNotEmpty() || index == 0
+        }.let { list -> if (list.all { it.isEmpty() }) emptyList() else list }
+
+    private fun appendTableRow(
+        out: SpannableStringBuilder,
+        cells: List<String>,
+        headers: List<String>?
+    ) {
+        if (cells.isEmpty()) return
+        out.append("  • ")
+        val firstCell = cells[0].removeSurrounding("**")
+        if (cells.size == 1) {
+            appendInlineMarkdown(out, firstCell)
+            return
+        }
+        val keyStart = out.length
+        out.append(firstCell)
+        out.setSpan(StyleSpan(Typeface.BOLD), keyStart, out.length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        if (cells.size == 2) {
+            out.append(": ")
+            appendInlineMarkdown(out, cells[1])
+            return
+        }
+        out.append(" — ")
+        cells.drop(1).forEachIndexed { offset, value ->
+            if (offset > 0) out.append("  ·  ")
+            val headerLabel = headers?.getOrNull(offset + 1)?.removeSurrounding("**")?.takeIf { it.isNotBlank() }
+            if (headerLabel != null) {
+                out.append(headerLabel)
+                out.append(": ")
+            }
+            appendInlineMarkdown(out, value)
+        }
     }
 
     private fun appendStyledLine(

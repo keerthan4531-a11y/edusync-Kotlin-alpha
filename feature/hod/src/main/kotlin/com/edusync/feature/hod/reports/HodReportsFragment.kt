@@ -1,22 +1,20 @@
 package com.edusync.feature.hod.reports
 
-import android.app.AlertDialog
 import android.content.Context
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.feature.hod.common.HodExportHelper
 import com.edusync.feature.hod.common.HodUiHelpers
 import com.edusync.feature.hod.databinding.FragmentHodReportsBinding
 
@@ -40,26 +38,21 @@ class HodReportsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         binding.tvTitle.text = "Department Reports"
         binding.tvSubtitle.text = "Generate, schedule & download department reports"
-        binding.etSearch.visibility = View.VISIBLE
-        binding.etSearch.hint = "Search reports..."
         binding.filterScroll.visibility = View.VISIBLE
         binding.btnAction.visibility = View.VISIBLE
         binding.btnAction.text = "+ Generate"
         binding.btnAction.setOnClickListener { showGenerateReportDialog() }
 
-        if (parentFragmentManager.backStackEntryCount > 0) {
-            binding.btnBack.visibility = View.VISIBLE
-            binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        HodUiHelpers.bindHeaderSearch(
+            btnSearch = binding.btnSearch,
+            etSearch = binding.etSearch,
+            hint = "Search reports..."
+        ) { query ->
+            searchQuery = query
+            renderReports()
         }
 
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                searchQuery = s?.toString().orEmpty().trim()
-                renderReports()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
+        binding.btnBack.visibility = View.GONE
 
         renderTabs()
         renderReports()
@@ -128,10 +121,35 @@ class HodReportsFragment : Fragment() {
             matchTab && matchSearch
         }
 
+        if (list.isEmpty()) {
+            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No reports match this filter."))
+            return
+        }
+
         list.forEach { rep ->
             val card = HodUiHelpers.createGlassCard(ctx).apply {
                 setOnClickListener {
-                    GlassToast.show(ctx, "${rep.title} (${rep.format} • ${rep.size})")
+                    if (rep.status.equals("Generated", ignoreCase = true)) {
+                        HodExportHelper.exportReportFile(ctx, rep, viewLifecycleOwner.lifecycleScope)
+                    } else {
+                        HodUiHelpers.showChoiceSheet(
+                            context = ctx,
+                            title = rep.title,
+                            subtitle = "Status: ${rep.status} · Format: ${rep.format.uppercase()}",
+                            options = listOf(
+                                "Generate & Share" to "Finalize report and open export sheet",
+                                "Mark as Generated" to "Prepare report without sharing yet"
+                            )
+                        ) { idx ->
+                            val readyReport = HodRepository.markReportGenerated(rep.id) ?: rep
+                            renderReports()
+                            if (idx == 0) {
+                                HodExportHelper.exportReportFile(ctx, readyReport, viewLifecycleOwner.lifecycleScope)
+                            } else {
+                                GlassToast.show(ctx, "${readyReport.title} marked Generated")
+                            }
+                        }
+                    }
                 }
             }
 
@@ -154,39 +172,47 @@ class HodReportsFragment : Fragment() {
                 ).apply { topMargin = HodUiHelpers.dp(ctx, 6) }
             })
             card.addView(HodUiHelpers.subtitleText(ctx, "${rep.type}  •  By ${rep.author}  •  ${rep.date}", 3))
-            card.addView(HodUiHelpers.subtitleText(ctx, "Size: ${rep.size}  •  Tap to preview", 5))
+            val sizeLabel = if (rep.size == "-") "Pending generation" else "Size: ${rep.size}"
+            val actionHint = if (rep.status.equals("Generated", ignoreCase = true)) "Tap to export/share" else "Tap to generate & export"
+            card.addView(HodUiHelpers.subtitleText(ctx, "$sizeLabel  •  $actionHint", 5))
             binding.listContainer.addView(card)
         }
+        HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
     private fun showGenerateReportDialog() {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val etTitle = EditText(ctx).apply { hint = "Report Title (e.g., Monthly Lab Audit)" }
-        val etType = EditText(ctx).apply { hint = "Category (Academic / Attendance / Resource)"; setText("Academic") }
-        val etFormat = EditText(ctx).apply { hint = "Format (PDF / Excel / CSV)"; setText("PDF") }
-        layout.addView(etTitle)
-        layout.addView(etType)
-        layout.addView(etFormat)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Generate Custom Report")
-            .setView(layout)
-            .setPositiveButton("Generate") { _, _ ->
-                val title = etTitle.text.toString().trim()
-                val type = etType.text.toString().trim().ifEmpty { "Academic" }
-                val format = etFormat.text.toString().trim().ifEmpty { "PDF" }
-                if (title.isNotEmpty()) {
-                    HodRepository.generateReport(title, type, format)
-                    renderReports()
-                    GlassToast.show(ctx, "Generated $title")
-                }
+        HodUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Generate Custom Report",
+            subtitle = "Build and archive a new department report",
+            confirmLabel = "Generate",
+            fields = listOf(
+                HodUiHelpers.ModalField.Text("title", "Report Title", "e.g., Monthly Lab Audit"),
+                HodUiHelpers.ModalField.Options(
+                    key = "type",
+                    label = "Category",
+                    options = listOf("Academic", "Attendance", "Faculty", "Resource", "Financial")
+                ),
+                HodUiHelpers.ModalField.Options(
+                    key = "format",
+                    label = "Export Format",
+                    options = listOf("PDF", "Excel", "CSV", "JSON")
+                )
+            )
+        ) { values ->
+            val title = values["title"].orEmpty()
+            val type = values["type"].orEmpty().ifEmpty { "Academic" }
+            val format = values["format"].orEmpty().ifEmpty { "PDF" }
+            if (title.isEmpty()) {
+                GlassToast.show(ctx, "Enter a report title")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            HodRepository.generateReport(title, type, format)
+            renderReports()
+            GlassToast.show(ctx, "Generated $title ($format)")
+            true
+        }
     }
 
     override fun onDestroyView() {

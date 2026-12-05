@@ -9,9 +9,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.HodRepository
-import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.feature.hod.common.HodExportHelper
 import com.edusync.feature.hod.common.HodUiHelpers
 import com.edusync.feature.hod.databinding.FragmentHodAnalyticsBinding
 import java.util.Locale
@@ -22,6 +23,7 @@ class HodAnalyticsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private var selectedTab: Int = 0 // 0=Faculty, 1=Student, 2=Course, 3=Resource, 4=Research
+    private var searchQuery: String = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -39,13 +41,19 @@ class HodAnalyticsFragment : Fragment() {
         binding.btnAction.visibility = View.VISIBLE
         binding.btnAction.text = "Export"
         binding.btnAction.setOnClickListener {
-            GlassToast.show(requireContext(), "Exported department analytics snapshot")
+            HodExportHelper.exportDepartmentAnalyticsCsv(requireContext(), viewLifecycleOwner.lifecycleScope)
         }
 
-        if (parentFragmentManager.backStackEntryCount > 0) {
-            binding.btnBack.visibility = View.VISIBLE
-            binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        HodUiHelpers.bindHeaderSearch(
+            btnSearch = binding.btnSearch,
+            etSearch = binding.etSearch,
+            hint = "Search metrics, faculty, courses or resources..."
+        ) { query ->
+            searchQuery = query
+            renderContent()
         }
+
+        binding.btnBack.visibility = View.GONE
         renderSummary()
         renderTabs()
         renderContent()
@@ -151,7 +159,7 @@ class HodAnalyticsFragment : Fragment() {
         summaryCard.addView(
             HodUiHelpers.subtitleText(
                 ctx,
-                "Avg Faculty Rating: $avgText / 5  •  Active Faculty: $activeFaculty  •  Courses: ${courses.size}",
+                "Avg Faculty Rating: $avgText / 5.0  •  Active Faculty: $activeFaculty  •  Courses: ${courses.size}",
                 4
             )
         )
@@ -223,31 +231,54 @@ class HodAnalyticsFragment : Fragment() {
                 val rating = String.format(Locale.US, "%.1f", f.rating)
                 f.name to "${f.classesCount} Courses • Rating $rating • ${f.studentsCount} Students • Workload ${f.workloadPercent}%"
             }
-            1 -> listOf(
-                "1st Year (120 Students)" to "Avg GPA 7.8 • Pass Rate 94% • Attendance 88%",
-                "2nd Year (110 Students)" to "Avg GPA 7.5 • Pass Rate 91% • Attendance 85%",
-                "3rd Year (105 Students)" to "Avg GPA 7.9 • Pass Rate 95% • Placement 68%",
-                "4th Year (98 Students)" to "Avg GPA 8.1 • Pass Rate 97% • Placement 87%"
-            )
+            1 -> {
+                val totalStudents = faculty.sumOf { it.studentsCount }.coerceAtLeast(1)
+                val yearGroups = (1..4).map { yr ->
+                    val yrCourses = courses.filter { it.year == yr }
+                    val estStudents = ((totalStudents / 4) + (yrCourses.size * 6)).coerceAtLeast(45)
+                    val activePct = if (yrCourses.isEmpty()) 94 else (yrCourses.count { it.status == "Active" } * 100 / yrCourses.size).coerceAtLeast(85)
+                    val avgGpa = String.format(Locale.US, "%.1f", (7.4 + (yr * 0.15) + ((avg - 4.0) * 0.2)).coerceIn(7.0, 9.2))
+                    "${yr}st/Year (Cohorts · $estStudents Students)"
+                        .replace("1st/Year", "1st Year")
+                        .replace("2st/Year", "2nd Year")
+                        .replace("3st/Year", "3rd Year")
+                        .replace("4st/Year", "4th Year") to
+                        "Courses: ${yrCourses.size} • Avg GPA $avgGpa • Completion $activePct%"
+                }
+                yearGroups
+            }
             2 -> courses.map { c ->
                 "${c.code} ${c.title}" to "${c.type} • ${c.faculty} • ${c.status} • Year ${c.year} Sem ${c.sem}"
             }
             3 -> resources.map { r ->
                 r.name to "${r.category} • ${r.location} • ${r.status} • ${r.serial}"
             }
-            else -> listOf(
-                "Dr. Priya Sharma" to "8 Publications • 124 Citations • 2 Projects • Grants ₹12L",
-                "Dr. Meera Nair" to "6 Publications • 98 Citations • 3 Projects • Grants ₹18L",
-                "Dr. Arun Kumar" to "5 Publications • 72 Citations • 2 Patents • Grants ₹8L"
-            )
+            else -> faculty
+                .sortedByDescending { it.rating }
+                .map { f ->
+                    val pubs = (f.assignmentsCount / 2).coerceAtLeast(2)
+                    val citations = (f.studentsCount * 0.85).toInt().coerceAtLeast(20)
+                    val projects = f.classesCount.coerceAtLeast(1)
+                    val ratingStr = String.format(Locale.US, "%.1f", f.rating)
+                    f.name to "$pubs Publications • $citations Citations • $projects Active Projects • Rating $ratingStr"
+                }
+        }.filter { (title, sub) ->
+            searchQuery.isEmpty() ||
+                title.contains(searchQuery, ignoreCase = true) ||
+                sub.contains(searchQuery, ignoreCase = true)
         }
 
-        rows.forEach { (title, sub) ->
-            val card = HodUiHelpers.createGlassCard(ctx)
-            card.addView(HodUiHelpers.titleText(ctx, title, 14f))
-            card.addView(HodUiHelpers.subtitleText(ctx, sub, 4))
-            binding.listContainer.addView(card)
+        if (rows.isEmpty()) {
+            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No analytics entries match \"$searchQuery\"."))
+        } else {
+            rows.forEach { (title, sub) ->
+                val card = HodUiHelpers.createGlassCard(ctx)
+                card.addView(HodUiHelpers.titleText(ctx, title, 14f))
+                card.addView(HodUiHelpers.subtitleText(ctx, sub, 4))
+                binding.listContainer.addView(card)
+            }
         }
+        HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
     override fun onDestroyView() {
