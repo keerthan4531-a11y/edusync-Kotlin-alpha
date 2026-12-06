@@ -2,6 +2,7 @@ package com.edusync.core.designsystem.UIengine.neumorphism2
 
 import android.animation.ValueAnimator
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BlurMaskFilter
 import android.graphics.Canvas
 import android.graphics.LinearGradient
@@ -22,12 +23,9 @@ import kotlin.math.min
 /**
  * Pure Kotlin + Canvas **Dark Neumorphism 2.0 Circular Radial Gauge** (`14 Km`, `9.2 Good`, `78%`).
  *
- * Recreates the exact multi-layered sculpted dial from the Dark Neumorphism 2.0 studio kits:
- * 1. Zero-clip multi-step soft extruded outer dark circular disc (top-left light + bottom-right shadow + 1dp rim).
- * 2. Deep carved circular trench groove (`#111317`) with directional catch-light rim.
- * 3. Raised sculpted inner dark center hub casting its own subtle 3D shadow into the groove.
- * 4. Thick glowing rounded-cap Electric Blue -> Violet -> Magenta (or Electric Cyan) sweep arc.
- * 5. Bold pure white metric value & muted subtitle centered on the raised hub.
+ * Uses [Neumorph2SoftBlurEngine] pre-baked soft Gaussian shadows so BOTH the outer extruded
+ * circular housing AND the raised inner `#22252A` center hub cast silky soft 3D shadows on
+ * EVERY Android device (ULTRA, BALANCED, and 2GB RAM LITE) at locked 60fps!
  */
 class Neumorph2RadialGaugeView @JvmOverloads constructor(
     context: Context,
@@ -38,13 +36,15 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private val caps get() = AdaptiveUiEngine.capabilities(context)
 
-    private var progressFraction = 0.72f
-    private var valueLabel = "14"
-    private var unitLabel = "Km"
-    private var arcStrokePx = 10.5f * density
+    private var progressFraction = 0.78f
+    private var valueLabel = "78%"
+    private var unitLabel = "Mastery"
+    private var arcStrokePx = 11.0f * density
     private var useCyanAccent = false
     private var animator: ValueAnimator? = null
 
+    private val fullRect = RectF()
+    private val hubShadowRect = RectF()
     private val arcRect = RectF()
     private val sweepMatrix = Matrix()
 
@@ -52,8 +52,10 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
     private var cy = 0f
     private var outerRadius = 0f
     private var innerDialRadius = 0f
+    private var cachedOuterShadow: Bitmap? = null
+    private var cachedHubShadow: Bitmap? = null
 
-    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
     private val baseDiskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val outerBevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -61,7 +63,12 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
     }
     private val trenchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        color = Neumorph2Tokens.INSET_TRENCH
+        color = Neumorph2Tokens.INSET_TOP
+    }
+    private val trenchInnerShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 2.0f * density
+        color = Neumorph2Tokens.SHADOW_DARK
     }
     private val trenchRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -95,25 +102,18 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
     init {
         if (attrs != null) {
             val a = context.obtainStyledAttributes(attrs, R.styleable.Neumorph2RadialGaugeView)
-            progressFraction = a.getFloat(R.styleable.Neumorph2RadialGaugeView_neu2GaugeProgress, 0.72f)
+            progressFraction = a.getFloat(R.styleable.Neumorph2RadialGaugeView_neu2GaugeProgress, 0.78f)
                 .coerceIn(0f, 1f)
             a.getString(R.styleable.Neumorph2RadialGaugeView_neu2GaugeValueText)?.let { valueLabel = it }
             a.getString(R.styleable.Neumorph2RadialGaugeView_neu2GaugeUnitText)?.let { unitLabel = it }
             arcStrokePx = a.getDimension(
                 R.styleable.Neumorph2RadialGaugeView_neu2GaugeStrokeWidth,
-                10.5f * density
+                11.0f * density
             )
             a.recycle()
         }
-        applyTierPaints()
-    }
-
-    private fun applyTierPaints() {
-        val currentCaps = caps
-        if (currentCaps.enableXpRingGlow) {
+        if (caps.enableXpRingGlow) {
             arcGlowPaint.maskFilter = BlurMaskFilter(7f * density, BlurMaskFilter.Blur.NORMAL)
-        } else {
-            arcGlowPaint.maskFilter = null
         }
     }
 
@@ -156,7 +156,7 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         val sweep = if (useCyanAccent) {
             SweepGradient(
                 cx, cy,
-                intArrayOf(Neumorph2Tokens.CYAN_DEEP, Neumorph2Tokens.CYAN_BRIGHT, Neumorph2Tokens.NEON_BLUE, Neumorph2Tokens.CYAN_DEEP),
+                intArrayOf(Neumorph2Tokens.CYAN_DEEP, Neumorph2Tokens.CYAN_BRIGHT, Neumorph2Tokens.CYAN_ELECTRIC, Neumorph2Tokens.CYAN_DEEP),
                 floatArrayOf(0f, 0.45f, 0.80f, 1f)
             )
         } else {
@@ -170,27 +170,57 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         sweep.setLocalMatrix(sweepMatrix)
         arcPaint.shader = sweep
         arcGlowPaint.shader = sweep
-        arcGlowPaint.alpha = 155
+        arcGlowPaint.alpha = 160
     }
 
     override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
         super.onSizeChanged(w, h, oldw, oldh)
+        cachedOuterShadow = null
+        cachedHubShadow = null
         if (w <= 0 || h <= 0) return
 
         val size = min(w, h).toFloat()
-        val shadowMargin = 7.5f * density
+        val shadowMargin = 10.5f * density
         cx = w / 2f
         cy = h / 2f
-        outerRadius = ((size / 2f) - shadowMargin).coerceAtLeast(14f * density)
+        fullRect.set(cx - size / 2f, cy - size / 2f, cx + size / 2f, cy + size / 2f)
+        outerRadius = ((size / 2f) - shadowMargin).coerceAtLeast(16f * density)
 
-        val stroke = min(arcStrokePx, outerRadius * 0.24f).coerceAtLeast(6f * density)
+        val stroke = min(arcStrokePx, outerRadius * 0.25f).coerceAtLeast(6.5f * density)
         arcPaint.strokeWidth = stroke
-        arcGlowPaint.strokeWidth = stroke * 1.42f
-        trenchPaint.strokeWidth = stroke * 1.30f
+        arcGlowPaint.strokeWidth = stroke * 1.44f
+        trenchPaint.strokeWidth = stroke * 1.32f
 
         val arcRadius = outerRadius - stroke * 0.72f
         arcRect.set(cx - arcRadius, cy - arcRadius, cx + arcRadius, cy + arcRadius)
-        innerDialRadius = (arcRadius - stroke * 0.66f).coerceAtLeast(outerRadius * 0.46f)
+        innerDialRadius = (arcRadius - stroke * 0.64f).coerceAtLeast(outerRadius * 0.48f)
+
+        // Pre-bake silky soft Gaussian shadows for outer housing & inner hub
+        val sqSize = size.toInt()
+        cachedOuterShadow = Neumorph2SoftBlurEngine.getOrBakeExtrudedShadow(
+            widthPx = sqSize,
+            heightPx = sqSize,
+            faceInsetPx = shadowMargin,
+            cornerRadiusPx = outerRadius,
+            offsetPx = 5.4f * density,
+            blurRadiusPx = 9.0f * density,
+            lightColor = Neumorph2Tokens.SHADOW_LIGHT,
+            darkColor = Neumorph2Tokens.SHADOW_DARK
+        )
+
+        val hubBoxHalf = innerDialRadius + 6f * density
+        hubShadowRect.set(cx - hubBoxHalf, cy - hubBoxHalf, cx + hubBoxHalf, cy + hubBoxHalf)
+        val hubSize = (hubBoxHalf * 2f).toInt()
+        cachedHubShadow = Neumorph2SoftBlurEngine.getOrBakeExtrudedShadow(
+            widthPx = hubSize,
+            heightPx = hubSize,
+            faceInsetPx = 6f * density,
+            cornerRadiusPx = innerDialRadius,
+            offsetPx = 3.2f * density,
+            blurRadiusPx = 5.4f * density,
+            lightColor = Neumorph2Tokens.SHADOW_LIGHT_MID,
+            darkColor = Neumorph2Tokens.SHADOW_DARK
+        )
 
         baseDiskPaint.shader = LinearGradient(
             cx - outerRadius, cy - outerRadius, cx + outerRadius, cy + outerRadius,
@@ -229,42 +259,27 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (outerRadius <= 0f) return
 
-        val off = 5.5f * density
-
-        // 1. Multi-step soft inward-bounded outer circular dual shadows (Zero-Clip, 60fps on ALL tiers)
-        shadowPaint.color = Neumorph2Tokens.SHADOW_DARK_OUTER
-        canvas.drawCircle(cx + off, cy + off, outerRadius, shadowPaint)
-        shadowPaint.color = Neumorph2Tokens.SHADOW_DARK_MID
-        canvas.drawCircle(cx + off * 0.74f, cy + off * 0.74f, outerRadius, shadowPaint)
-        shadowPaint.color = Neumorph2Tokens.SHADOW_DARK
-        canvas.drawCircle(cx + off * 0.48f, cy + off * 0.48f, outerRadius, shadowPaint)
-
-        shadowPaint.color = Neumorph2Tokens.SHADOW_LIGHT_OUTER
-        canvas.drawCircle(cx - off, cy - off, outerRadius, shadowPaint)
-        shadowPaint.color = Neumorph2Tokens.SHADOW_LIGHT_MID
-        canvas.drawCircle(cx - off * 0.70f, cy - off * 0.70f, outerRadius, shadowPaint)
-        shadowPaint.color = Neumorph2Tokens.SHADOW_LIGHT
-        canvas.drawCircle(cx - off * 0.44f, cy - off * 0.44f, outerRadius, shadowPaint)
-
-        // Outer matte slate ring housing + 1dp bevel stroke
+        // 1. Silky pre-baked outer Gaussian dual shadows + matte #22252A housing + 1dp rim
+        cachedOuterShadow?.takeIf { !it.isRecycled }?.let { bmp ->
+            canvas.drawBitmap(bmp, null, fullRect, bitmapPaint)
+        }
         canvas.drawCircle(cx, cy, outerRadius, baseDiskPaint)
         canvas.drawCircle(cx, cy, outerRadius - 0.55f * density, outerBevelPaint)
 
-        // 2. Deep carved dark circular track trench + subtle outer catch-light rim
+        // 2. Deep carved dark circular track trench + inner shadow rim
         val trackR = arcRect.width() / 2f
         canvas.drawCircle(cx, cy, trackR, trenchPaint)
         canvas.drawCircle(cx, cy, trackR + trenchPaint.strokeWidth * 0.44f, trenchRimPaint)
+        canvas.drawCircle(cx - 1.2f * density, cy - 1.2f * density, trackR + trenchPaint.strokeWidth * 0.32f, trenchInnerShadowPaint)
 
-        // 3. Raised sculpted center hub with its OWN subtle cast shadow into the trench
-        val hubOff = 2.6f * density
-        shadowPaint.color = Neumorph2Tokens.SHADOW_DARK
-        canvas.drawCircle(cx + hubOff, cy + hubOff, innerDialRadius, shadowPaint)
-        shadowPaint.color = Neumorph2Tokens.SHADOW_LIGHT_MID
-        canvas.drawCircle(cx - hubOff * 0.7f, cy - hubOff * 0.7f, innerDialRadius, shadowPaint)
+        // 3. Raised sculpted center hub casting soft 3D shadow into the circular groove
+        cachedHubShadow?.takeIf { !it.isRecycled }?.let { bmp ->
+            canvas.drawBitmap(bmp, null, hubShadowRect, bitmapPaint)
+        }
         canvas.drawCircle(cx, cy, innerDialRadius, innerDialPaint)
         canvas.drawCircle(cx, cy, innerDialRadius - 0.55f * density, innerDialBevelPaint)
 
-        // 4. Glowing rounded-cap progress sweep arc
+        // 4. Glowing rounded-cap Purple->Pink or Cyan sweep arc
         val startAngle = 140f
         val maxSweep = 260f
         val sweep = (maxSweep * progressFraction).coerceAtLeast(if (progressFraction > 0f) 10f else 0f)

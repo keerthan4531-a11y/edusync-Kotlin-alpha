@@ -3,80 +3,82 @@ package com.edusync.core.designsystem.UIengine.neumorphism2
 /**
  * Calibrated design token palette for **Pure Dark Neumorphism 2.0**.
  *
- * Engineered strictly for Pure Kotlin + Android XML Views (ZERO Jetpack Compose):
- * - Matte charcoal-slate canvas (#23262C) — never pure #000000 so both top-left light highlights
- *   (#3E4451) and bottom-right deep shadows (#0C0E11) sculpt bold, unmistakable 3D depth.
- * - Neumorphism 2.0 crisp 1dp directional border (#464C59 -> #383D47 -> #1A1C21) for WCAG clarity.
- * - Carved concave wells (#1A1C21 -> #21242B) with deep top-left trench (#111317) & bottom-right lip (#393E4A).
- * - Signature dual neon accents matching the studio UI kits:
- *   1) Electric Blue (#3378FF) -> Electric Violet (#8B52FF) -> Orchid Magenta (#EC48C8)
- *   2) Electric Cyan (#22D3EE -> #0EA5C6) for active segmented toggles, cyan pills & gauges.
+ * Strictly Pure Kotlin + Android XML Views (ZERO Jetpack Compose):
+ * - Matte charcoal-slate canvas (`#22252A`) — distinct from Obsidian `#1B1E26` and never pure
+ *   `#000000`, so soft-blurred top-left highlights (`#3D4350`) and deep pitch-black bottom-right
+ *   shadows (`#0B0D10`) pop with dramatic, unmistakable 3D relief.
+ * - Neumorphism 2.0 subtle `1dp` border (`#363B42` with `#454C59` top-left sheen).
+ * - Signature Dual Neon Accents directly matching the 3 reference screenshots:
+ *   1) Electric Purple `#5B5CE6` -> Electric Violet `#8B52FF` -> Neon Pink `#E03E8C`
+ *   2) Electric Cyan `#26D0CE` / `#00E5FF` for eyebrows, active tabs, toggles, badges & pressed rims.
  */
 object Neumorph2Tokens {
 
-    // --- Canvas & Sculpted Matte Dark Slate Surfaces ---
-    const val CANVAS = 0xFF23262C.toInt()
-    const val SHEET_SURFACE = 0xFF23262C.toInt()
+    // --- Canvas & Matte Charcoal-Slate Surfaces (#22252A exact match to reference kit) ---
+    const val CANVAS = 0xFF22252A.toInt()
+    const val SHEET_SURFACE = 0xFF22252A.toInt()
 
-    const val HERO_SURFACE_TOP = 0xFF2D313A.toInt()
-    const val HERO_SURFACE_BOTTOM = 0xFF202329.toInt()
+    const val HERO_SURFACE_TOP = 0xFF2B2F37.toInt()
+    const val HERO_SURFACE_BOTTOM = 0xFF1E2126.toInt()
 
-    const val SURFACE_TOP = 0xFF2A2E36.toInt()
-    const val SURFACE_BOTTOM = 0xFF21242A.toInt()
+    const val SURFACE_TOP = 0xFF282C33.toInt()
+    const val SURFACE_BOTTOM = 0xFF1F2228.toInt()
 
-    const val PILL_TOP = 0xFF2B2F38.toInt()
-    const val PILL_BOTTOM = 0xFF21242B.toInt()
+    const val PILL_TOP = 0xFF2A2E36.toInt()
+    const val PILL_BOTTOM = 0xFF202329.toInt()
 
-    const val INSET_TOP = 0xFF1A1C21.toInt()
+    // --- Carved Concave / Inset Recessed Well (#181A1E -> #20232A) ---
+    const val INSET_TOP = 0xFF181A1E.toInt()
     const val INSET_BOTTOM = 0xFF21242B.toInt()
-    const val INSET_TRENCH = 0xFF111317.toInt()
-    const val INSET_LIP = 0xFF393E4A.toInt()
-    const val PRESSED_SURFACE = 0xFF181A1F.toInt()
+    const val INSET_TRENCH = 0xFF101216.toInt()
+    const val INSET_LIP = 0xFF393F4C.toInt()
+    const val PRESSED_SURFACE = 0xFF191B1E.toInt()
 
-    const val DIAL_CENTER_TOP = 0xFF292D35.toInt()
-    const val DIAL_CENTER_BOTTOM = 0xFF1F2228.toInt()
+    const val DIAL_CENTER_TOP = 0xFF272B32.toInt()
+    const val DIAL_CENTER_BOTTOM = 0xFF1E2127.toInt()
 
-    // --- Multi-Step Dual Shadows (Soft Feathered Top-Left Light & Bottom-Right Deep Shadow) ---
-    const val SHADOW_LIGHT_OUTER = 0xFF2D3139.toInt()
-    const val SHADOW_LIGHT_MID = 0xFF353A44.toInt()
-    const val SHADOW_LIGHT = 0xFF3E4451.toInt()
+    // --- Soft Gaussian Dual Shadows (Bold Studio Contrast for Real 3D Depth) ---
+    const val SHADOW_LIGHT_OUTER = 0xFF2D3138.toInt()
+    const val SHADOW_LIGHT_MID = 0xFF343943.toInt()
+    const val SHADOW_LIGHT = 0xFF3F4654.toInt()
 
-    const val SHADOW_DARK_OUTER = 0xFF1A1C21.toInt()
-    const val SHADOW_DARK_MID = 0xFF131519.toInt()
-    const val SHADOW_DARK = 0xFF0C0E11.toInt()
+    const val SHADOW_DARK_OUTER = 0xFF16181B.toInt()
+    const val SHADOW_DARK_MID = 0xFF111317.toInt()
+    const val SHADOW_DARK = 0xFF0A0C0F.toInt()
 
-    const val INNER_SHADOW_DARK = 0xF20D0F13.toInt()
-    const val INNER_SHADOW_LIGHT = 0xD83D4350.toInt()
+    const val INNER_SHADOW_DARK = 0xF50A0C0F.toInt()
+    const val INNER_SHADOW_LIGHT = 0xDC3C4250.toInt()
 
-    // --- Neumorphism 2.0 Signature 1dp Directional Bevel Stroke ---
-    const val STROKE_BASE = 0xFF383D47.toInt()
-    const val BEVEL_TOP = 0xFF4A505F.toInt()
-    const val HERO_BEVEL_TOP = 0xFF52596A.toInt()
-    const val BEVEL_MID = 0xFF363B45.toInt()
-    const val BEVEL_BOTTOM = 0xFF191B21.toInt()
-    const val INSET_BEVEL_TOP = 0xFF101216.toInt()
+    // --- Neumorphism 2.0 Signature 1dp Directional Contrast Stroke ---
+    const val STROKE_BASE = 0xFF363B42.toInt()
+    const val BEVEL_TOP = 0xFF474E5C.toInt()
+    const val HERO_BEVEL_TOP = 0xFF515969.toInt()
+    const val BEVEL_MID = 0xFF363B42.toInt()
+    const val BEVEL_BOTTOM = 0xFF17191E.toInt()
+    const val INSET_BEVEL_TOP = 0xFF0E1014.toInt()
     const val INSET_BEVEL_BOTTOM = 0xFF3B414E.toInt()
 
-    // --- Signature Accent 1: Electric Blue -> Electric Violet -> Orchid Magenta ---
-    const val NEON_MAGENTA = 0xFFEC48C8.toInt()
+    // --- Signature Accent 1: Purple (#5B5CE6) -> Violet (#8B52FF) -> Pink (#E03E8C) ---
+    const val NEON_MAGENTA = 0xFFE03E8C.toInt()
     const val NEON_VIOLET = 0xFF8B52FF.toInt()
-    const val NEON_BLUE = 0xFF3378FF.toInt()
-    const val NEON_GLOW = 0x998B52FF.toInt()
-    const val NEON_RIM = 0x99F07BE0.toInt()
-    const val NEON_ACTIVE_TINT = 0xFFCC72FF.toInt()
+    const val NEON_BLUE = 0xFF5B5CE6.toInt()
+    const val NEON_GLOW = 0x8C8B52FF.toInt()
+    const val NEON_RIM = 0x90F06BB8.toInt()
+    const val NEON_ACTIVE_TINT = 0xFFE056FD.toInt()
 
     val NEON_GRADIENT_COLORS = intArrayOf(NEON_MAGENTA, NEON_VIOLET, NEON_BLUE)
     val NEON_GRADIENT_POSITIONS = floatArrayOf(0f, 0.48f, 1f)
 
-    // Sweep order for circular gauges (Blue -> Violet -> Magenta -> Blue)
+    // Sweep order for circular gauges (Purple -> Violet -> Pink -> Purple)
     val NEON_GAUGE_SWEEP_COLORS = intArrayOf(NEON_BLUE, NEON_VIOLET, NEON_MAGENTA, NEON_BLUE)
-    val NEON_GAUGE_SWEEP_POSITIONS = floatArrayOf(0f, 0.38f, 0.78f, 1f)
+    val NEON_GAUGE_SWEEP_POSITIONS = floatArrayOf(0f, 0.36f, 0.76f, 1f)
 
-    // --- Signature Accent 2: Electric Cyan (Segmented Toggles, Cyan CTAs & Meters) ---
-    const val CYAN_BRIGHT = 0xFF22D3EE.toInt()
+    // --- Signature Accent 2: Electric Cyan (#26D0CE / #00E5FF) ---
+    const val CYAN_BRIGHT = 0xFF26D0CE.toInt()
+    const val CYAN_ELECTRIC = 0xFF00E5FF.toInt()
     const val CYAN_DEEP = 0xFF0EA5C6.toInt()
-    const val CYAN_GLOW = 0x8822D3EE.toInt()
-    val CYAN_GRADIENT_COLORS = intArrayOf(CYAN_BRIGHT, CYAN_DEEP)
+    const val CYAN_GLOW = 0x8526D0CE.toInt()
+    val CYAN_GRADIENT_COLORS = intArrayOf(CYAN_ELECTRIC, CYAN_BRIGHT)
 
     // --- Pearl Silver Toggle Knob (OFF state) ---
     const val PEARL_OUTER_TOP = 0xFFF4F6FA.toInt()
@@ -87,9 +89,9 @@ object Neumorph2Tokens {
     // --- Typography & Dividers ---
     const val TEXT_PRIMARY = 0xFFFFFFFF.toInt()
     const val TEXT_SECONDARY = 0xFF9AA0AE.toInt()
-    const val TEXT_MUTED = 0xFF6E7483.toInt()
+    const val TEXT_MUTED = 0xFF727885.toInt()
     const val DIVIDER_DASH = 0x4C525866
-    const val NAV_INACTIVE = 0xFF828898.toInt()
+    const val NAV_INACTIVE = 0xFF7E8492.toInt()
 
     // --- Geometry (dp) ---
     const val RADIUS_HERO_DP = 22f

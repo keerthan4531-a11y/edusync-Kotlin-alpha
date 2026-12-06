@@ -28,7 +28,7 @@ object ThemeManager {
     enum class UiStyle(val title: String, val subtitle: String) {
         LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & luminous aurora"),
         LIQUID_GLASS_BLACK("Liquid Glass · Pure Black", "True #000000 OLED canvas & crystal glass"),
-        NEUMORPHISM_2_DARK("Dark Neumorphism 2.0", "Pure dark #23262C sculpted 3D & neon accents"),
+        NEUMORPHISM_2_DARK("Dark Neumorphism 2.0", "Matte #22252A soft 3D depth & neon accents"),
         NEUMORPHISM_DARK("Obsidian Neumorphism 2.0", "Velvet #1B1E26 sculpted tactile depth"),
         NEUMORPHISM_LIGHT("Ceramic Neumorphism 2.0", "Soft #E8ECF2 porcelain extruded daylight UI")
     }

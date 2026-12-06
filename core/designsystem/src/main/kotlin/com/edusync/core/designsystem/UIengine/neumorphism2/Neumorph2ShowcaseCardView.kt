@@ -12,7 +12,6 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.content.ContextCompat
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.Haptics
@@ -20,14 +19,13 @@ import com.edusync.core.designsystem.glass.Haptics
 /**
  * Interactive Pure Kotlin + XML **Dark Neumorphism 2.0 Live Studio Showcase Card**.
  *
- * Displays all signature tactile elements from the Dark Neumorphism 2.0 reference kits directly
- * inside the UI & Appearance screen — 100% Pure Kotlin + XML Views, zero Jetpack Compose:
- * 1. Sculpted matte `#23262C` extruded stage with zero-clip soft dual shadows + 1dp contrast rim.
- * 2. Deep carved Inset Search bar (`bg_neu2_inset`) + Extruded `+` Square button + Neon Record Orb.
- * 3. Interactive `Closed / Open` Segmented Toggle (`Neumorph2SegmentedToggleView`) that flips
- *    between Neon Purple-Pink & Electric Cyan accents live + Cyan/Neon Action Pills.
- * 4. Recessed vertical-slot Equalizer + Dual 3D Toggle Switches Panel.
- * 5. Dual large sculpted Circular Radial Gauges (`14 Km` & `78%`) with raised inner hubs.
+ * Renders ALL signature elements from the 3 reference screenshots with silky pre-baked
+ * Gaussian dual shadows and carved soft inner shadows:
+ * 1. Sculpted matte `#22252A` extruded stage with wide soft 3D shadows + 1dp border.
+ * 2. Deep soft-blurred Inset Search bar + Extruded `+` Square button + Neon Record Orb.
+ * 3. Interactive `Violet / Cyan` Segmented Toggle (`Closed / Open` style) + Cyan CTA Pill.
+ * 4. Soft-carved Vertical-Slot Equalizer + Dual 3D Toggle Switches Panel.
+ * 5. Dual large Sculpted Circular Radial Gauges (`14 Km` & `78%`) with raised inner hubs.
  */
 class Neumorph2ShowcaseCardView @JvmOverloads constructor(
     context: Context,
@@ -56,7 +54,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         orientation = VERTICAL
         clipChildren = false
         clipToPadding = false
-        setPadding(dp(20f), dp(20f), dp(20f), dp(20f))
+        setPadding(dp(24f), dp(24f), dp(24f), dp(24f))
         background = Neumorph2SurfaceDrawable(
             Neumorph2SurfaceDrawable.Style.HERO,
             Neumorph2Tokens.RADIUS_HERO_DP * density,
@@ -64,7 +62,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         )
         protectFromRetheme(this)
 
-        // Header eyebrow + live recessed status badge
+        // Header eyebrow + carved live pill
         val headerRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -72,7 +70,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
             clipToPadding = false
         }
         headerRow.addView(TextView(context).apply {
-            text = "NEUMORPHISM 2.0  •  LIVE KIT"
+            text = "DARK NEUMORPHISM 2.0  •  LIVE KIT"
             setTextSize(TypedValue.COMPLEX_UNIT_SP, 10.5f)
             letterSpacing = 0.09f
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
@@ -85,14 +83,18 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
             setTextColor(Neumorph2Tokens.TEXT_SECONDARY)
             gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(context, R.drawable.bg_neu2_inset)
+            background = Neumorph2SurfaceDrawable(
+                Neumorph2SurfaceDrawable.Style.RECESSED,
+                999f * density,
+                density
+            )
             setPadding(dp(11f), dp(5f), dp(11f), dp(5f))
             protectFromRetheme(this)
         }
         headerRow.addView(pillLive)
         addView(headerRow)
 
-        // Row 1: Deep Carved Inset Search Bar + Extruded Square '+' Button + Neon Record Orb
+        // Row 1: Soft-Blurred Carved Inset Search Bar + Extruded '+' Button + Neon Record Orb
         val topControlsRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -106,11 +108,15 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         val searchWell = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = ContextCompat.getDrawable(context, R.drawable.bg_neu2_inset)
-            setPadding(dp(14f), dp(10f), dp(12f), dp(10f))
+            background = Neumorph2SurfaceDrawable(
+                Neumorph2SurfaceDrawable.Style.RECESSED,
+                16f * density,
+                density
+            )
+            setPadding(dp(15f), dp(10f), dp(14f), dp(10f))
             protectFromRetheme(this)
-            layoutParams = LayoutParams(0, dp(44f), 1f).apply {
-                marginEnd = dp(10f)
+            layoutParams = LayoutParams(0, dp(46f), 1f).apply {
+                marginEnd = dp(8f)
             }
         }
         searchWell.addView(TextView(context).apply {
@@ -140,8 +146,8 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
                 density
             )
             protectFromRetheme(this)
-            layoutParams = LayoutParams(dp(46f), dp(46f)).apply {
-                marginStart = dp(8f)
+            layoutParams = LayoutParams(dp(50f), dp(50f)).apply {
+                marginStart = dp(6f)
             }
             val innerDot = View(context).apply {
                 background = GradientDrawable().apply {
@@ -165,7 +171,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         topControlsRow.addView(neonActionOrb)
         addView(topControlsRow)
 
-        // Row 2: Signature 'Closed / Open' Segmented Toggle + Glowing Cyan & Neon Pills
+        // Row 2: Signature 'Closed / Open' Segmented Toggle + Glowing Electric Cyan Action Pill
         val segmentedRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -179,23 +185,27 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         segmentedToggle = Neumorph2SegmentedToggleView(context).apply {
             setLabels("Violet", "Cyan")
             setSelectedIndex(0, animate = false)
-            layoutParams = LayoutParams(0, dp(44f), 1.15f).apply {
-                marginEnd = dp(10f)
+            layoutParams = LayoutParams(0, dp(48f), 1.15f).apply {
+                marginEnd = dp(8f)
             }
         }
 
         val cyanCtaPill = TextView(context).apply {
-            text = "Action"
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12.5f)
+            text = "Switch Accent"
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
             typeface = Typeface.create(Typeface.SANS_SERIF, Typeface.BOLD)
-            setTextColor(Color.parseColor("#0D1519"))
+            setTextColor(Color.parseColor("#0A151A"))
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
-            background = ContextCompat.getDrawable(context, R.drawable.bg_neu2_cyan_btn)
-            setPadding(dp(14f), 0, dp(14f), 0)
+            background = Neumorph2SurfaceDrawable(
+                Neumorph2SurfaceDrawable.Style.CYAN_PILL,
+                999f * density,
+                density
+            )
+            setPadding(dp(12f), 0, dp(12f), 0)
             protectFromRetheme(this)
-            layoutParams = LayoutParams(0, dp(42f), 0.85f)
+            layoutParams = LayoutParams(0, dp(46f), 0.85f)
             setOnClickListener {
                 Haptics.confirm(it)
                 val next = 1 - segmentedToggle.getSelectedIndex()
@@ -208,7 +218,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         segmentedRow.addView(cyanCtaPill)
         addView(segmentedRow)
 
-        // Row 3: Deep Recessed Vertical-Slot Equalizer (left) + Dual 3D Toggle Switches (right)
+        // Row 3: Deep Soft-Carved Vertical-Slot Equalizer (left) + Dual 3D Toggle Switches (right)
         val midRow = LinearLayout(context).apply {
             orientation = HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -220,7 +230,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         }
 
         equalizerView = Neumorph2EqualizerView(context).apply {
-            layoutParams = LayoutParams(0, dp(98f), 1.45f).apply {
+            layoutParams = LayoutParams(0, dp(100f), 1.45f).apply {
                 marginEnd = dp(12f)
             }
             setOnClickListener {
@@ -233,10 +243,14 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         val toggleWell = LinearLayout(context).apply {
             orientation = VERTICAL
             gravity = Gravity.CENTER
-            background = ContextCompat.getDrawable(context, R.drawable.bg_neu2_inset)
+            background = Neumorph2SurfaceDrawable(
+                Neumorph2SurfaceDrawable.Style.RECESSED,
+                18f * density,
+                density
+            )
             setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
             protectFromRetheme(this)
-            layoutParams = LayoutParams(0, dp(98f), 0.95f)
+            layoutParams = LayoutParams(0, dp(100f), 0.95f)
         }
         toggleTop = Neumorph2ToggleView(context).apply {
             setChecked(false, animate = false)
@@ -283,21 +297,20 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         }
         gaugePrimary = Neumorph2RadialGaugeView(context).apply {
             setMetric("14", "Streak", 0.74f, animate = false)
-            layoutParams = LayoutParams(0, dp(120f), 1f).apply {
-                marginEnd = dp(6f)
+            layoutParams = LayoutParams(0, dp(126f), 1f).apply {
+                marginEnd = dp(4f)
             }
         }
         gaugeSecondary = Neumorph2RadialGaugeView(context).apply {
             setMetric("78%", "Mastery", 0.78f, animate = false)
-            layoutParams = LayoutParams(0, dp(120f), 1f).apply {
-                marginStart = dp(6f)
+            layoutParams = LayoutParams(0, dp(126f), 1f).apply {
+                marginStart = dp(4f)
             }
         }
         gaugesRow.addView(gaugePrimary)
         gaugesRow.addView(gaugeSecondary)
         addView(gaugesRow)
 
-        // Wire Closed/Open Segmented Toggle to live-flip between Violet-Pink & Electric Cyan accents
         segmentedToggle.setOnSegmentChangedListener { _, idx ->
             val cyanMode = idx == 1
             equalizerView.setCyanAccent(cyanMode)
@@ -317,16 +330,20 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
             gravity = Gravity.CENTER
             isClickable = true
             isFocusable = true
-            background = ContextCompat.getDrawable(context, R.drawable.bg_neu2_pill_selector)
+            background = Neumorph2SurfaceDrawable(
+                Neumorph2SurfaceDrawable.Style.PILL,
+                14f * density,
+                density
+            )
             setPadding(0, 0, 0, 0)
             protectFromRetheme(this)
-            layoutParams = LayoutParams(dp(46f), dp(46f))
+            layoutParams = LayoutParams(dp(50f), dp(50f))
             setOnClickListener(onClick)
         }
     }
 
     private fun protectFromRetheme(v: View) {
-        v.setTag(R.id.tag_neu2_dark_applied, true)
+        v.setTag(R.id.tag_neu2_dark_applied, "locked")
         v.setTag(R.id.tag_neu_dark_applied, true)
         v.setTag(R.id.tag_neu_light_applied, true)
     }

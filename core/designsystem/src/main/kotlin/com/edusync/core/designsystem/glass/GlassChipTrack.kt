@@ -94,8 +94,12 @@ class GlassChipTrack @JvmOverloads constructor(
 
         val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
         if (isNeu2) {
-            setBackgroundResource(R.drawable.bg_neu2_inset)
-            setTag(R.id.tag_neu2_dark_applied, true)
+            background = Neumorph2SurfaceDrawable(
+                Neumorph2SurfaceDrawable.Style.RECESSED,
+                999f * dp,
+                dp
+            )
+            setTag(R.id.tag_neu2_dark_applied, "locked")
         }
         val activeInk = if (isNeu2) {
             Neumorph2Tokens.CYAN_BRIGHT

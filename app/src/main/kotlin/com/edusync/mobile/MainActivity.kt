@@ -29,6 +29,7 @@ import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.SectionStyleUnifier
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
@@ -207,6 +208,18 @@ class MainActivity : AppCompatActivity() {
                 binding.bottomDockRow.clipChildren = false
                 binding.navGlassContainer.elevation = 0f
                 binding.aiOrbContainer.elevation = 0f
+                val density = resources.displayMetrics.density
+                val innerOrbHolder = binding.aiOrbContainer.getChildAt(0) as? ViewGroup
+                innerOrbHolder?.getChildAt(0)?.let { disc ->
+                    disc.background = Neumorph2SurfaceDrawable(
+                        Neumorph2SurfaceDrawable.Style.NEON_ORB,
+                        Neumorph2Tokens.RADIUS_PILL_DP * density,
+                        density
+                    )
+                    disc.setTag(com.edusync.core.designsystem.R.id.tag_neu2_dark_applied, "locked")
+                }
+                binding.ivAiOrbSpark.imageTintList = null
+                binding.ivAiOrbSpark.setColorFilter(android.graphics.Color.WHITE)
             }
             ThemeManager.isDarkNeumorphism(this) -> {
                 binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
