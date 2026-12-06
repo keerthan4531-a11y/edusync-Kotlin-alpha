@@ -231,7 +231,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Pure dark #27292F soft 3D &amp; neon violet-blue"
+                android:text="Pure dark #23262C sculpted 3D &amp; neon accents"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="11.5sp" />
         </LinearLayout>

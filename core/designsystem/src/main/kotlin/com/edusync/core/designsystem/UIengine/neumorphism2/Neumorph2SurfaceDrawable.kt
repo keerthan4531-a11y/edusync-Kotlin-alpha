@@ -5,26 +5,26 @@ import android.graphics.Canvas
 import android.graphics.ColorFilter
 import android.graphics.LinearGradient
 import android.graphics.Paint
-import android.graphics.Path
 import android.graphics.PixelFormat
 import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
-import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.min
 
 /**
- * Pure Kotlin + Android Canvas **Dark Neumorphism 2.0** Surface Drawable.
+ * Pure Kotlin + Android Canvas **Zero-Clip Dark Neumorphism 2.0 Surface Drawable**.
  *
- * Implements tactile dual-shadow extrusion, carved concave inner-shadow wells,
- * neon Orchid->Violet->Azure glowing orbs/CTAs, and neon-ringed dark controls.
- *
- * 2GB RAM / 60fps Safety:
- * - Zero per-frame allocations (all Paints, RectFs, Paths, and Shaders cached in `onBoundsChange`).
- * - All Gaussian blur passes route through [AdaptiveShadowPainter] & [AdaptiveUiEngine.capabilities],
- *   automatically switching to zero-blur dual-feathered shadows on LITE / ULTRA_LITE phones.
+ * Key architectural advantage over naive outer-bleeding shadows:
+ * - Renders its entire multi-step soft top-left light highlight + deep bottom-right dark shadow
+ *   stack **strictly INSIDE the drawable's own bounds** (using a calibrated internal shadow zone),
+ *   so shadows NEVER clip inside `RecyclerView`, `ScrollView`, `NestedScrollView`, or `FrameLayout`.
+ * - Uses graduated multi-step feathered shadow passes (zero BlurMaskFilter required for 60fps on
+ *   2GB RAM Android 10/11 phones, enhanced with bounded Gaussian diffusion on ULTRA tier).
+ * - Renders unmistakable Neumorphism 2.0 1dp directional bevel borders (`#4A505F` -> `#363B45`
+ *   -> `#191B21`), deep carved concave cavities on ALL hardware tiers, and depressed glowing
+ *   inset feedback on press (`state_pressed`).
  */
 class Neumorph2SurfaceDrawable(
     private val style: Style,
@@ -33,118 +33,86 @@ class Neumorph2SurfaceDrawable(
 ) : Drawable() {
 
     enum class Style {
-        /** Sculpted raised dark graphite card with dual soft shadows + machined top-left highlight. */
+        /** Sculpted raised dark slate card with inward-padded dual shadows + 1dp contrast bevel. */
         RAISED,
-        /** Deeper hero card pedestal with wider shadow spread and richer specular sheen. */
+        /** Deeper hero card pedestal with wide soft shadow diffusion + prominent 1dp bevel rim. */
         HERO,
-        /** Tactile raised pill / button that depresses into a concave well when pressed. */
+        /** Tactile raised pill / icon button that depresses into a glowing cyan-rimmed cavity on press. */
         PILL,
-        /** Carved-in concave cavity (search bars, input fields, recessed tracks, recessed frames). */
+        /** Carved-in concave cavity (search bars, input wells, recessed frames) — bold on ALL tiers. */
         RECESSED,
-        /** Luminous Orchid -> Electric Violet -> Neon Azure glowing CTA pill or circular orb. */
+        /** Luminous Blue -> Electric Violet -> Orchid Magenta glowing CTA pill or circular orb. */
         NEON_ORB,
-        /** Raised dark circular/pill control encircled by a vibrant Orchid -> Blue neon border ring. */
+        /** Luminous Electric Cyan action pill (Screenshot #3 style) with drop shadow + top sheen. */
+        CYAN_PILL,
+        /** Raised dark circular/pill control encircled by a vibrant Blue -> Violet -> Magenta ring. */
         NEON_RING,
-        /** Velvet matte dark sheet background for bottom sheets and dialogs. */
+        /** Matte dark slate sheet background with top highlight rim for bottom sheets and dialogs. */
         SHEET
     }
 
     private var pressedState = false
     private val caps = AdaptiveUiEngine.capabilities()
 
-    private val lightBlurPx = when (style) {
-        Style.HERO -> 14.5f * density
-        Style.RAISED -> 11.0f * density
-        Style.PILL, Style.NEON_RING -> 8.2f * density
-        Style.RECESSED -> 7.0f * density
-        Style.NEON_ORB -> 10.5f * density
-        Style.SHEET -> 0f
+    /** Internal shadow margin reserved INSIDE drawable bounds so shadows can never be clipped. */
+    val shadowInsetPx: Float = when (style) {
+        Style.HERO -> 6.0f * density
+        Style.RAISED -> 4.6f * density
+        Style.PILL, Style.NEON_RING -> 3.4f * density
+        Style.NEON_ORB, Style.CYAN_PILL -> 3.2f * density
+        Style.RECESSED, Style.SHEET -> 0f
     }
 
-    private val darkBlurPx = when (style) {
-        Style.HERO -> 16.0f * density
-        Style.RAISED -> 12.0f * density
-        Style.PILL, Style.NEON_RING -> 9.0f * density
-        Style.RECESSED -> 7.5f * density
-        Style.NEON_ORB -> 11.0f * density
-        Style.SHEET -> 0f
-    }
-
-    private val offsetPx = when (style) {
-        Style.HERO -> 6.8f * density
-        Style.RAISED -> 5.2f * density
-        Style.PILL, Style.NEON_RING -> 3.8f * density
-        Style.RECESSED -> 4.0f * density
-        Style.NEON_ORB -> 3.0f * density
-        Style.SHEET -> 0f
-    }
-
-    private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Neumorph2Tokens.SHADOW_LIGHT
-        this.style = Paint.Style.FILL
-        if (lightBlurPx > 0f) {
-            AdaptiveShadowPainter.configureBlurPaint(this, lightBlurPx, caps)
-        }
-    }
-
-    private val darkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+    private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.style = Paint.Style.FILL }
+    private val shadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.style = Paint.Style.FILL }
+    private val blurDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Neumorph2Tokens.SHADOW_DARK
         this.style = Paint.Style.FILL
-        if (darkBlurPx > 0f) {
-            AdaptiveShadowPainter.configureBlurPaint(this, darkBlurPx, caps)
+        if (caps.enableNeumorphicBlurShadow) {
+            maskFilter = BlurMaskFilter(4.5f * density * caps.neumorphicBlurScale.coerceAtLeast(0.45f), BlurMaskFilter.Blur.NORMAL)
         }
     }
-
-    private val neonGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Neumorph2Tokens.NEON_GLOW
+    private val blurLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Neumorph2Tokens.SHADOW_LIGHT
         this.style = Paint.Style.FILL
-        AdaptiveShadowPainter.configureGlowPaint(this, 10.5f * density, caps)
+        if (caps.enableNeumorphicBlurShadow) {
+            maskFilter = BlurMaskFilter(4.0f * density * caps.neumorphicBlurScale.coerceAtLeast(0.45f), BlurMaskFilter.Blur.NORMAL)
+        }
     }
-
-    private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        this.style = Paint.Style.FILL
-    }
-
     private val bevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
         strokeWidth = when (this@Neumorph2SurfaceDrawable.style) {
-            Style.NEON_RING -> 1.9f * density
+            Style.NEON_RING -> 1.8f * density
             Style.HERO -> 1.2f * density
-            else -> 1.0f * density
+            else -> 1.05f * density
         }
     }
-
-    private val innerDarkStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Neumorph2Tokens.INNER_SHADOW_DARK
+    private val pressedRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.STROKE
-        strokeWidth = 5.6f * density
-        if (caps.enableConcaveInnerBlur) {
-            maskFilter = BlurMaskFilter(darkBlurPx.coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
+        strokeWidth = 1.4f * density
+        color = if (this@Neumorph2SurfaceDrawable.style == Style.PILL) {
+            Neumorph2Tokens.CYAN_BRIGHT
+        } else {
+            Neumorph2Tokens.NEON_VIOLET
         }
     }
+    private val rimOuterPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { this.style = Paint.Style.FILL }
 
-    private val innerLightStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Neumorph2Tokens.INNER_SHADOW_LIGHT
-        this.style = Paint.Style.STROKE
-        strokeWidth = 4.4f * density
-        if (caps.enableConcaveInnerBlur) {
-            maskFilter = BlurMaskFilter(lightBlurPx.coerceAtLeast(2f), BlurMaskFilter.Blur.NORMAL)
-        }
-    }
-
-    private val rectF = RectF()
+    private val outerRect = RectF()
+    private val faceRect = RectF()
     private val bevelRect = RectF()
-    private val shadowRect = RectF()
-    private val clipPath = Path()
-    private var resolvedRadius = cornerRadiusPx
+    private val scratchRect = RectF()
+    private var resolvedFaceRadius = cornerRadiusPx
 
     private var raisedShader: LinearGradient? = null
     private var recessedShader: LinearGradient? = null
+    private var recessedRimShader: LinearGradient? = null
     private var neonShader: LinearGradient? = null
+    private var cyanShader: LinearGradient? = null
 
     override fun isStateful(): Boolean =
         style == Style.RAISED || style == Style.HERO || style == Style.PILL ||
-            style == Style.NEON_ORB || style == Style.NEON_RING
+            style == Style.NEON_ORB || style == Style.CYAN_PILL || style == Style.NEON_RING
 
     override fun onStateChange(state: IntArray): Boolean {
         if (!isStateful) return false
@@ -159,17 +127,27 @@ class Neumorph2SurfaceDrawable(
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
-        rectF.set(bounds)
+        outerRect.set(bounds)
         if (bounds.isEmpty) return
+
+        // Clamp shadow inset so small views never collapse
+        val maxSafeInset = min(outerRect.width(), outerRect.height()) * 0.22f
+        val inset = min(shadowInsetPx, maxSafeInset)
+        faceRect.set(
+            outerRect.left + inset,
+            outerRect.top + inset,
+            outerRect.right - inset,
+            outerRect.bottom - inset
+        )
 
         val halfStroke = bevelPaint.strokeWidth * 0.5f
         bevelRect.set(
-            rectF.left + halfStroke,
-            rectF.top + halfStroke,
-            rectF.right - halfStroke,
-            rectF.bottom - halfStroke
+            faceRect.left + halfStroke,
+            faceRect.top + halfStroke,
+            faceRect.right - halfStroke,
+            faceRect.bottom - halfStroke
         )
-        resolvedRadius = min(cornerRadiusPx, min(rectF.width(), rectF.height()) / 2f)
+        resolvedFaceRadius = min(cornerRadiusPx, min(faceRect.width(), faceRect.height()) / 2f)
 
         val topColor = when (style) {
             Style.HERO -> Neumorph2Tokens.HERO_SURFACE_TOP
@@ -185,155 +163,247 @@ class Neumorph2SurfaceDrawable(
         }
 
         raisedShader = LinearGradient(
-            rectF.left, rectF.top, rectF.right, rectF.bottom,
-            topColor, bottomColor,
+            faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
+            intArrayOf(topColor, Neumorph2Tokens.CANVAS, bottomColor),
+            floatArrayOf(0f, 0.52f, 1f),
             Shader.TileMode.CLAMP
         )
         recessedShader = LinearGradient(
-            rectF.left, rectF.top, rectF.right, rectF.bottom,
+            faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
             Neumorph2Tokens.INSET_TOP, Neumorph2Tokens.INSET_BOTTOM,
             Shader.TileMode.CLAMP
         )
+        recessedRimShader = LinearGradient(
+            outerRect.left, outerRect.top, outerRect.right, outerRect.bottom,
+            intArrayOf(Neumorph2Tokens.SHADOW_DARK, Neumorph2Tokens.CANVAS, Neumorph2Tokens.INSET_LIP),
+            floatArrayOf(0f, 0.48f, 1f),
+            Shader.TileMode.CLAMP
+        )
         neonShader = LinearGradient(
-            rectF.left, rectF.top, rectF.right, rectF.bottom,
+            faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
             Neumorph2Tokens.NEON_GRADIENT_COLORS,
             Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+            Shader.TileMode.CLAMP
+        )
+        cyanShader = LinearGradient(
+            faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
+            Neumorph2Tokens.CYAN_GRADIENT_COLORS,
+            null,
             Shader.TileMode.CLAMP
         )
 
         bevelPaint.shader = when (style) {
             Style.NEON_RING -> neonShader
             Style.NEON_ORB -> LinearGradient(
-                rectF.left, rectF.top, rectF.right, rectF.bottom,
-                intArrayOf(0x88FFFFFF.toInt(), 0x22FFFFFF, Neumorph2Tokens.NEON_RIM),
+                faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
+                intArrayOf(0x90FFFFFF.toInt(), 0x26FFFFFF, Neumorph2Tokens.NEON_RIM),
                 floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
             )
-            Style.RECESSED -> LinearGradient(
-                rectF.left, rectF.top, rectF.right, rectF.bottom,
-                intArrayOf(Neumorph2Tokens.INSET_BEVEL_TOP, 0x06FFFFFF, Neumorph2Tokens.INSET_BEVEL_BOTTOM),
-                floatArrayOf(0f, 0.5f, 1f),
+            Style.CYAN_PILL -> LinearGradient(
+                faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
+                intArrayOf(0xAAFFFFFF.toInt(), 0x33FFFFFF, 0x20000000),
+                floatArrayOf(0f, 0.45f, 1f),
+                Shader.TileMode.CLAMP
+            )
+            Style.SHEET -> LinearGradient(
+                faceRect.left, faceRect.top, faceRect.left, faceRect.bottom,
+                intArrayOf(Neumorph2Tokens.BEVEL_TOP, 0x00363B45),
+                floatArrayOf(0f, 0.14f),
                 Shader.TileMode.CLAMP
             )
             else -> {
                 val topBevel = if (style == Style.HERO) Neumorph2Tokens.HERO_BEVEL_TOP else Neumorph2Tokens.BEVEL_TOP
                 LinearGradient(
-                    rectF.left, rectF.top, rectF.right, rectF.bottom,
+                    faceRect.left, faceRect.top, faceRect.right, faceRect.bottom,
                     intArrayOf(topBevel, Neumorph2Tokens.BEVEL_MID, Neumorph2Tokens.BEVEL_BOTTOM),
-                    floatArrayOf(0f, 0.46f, 1f),
+                    floatArrayOf(0f, 0.48f, 1f),
                     Shader.TileMode.CLAMP
                 )
             }
         }
-
-        clipPath.reset()
-        clipPath.addRoundRect(rectF, resolvedRadius, resolvedRadius, Path.Direction.CW)
     }
 
     override fun draw(canvas: Canvas) {
-        if (rectF.isEmpty) return
+        if (outerRect.isEmpty) return
 
         when (style) {
             Style.SHEET -> {
                 surfacePaint.shader = raisedShader
-                canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
-                canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
-                return
-            }
-            Style.NEON_ORB -> {
-                drawNeonOrb(canvas)
+                canvas.drawRoundRect(faceRect, resolvedFaceRadius, resolvedFaceRadius, surfacePaint)
+                canvas.drawRoundRect(bevelRect, resolvedFaceRadius, resolvedFaceRadius, bevelPaint)
                 return
             }
             Style.RECESSED -> {
-                drawConcaveWell(canvas, depthFactor = 1.0f)
+                drawCarvedConcaveWell(canvas, outerRect, min(cornerRadiusPx, min(outerRect.width(), outerRect.height()) / 2f))
+                return
+            }
+            Style.NEON_ORB -> {
+                drawVibrantButton(canvas, neonShader)
+                return
+            }
+            Style.CYAN_PILL -> {
+                drawVibrantButton(canvas, cyanShader)
                 return
             }
             else -> Unit
         }
 
         if (pressedState) {
-            drawConcaveWell(canvas, depthFactor = 0.72f)
+            drawPressedDepressedWell(canvas)
             return
         }
 
-        // 1. Sculpted Dual Outer Shadows (Top-Left Soft Graphite Light + Bottom-Right Deep Shadow)
-        AdaptiveShadowPainter.drawDualRaisedShadow(
-            canvas = canvas,
-            bounds = rectF,
-            scratchRect = shadowRect,
-            radius = resolvedRadius,
-            offsetPx = offsetPx,
-            lightPaint = lightShadowPaint,
-            darkPaint = darkShadowPaint,
-            caps = caps
-        )
+        // 1. Multi-step soft inward-bounded dual shadows (Top-Left Light + Bottom-Right Deep Shadow)
+        drawSoftBoundedDualShadows(canvas)
 
-        // 2. Smooth Matte Graphite Convex Fill
+        // 2. Sculpted 315° matte dark slate convex body
         surfacePaint.shader = raisedShader
-        canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
+        canvas.drawRoundRect(faceRect, resolvedFaceRadius, resolvedFaceRadius, surfacePaint)
 
-        // 3. Machined Top-Left Specular Bevel (or Luminous Neon Ring for NEON_RING)
-        canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
+        // 3. Signature Neumorphism 2.0 crisp 1dp directional bevel border
+        canvas.drawRoundRect(bevelRect, resolvedFaceRadius, resolvedFaceRadius, bevelPaint)
     }
 
-    private fun drawNeonOrb(canvas: Canvas) {
-        val glowAlpha = if (pressedState) 150 else 235
-        shadowRect.set(rectF)
-        shadowRect.offset(0f, if (pressedState) 1.2f * density else 2.6f * density)
-        AdaptiveShadowPainter.drawSoftGlow(
-            canvas = canvas,
-            glowRect = shadowRect,
-            radius = resolvedRadius,
-            glowPaint = neonGlowPaint,
-            alphaScale = glowAlpha,
-            density = density,
-            caps = caps
-        )
+    private fun drawSoftBoundedDualShadows(canvas: Canvas) {
+        val inset = faceRect.left - outerRect.left
+        if (inset <= 0.5f) return
 
-        surfacePaint.shader = neonShader
-        canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
-        canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
-    }
+        // A. Bottom-Right Deep Shadow Stack (3 graduated layers creating creamy soft drop depth)
+        drawShadowStep(canvas, +inset, +inset, 0f, Neumorph2Tokens.SHADOW_DARK_OUTER, resolvedFaceRadius + inset * 0.45f)
+        drawShadowStep(canvas, +inset * 0.78f, +inset * 0.78f, 0f, Neumorph2Tokens.SHADOW_DARK_MID, resolvedFaceRadius + inset * 0.25f)
+        drawShadowStep(canvas, +inset * 0.52f, +inset * 0.52f, 0f, Neumorph2Tokens.SHADOW_DARK, resolvedFaceRadius)
 
-    private fun drawConcaveWell(canvas: Canvas, depthFactor: Float) {
-        surfacePaint.shader = recessedShader
-        if (caps.enableConcaveInnerBlur) {
-            canvas.save()
-            canvas.clipPath(clipPath)
-            canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
+        // B. Top-Left Soft Highlight Stack (3 graduated layers creating tactile studio illumination)
+        drawShadowStep(canvas, -inset, -inset, 0f, Neumorph2Tokens.SHADOW_LIGHT_OUTER, resolvedFaceRadius + inset * 0.45f)
+        drawShadowStep(canvas, -inset * 0.74f, -inset * 0.74f, 0f, Neumorph2Tokens.SHADOW_LIGHT_MID, resolvedFaceRadius + inset * 0.25f)
+        drawShadowStep(canvas, -inset * 0.48f, -inset * 0.48f, 0f, Neumorph2Tokens.SHADOW_LIGHT, resolvedFaceRadius)
 
-            val depth = offsetPx * depthFactor
-            // Top-left deep inner trench shadow
-            shadowRect.set(
-                rectF.left - depth,
-                rectF.top - depth,
-                rectF.right + depth * 1.65f,
-                rectF.bottom + depth * 1.65f
-            )
-            canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerDarkStrokePaint)
+        // C. Optional ULTRA-tier bounded soft diffusion enhancement
+        if (caps.enableNeumorphicBlurShadow && inset >= 3.2f * density) {
+            val blurShift = inset * 0.50f
+            scratchRect.set(faceRect)
+            scratchRect.offset(-blurShift, -blurShift)
+            blurLightPaint.alpha = 135
+            canvas.drawRoundRect(scratchRect, resolvedFaceRadius, resolvedFaceRadius, blurLightPaint)
 
-            // Bottom-right soft ambient rim bounce
-            shadowRect.set(
-                rectF.left - depth * 1.65f,
-                rectF.top - depth * 1.65f,
-                rectF.right + depth,
-                rectF.bottom + depth
-            )
-            canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerLightStrokePaint)
-            canvas.restore()
-        } else {
-            // Fast 60fps zero-clipPath recessed cavity for LITE / ULTRA_LITE 2GB RAM devices
-            canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
+            scratchRect.set(faceRect)
+            scratchRect.offset(+blurShift, +blurShift)
+            blurDarkPaint.alpha = 185
+            canvas.drawRoundRect(scratchRect, resolvedFaceRadius, resolvedFaceRadius, blurDarkPaint)
         }
-        canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
+    }
+
+    private fun drawShadowStep(
+        canvas: Canvas,
+        dx: Float,
+        dy: Float,
+        expand: Float,
+        color: Int,
+        radius: Float
+    ) {
+        scratchRect.set(
+            (faceRect.left + dx - expand).coerceAtLeast(outerRect.left),
+            (faceRect.top + dy - expand).coerceAtLeast(outerRect.top),
+            (faceRect.right + dx + expand).coerceAtMost(outerRect.right),
+            (faceRect.bottom + dy + expand).coerceAtMost(outerRect.bottom)
+        )
+        shadowPaint.color = color
+        canvas.drawRoundRect(scratchRect, radius, radius, shadowPaint)
+    }
+
+    private fun drawVibrantButton(canvas: Canvas, shader: LinearGradient?) {
+        val inset = faceRect.left - outerRect.left
+        if (!pressedState && inset > 0.5f) {
+            drawShadowStep(canvas, +inset * 0.92f, +inset, 0f, Neumorph2Tokens.SHADOW_DARK_MID, resolvedFaceRadius + inset * 0.2f)
+            drawShadowStep(canvas, +inset * 0.55f, +inset * 0.68f, 0f, Neumorph2Tokens.SHADOW_DARK, resolvedFaceRadius)
+            drawShadowStep(canvas, -inset * 0.55f, -inset * 0.55f, 0f, Neumorph2Tokens.SHADOW_LIGHT_MID, resolvedFaceRadius)
+        }
+        surfacePaint.shader = shader
+        if (pressedState) {
+            scratchRect.set(faceRect)
+            scratchRect.offset(0f, 1.0f * density)
+            canvas.drawRoundRect(scratchRect, resolvedFaceRadius, resolvedFaceRadius, surfacePaint)
+            canvas.drawRoundRect(scratchRect, resolvedFaceRadius, resolvedFaceRadius, bevelPaint)
+        } else {
+            canvas.drawRoundRect(faceRect, resolvedFaceRadius, resolvedFaceRadius, surfacePaint)
+            canvas.drawRoundRect(bevelRect, resolvedFaceRadius, resolvedFaceRadius, bevelPaint)
+        }
+    }
+
+    /**
+     * Multi-step carved concave cavity that looks unmistakably recessed on EVERY Android device
+     * (ULTRA, BALANCED, AND 2GB RAM LITE) without expensive clipPath/BlurMaskFilter overhead.
+     */
+    private fun drawCarvedConcaveWell(canvas: Canvas, bounds: RectF, radius: Float) {
+        // 1. Outer 315° carved bevel rim (Deep dark top-left -> bright soft bottom-right catch-light)
+        rimOuterPaint.shader = recessedRimShader
+        canvas.drawRoundRect(bounds, radius, radius, rimOuterPaint)
+
+        // 2. Deep top-left inner trench shadow
+        val lip = 1.4f * density
+        scratchRect.set(
+            bounds.left + lip,
+            bounds.top + lip,
+            bounds.right - lip,
+            bounds.bottom - lip
+        )
+        val trenchRadius = (radius - lip).coerceAtLeast(2f)
+        shadowPaint.color = Neumorph2Tokens.INSET_TRENCH
+        canvas.drawRoundRect(scratchRect, trenchRadius, trenchRadius, shadowPaint)
+
+        // 3. Soft transition inner shadow step
+        val midInset = 2.6f * density
+        scratchRect.set(
+            bounds.left + midInset,
+            bounds.top + midInset,
+            bounds.right - lip * 1.15f,
+            bounds.bottom - lip * 1.15f
+        )
+        val midRadius = (radius - midInset).coerceAtLeast(2f)
+        shadowPaint.color = Neumorph2Tokens.SHADOW_DARK_OUTER
+        canvas.drawRoundRect(scratchRect, midRadius, midRadius, shadowPaint)
+
+        // 4. Recessed inner cavity floor (shifted slightly down-right to reveal deep top-left trench)
+        val deepInset = 3.8f * density
+        val lightRim = 1.8f * density
+        scratchRect.set(
+            (bounds.left + deepInset).coerceAtMost(bounds.centerX()),
+            (bounds.top + deepInset).coerceAtMost(bounds.centerY()),
+            (bounds.right - lightRim).coerceAtLeast(bounds.centerX()),
+            (bounds.bottom - lightRim).coerceAtLeast(bounds.centerY())
+        )
+        val floorRadius = (radius - deepInset * 0.75f).coerceAtLeast(2f)
+        surfacePaint.shader = recessedShader
+        canvas.drawRoundRect(scratchRect, floorRadius, floorRadius, surfacePaint)
+    }
+
+    private fun drawPressedDepressedWell(canvas: Canvas) {
+        // Depress strictly inside faceRect with dark recessed cavity + glowing Cyan/Violet stroke
+        shadowPaint.color = Neumorph2Tokens.INSET_TRENCH
+        canvas.drawRoundRect(faceRect, resolvedFaceRadius, resolvedFaceRadius, shadowPaint)
+
+        val inner = 1.6f * density
+        scratchRect.set(
+            faceRect.left + inner,
+            faceRect.top + inner,
+            faceRect.right - inner * 0.6f,
+            faceRect.bottom - inner * 0.6f
+        )
+        shadowPaint.color = Neumorph2Tokens.PRESSED_SURFACE
+        canvas.drawRoundRect(scratchRect, (resolvedFaceRadius - inner).coerceAtLeast(2f), (resolvedFaceRadius - inner).coerceAtLeast(2f), shadowPaint)
+
+        canvas.drawRoundRect(bevelRect, resolvedFaceRadius, resolvedFaceRadius, pressedRimPaint)
     }
 
     override fun setAlpha(alpha: Int) {
         surfacePaint.alpha = alpha
-        lightShadowPaint.alpha = alpha
-        darkShadowPaint.alpha = alpha
-        neonGlowPaint.alpha = alpha
+        shadowPaint.alpha = alpha
+        blurLightPaint.alpha = alpha
+        blurDarkPaint.alpha = alpha
         bevelPaint.alpha = alpha
+        pressedRimPaint.alpha = alpha
+        rimOuterPaint.alpha = alpha
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {

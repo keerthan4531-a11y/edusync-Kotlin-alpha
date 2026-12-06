@@ -1,0 +1,65 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML Dark Neumorphism 2.0 Extruded Pill / Icon Button -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 1. Outer Soft Bottom-Right Dark Shadow -->
+    <item
+        android:left="5dp"
+        android:top="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_dark_mid" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- 2. Core Deep Bottom-Right Contact Shadow -->
+    <item
+        android:left="4dp"
+        android:top="4dp"
+        android:right="1dp"
+        android:bottom="1dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_dark" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- 3. Top-Left Soft Highlight -->
+    <item
+        android:right="5dp"
+        android:bottom="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_light_mid" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- 4. Core Top-Left Crisp Highlight -->
+    <item
+        android:left="1dp"
+        android:top="1dp"
+        android:right="4dp"
+        android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_light" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- 5. Main Sculpted Pill Surface + 1dp Border -->
+    <item
+        android:left="3dp"
+        android:top="3dp"
+        android:right="3dp"
+        android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="@color/neu2_dark_surface_top"
+                android:endColor="@color/neu2_dark_surface_bottom" />
+            <corners android:radius="999dp" />
+            <stroke
+                android:width="1dp"
+                android:color="@color/neu2_dark_stroke" />
+        </shape>
+    </item>
+</layer-list>

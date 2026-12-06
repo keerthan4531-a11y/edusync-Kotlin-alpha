@@ -9,62 +9,39 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
-import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
-import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 
 /**
- * Pure Kotlin horizontal capsule progress fill drawable for **Dark Neumorphism 2.0**.
- * Renders the signature Neon Azure -> Electric Violet -> Orchid Magenta gradient fill
- * inside a recessed dark groove with zero per-frame allocations.
+ * Pure Kotlin horizontal progress fill drawable for Dark Neumorphism 2.0 `ProgressBar`s.
+ * Renders a smooth Electric Blue -> Electric Violet -> Orchid Magenta capsule with top gloss.
  */
 class Neumorph2ProgressFillDrawable(
     private val density: Float
 ) : Drawable() {
 
-    private val caps = AdaptiveUiEngine.capabilities()
-    private val rectF = RectF()
-    private val glowRect = RectF()
-
-    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val glossPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 0.85f * density
+        color = 0x58FFFFFF
     }
-
-    private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.FILL
-        color = Neumorph2Tokens.NEON_GLOW
-        AdaptiveShadowPainter.configureGlowPaint(this, 4.5f * density, caps)
-    }
+    private val fullRect = RectF()
+    private val clipRect = RectF()
 
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
-        rectF.set(bounds)
-        if (bounds.isEmpty) return
-        fillPaint.shader = LinearGradient(
-            rectF.left, rectF.centerY(), rectF.right, rectF.centerY(),
-            intArrayOf(
-                Neumorph2Tokens.NEON_BLUE,
-                Neumorph2Tokens.NEON_VIOLET,
-                Neumorph2Tokens.NEON_MAGENTA
-            ),
-            floatArrayOf(0f, 0.52f, 1f),
-            Shader.TileMode.CLAMP
-        )
-    }
-
-    override fun draw(canvas: Canvas) {
-        if (rectF.isEmpty) return
-        val levelFraction = (level / 10000f).coerceIn(0f, 1f)
-        if (levelFraction <= 0.005f) return
-
-        val fillW = (rectF.width() * levelFraction).coerceAtLeast(rectF.height())
-        val right = (rectF.left + fillW).coerceAtMost(rectF.right)
-        val radius = rectF.height() / 2f
-
-        glowRect.set(rectF.left, rectF.top, right, rectF.bottom)
-        if (caps.enableLuminousGlowBlur) {
-            AdaptiveShadowPainter.drawSoftGlow(canvas, glowRect, radius, glowPaint, 165, density, caps)
+        fullRect.set(bounds)
+        if (!bounds.isEmpty) {
+            fillPaint.shader = LinearGradient(
+                fullRect.left, fullRect.centerY(), fullRect.right, fullRect.centerY(),
+                intArrayOf(
+                    Neumorph2Tokens.NEON_BLUE,
+                    Neumorph2Tokens.NEON_VIOLET,
+                    Neumorph2Tokens.NEON_MAGENTA
+                ),
+                floatArrayOf(0f, 0.52f, 1f),
+                Shader.TileMode.CLAMP
+            )
         }
-        canvas.drawRoundRect(glowRect, radius, radius, fillPaint)
     }
 
     override fun onLevelChange(level: Int): Boolean {
@@ -72,9 +49,26 @@ class Neumorph2ProgressFillDrawable(
         return true
     }
 
+    override fun draw(canvas: Canvas) {
+        if (fullRect.isEmpty || level <= 0) return
+        val fraction = (level / 10000f).coerceIn(0f, 1f)
+        val inset = 1.6f * density
+        val availW = (fullRect.width() - inset * 2f).coerceAtLeast(0f)
+        val fillW = (availW * fraction).coerceAtLeast(fullRect.height() - inset * 2f)
+        clipRect.set(
+            fullRect.left + inset,
+            fullRect.top + inset,
+            (fullRect.left + inset + fillW).coerceAtMost(fullRect.right - inset),
+            fullRect.bottom - inset
+        )
+        val r = clipRect.height() / 2f
+        canvas.drawRoundRect(clipRect, r, r, fillPaint)
+        canvas.drawRoundRect(clipRect, r, r, glossPaint)
+    }
+
     override fun setAlpha(alpha: Int) {
         fillPaint.alpha = alpha
-        glowPaint.alpha = alpha
+        glossPaint.alpha = alpha
     }
 
     override fun setColorFilter(colorFilter: ColorFilter?) {

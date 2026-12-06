@@ -468,7 +468,7 @@ class MainActivity : AppCompatActivity() {
         val tabRow = binding.liquidNavPillContainer.tabRow
         val isNeu2 = ThemeManager.isNeumorphism2Dark(this)
         val activeColor = if (isNeu2) {
-            Neumorph2Tokens.NEON_ACTIVE_TINT
+            Neumorph2Tokens.CYAN_BRIGHT
         } else {
             ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.edusync_accent)
         }

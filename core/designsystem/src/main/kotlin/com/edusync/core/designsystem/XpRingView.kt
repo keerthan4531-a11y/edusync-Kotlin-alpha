@@ -87,6 +87,15 @@ class XpRingView @JvmOverloads constructor(
     private val innerDialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
     }
+    private val innerDialShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Neumorph2Tokens.SHADOW_DARK
+    }
+    private val innerDialRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.0f * density
+        color = Neumorph2Tokens.STROKE_BASE
+    }
 
     fun setStrokeWidthDp(dp: Float) {
         strokeWidthPx = dp * density
@@ -167,9 +176,9 @@ class XpRingView @JvmOverloads constructor(
         }
 
         if (isNeu2) {
-            trackPaint.color = Neumorph2Tokens.INSET_TOP
-            grooveDarkPaint.color = Neumorph2Tokens.INNER_SHADOW_DARK
-            grooveLightPaint.color = Neumorph2Tokens.INNER_SHADOW_LIGHT
+            trackPaint.color = Neumorph2Tokens.INSET_TRENCH
+            grooveDarkPaint.color = Neumorph2Tokens.SHADOW_DARK
+            grooveLightPaint.color = Neumorph2Tokens.INSET_LIP
             innerDialPaint.shader = android.graphics.LinearGradient(
                 arcRect.left, arcRect.top, arcRect.right, arcRect.bottom,
                 Neumorph2Tokens.DIAL_CENTER_TOP, Neumorph2Tokens.DIAL_CENTER_BOTTOM,
@@ -203,9 +212,13 @@ class XpRingView @JvmOverloads constructor(
         canvas.drawArc(arcRect, 0f, 360f, false, trackPaint)
 
         if (isNeu2) {
-            val dialR = (arcRect.width() / 2f - strokeWidthPx * 0.65f).coerceAtLeast(0f)
+            val dialR = (arcRect.width() / 2f - strokeWidthPx * 0.62f).coerceAtLeast(0f)
             if (dialR > 0f) {
-                canvas.drawCircle(arcRect.centerX(), arcRect.centerY(), dialR, innerDialPaint)
+                val cx = arcRect.centerX()
+                val cy = arcRect.centerY()
+                canvas.drawCircle(cx + 2.2f * density, cy + 2.2f * density, dialR, innerDialShadowPaint)
+                canvas.drawCircle(cx, cy, dialR, innerDialPaint)
+                canvas.drawCircle(cx, cy, dialR - 0.5f * density, innerDialRimPaint)
             }
         }
 

@@ -230,7 +230,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Pure dark #27292F sculpted 3D &amp; neon violet-blue"
+                        android:text="Pure dark #23262C sculpted 3D &amp; neon accents"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>

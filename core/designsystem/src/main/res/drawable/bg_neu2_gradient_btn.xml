@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML Signature Purple-Blue-Magenta Neon Pill CTA with Drop Shadow + Specular Rim -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Deep Bottom-Right Cast Shadow -->
+    <item
+        android:left="4dp"
+        android:top="5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_dark" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- Subtle Top-Left Ambient Highlight -->
+    <item
+        android:right="4dp"
+        android:bottom="4dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_light_mid" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- Vibrant Blue -> Electric Violet -> Orchid Magenta Gradient Fill + Specular 1dp Rim -->
+    <item
+        android:left="2dp"
+        android:top="2dp"
+        android:right="2dp"
+        android:bottom="3dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="@color/neu2_accent_blue"
+                android:centerColor="@color/neu2_accent_violet"
+                android:endColor="@color/neu2_accent_magenta" />
+            <corners android:radius="999dp" />
+            <stroke
+                android:width="1dp"
+                android:color="#52FFFFFF" />
+        </shape>
+    </item>
+</layer-list>

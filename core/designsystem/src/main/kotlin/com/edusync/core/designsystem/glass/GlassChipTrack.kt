@@ -22,6 +22,7 @@ import android.graphics.LinearGradient
 import android.graphics.Shader
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import kotlin.math.abs
 import kotlin.math.max
@@ -49,6 +50,11 @@ class GlassChipTrack @JvmOverloads constructor(
     private val pillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val pillRect = RectF()
     private val rim = GlassView.rim(22f * dp, dp)
+    private val neu2ActivePill = Neumorph2SurfaceDrawable(
+        Neumorph2SurfaceDrawable.Style.PILL,
+        999f * dp,
+        dp
+    )
 
     private val leftHolder = FloatValueHolder(0f)
     private val rightHolder = FloatValueHolder(0f)
@@ -86,12 +92,21 @@ class GlassChipTrack @JvmOverloads constructor(
         row.removeAllViews()
         placed = false
 
-        val activeInk = if (ThemeManager.isNeumorphism2Dark(context)) {
-            Color.WHITE
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
+        if (isNeu2) {
+            setBackgroundResource(R.drawable.bg_neu2_inset)
+            setTag(R.id.tag_neu2_dark_applied, true)
+        }
+        val activeInk = if (isNeu2) {
+            Neumorph2Tokens.CYAN_BRIGHT
         } else {
             ContextCompat.getColor(context, R.color.mobile_color_on_inverse_surface)
         }
-        val idleInk = ContextCompat.getColor(context, R.color.mobile_color_on_surface)
+        val idleInk = if (isNeu2) {
+            Neumorph2Tokens.TEXT_SECONDARY
+        } else {
+            ContextCompat.getColor(context, R.color.mobile_color_on_surface)
+        }
 
         labels.forEachIndexed { idx, label ->
             val tv = TextView(context).apply {
@@ -153,12 +168,17 @@ class GlassChipTrack @JvmOverloads constructor(
     }
 
     private fun updateInk() {
-        val activeInk = if (ThemeManager.isNeumorphism2Dark(context)) {
-            Color.WHITE
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
+        val activeInk = if (isNeu2) {
+            Neumorph2Tokens.CYAN_BRIGHT
         } else {
             ContextCompat.getColor(context, R.color.mobile_color_on_inverse_surface)
         }
-        val idleInk = ContextCompat.getColor(context, R.color.mobile_color_on_surface)
+        val idleInk = if (isNeu2) {
+            Neumorph2Tokens.TEXT_SECONDARY
+        } else {
+            ContextCompat.getColor(context, R.color.mobile_color_on_surface)
+        }
         for (i in 0 until row.childCount) {
             (row.getChildAt(i) as? TextView)?.setTextColor(if (i == selectedIndex) activeInk else idleInk)
         }
@@ -202,17 +222,18 @@ class GlassChipTrack @JvmOverloads constructor(
             pillRect.set(l, t, r, b)
             val radius = (b - t) / 2f
             if (ThemeManager.isNeumorphism2Dark(context)) {
-                pillPaint.shader = LinearGradient(
-                    l, t, r, b,
-                    Neumorph2Tokens.NEON_GRADIENT_COLORS,
-                    Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
-                    Shader.TileMode.CLAMP
+                neu2ActivePill.setBounds(
+                    pillRect.left.toInt(),
+                    pillRect.top.toInt(),
+                    pillRect.right.toInt(),
+                    pillRect.bottom.toInt()
                 )
+                neu2ActivePill.draw(canvas)
             } else {
                 pillPaint.shader = null
                 pillPaint.color = ContextCompat.getColor(context, R.color.mobile_color_inverse_surface)
+                canvas.drawRoundRect(pillRect, radius, radius, pillPaint)
             }
-            canvas.drawRoundRect(pillRect, radius, radius, pillPaint)
         }
         super.dispatchDraw(canvas)
         if (ThemeManager.isLiquidGlass(context)) {

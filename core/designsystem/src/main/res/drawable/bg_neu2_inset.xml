@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML Carved Concave / Inset Recessed Cavity (Zero-Blur 60fps 3D Depth) -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- 1. Outer 315° Carved Rim: Deep Dark Top-Left -> Bright Soft Bottom-Right Lip -->
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="@color/neu2_dark_shadow_dark"
+                android:centerColor="@color/neu2_dark_bg"
+                android:endColor="@color/neu2_dark_inset_lip" />
+            <corners android:radius="16dp" />
+        </shape>
+    </item>
+
+    <!-- 2. Inner Deep Top-Left Trench Shadow -->
+    <item
+        android:left="1.5dp"
+        android:top="1.5dp"
+        android:right="1.5dp"
+        android:bottom="1.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_inset_trench" />
+            <corners android:radius="14.5dp" />
+        </shape>
+    </item>
+
+    <!-- 3. Recessed Floor (Shifted slightly down-right to expose deep top-left inner shadow) -->
+    <item
+        android:left="4dp"
+        android:top="4dp"
+        android:right="2dp"
+        android:bottom="2dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="315"
+                android:startColor="@color/neu2_dark_inset_bg"
+                android:endColor="@color/neu2_dark_inset_bottom" />
+            <corners android:radius="12.5dp" />
+        </shape>
+    </item>
+</layer-list>

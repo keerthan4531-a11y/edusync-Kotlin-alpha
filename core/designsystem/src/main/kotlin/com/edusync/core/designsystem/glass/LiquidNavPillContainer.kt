@@ -23,6 +23,7 @@ import com.edusync.core.designsystem.DesignTokens.ObsidianDark
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 
 /**
@@ -84,6 +85,11 @@ class LiquidNavPillContainer @JvmOverloads constructor(
     private var cachedStyle: ThemeManager.UiStyle? = null
     private var cachedShader: LinearGradient? = null
     private var cachedNeonRimShader: LinearGradient? = null
+    private val neu2RecessedPill = Neumorph2SurfaceDrawable(
+        Neumorph2SurfaceDrawable.Style.RECESSED,
+        999f * density,
+        density
+    )
 
     private val leftHolder = FloatValueHolder(0f)
     private val rightHolder = FloatValueHolder(0f)
@@ -310,8 +316,15 @@ class LiquidNavPillContainer @JvmOverloads constructor(
 
             canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
         } else if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
-            // Sculpted recessed dark capsule encircled by Orchid->Violet->Azure neon ring
-            canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+            // Deep carved concave dark capsule encircled by subtle Blue->Violet->Magenta rim
+            neu2RecessedPill.alpha = (255 * alphaFactor).toInt().coerceIn(0, 255)
+            neu2RecessedPill.setBounds(
+                pillRect.left.toInt(),
+                pillRect.top.toInt(),
+                pillRect.right.toInt(),
+                pillRect.bottom.toInt()
+            )
+            neu2RecessedPill.draw(canvas)
             canvas.drawRoundRect(pillRect, radius, radius, neu2RimPaint)
         } else {
             canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
@@ -326,8 +339,8 @@ class LiquidNavPillContainer @JvmOverloads constructor(
             val bottomY = pillRect.bottom - 3.2f * density
             ledRect.set(cx - barHalfW, bottomY - barH, cx + barHalfW, bottomY)
             if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
-                ledGlowPaint.color = Neumorph2Tokens.NEON_GLOW
-                ledCorePaint.color = Neumorph2Tokens.NEON_MAGENTA
+                ledGlowPaint.color = Neumorph2Tokens.CYAN_GLOW
+                ledCorePaint.color = Neumorph2Tokens.CYAN_BRIGHT
             } else {
                 ledGlowPaint.color = 0xAA60A5FA.toInt()
                 ledCorePaint.color = 0xFF93C5FD.toInt()

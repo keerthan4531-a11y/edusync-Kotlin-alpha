@@ -33,6 +33,7 @@ import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import java.util.Random
 import kotlin.math.min
@@ -82,6 +83,11 @@ class GlassView @JvmOverloads constructor(
         strokeWidth = 0.85f * density
     }
     private val neuShadowRect = RectF()
+    private var neu2SurfaceDrawable: Neumorph2SurfaceDrawable? = null
+    private val neu2TopBarDividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Neumorph2Tokens.STROKE_BASE
+        strokeWidth = 1f * density
+    }
 
     private var recordedX = Int.MIN_VALUE
     private var recordedY = Int.MIN_VALUE
@@ -272,6 +278,16 @@ class GlassView @JvmOverloads constructor(
 
         if (w > 0 && h > 0) {
             configureNeumorphicPaints(w.toFloat(), h.toFloat())
+            if (ThemeManager.isNeumorphism2Dark(context) && liquidEnabled) {
+                val style = if ((tag as? String)?.equals("neu_hero", ignoreCase = true) == true) {
+                    Neumorph2SurfaceDrawable.Style.HERO
+                } else {
+                    Neumorph2SurfaceDrawable.Style.RAISED
+                }
+                neu2SurfaceDrawable = Neumorph2SurfaceDrawable(style, r, density).apply {
+                    setBounds(0, 0, w, h)
+                }
+            }
             barSheenPaint.shader = LinearGradient(
                 0f, 0f, 0f, h.toFloat(),
                 intArrayOf(0x16FFFFFF, 0x05FFFFFF, 0x00FFFFFF),
@@ -438,26 +454,42 @@ class GlassView @JvmOverloads constructor(
         val faded = if (useFadeLayer) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
         val r = if (liquidEnabled) radius(width, height) else 0f
         if (r > 0f) {
-            (parent as? ViewGroup)?.let { p ->
-                if (ThemeManager.canUnclipForShadowBleed(p)) {
-                    p.clipChildren = false
-                    p.clipToPadding = false
+            if (isNeu2Dark) {
+                val d = neu2SurfaceDrawable ?: Neumorph2SurfaceDrawable(
+                    if ((tag as? String)?.equals("neu_hero", ignoreCase = true) == true) {
+                        Neumorph2SurfaceDrawable.Style.HERO
+                    } else {
+                        Neumorph2SurfaceDrawable.Style.RAISED
+                    },
+                    r,
+                    density
+                ).also {
+                    it.setBounds(0, 0, width, height)
+                    neu2SurfaceDrawable = it
                 }
-            }
-            AdaptiveShadowPainter.drawDualRaisedShadow(
-                canvas = canvas,
-                bounds = rimRect,
-                scratchRect = neuShadowRect,
-                radius = r,
-                offsetPx = if (isNeu2Dark) 4.6f * density else neuOffset,
-                lightPaint = neuLightShadowPaint,
-                darkPaint = neuDarkShadowPaint,
-                caps = currentCaps
-            )
+                d.draw(canvas)
+            } else {
+                (parent as? ViewGroup)?.let { p ->
+                    if (ThemeManager.canUnclipForShadowBleed(p)) {
+                        p.clipChildren = false
+                        p.clipToPadding = false
+                    }
+                }
+                AdaptiveShadowPainter.drawDualRaisedShadow(
+                    canvas = canvas,
+                    bounds = rimRect,
+                    scratchRect = neuShadowRect,
+                    radius = r,
+                    offsetPx = neuOffset,
+                    lightPaint = neuLightShadowPaint,
+                    darkPaint = neuDarkShadowPaint,
+                    caps = currentCaps
+                )
 
-            // Sculpted convex surface + crisp Neumorphism 2.0 bevel
-            canvas.drawRoundRect(rimRect, r, r, neuSurfacePaint)
-            canvas.drawRoundRect(bevelRect, r, r, neuBevelPaint)
+                // Sculpted convex surface + crisp Neumorphism 2.0 bevel
+                canvas.drawRoundRect(rimRect, r, r, neuSurfacePaint)
+                canvas.drawRoundRect(bevelRect, r, r, neuBevelPaint)
+            }
         } else {
             tintPaint.color = when {
                 isLightNeu -> CeramicLight.CANVAS
@@ -465,6 +497,9 @@ class GlassView @JvmOverloads constructor(
                 else -> ObsidianDark.CANVAS
             }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
+            if (isNeu2Dark && height > 2) {
+                canvas.drawLine(0f, height - 0.5f * density, width.toFloat(), height - 0.5f * density, neu2TopBarDividerPaint)
+            }
         }
         if (faded >= 0) {
             canvas.drawRect(0f, (height - fadeBottomPx).toFloat(), width.toFloat(), height.toFloat(), fadePaint)
