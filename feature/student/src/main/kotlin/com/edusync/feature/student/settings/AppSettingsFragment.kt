@@ -6,6 +6,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.feature.student.databinding.FragmentAppSettingsBinding
 
 class AppSettingsFragment : Fragment() {
@@ -26,7 +27,7 @@ class AppSettingsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         binding.btnBackAppSettings.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.rowOpenUi.setOnClickListener {
-            parentFragmentManager.beginTransaction()
+            UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, UiAppearanceFragment())
                 .addToBackStack("ui_appearance")
                 .commit()

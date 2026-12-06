@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.feature.student.databinding.FragmentSettingsBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.profile.EditProfileFragment
@@ -28,7 +29,7 @@ class SettingsFragment : Fragment() {
         binding.btnBackSettings.setOnClickListener { parentFragmentManager.popBackStack() }
 
         val open: (Fragment, String) -> Unit = { target, tag ->
-            parentFragmentManager.beginTransaction()
+            UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, target)
                 .addToBackStack(tag)
                 .commit()

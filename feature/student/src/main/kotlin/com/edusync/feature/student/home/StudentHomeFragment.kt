@@ -21,6 +21,9 @@ import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LeaderboardEntry
 import com.edusync.core.model.LearningStage
@@ -58,8 +61,8 @@ class StudentHomeFragment : Fragment() {
             val screenPaint = Paint().apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
             }
-            binding.ivXpCrystal.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
-            binding.ivPointsCoin.setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
+            LowRamRenderGuard.applySafeScreenBlend(binding.ivXpCrystal, screenPaint)
+            LowRamRenderGuard.applySafeScreenBlend(binding.ivPointsCoin, screenPaint)
         } else {
             val density = resources.displayMetrics.density
             val radius = 8f * density
@@ -85,7 +88,7 @@ class StudentHomeFragment : Fragment() {
         }
 
         val navigate: (Fragment, String) -> Unit = { target, tag ->
-            parentFragmentManager.beginTransaction()
+            UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, target)
                 .addToBackStack(tag)
                 .commit()
@@ -117,6 +120,8 @@ class StudentHomeFragment : Fragment() {
         binding.challengeEasyRow.setOnClickListener {
             if (StudentRepository.completeDailyChallenge("easy")) {
                 Haptics.confirm(it)
+                ConfettiBurstView.trigger(it)
+                UiMotionKit.animateBadgePop(it)
                 GlassToast.show(requireContext(), "Warmup completed! +10 pts")
             } else {
                 GlassToast.show(requireContext(), "Already completed today ✓")
@@ -125,6 +130,8 @@ class StudentHomeFragment : Fragment() {
         binding.challengeMediumRow.setOnClickListener {
             if (StudentRepository.completeDailyChallenge("medium")) {
                 Haptics.confirm(it)
+                ConfettiBurstView.trigger(it)
+                UiMotionKit.animateBadgePop(it)
                 GlassToast.show(requireContext(), "Core Practice completed! +30 pts")
             } else {
                 GlassToast.show(requireContext(), "Already completed today ✓")
@@ -133,6 +140,8 @@ class StudentHomeFragment : Fragment() {
         binding.challengeHardRow.setOnClickListener {
             if (StudentRepository.completeDailyChallenge("hard")) {
                 Haptics.confirm(it)
+                ConfettiBurstView.trigger(it)
+                UiMotionKit.animateBadgePop(it)
                 GlassToast.show(requireContext(), "Deep Focus completed! +50 pts")
             } else {
                 GlassToast.show(requireContext(), "Already completed today ✓")
@@ -190,9 +199,9 @@ class StudentHomeFragment : Fragment() {
                     binding.tvRingPercent.text = "$ringPercent% XP"
                     binding.xpRingHome.setProgressPercent(ringPercent, animate = true)
 
-                    binding.tvXpValue.text = nf.format(session.xp)
-                    binding.tvCoinsValue.text = nf.format(session.coins)
-                    binding.tvHeroStreak.text = "${session.currentStreak}d"
+                    UiMotionKit.animateNumberCountUp(binding.tvXpValue, session.xp)
+                    UiMotionKit.animateNumberCountUp(binding.tvCoinsValue, session.coins)
+                    UiMotionKit.animateNumberCountUp(binding.tvHeroStreak, session.currentStreak, suffix = "d", useGrouping = false)
 
                     val unlockedStages = LearningStage.entries.count { session.xp >= it.unlockXp }
                     binding.tvQuickStagesMeta.text = "$unlockedStages/4 unlocked"

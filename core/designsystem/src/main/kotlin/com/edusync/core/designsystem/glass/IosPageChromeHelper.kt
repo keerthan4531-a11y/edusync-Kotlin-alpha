@@ -282,6 +282,7 @@ object IosPageChromeHelper {
     }
 
     private fun animateSubtleEntrance(root: View) {
+        if (root.getTag(R.id.tag_stagger_animated) == true) return
         val reduceMotion = runCatching {
             Settings.Global.getFloat(
                 root.context.contentResolver,

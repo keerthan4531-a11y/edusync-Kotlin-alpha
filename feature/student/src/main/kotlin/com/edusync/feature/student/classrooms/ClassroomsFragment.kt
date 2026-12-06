@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.PendingClassroomInvite
@@ -25,7 +26,7 @@ class ClassroomsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private val adapter = ClassroomAdapter { classroom ->
-        parentFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
             .replace((requireView().parent as ViewGroup).id, ClassroomDetailFragment.newInstance(classroom.id, classroom.name))
             .addToBackStack("classroom_detail")
             .commit()

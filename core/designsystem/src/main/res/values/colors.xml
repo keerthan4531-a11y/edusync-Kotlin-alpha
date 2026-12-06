@@ -61,4 +61,10 @@
     <color name="status_low">#059669</color>
     <color name="status_success">#059669</color>
     <color name="status_warning">#C27803</color>
+
+    <!-- High-contrast semantic tokens for scrim/badge surfaces (Light & Dark safe) -->
+    <color name="color_on_scrim_primary">#FFFFFF</color>
+    <color name="color_on_scrim_secondary">#E2E8F0</color>
+    <color name="color_on_scrim_accent">#FBBF24</color>
+    <color name="color_on_streak_dot">#FFFFFF</color>
 </resources>

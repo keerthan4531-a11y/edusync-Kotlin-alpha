@@ -24,6 +24,9 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.designsystem.glass.IosPageChromeHelper
@@ -106,7 +109,9 @@ class MainActivity : AppCompatActivity() {
                     v.post {
                         ThemeManager.applyAppearanceToTree(v)
                         GlassRimHelper.applyToTree(v)
+                        LowRamRenderGuard.optimizeScrollTree(v)
                         applySafeScrollPadding(v)
+                        UiMotionKit.animateStaggeredEntrance(v)
                         val session = SessionRepository.session.value
                         if (session != null && binding.topBarWrapper.visibility == View.VISIBLE) {
                             val fallback = tabsForRole(session.role).getOrNull(selectedTabIndex)?.label
@@ -246,23 +251,28 @@ class MainActivity : AppCompatActivity() {
     private var lastSystemBottomInset = 0
 
     private fun applyEdgeToEdgeInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.rootContainer) { _, insets ->
-            val bars = insets.getInsets(
-                WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
-            )
-            lastSystemTopInset = bars.top
-            lastSystemBottomInset = bars.bottom
-            binding.topBarWrapper.updatePadding(top = bars.top)
+        UiSafeInsetsHelper.installEdgeToEdgeWithIme(
+            rootContainer = binding.rootContainer,
+            fragmentContainer = binding.fragmentContainer
+        ) { metrics ->
+            lastSystemTopInset = metrics.topSystemInset
+            lastSystemBottomInset = metrics.bottomSystemInset
+            binding.topBarWrapper.updatePadding(top = metrics.topSystemInset)
 
             val params = binding.bottomDockRow.layoutParams as android.widget.FrameLayout.LayoutParams
             val baseBottom = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_bottom_margin)
-            params.bottomMargin = baseBottom + bars.bottom
+            params.bottomMargin = baseBottom + metrics.bottomSystemInset
             binding.bottomDockRow.layoutParams = params
+
+            if (metrics.isKeyboardOpen) {
+                setBottomDockHidden(hidden = true, animate = true)
+            } else {
+                setBottomDockHidden(hidden = false, animate = true)
+            }
 
             supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view?.let { v ->
                 applySafeScrollPadding(v)
             }
-            insets
         }
     }
 
@@ -275,12 +285,11 @@ class MainActivity : AppCompatActivity() {
         val minTopPad = lastSystemTopInset + titleH + (12 * density).toInt()
         val minBottomPad = lastSystemBottomInset + navH + navBottom + (20 * density).toInt()
 
-        if (fragmentRoot.paddingTop > 0 && fragmentRoot.paddingTop < minTopPad) {
-            fragmentRoot.updatePadding(top = minTopPad)
-        }
-        if (fragmentRoot.paddingBottom > 0 && fragmentRoot.paddingBottom < minBottomPad) {
-            fragmentRoot.updatePadding(bottom = minBottomPad)
-        }
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            fragmentRoot = fragmentRoot,
+            minTopPad = minTopPad,
+            minBottomPad = minBottomPad
+        )
     }
 
     private fun setupTopBarAndOrbActions() {
@@ -337,7 +346,7 @@ class MainActivity : AppCompatActivity() {
     private fun openCampusMail() {
         setBottomDockHidden(hidden = false, animate = true)
         Motion.frostIn(binding.fragmentContainer)
-        supportFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(supportFragmentManager.beginTransaction())
             .replace(R.id.fragmentContainer, MailFragment())
             .addToBackStack("campus_mail")
             .commit()

@@ -14,6 +14,7 @@ import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.feature.student.databinding.FragmentProfileBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
@@ -47,7 +48,7 @@ class ProfileFragment : Fragment() {
             "${ThemeManager.getUiStyle(ctx).title}  •  ${AdaptiveUiEngine.getActiveTier(ctx).badgeLabel}"
 
         val open: (Fragment, String) -> Unit = { target, tag ->
-            parentFragmentManager.beginTransaction()
+            UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, target)
                 .addToBackStack(tag)
                 .commit()
@@ -94,9 +95,9 @@ class ProfileFragment : Fragment() {
                     binding.tvProfileName.text = user.name
                     binding.tvProfileMeta.text = "${user.role.displayName}  •  ${user.departmentName}"
                     binding.tvProfileBio.text = acad.bio.ifBlank { "Focused on continuous learning & projects" }
-                    binding.tvProfileXp.text = nf.format(user.xp)
-                    binding.tvProfileCoins.text = nf.format(user.coins)
-                    binding.tvProfileStreak.text = "${user.currentStreak}d"
+                    UiMotionKit.animateNumberCountUp(binding.tvProfileXp, user.xp)
+                    UiMotionKit.animateNumberCountUp(binding.tvProfileCoins, user.coins)
+                    UiMotionKit.animateNumberCountUp(binding.tvProfileStreak, user.currentStreak, suffix = "d", useGrouping = false)
 
                     val level = (user.xp / 500) + 1
                     val intoLevel = user.xp % 500

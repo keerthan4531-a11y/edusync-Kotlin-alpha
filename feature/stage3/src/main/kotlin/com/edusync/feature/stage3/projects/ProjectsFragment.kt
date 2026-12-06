@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage3Repository
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.model.ProjectItem
 import com.edusync.feature.stage3.databinding.FragmentProjectsBinding
 import com.edusync.feature.stage3.workspace.ProjectWorkspaceFragment
@@ -61,7 +62,7 @@ class ProjectsFragment : Fragment() {
                     bottomMargin = (10 * density).toInt()
                 }
                 setOnClickListener {
-                    parentFragmentManager.beginTransaction()
+                    UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                         .replace((requireView().parent as ViewGroup).id, ProjectWorkspaceFragment.newInstance(proj.id))
                         .addToBackStack("workspace")
                         .commit()

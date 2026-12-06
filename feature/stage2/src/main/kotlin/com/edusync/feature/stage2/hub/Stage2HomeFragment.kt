@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.feature.stage2.arena.CodingArenaFragment
 import com.edusync.feature.stage2.battle.CodeBattleFragment
 import com.edusync.feature.stage2.boss.BossBattleFragment
@@ -53,7 +54,7 @@ class Stage2HomeFragment : Fragment() {
 
     private fun openModule(fragment: Fragment) {
         val containerId = (requireView().parent as ViewGroup).id
-        parentFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
             .replace(containerId, fragment)
             .addToBackStack(fragment::class.java.simpleName)
             .commit()

@@ -21,6 +21,8 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningStage
@@ -47,7 +49,7 @@ class StagesFragment : Fragment() {
 
         binding.btnOpenLearningPath.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            parentFragmentManager.beginTransaction()
+            UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, LearningPathFragment())
                 .addToBackStack("learning_path")
                 .commit()
@@ -286,7 +288,7 @@ class StagesFragment : Fragment() {
                 setImageResource(artRes)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 if (isLiquidGlass && (stage == LearningStage.STAGE_2 || stage == LearningStage.STAGE_4)) {
-                    setLayerType(View.LAYER_TYPE_HARDWARE, screenPaint)
+                    LowRamRenderGuard.applySafeScreenBlend(this, screenPaint)
                 } else {
                     setLayerType(View.LAYER_TYPE_NONE, null)
                 }
@@ -379,7 +381,7 @@ class StagesFragment : Fragment() {
     }
 
     private fun openStage(fragment: Fragment, tag: String) {
-        parentFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
             .replace((requireView().parent as ViewGroup).id, fragment)
             .addToBackStack(tag)
             .commit()

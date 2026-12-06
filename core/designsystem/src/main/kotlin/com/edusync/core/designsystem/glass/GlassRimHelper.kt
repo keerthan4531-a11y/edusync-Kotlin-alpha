@@ -8,6 +8,7 @@ import android.view.ViewGroup
 import com.edusync.core.designsystem.DesignTokens
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 
 /**
  * Automatically applies iOS 26 45° AGSL BlendMode.PLUS specular rim ([GlassView.rim])
@@ -21,18 +22,20 @@ object GlassRimHelper {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         val ctx = root.context
         if (!ThemeManager.isLiquidGlass(ctx)) return
+        if (!LowRamRenderGuard.shouldAttachGlassRim(ctx)) return
 
         val cardCs = ctx.getDrawable(R.drawable.bg_glass_card)?.constantState
         val pillCs = ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState
         if (cardCs == null && pillCs == null) return
 
-        applyRecursive(root, cardCs, pillCs)
+        applyRecursive(root, cardCs, pillCs, LowRamRenderGuard.shouldUseRimBlur(ctx))
     }
 
     private fun applyRecursive(
         view: View,
         cardCs: Drawable.ConstantState?,
-        pillCs: Drawable.ConstantState?
+        pillCs: Drawable.ConstantState?,
+        enableBlur: Boolean
     ) {
         if (view.getTag(TAG_RIM_APPLIED) != true) {
             val bgCs = view.background?.constantState
@@ -43,7 +46,7 @@ object GlassRimHelper {
                 else -> -1f
             }
             if (cornerPx > 0f) {
-                val rim = GlassView.rim(cornerPx, density)
+                val rim = GlassView.rim(cornerPx, density, enableBlur)
                 val existingFg = view.foreground
                 view.foreground = if (existingFg != null) {
                     LayerDrawable(arrayOf(existingFg, rim))
@@ -55,7 +58,7 @@ object GlassRimHelper {
         }
         if (view is ViewGroup) {
             for (i in 0 until view.childCount) {
-                applyRecursive(view.getChildAt(i), cardCs, pillCs)
+                applyRecursive(view.getChildAt(i), cardCs, pillCs, enableBlur)
             }
         }
     }

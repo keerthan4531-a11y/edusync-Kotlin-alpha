@@ -8,6 +8,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.VocabWord
 import com.edusync.feature.stage1.common.Stage1SpeechHelper
 import com.edusync.feature.stage1.databinding.BottomSheetFlashcardsBinding
@@ -43,25 +46,57 @@ class FlashcardsBottomSheet : BottomSheetDialogFragment() {
         binding.filterUnlearned.setOnClickListener { setFilter("unlearned") }
         binding.filterLearned.setOnClickListener { setFilter("learned") }
 
-        binding.flashcardSurface.setOnClickListener {
-            isFlipped = !isFlipped
-            renderCurrentCard()
-        }
-
-        binding.btnCardPrev.setOnClickListener {
-            if (filteredWords.isNotEmpty()) {
-                isFlipped = false
-                currentIndex = (currentIndex - 1 + filteredWords.size) % filteredWords.size
-                renderCurrentCard()
-            }
-        }
-
-        binding.btnCardNext.setOnClickListener {
+        val advanceNext: () -> Unit = {
             if (filteredWords.isNotEmpty()) {
                 isFlipped = false
                 currentIndex = (currentIndex + 1) % filteredWords.size
                 renderCurrentCard()
             }
+        }
+
+        val markGotItAndAdvance: (View) -> Unit = { anchor ->
+            val word = filteredWords.getOrNull(currentIndex)
+            if (word != null) {
+                Haptics.confirm(anchor)
+                ConfettiBurstView.trigger(anchor)
+                Stage1Repository.updateWordMastery(word.id, correctIncrement = true)
+                isFlipped = false
+                if (filteredWords.isNotEmpty()) {
+                    currentIndex = (currentIndex + 1) % filteredWords.size
+                }
+                renderCurrentCard()
+                UiMotionKit.animateBadgePop(binding.flashcardSurface)
+            }
+        }
+
+        binding.flashcardSurface.setOnClickListener { card ->
+            Haptics.nav(card, dragging = false)
+            UiMotionKit.flipCard3D(card) {
+                isFlipped = !isFlipped
+                renderCurrentCard()
+            }
+        }
+
+        UiMotionKit.attachSwipeCardGesture(
+            card = binding.flashcardSurface,
+            onSwipeLeft = { advanceNext() },
+            onSwipeRight = { markGotItAndAdvance(binding.flashcardSurface) }
+        )
+
+        binding.btnCardPrev.setOnClickListener {
+            if (filteredWords.isNotEmpty()) {
+                Haptics.nav(it, dragging = false)
+                isFlipped = false
+                currentIndex = (currentIndex - 1 + filteredWords.size) % filteredWords.size
+                renderCurrentCard()
+                UiMotionKit.animateBadgePop(binding.flashcardSurface)
+            }
+        }
+
+        binding.btnCardNext.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            advanceNext()
+            UiMotionKit.animateBadgePop(binding.flashcardSurface)
         }
 
         binding.btnCardSpeak.setOnClickListener {
@@ -75,13 +110,7 @@ class FlashcardsBottomSheet : BottomSheetDialogFragment() {
         }
 
         binding.btnCardGotIt.setOnClickListener {
-            val word = filteredWords.getOrNull(currentIndex) ?: return@setOnClickListener
-            Stage1Repository.updateWordMastery(word.id, correctIncrement = true)
-            isFlipped = false
-            if (filteredWords.isNotEmpty()) {
-                currentIndex = (currentIndex + 1) % filteredWords.size
-            }
-            renderCurrentCard()
+            markGotItAndAdvance(it)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -144,7 +173,7 @@ class FlashcardsBottomSheet : BottomSheetDialogFragment() {
         binding.tvFlashcardCount.text = "${currentIndex + 1} / ${filteredWords.size}"
         if (!isFlipped) {
             binding.tvCardMain.text = word.word
-            binding.tvCardSub.text = "Tap card to reveal meaning"
+            binding.tvCardSub.text = "Tap to 3D flip  •  Swipe → Got It"
         } else {
             binding.tvCardMain.text = word.meaning
             binding.tvCardSub.text = "Tamil: ${word.tamil}\n\"${word.example}\""

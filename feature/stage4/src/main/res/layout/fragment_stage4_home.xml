@@ -265,7 +265,7 @@
                         android:fontFamily="@font/edusync_display"
                         android:letterSpacing="0.10"
                         android:text="PLACEMENT PORTAL"
-                        android:textColor="#FBBF24"
+                        android:textColor="@color/color_on_scrim_accent"
                         android:textSize="10sp"
                         android:textStyle="bold" />
 
@@ -276,7 +276,7 @@
                         android:fontFamily="@font/edusync_display"
                         android:letterSpacing="-0.025"
                         android:text="Job Portal"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_scrim_primary"
                         android:textSize="22sp"
                         android:textStyle="bold" />
 
@@ -285,7 +285,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
                         android:text="Curated openings &amp; campus drives"
-                        android:textColor="#D6E0F5"
+                        android:textColor="@color/color_on_scrim_secondary"
                         android:textSize="12.5sp" />
                 </LinearLayout>
 

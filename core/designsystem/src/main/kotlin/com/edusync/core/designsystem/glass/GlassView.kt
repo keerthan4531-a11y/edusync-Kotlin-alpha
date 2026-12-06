@@ -495,11 +495,17 @@ class GlassView @JvmOverloads constructor(
                 "    }\n" +
                 "}\n"
 
-        fun rim(cornerPx: Float, density: Float): android.graphics.drawable.Drawable {
+        fun rim(
+            cornerPx: Float,
+            density: Float,
+            enableBlur: Boolean = AdaptiveUiEngine.capabilities().enableNeumorphicBlurShadow
+        ): android.graphics.drawable.Drawable {
             val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 style = Paint.Style.STROKE
                 strokeWidth = density
-                maskFilter = BlurMaskFilter(0.25f * density, BlurMaskFilter.Blur.NORMAL)
+                if (enableBlur) {
+                    maskFilter = BlurMaskFilter(0.25f * density, BlurMaskFilter.Blur.NORMAL)
+                }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                     blendMode = BlendMode.PLUS
                 }

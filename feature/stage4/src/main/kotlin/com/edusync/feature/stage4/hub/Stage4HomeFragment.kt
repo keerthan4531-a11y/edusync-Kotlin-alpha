@@ -9,6 +9,7 @@ import android.view.ViewOutlineProvider
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage4Repository
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.feature.stage4.alumni.AlumniNetworkFragment
 import com.edusync.feature.stage4.aptitude.AptitudeTestsFragment
 import com.edusync.feature.stage4.databinding.FragmentStage4HomeBinding
@@ -80,7 +81,7 @@ class Stage4HomeFragment : Fragment() {
 
     private fun openModule(fragment: Fragment) {
         val containerId = (requireView().parent as ViewGroup).id
-        parentFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
             .replace(containerId, fragment)
             .addToBackStack(fragment::class.java.simpleName)
             .commit()

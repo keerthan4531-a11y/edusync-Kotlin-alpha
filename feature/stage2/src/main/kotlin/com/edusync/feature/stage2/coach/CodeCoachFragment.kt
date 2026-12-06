@@ -7,6 +7,9 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
+import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -32,21 +35,36 @@ class CodeCoachFragment : Fragment() {
 
         binding.btnBackCoach.setOnClickListener { parentFragmentManager.popBackStack() }
 
-        binding.btnCoachHint.setOnClickListener {
+        binding.btnCoachHint.setOnClickListener { btn ->
             val code = binding.etCoachCode.text?.toString().orEmpty()
+            binding.shimmerCoachOutput.visibility = View.VISIBLE
+            binding.tvCoachOutput.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Give a hint for:\n$code")
                 )
+                if (_binding == null) return@launch
+                binding.shimmerCoachOutput.visibility = View.GONE
+                binding.tvCoachOutput.visibility = View.VISIBLE
                 binding.tvCoachOutput.text = "AI Coach: ${res.message}"
+                Haptics.nav(btn, dragging = false)
+                UiMotionKit.animateBadgePop(binding.tvCoachOutput)
             }
         }
 
-        binding.btnCoachRun.setOnClickListener {
+        binding.btnCoachRun.setOnClickListener { btn ->
             val code = binding.etCoachCode.text?.toString().orEmpty()
+            binding.shimmerCoachOutput.visibility = View.VISIBLE
+            binding.tvCoachOutput.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub("python", code)
+                if (_binding == null) return@launch
+                binding.shimmerCoachOutput.visibility = View.GONE
+                binding.tvCoachOutput.visibility = View.VISIBLE
                 binding.tvCoachOutput.text = "Execution: ${res.statusText}"
+                Haptics.confirm(btn)
+                ConfettiBurstView.trigger(btn)
+                UiMotionKit.animateBadgePop(binding.tvCoachOutput)
             }
         }
     }

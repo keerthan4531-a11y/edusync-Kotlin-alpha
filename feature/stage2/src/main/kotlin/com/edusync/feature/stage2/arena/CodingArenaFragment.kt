@@ -11,6 +11,9 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.CodingChallenge
@@ -45,21 +48,36 @@ class CodingArenaFragment : Fragment() {
             binding.etArenaCode.setText(selectedChallenge.initialCode[selectedLanguage].orEmpty())
         }
 
-        binding.btnArenaRun.setOnClickListener {
+        binding.btnArenaRun.setOnClickListener { btn ->
             val code = binding.etArenaCode.text?.toString().orEmpty()
+            binding.shimmerArenaOutput.visibility = View.VISIBLE
+            binding.tvArenaOutput.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub(selectedLanguage, code)
+                if (_binding == null) return@launch
+                binding.shimmerArenaOutput.visibility = View.GONE
+                binding.tvArenaOutput.visibility = View.VISIBLE
                 binding.tvArenaOutput.text = "Execution: ${res.statusText}"
+                Haptics.confirm(btn)
+                ConfettiBurstView.trigger(btn)
+                UiMotionKit.animateBadgePop(binding.tvArenaOutput)
             }
         }
 
-        binding.btnArenaReview.setOnClickListener {
+        binding.btnArenaReview.setOnClickListener { btn ->
             val code = binding.etArenaCode.text?.toString().orEmpty()
+            binding.shimmerArenaOutput.visibility = View.VISIBLE
+            binding.tvArenaOutput.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, code)
                 )
+                if (_binding == null) return@launch
+                binding.shimmerArenaOutput.visibility = View.GONE
+                binding.tvArenaOutput.visibility = View.VISIBLE
                 binding.tvArenaOutput.text = "AI Review: ${res.message}"
+                Haptics.nav(btn, dragging = false)
+                UiMotionKit.animateBadgePop(binding.tvArenaOutput)
             }
         }
 

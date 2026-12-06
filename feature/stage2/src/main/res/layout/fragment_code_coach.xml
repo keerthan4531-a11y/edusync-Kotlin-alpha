@@ -244,6 +244,15 @@
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
 
+            <com.edusync.core.designsystem.UIengine.ShimmerSkeletonView
+                android:id="@+id/shimmerCoachOutput"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_ide_surface"
+                android:padding="14dp"
+                android:visibility="gone" />
+
             <TextView
                 android:id="@+id/tvCoachOutput"
                 android:layout_width="match_parent"

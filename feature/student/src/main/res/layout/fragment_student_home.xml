@@ -717,7 +717,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -745,7 +745,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -773,7 +773,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -801,7 +801,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -829,7 +829,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -857,7 +857,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 
@@ -885,7 +885,7 @@
                         android:background="@drawable/bg_streak_dot_active"
                         android:gravity="center"
                         android:text="✓"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_streak_dot"
                         android:textSize="11sp"
                         android:textStyle="bold" />
 

@@ -8,4 +8,8 @@
     <item name="tag_font_applied" type="id" />
     <item name="tag_dynamic_material_observer" type="id" />
     <item name="tag_neu_hero" type="id" />
+    <item name="tag_stagger_animated" type="id" />
+    <item name="tag_countup_animator" type="id" />
+    <item name="tag_last_count_value" type="id" />
+    <item name="tag_animator_detach_guard" type="id" />
 </resources>

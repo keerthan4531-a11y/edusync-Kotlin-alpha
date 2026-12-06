@@ -10,6 +10,7 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 
@@ -114,7 +115,7 @@ object FacultyUiHelpers {
 
     fun navigateTo(from: Fragment, target: Fragment) {
         val containerId = (from.view?.parent as? ViewGroup)?.id ?: return
-        from.parentFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(from.parentFragmentManager.beginTransaction())
             .replace(containerId, target)
             .addToBackStack(null)
             .commit()
