@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.designsystem.glass.IosPageChromeHelper
@@ -66,10 +67,20 @@ class MainActivity : AppCompatActivity() {
         outState.putInt(KEY_SELECTED_TAB, selectedTabIndex)
     }
 
+    private val engineTierListener = AdaptiveUiEngine.TierChangeListener {
+        if (!isFinishing && !isDestroyed) {
+            binding.rootContainer.invalidate()
+            binding.topBarWrapper.invalidate()
+            binding.navGlassContainer.invalidate()
+            binding.aiOrbContainer.invalidate()
+        }
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
+        AdaptiveUiEngine.ensureInitialized(this)
         isRestoringActivity = savedInstanceState != null
         selectedTabIndex = savedInstanceState?.getInt(KEY_SELECTED_TAB, 0) ?: 0
         binding = ActivityMainBinding.inflate(layoutInflater)
@@ -181,6 +192,18 @@ class MainActivity : AppCompatActivity() {
                     }
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        AdaptiveUiEngine.addListener(engineTierListener)
+        AdaptiveUiEngine.attachWindow(window, this)
+    }
+
+    override fun onPause() {
+        AdaptiveUiEngine.detachWindow()
+        AdaptiveUiEngine.removeListener(engineTierListener)
+        super.onPause()
     }
 
     private fun configureMaterialBackdrop() {

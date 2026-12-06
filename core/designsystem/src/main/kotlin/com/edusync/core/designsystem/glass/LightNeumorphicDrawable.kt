@@ -12,6 +12,8 @@ import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
 import com.edusync.core.designsystem.DesignTokens.CeramicLight
+import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.min
 
 /**
@@ -49,16 +51,18 @@ class LightNeumorphicDrawable(
         Style.PRESSED -> 3.5f * density
     }
 
+    private val caps = AdaptiveUiEngine.capabilities()
+
     private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.SHADOW_LIGHT
         this.style = Paint.Style.FILL
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        AdaptiveShadowPainter.configureBlurPaint(this, blurPx, caps)
     }
 
     private val darkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.SHADOW_DARK
         this.style = Paint.Style.FILL
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        AdaptiveShadowPainter.configureBlurPaint(this, blurPx, caps)
     }
 
     private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -74,14 +78,18 @@ class LightNeumorphicDrawable(
         color = CeramicLight.INNER_SHADOW_DARK
         this.style = Paint.Style.STROKE
         strokeWidth = 5.2f * density
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        if (caps.enableConcaveInnerBlur) {
+            maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        }
     }
 
     private val innerLightStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.INNER_SHADOW_LIGHT
         this.style = Paint.Style.STROKE
         strokeWidth = 4.4f * density
-        maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        if (caps.enableConcaveInnerBlur) {
+            maskFilter = BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+        }
     }
 
     private val rectF = RectF()
@@ -156,44 +164,51 @@ class LightNeumorphicDrawable(
         val drawConcave = style == Style.PRESSED || pressedState
         if (drawConcave) {
             surfacePaint.shader = pressedShader
-            canvas.save()
-            canvas.clipPath(clipPath)
-            canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
+            if (caps.enableConcaveInnerBlur) {
+                canvas.save()
+                canvas.clipPath(clipPath)
+                canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
 
-            val depth = if (style == Style.PRESSED) offsetPx else offsetPx * 0.72f
-            // Top-left carved-in cool blue-slate shadow
-            shadowRect.set(
-                rectF.left - depth,
-                rectF.top - depth,
-                rectF.right + depth * 1.55f,
-                rectF.bottom + depth * 1.55f
-            )
-            canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerDarkStrokePaint)
+                val depth = if (style == Style.PRESSED) offsetPx else offsetPx * 0.72f
+                // Top-left carved-in cool blue-slate shadow
+                shadowRect.set(
+                    rectF.left - depth,
+                    rectF.top - depth,
+                    rectF.right + depth * 1.55f,
+                    rectF.bottom + depth * 1.55f
+                )
+                canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerDarkStrokePaint)
 
-            // Bottom-right crisp pure porcelain bounce light
-            shadowRect.set(
-                rectF.left - depth * 1.55f,
-                rectF.top - depth * 1.55f,
-                rectF.right + depth,
-                rectF.bottom + depth
-            )
-            canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerLightStrokePaint)
-            canvas.restore()
+                // Bottom-right crisp pure porcelain bounce light
+                shadowRect.set(
+                    rectF.left - depth * 1.55f,
+                    rectF.top - depth * 1.55f,
+                    rectF.right + depth,
+                    rectF.bottom + depth
+                )
+                canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, innerLightStrokePaint)
+                canvas.restore()
+            } else {
+                // Fast zero-clipPath carved-in cavity for BALANCED/LITE devices
+                canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
+            }
 
             // Crisp recessed hairline rim
             canvas.drawRoundRect(bevelRect, resolvedRadius, resolvedRadius, bevelPaint)
             return
         }
 
-        // 1. Top-Left Specular White Light Shadow
-        shadowRect.set(rectF)
-        shadowRect.offset(-offsetPx, -offsetPx)
-        canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, lightShadowPaint)
-
-        // 2. Bottom-Right Soft Tinted Cool Slate Shadow
-        shadowRect.set(rectF)
-        shadowRect.offset(offsetPx, offsetPx)
-        canvas.drawRoundRect(shadowRect, resolvedRadius, resolvedRadius, darkShadowPaint)
+        // 1 & 2. Top-Left Specular White Light + Bottom-Right Cool Slate Ambient Shadow
+        AdaptiveShadowPainter.drawDualRaisedShadow(
+            canvas = canvas,
+            bounds = rectF,
+            scratchRect = shadowRect,
+            radius = resolvedRadius,
+            offsetPx = offsetPx,
+            lightPaint = lightShadowPaint,
+            darkPaint = darkShadowPaint,
+            caps = caps
+        )
 
         // 3. Tactile Ceramic Convex Surface
         surfacePaint.shader = raisedShader

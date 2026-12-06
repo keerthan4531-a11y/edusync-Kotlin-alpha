@@ -9,6 +9,7 @@ import android.os.Build
 import android.view.View
 import android.view.animation.Interpolator
 import android.view.animation.PathInterpolator
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.cos
 import kotlin.math.exp
 import kotlin.math.ln
@@ -23,19 +24,21 @@ object Motion {
     private const val FROST_BLUR_DP = 14f
 
     fun frostIn(view: View) {
+        val caps = AdaptiveUiEngine.capabilities(view.context)
+        val scaledDuration = (FROST_MS * caps.animationDurationScale).toLong().coerceAtLeast(110L)
         view.animate().cancel()
         view.alpha = 0f
         view.animate()
             .alpha(1f)
-            .setDuration(FROST_MS)
+            .setDuration(scaledDuration)
             .setInterpolator(EMPHASIZED_DECELERATE)
             .withLayer()
             .start()
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+        if (!caps.enableFrostTransitionBlur || Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
         val density = view.resources.displayMetrics.density
         val startBlur = FROST_BLUR_DP * density
         ValueAnimator.ofFloat(startBlur, 0f).apply {
-            duration = FROST_MS
+            duration = scaledDuration
             interpolator = EMPHASIZED_DECELERATE
             addUpdateListener { anim ->
                 val r = anim.animatedValue as Float

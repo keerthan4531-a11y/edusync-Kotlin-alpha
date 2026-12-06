@@ -9,6 +9,7 @@ import androidx.dynamicanimation.animation.DynamicAnimation
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
 import com.edusync.core.designsystem.R
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 
 /**
  * iOS 26 Tactile Spring Press Physics Helper.
@@ -48,6 +49,24 @@ object TactileSpringHelper {
     fun attach(view: View, pressScaleOverride: Float? = null) {
         if (view.getTag(R.id.tag_tactile_spring_applied) == true) return
         view.setTag(R.id.tag_tactile_spring_applied, true)
+
+        val useSprings = AdaptiveUiEngine.capabilities(view.context).enableTactileSprings
+        if (!useSprings) {
+            // Ultra-lightweight press feedback for LITE/Android 10-11 devices (zero physics allocation)
+            view.setOnTouchListener { v, event ->
+                when (event.actionMasked) {
+                    MotionEvent.ACTION_DOWN -> {
+                        val target = pressScaleOverride ?: 0.975f
+                        v.animate().scaleX(target).scaleY(target).setDuration(70L).start()
+                    }
+                    MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                        v.animate().scaleX(1f).scaleY(1f).setDuration(110L).start()
+                    }
+                }
+                false
+            }
+            return
+        }
 
         val springX = SpringAnimation(view, DynamicAnimation.SCALE_X, 1f)
         val springY = SpringAnimation(view, DynamicAnimation.SCALE_Y, 1f)

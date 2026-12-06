@@ -10,6 +10,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.min
 
 /**
@@ -28,24 +30,26 @@ class LuminousGlowDrawable(
 
     private var pressedState = false
 
+    private val caps = AdaptiveUiEngine.capabilities()
+
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL
         when (this@LuminousGlowDrawable.style) {
             Style.PRIMARY_CTA -> {
                 color = 0x7A3B82F6
-                maskFilter = BlurMaskFilter(9.5f * density, BlurMaskFilter.Blur.NORMAL)
+                AdaptiveShadowPainter.configureGlowPaint(this, 9.5f * density, caps)
             }
             Style.LIGHT_OBSIDIAN_CTA -> {
                 color = 0x580F172A
-                maskFilter = BlurMaskFilter(8.0f * density, BlurMaskFilter.Blur.NORMAL)
+                AdaptiveShadowPainter.configureGlowPaint(this, 8.0f * density, caps)
             }
             Style.STREAK_DOT -> {
                 color = 0x88FB7185.toInt()
-                maskFilter = BlurMaskFilter(6.5f * density, BlurMaskFilter.Blur.NORMAL)
+                AdaptiveShadowPainter.configureGlowPaint(this, 6.5f * density, caps)
             }
             Style.LIVE_DOT -> {
                 color = 0x8C34D399.toInt()
-                maskFilter = BlurMaskFilter(4.5f * density, BlurMaskFilter.Blur.NORMAL)
+                AdaptiveShadowPainter.configureGlowPaint(this, 4.5f * density, caps)
             }
         }
     }
@@ -135,7 +139,6 @@ class LuminousGlowDrawable(
         if (rectF.isEmpty) return
 
         val glowAlpha = if (pressedState) 145 else 255
-        glowPaint.alpha = glowAlpha
         glowRect.set(rectF)
         when (style) {
             Style.PRIMARY_CTA -> glowRect.offset(0f, 1.8f * density)
@@ -145,7 +148,7 @@ class LuminousGlowDrawable(
             }
             else -> Unit
         }
-        canvas.drawRoundRect(glowRect, radius, radius, glowPaint)
+        AdaptiveShadowPainter.drawSoftGlow(canvas, glowRect, radius, glowPaint, glowAlpha, density, caps)
         canvas.drawRoundRect(rectF, radius, radius, fillPaint)
         if (style == Style.LIGHT_OBSIDIAN_CTA && glossPaint.shader != null) {
             canvas.drawRoundRect(rectF, radius, radius, glossPaint)

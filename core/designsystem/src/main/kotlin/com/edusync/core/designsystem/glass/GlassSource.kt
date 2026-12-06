@@ -8,6 +8,7 @@ import android.util.AttributeSet
 import android.view.ViewTreeObserver
 import android.widget.FrameLayout
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 
 /**
  * MEETUBE(glass): the page a [GlassView] frosts. On API 31+ its children are recorded into a
@@ -39,7 +40,8 @@ class GlassSource @JvmOverloads constructor(
             isAttachedToWindow &&
             visibility == VISIBLE &&
             (contentDrawListeners.isNotEmpty() || scrollSyncListeners.isNotEmpty()) &&
-            ThemeManager.isLiquidGlass(context)
+            ThemeManager.isLiquidGlass(context) &&
+            AdaptiveUiEngine.capabilities(context).enableLiveBackdropBlur
         ) {
             if (!scrollInvalidationPending) {
                 scrollInvalidationPending = true
@@ -96,7 +98,8 @@ class GlassSource @JvmOverloads constructor(
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             hwNode != null &&
             sampling &&
-            canvas.isHardwareAccelerated
+            canvas.isHardwareAccelerated &&
+            AdaptiveUiEngine.capabilities(context).enableLiveBackdropBlur
         ) {
             hwNode.setPosition(0, 0, width, height)
             val recording = hwNode.beginRecording()

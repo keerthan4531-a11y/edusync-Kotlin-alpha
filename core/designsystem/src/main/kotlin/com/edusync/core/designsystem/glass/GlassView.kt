@@ -30,6 +30,8 @@ import com.edusync.core.designsystem.DesignTokens.CeramicLight
 import com.edusync.core.designsystem.DesignTokens.ObsidianDark
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import java.util.Random
 import kotlin.math.min
 
@@ -64,20 +66,19 @@ class GlassView @JvmOverloads constructor(
     private val loc = IntArray(2)
     private val sourceLoc = IntArray(2)
 
-    // Cached zero-allocation Neumorphism 2.0 paints
+    private val caps get() = AdaptiveUiEngine.capabilities(context)
+
+    // Cached zero-allocation Neumorphism 2.0 paints (tier-calibrated)
     private val neuBlur = 9.5f * density
     private val neuOffset = 4.0f * density
-    private val neuLightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        maskFilter = BlurMaskFilter(neuBlur, BlurMaskFilter.Blur.NORMAL)
-    }
-    private val neuDarkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        maskFilter = BlurMaskFilter(neuBlur, BlurMaskFilter.Blur.NORMAL)
-    }
+    private val neuLightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    private val neuDarkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val neuSurfacePaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val neuBevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 0.85f * density
     }
+    private val neuShadowRect = RectF()
 
     private var recordedX = Int.MIN_VALUE
     private var recordedY = Int.MIN_VALUE
@@ -154,12 +155,17 @@ class GlassView @JvmOverloads constructor(
         // Only clip to outline in Liquid Glass mode; Neumorphism needs dual shadows to bleed cleanly
         clipToOutline = ThemeManager.isLiquidGlass(context)
 
-        noisePaint.shader = BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
-        noisePaint.alpha = NOISE_ALPHA
+        val initialCaps = caps
+        if (initialCaps.enableGlassNoise) {
+            noisePaint.shader = BitmapShader(noise(), Shader.TileMode.REPEAT, Shader.TileMode.REPEAT)
+            noisePaint.alpha = NOISE_ALPHA
+        }
 
         rimPaint.style = Paint.Style.STROKE
         rimPaint.strokeWidth = density
-        rimPaint.maskFilter = BlurMaskFilter(0.25f * density, BlurMaskFilter.Blur.NORMAL)
+        if (initialCaps.enableNeumorphicBlurShadow) {
+            rimPaint.maskFilter = BlurMaskFilter(0.25f * density, BlurMaskFilter.Blur.NORMAL)
+        }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             rimPaint.blendMode = BlendMode.PLUS
         }
@@ -170,10 +176,12 @@ class GlassView @JvmOverloads constructor(
         source?.removeContentDrawListener(onSourceContentDrawn)
         source?.removeScrollSyncListener(onSourceScroll)
         source = glassSource
-        if (glassSource != null && glassSource.node != null && node == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        if (glassSource != null && glassSource.node != null && node == null &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && caps.enableLiveBackdropBlur
+        ) {
             node = RenderNode("EduSync glass")
         }
-        if (isAttachedToWindow) {
+        if (isAttachedToWindow && caps.enableLiveBackdropBlur) {
             glassSource?.addContentDrawListener(onSourceContentDrawn)
             glassSource?.addScrollSyncListener(onSourceScroll)
         }
@@ -202,10 +210,13 @@ class GlassView @JvmOverloads constructor(
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        viewTreeObserver.addOnPreDrawListener(trackPosition)
-        source?.addContentDrawListener(onSourceContentDrawn)
-        source?.addScrollSyncListener(onSourceScroll)
-        if (liquidEnabled && ThemeManager.isLiquidGlass(context)) {
+        val currentCaps = caps
+        if (currentCaps.enableLiveBackdropBlur) {
+            viewTreeObserver.addOnPreDrawListener(trackPosition)
+            source?.addContentDrawListener(onSourceContentDrawn)
+            source?.addScrollSyncListener(onSourceScroll)
+        }
+        if (liquidEnabled && currentCaps.enableTiltSpecular && ThemeManager.isLiquidGlass(context)) {
             SpecularTiltController.register(context, tiltListener)
         }
     }
@@ -265,6 +276,9 @@ class GlassView @JvmOverloads constructor(
     }
 
     private fun configureNeumorphicPaints(w: Float, h: Float) {
+        val currentCaps = caps
+        AdaptiveShadowPainter.configureBlurPaint(neuLightShadowPaint, neuBlur, currentCaps)
+        AdaptiveShadowPainter.configureBlurPaint(neuDarkShadowPaint, neuBlur, currentCaps)
         if (ThemeManager.isLightNeumorphism(context)) {
             neuLightShadowPaint.color = CeramicLight.SHADOW_LIGHT
             neuDarkShadowPaint.color = CeramicLight.SHADOW_DARK
@@ -307,13 +321,16 @@ class GlassView @JvmOverloads constructor(
             return
         }
 
+        val currentCaps = caps
         val hwNode = node
         val src = source
-        val live = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+        val live = currentCaps.enableLiveBackdropBlur &&
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             hwNode != null && src != null && src.node != null &&
             canvas.isHardwareAccelerated && width > 0 && height > 0
 
-        val faded = if (fadeBottomPx > 0) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
+        val useFadeLayer = fadeBottomPx > 0 && currentCaps.enableSaveLayerFade
+        val faded = if (useFadeLayer) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
         if (live && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (backdropFraction > 0.01f) {
                 drawBackdrop(canvas, hwNode!!, src!!)
@@ -329,7 +346,9 @@ class GlassView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
 
         if (liquidEnabled) {
-            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), noisePaint)
+            if (currentCaps.enableGlassNoise && noisePaint.shader != null) {
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), noisePaint)
+            }
             val r = min(radius(width, height), min(rimStrokeRect.width(), rimStrokeRect.height()) / 2f)
                 .coerceAtLeast(0f)
             canvas.drawRoundRect(rimStrokeRect, r, r, rimPaint)
@@ -346,7 +365,9 @@ class GlassView @JvmOverloads constructor(
 
     private fun drawNeumorphicSurface(canvas: Canvas, isLightNeu: Boolean) {
         if (clipToOutline) clipToOutline = false
-        val faded = if (fadeBottomPx > 0) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
+        val currentCaps = caps
+        val useFadeLayer = fadeBottomPx > 0 && currentCaps.enableSaveLayerFade
+        val faded = if (useFadeLayer) canvas.saveLayer(0f, 0f, width.toFloat(), height.toFloat(), null) else -1
         val r = if (liquidEnabled) radius(width, height) else 0f
         if (r > 0f) {
             (parent as? ViewGroup)?.let { p ->
@@ -355,17 +376,16 @@ class GlassView @JvmOverloads constructor(
                     p.clipToPadding = false
                 }
             }
-            // Top-left light highlight shadow
-            canvas.save()
-            canvas.translate(-neuOffset, -neuOffset)
-            canvas.drawRoundRect(rimRect, r, r, neuLightShadowPaint)
-            canvas.restore()
-
-            // Bottom-right tinted dark ambient shadow
-            canvas.save()
-            canvas.translate(neuOffset, neuOffset)
-            canvas.drawRoundRect(rimRect, r, r, neuDarkShadowPaint)
-            canvas.restore()
+            AdaptiveShadowPainter.drawDualRaisedShadow(
+                canvas = canvas,
+                bounds = rimRect,
+                scratchRect = neuShadowRect,
+                radius = r,
+                offsetPx = neuOffset,
+                lightPaint = neuLightShadowPaint,
+                darkPaint = neuDarkShadowPaint,
+                caps = currentCaps
+            )
 
             // Sculpted convex surface + crisp Neumorphism 2.0 bevel
             canvas.drawRoundRect(rimRect, r, r, neuSurfacePaint)
@@ -411,7 +431,7 @@ class GlassView @JvmOverloads constructor(
             RenderEffect.createColorFilterEffect(ColorMatrixColorFilter(saturate)),
             Shader.TileMode.CLAMP
         )
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !liquidEnabled) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || !liquidEnabled || !caps.enableAgslRefraction) {
             return frost
         }
         val lens = (lensShader as? RuntimeShader) ?: RuntimeShader(REFRACTION_AGSL).also { lensShader = it }

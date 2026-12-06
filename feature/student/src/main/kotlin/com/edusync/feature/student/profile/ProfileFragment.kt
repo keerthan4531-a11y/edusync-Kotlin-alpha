@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.feature.student.databinding.FragmentProfileBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
@@ -41,7 +42,9 @@ class ProfileFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.xpRingProfile.setStrokeWidthDp(5.5f)
-        binding.tvCurrentEngineMeta.text = "Active: ${ThemeManager.getUiStyle(requireContext()).title}"
+        val ctx = requireContext()
+        binding.tvCurrentEngineMeta.text =
+            "${ThemeManager.getUiStyle(ctx).title}  •  ${AdaptiveUiEngine.getActiveTier(ctx).badgeLabel}"
 
         val open: (Fragment, String) -> Unit = { target, tag ->
             parentFragmentManager.beginTransaction()

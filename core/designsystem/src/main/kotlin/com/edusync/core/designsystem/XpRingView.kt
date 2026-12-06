@@ -12,6 +12,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.content.ContextCompat
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -43,16 +44,22 @@ class XpRingView @JvmOverloads constructor(
         color = ContextCompat.getColor(context, R.color.mobile_color_track)
     }
 
+    private val caps get() = AdaptiveUiEngine.capabilities(context)
+
     private val grooveDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = strokeWidthPx * 0.92f
-        maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
+        if (caps.enableXpRingGrooveBlur) {
+            maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
+        }
     }
 
     private val grooveLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = strokeWidthPx * 0.92f
-        maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
+        if (caps.enableXpRingGrooveBlur) {
+            maskFilter = BlurMaskFilter(2.5f * density, BlurMaskFilter.Blur.NORMAL)
+        }
     }
 
     private val progressPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -66,7 +73,9 @@ class XpRingView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
         strokeWidth = strokeWidthPx * 1.45f
-        maskFilter = BlurMaskFilter(6f * density, BlurMaskFilter.Blur.NORMAL)
+        if (caps.enableXpRingGlow) {
+            maskFilter = BlurMaskFilter(6f * density, BlurMaskFilter.Blur.NORMAL)
+        }
     }
 
     private val tipDotPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -94,8 +103,9 @@ class XpRingView @JvmOverloads constructor(
             return
         }
         val start = progressFraction
+        val durationMs = (720L * caps.animationDurationScale).toLong().coerceAtLeast(180L)
         animator = ValueAnimator.ofFloat(start, target).apply {
-            duration = 720L
+            duration = durationMs
             interpolator = DecelerateInterpolator(2.0f)
             addUpdateListener {
                 progressFraction = it.animatedValue as Float
@@ -154,8 +164,9 @@ class XpRingView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (arcRect.isEmpty) return
 
+        val currentCaps = caps
         val isNeu = ThemeManager.isLightNeumorphism(context) || ThemeManager.isDarkNeumorphism(context)
-        if (isNeu) {
+        if (isNeu && currentCaps.enableXpRingGrooveBlur) {
             // Sculpted recessed track groove
             canvas.drawArc(grooveShadowRect, 0f, 360f, false, grooveDarkPaint)
             canvas.drawArc(grooveLightRect, 0f, 360f, false, grooveLightPaint)
@@ -166,7 +177,9 @@ class XpRingView @JvmOverloads constructor(
         if (sweep > 0f) {
             canvas.save()
             canvas.rotate(-90f, width / 2f, height / 2f)
-            if (ThemeManager.isLiquidGlass(context) || ThemeManager.isDarkNeumorphism(context)) {
+            if (currentCaps.enableXpRingGlow &&
+                (ThemeManager.isLiquidGlass(context) || ThemeManager.isDarkNeumorphism(context))
+            ) {
                 canvas.drawArc(arcRect, 0f, sweep, false, glowPaint)
             }
             canvas.drawArc(arcRect, 0f, sweep, false, progressPaint)

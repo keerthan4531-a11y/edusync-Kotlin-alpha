@@ -10,6 +10,8 @@ import androidx.fragment.app.Fragment
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.EnginePreference
 import com.edusync.feature.student.databinding.FragmentUiAppearanceBinding
 
 class UiAppearanceFragment : Fragment() {
@@ -34,6 +36,11 @@ class UiAppearanceFragment : Fragment() {
         binding.cardStyleDarkNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
         binding.cardStyleLightNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
 
+        binding.btnPerfAuto.setOnClickListener { selectPerformance(EnginePreference.AUTO) }
+        binding.btnPerfUltra.setOnClickListener { selectPerformance(EnginePreference.ULTRA) }
+        binding.btnPerfBalanced.setOnClickListener { selectPerformance(EnginePreference.BALANCED) }
+        binding.btnPerfLite.setOnClickListener { selectPerformance(EnginePreference.LITE) }
+
         binding.btnFontSans.setOnClickListener { selectFont(ThemeManager.FontChoice.SANS) }
         binding.btnFontSerif.setOnClickListener { selectFont(ThemeManager.FontChoice.SERIF) }
         binding.btnFontMono.setOnClickListener { selectFont(ThemeManager.FontChoice.MONO) }
@@ -43,6 +50,15 @@ class UiAppearanceFragment : Fragment() {
         binding.btnScaleLarge.setOnClickListener { selectScale(ThemeManager.FontScale.LARGE) }
 
         refreshSelection()
+    }
+
+    private fun selectPerformance(pref: EnginePreference) {
+        val ctx = requireContext()
+        if (AdaptiveUiEngine.getPreference(ctx) == pref) return
+        AdaptiveUiEngine.setPreference(ctx, pref)
+        val tierTitle = AdaptiveUiEngine.getActiveTier(ctx).title
+        GlassToast.show(ctx, "Performance Engine: ${pref.label} ($tierTitle)")
+        requireActivity().recreate()
     }
 
     private fun selectStyle(style: ThemeManager.UiStyle) {
@@ -96,6 +112,16 @@ class UiAppearanceFragment : Fragment() {
             tv.setBackgroundResource(if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
             tv.setTextColor(if (active) onInverse else onSurface)
         }
+
+        val enginePref = AdaptiveUiEngine.getPreference(ctx)
+        val activeTier = AdaptiveUiEngine.getActiveTier(ctx)
+        binding.tvPerfEngineStatus.text = AdaptiveUiEngine.getStatusSummary(ctx)
+        binding.tvPerfEngineDesc.text = activeTier.summary
+
+        styleChip(binding.btnPerfAuto, enginePref == EnginePreference.AUTO)
+        styleChip(binding.btnPerfUltra, enginePref == EnginePreference.ULTRA)
+        styleChip(binding.btnPerfBalanced, enginePref == EnginePreference.BALANCED)
+        styleChip(binding.btnPerfLite, enginePref == EnginePreference.LITE)
 
         styleChip(binding.btnFontSans, font == ThemeManager.FontChoice.SANS)
         styleChip(binding.btnFontSerif, font == ThemeManager.FontChoice.SERIF)

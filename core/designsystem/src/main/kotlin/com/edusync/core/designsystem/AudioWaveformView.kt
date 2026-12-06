@@ -8,9 +8,11 @@ import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Shader
 import android.util.AttributeSet
+import android.os.SystemClock
 import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.core.content.ContextCompat
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.PI
 import kotlin.math.abs
 import kotlin.math.sin
@@ -27,9 +29,10 @@ class AudioWaveformView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     private val density = resources.displayMetrics.density
-    private val barCount = 28
+    private val barCount get() = AdaptiveUiEngine.capabilities(context).waveformBarCount
     private var phase = 0f
     private var active = false
+    private var lastFrameUptimeMs = 0L
     private var animator: ValueAnimator? = null
 
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -65,6 +68,11 @@ class AudioWaveformView @JvmOverloads constructor(
             repeatCount = ValueAnimator.INFINITE
             interpolator = LinearInterpolator()
             addUpdateListener {
+                if (visibility != VISIBLE) return@addUpdateListener
+                val now = SystemClock.uptimeMillis()
+                val minInterval = AdaptiveUiEngine.capabilities(context).waveformFrameIntervalMs
+                if (now - lastFrameUptimeMs < minInterval) return@addUpdateListener
+                lastFrameUptimeMs = now
                 phase = it.animatedValue as Float
                 invalidate()
             }
@@ -92,7 +100,8 @@ class AudioWaveformView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        val slotW = w / barCount
+        val count = barCount.coerceAtLeast(8)
+        val slotW = w / count
         val barW = (slotW * 0.46f).coerceIn(2.2f * density, 4.5f * density)
         val radius = barW / 2f
         val midY = h / 2f
@@ -102,8 +111,8 @@ class AudioWaveformView @JvmOverloads constructor(
         val ampScale = if (active) 0.96f else 0.34f
 
         barPaint.alpha = if (active) 245 else 150
-        for (i in 0 until barCount) {
-            val norm = i.toFloat() / (barCount - 1)
+        for (i in 0 until count) {
+            val norm = i.toFloat() / (count - 1)
             val envelope = sin(norm * PI).toFloat()
             val wave1 = sin(phase * speedMul + i * 0.55f).toFloat()
             val wave2 = sin(phase * speedMul * 1.6f - i * 0.38f).toFloat()
