@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
 import com.edusync.core.model.MailFolder
 import com.edusync.feature.student.databinding.FragmentMailBinding
 import kotlinx.coroutines.launch
@@ -50,6 +51,19 @@ class MailFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = this@MailFragment.adapter
         }
+        MailSwipeTouchHelper.attach(
+            recyclerView = binding.rvMails,
+            onSwipeRightStar = { pos ->
+                val item = adapter.getItemAt(pos) ?: return@attach
+                MailAndNotifRepository.toggleStar(item.id)
+                GlassToast.show(requireContext(), if (item.isStarred) "Removed star" else "Starred ★")
+            },
+            onSwipeLeftArchive = { pos ->
+                val item = adapter.getItemAt(pos) ?: return@attach
+                MailAndNotifRepository.toggleTrash(item.id)
+                GlassToast.show(requireContext(), if (item.isTrash) "Restored to Inbox" else "Archived / Moved to Trash")
+            }
+        )
 
         binding.emptyMailState.configure(
             badge = "CAMPUS MAIL",

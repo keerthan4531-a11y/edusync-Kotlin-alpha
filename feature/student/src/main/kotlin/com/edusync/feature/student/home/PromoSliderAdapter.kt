@@ -10,6 +10,7 @@ import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.DesignTokens
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.LowRamBitmapDecoder
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.PromoSlide
 import com.edusync.feature.student.databinding.ItemPromoSlideBinding
@@ -78,7 +79,13 @@ class PromoSliderAdapter(
             1 -> DesignR.drawable.img_slider_ai
             else -> DesignR.drawable.img_slider_capstone
         }
-        holder.binding.ivPromoArt.setImageResource(artRes)
+        LowRamBitmapDecoder.loadInto(
+            holder.binding.ivPromoArt,
+            artRes,
+            reqWidthDp = 340,
+            reqHeightDp = 180,
+            opaque = true
+        )
 
         val clickListener = View.OnClickListener { onExplore?.invoke(item) }
         holder.binding.promoCardRoot.setOnClickListener(clickListener)

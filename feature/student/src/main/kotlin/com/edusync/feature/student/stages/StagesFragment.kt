@@ -21,7 +21,9 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.LowRamBitmapDecoder
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
@@ -131,12 +133,12 @@ class StagesFragment : Fragment() {
         summaryCard.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
             progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
             max = nextLocked?.unlockXp ?: 6000
-            progress = userXp.coerceAtMost(max)
             progressTintList = android.content.res.ColorStateList.valueOf(accentBrand)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (7 * density).toInt()
             )
+            PageMotionBlueprint.animateProgressFill(this, userXp.coerceAtMost(max))
         })
         binding.stagesContainer.addView(summaryCard)
 
@@ -221,6 +223,9 @@ class StagesFragment : Fragment() {
                     }
                 }
             }
+            if (unlocked) {
+                PageMotionBlueprint.attachTactileScalePress(card)
+            }
 
             val topRow = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
@@ -285,7 +290,7 @@ class StagesFragment : Fragment() {
                 }
             }
             val artView = ImageView(ctx).apply {
-                setImageResource(artRes)
+                LowRamBitmapDecoder.loadInto(this, artRes, reqWidthDp = 64, reqHeightDp = 64, opaque = true)
                 scaleType = ImageView.ScaleType.CENTER_CROP
                 if (isLiquidGlass && (stage == LearningStage.STAGE_2 || stage == LearningStage.STAGE_4)) {
                     LowRamRenderGuard.applySafeScreenBlend(this, screenPaint)
@@ -336,11 +341,11 @@ class StagesFragment : Fragment() {
                 footerRow.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
                     progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
                     max = stage.unlockXp
-                    progress = userXp.coerceAtMost(stage.unlockXp)
                     progressTintList = android.content.res.ColorStateList.valueOf(accent)
                     layoutParams = LinearLayout.LayoutParams(0, (6 * density).toInt(), 1f).apply {
                         marginEnd = (10 * density).toInt()
                     }
+                    PageMotionBlueprint.animateProgressFill(this, userXp.coerceAtMost(stage.unlockXp))
                 })
                 footerRow.addView(TextView(ctx).apply {
                     text = "${nf.format(userXp)} / ${nf.format(stage.unlockXp)} XP"

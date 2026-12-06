@@ -12,4 +12,6 @@
     <item name="tag_countup_animator" type="id" />
     <item name="tag_last_count_value" type="id" />
     <item name="tag_animator_detach_guard" type="id" />
+    <item name="tag_pulse_animator" type="id" />
+    <item name="tag_tactile_press_attached" type="id" />
 </resources>

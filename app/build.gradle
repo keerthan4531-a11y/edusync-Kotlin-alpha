@@ -33,11 +33,17 @@ android {
         release {
             minifyEnabled = true
             shrinkResources = true
+            crunchPngs = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
         }
+    }
+
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 
     packaging {
@@ -48,8 +54,11 @@ android {
                 "/META-INF/NOTICE*",
                 "/META-INF/*.version",
                 "/META-INF/DEPENDENCIES",
+                "/META-INF/INDEX.LIST",
+                "/META-INF/com.android.*",
                 "DebugProbesKt.bin",
-                "kotlin-tooling-metadata.json"
+                "kotlin-tooling-metadata.json",
+                "kotlin/**/*.kotlin_builtins"
             ]
         }
     }

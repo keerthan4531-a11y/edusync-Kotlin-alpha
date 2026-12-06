@@ -72,7 +72,12 @@ object DeviceHardwareProfiler {
      *   Snapdragon 7+/8 series) receive ULTRA with zero compromises.
      */
     fun classify(profile: DeviceProfile): PerformanceTier {
-        if (profile.isLowRamDevice || profile.isPowerSaveMode) {
+        // 4th Ultra-Safe Budget: 2GB RAM / Android Go / <= 128MB heap class -> auto ULTRA_LITE
+        if (profile.totalRamMb <= 2300 || profile.isLowRamDevice || profile.memoryClassMb <= 128) {
+            return PerformanceTier.ULTRA_LITE
+        }
+
+        if (profile.isPowerSaveMode) {
             return PerformanceTier.LITE
         }
 

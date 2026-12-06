@@ -49,22 +49,30 @@ object UiMotionKit {
             PerformanceTier.ULTRA -> 7
             PerformanceTier.BALANCED -> 5
             PerformanceTier.LITE -> 4
+            PerformanceTier.ULTRA_LITE -> 3
         }
         val staggerStepMs = when (caps.tier) {
             PerformanceTier.ULTRA -> 38L
             PerformanceTier.BALANCED -> 24L
             PerformanceTier.LITE -> 0L
+            PerformanceTier.ULTRA_LITE -> 0L
         }
-        val durationMs = (when (caps.tier) {
-            PerformanceTier.ULTRA -> 280L
-            PerformanceTier.BALANCED -> 220L
-            PerformanceTier.LITE -> 150L
-        } * caps.animationDurationScale).toLong().coerceAtLeast(100L)
+        val durationMs = if (caps.tier == PerformanceTier.ULTRA_LITE) {
+            120L
+        } else {
+            (when (caps.tier) {
+                PerformanceTier.ULTRA -> 280L
+                PerformanceTier.BALANCED -> 220L
+                PerformanceTier.LITE -> 150L
+                PerformanceTier.ULTRA_LITE -> 120L
+            } * caps.animationDurationScale).toLong().coerceAtLeast(100L)
+        }
 
         val offsetPx = when (caps.tier) {
             PerformanceTier.ULTRA -> 18f * density
             PerformanceTier.BALANCED -> 12f * density
             PerformanceTier.LITE -> 7f * density
+            PerformanceTier.ULTRA_LITE -> 5f * density
         }
 
         var animatedCount = 0
@@ -137,6 +145,7 @@ object UiMotionKit {
             PerformanceTier.ULTRA -> 520L
             PerformanceTier.BALANCED -> 380L
             PerformanceTier.LITE -> 240L
+            PerformanceTier.ULTRA_LITE -> 160L
         }
         val duration = (baseDuration * caps.animationDurationScale).toLong().coerceAtLeast(140L)
 
@@ -187,6 +196,7 @@ object UiMotionKit {
             PerformanceTier.ULTRA -> 170L
             PerformanceTier.BALANCED -> 145L
             PerformanceTier.LITE -> 120L
+            PerformanceTier.ULTRA_LITE -> 110L
         } * caps.animationDurationScale).toLong().coerceAtLeast(85L)
 
         card.animate().cancel()

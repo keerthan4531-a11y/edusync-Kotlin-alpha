@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
 import com.edusync.feature.stage1.common.Stage1AiHarness
@@ -74,9 +75,13 @@ class SpeakingFragment : Fragment() {
 
         binding.btnSpeakMic.setOnClickListener {
             binding.speakingWaveform.setActive(true)
+            PageMotionBlueprint.startMicPulseRing(binding.btnSpeakMic)
             viewLifecycleOwner.lifecycleScope.launch {
                 delay(4000L)
-                _binding?.speakingWaveform?.setActive(false)
+                _binding?.let { b ->
+                    b.speakingWaveform.setActive(false)
+                    PageMotionBlueprint.stopPulse(b.btnSpeakMic)
+                }
             }
             if (mode == "shadowing") startWordByWordReveal()
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
@@ -88,6 +93,7 @@ class SpeakingFragment : Fragment() {
                 speechLauncher.launch(intent)
             } catch (_: Exception) {
                 binding.speakingWaveform.setActive(false)
+                PageMotionBlueprint.stopPulse(binding.btnSpeakMic)
                 GlassToast.show(requireContext(), "Mic unavailable — type your text below")
             }
         }
@@ -174,11 +180,13 @@ class SpeakingFragment : Fragment() {
                 "$evaluation\n\n(+30 XP & +10 Coins earned!)",
                 accentColor
             )
+            PageMotionBlueprint.animateRightPop(binding.tvSpeakingResult, binding.btnSubmitSpeaking)
             GlassToast.show(requireContext(), "+30 XP earned!")
         }
     }
 
     override fun onDestroyView() {
+        _binding?.btnSpeakMic?.let { PageMotionBlueprint.stopPulse(it) }
         speech.release()
         super.onDestroyView()
         _binding = null

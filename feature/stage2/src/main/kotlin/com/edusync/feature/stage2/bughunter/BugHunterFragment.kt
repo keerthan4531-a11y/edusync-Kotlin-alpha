@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -57,9 +58,25 @@ class BugHunterFragment : Fragment() {
 
         binding.btnBugVerify.setOnClickListener {
             val code = binding.etBugCode.text?.toString().orEmpty()
+            val bug = Stage2Repository.bugChallenges[currentIdx]
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub("python", code)
+                if (_binding == null) return@launch
                 binding.tvBugStatus.text = "Verification: ${res.statusText}"
+                val unchanged = code.trim() == bug.buggyCode.trim()
+                val passed = !unchanged && !res.statusText.contains("error", ignoreCase = true) &&
+                    !res.statusText.contains("fail", ignoreCase = true)
+                if (passed) {
+                    binding.tvBugStatus.setTextColor(
+                        ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.stage_3_color)
+                    )
+                    PageMotionBlueprint.animateRightPop(binding.tvBugStatus, binding.btnBugVerify)
+                } else {
+                    binding.tvBugStatus.setTextColor(
+                        ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.color_danger_action)
+                    )
+                    PageMotionBlueprint.animateWrongShake(binding.tvBugStatus)
+                }
             }
         }
 

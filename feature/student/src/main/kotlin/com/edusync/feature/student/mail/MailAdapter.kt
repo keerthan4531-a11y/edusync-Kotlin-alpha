@@ -24,6 +24,8 @@ class MailAdapter(
         notifyDataSetChanged()
     }
 
+    fun getItemAt(position: Int): MailItem? = items.getOrNull(position)
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemMailBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         ThemeManager.applyAppearanceToTree(binding.root)

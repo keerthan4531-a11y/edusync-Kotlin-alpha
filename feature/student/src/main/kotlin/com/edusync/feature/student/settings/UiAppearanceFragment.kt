@@ -12,6 +12,7 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.EnginePreference
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.feature.student.databinding.FragmentUiAppearanceBinding
 
 class UiAppearanceFragment : Fragment() {
@@ -49,6 +50,22 @@ class UiAppearanceFragment : Fragment() {
         binding.btnScaleDefault.setOnClickListener { selectScale(ThemeManager.FontScale.DEFAULT) }
         binding.btnScaleLarge.setOnClickListener { selectScale(ThemeManager.FontScale.LARGE) }
 
+        listOf(
+            binding.cardStyleLiquidGlass,
+            binding.cardStyleDarkNeu,
+            binding.cardStyleLightNeu,
+            binding.btnPerfAuto,
+            binding.btnPerfUltra,
+            binding.btnPerfBalanced,
+            binding.btnPerfLite,
+            binding.btnFontSans,
+            binding.btnFontSerif,
+            binding.btnFontMono,
+            binding.btnScaleCompact,
+            binding.btnScaleDefault,
+            binding.btnScaleLarge
+        ).forEach { PageMotionBlueprint.attachTactileScalePress(it) }
+
         refreshSelection()
     }
 
@@ -58,7 +75,9 @@ class UiAppearanceFragment : Fragment() {
         AdaptiveUiEngine.setPreference(ctx, pref)
         val tierTitle = AdaptiveUiEngine.getActiveTier(ctx).title
         GlassToast.show(ctx, "Performance Engine: ${pref.label} ($tierTitle)")
-        requireActivity().recreate()
+        PageMotionBlueprint.animateThemeCrossfade(binding.root) {
+            if (isAdded) requireActivity().recreate()
+        }
     }
 
     private fun selectStyle(style: ThemeManager.UiStyle) {
@@ -66,10 +85,13 @@ class UiAppearanceFragment : Fragment() {
         if (ThemeManager.getUiStyle(ctx) == style) return
         val wasDark = ThemeManager.isDarkMode(ctx)
         val willBeDark = style != ThemeManager.UiStyle.NEUMORPHISM_LIGHT
-        ThemeManager.setUiStyle(ctx, style)
-        GlassToast.show(ctx, "Switched to ${style.title}")
-        if (wasDark == willBeDark) {
-            requireActivity().recreate()
+        PageMotionBlueprint.animateThemeCrossfade(binding.root) {
+            if (!isAdded) return@animateThemeCrossfade
+            ThemeManager.setUiStyle(ctx, style)
+            GlassToast.show(ctx, "Switched to ${style.title}")
+            if (wasDark == willBeDark) {
+                requireActivity().recreate()
+            }
         }
     }
 
@@ -78,7 +100,9 @@ class UiAppearanceFragment : Fragment() {
         if (ThemeManager.getFontChoice(ctx) == choice) return
         ThemeManager.setFontChoice(ctx, choice)
         GlassToast.show(ctx, "Font: ${choice.label}")
-        requireActivity().recreate()
+        PageMotionBlueprint.animateThemeCrossfade(binding.root) {
+            if (isAdded) requireActivity().recreate()
+        }
     }
 
     private fun selectScale(scale: ThemeManager.FontScale) {
@@ -86,7 +110,9 @@ class UiAppearanceFragment : Fragment() {
         if (ThemeManager.getFontScale(ctx) == scale) return
         ThemeManager.setFontScale(ctx, scale)
         GlassToast.show(ctx, "Text Size: ${scale.label}")
-        requireActivity().recreate()
+        PageMotionBlueprint.animateThemeCrossfade(binding.root) {
+            if (isAdded) requireActivity().recreate()
+        }
     }
 
     private fun refreshSelection() {

@@ -25,12 +25,18 @@ enum class PerformanceTier(
         title = "Smooth Lite",
         badgeLabel = "Lite",
         summary = "Zero-blur crisp layered depth & fast animations tuned for Android 10/11"
+    ),
+    ULTRA_LITE(
+        title = "Ultra Lite (2GB)",
+        badgeLabel = "Ultra Lite",
+        summary = "Zero offscreen textures, zero blur, RGB_565 bitmaps & RenderThread-only micro-motion for 2GB RAM 60fps"
     );
 
     fun stepDown(): PerformanceTier = when (this) {
         ULTRA -> BALANCED
         BALANCED -> LITE
-        LITE -> LITE
+        LITE -> ULTRA_LITE
+        ULTRA_LITE -> ULTRA_LITE
     }
 }
 
@@ -42,7 +48,8 @@ enum class EnginePreference(val label: String) {
     AUTO("Auto"),
     ULTRA("Ultra"),
     BALANCED("Balanced"),
-    LITE("Lite")
+    LITE("Lite"),
+    ULTRA_LITE("Ultra Lite")
 }
 
 /**

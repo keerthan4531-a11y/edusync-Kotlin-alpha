@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.UserRole
 import com.edusync.mobile.databinding.FragmentLoginBinding
@@ -59,6 +60,7 @@ class LoginFragment : Fragment() {
         binding.ivIntroLogo.clipToOutline = true
 
         setupSwipeUpIntro()
+        PageMotionBlueprint.animateLoginFloatAndSlide(binding.ivIntroLogo, binding.btnSwipeUpCue)
 
         // Update live appearance preview pill label
         binding.tvLoginStyleLabel.text = when (ThemeManager.getUiStyle(requireContext())) {
@@ -103,6 +105,8 @@ class LoginFragment : Fragment() {
             UserRole.HOD -> "Department analytics, curriculum oversight, and approvals."
             UserRole.AI_ADMIN -> "Orchestrate multi-tier models, routing, and live telemetry."
         }
+        binding.tvSignInHeading.alpha = 0.65f
+        binding.tvSignInHeading.animate().alpha(1f).setDuration(160L).start()
     }
 
     private fun defaultEmailFor(role: UserRole): String = when (role) {

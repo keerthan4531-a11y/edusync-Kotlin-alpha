@@ -95,6 +95,26 @@ data class RenderCapabilities(
                     waveformBarCount = 18,
                     animationDurationScale = if (reduceMotion) 0.4f else 0.65f
                 )
+
+                PerformanceTier.ULTRA_LITE -> RenderCapabilities(
+                    tier = PerformanceTier.ULTRA_LITE,
+                    enableLiveBackdropBlur = false,
+                    enableAgslRefraction = false,
+                    enableTiltSpecular = false,
+                    enableGlassNoise = false,
+                    enableSaveLayerFade = false,
+                    enableNeumorphicBlurShadow = false,
+                    neumorphicBlurScale = 0f,
+                    enableConcaveInnerBlur = false,
+                    enableLuminousGlowBlur = false,
+                    enableXpRingGlow = false,
+                    enableXpRingGrooveBlur = false,
+                    enableFrostTransitionBlur = false,
+                    enableTactileSprings = false,
+                    waveformFrameIntervalMs = 66L,
+                    waveformBarCount = 14,
+                    animationDurationScale = if (reduceMotion) 0.35f else 0.55f
+                )
             }
         }
     }

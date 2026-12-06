@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.QuestWorld
 import com.edusync.feature.stage2.databinding.FragmentCodeQuestBinding
 import kotlinx.coroutines.launch
@@ -39,7 +40,21 @@ class CodeQuestFragment : Fragment() {
             val code = binding.etQuestCode.text?.toString().orEmpty()
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub("python", code)
+                if (_binding == null) return@launch
                 binding.tvQuestOutput.text = "Execution: ${res.statusText}"
+                val passed = code.isNotBlank() && !res.statusText.contains("error", ignoreCase = true) &&
+                    !res.statusText.contains("fail", ignoreCase = true)
+                if (passed) {
+                    binding.tvQuestOutput.setTextColor(
+                        ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.stage_3_color)
+                    )
+                    PageMotionBlueprint.animateRightPop(binding.tvQuestOutput, binding.btnRunQuest)
+                } else {
+                    binding.tvQuestOutput.setTextColor(
+                        ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.color_danger_action)
+                    )
+                    PageMotionBlueprint.animateWrongShake(binding.tvQuestOutput)
+                }
             }
         }
 

@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage4Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -51,9 +52,13 @@ class MockInterviewFragment : Fragment() {
 
         binding.btnInterviewMic.setOnClickListener {
             binding.interviewWaveform.setActive(true)
+            PageMotionBlueprint.startMicPulseRing(binding.btnInterviewMic)
             viewLifecycleOwner.lifecycleScope.launch {
                 kotlinx.coroutines.delay(4000L)
-                _binding?.interviewWaveform?.setActive(false)
+                _binding?.let { b ->
+                    b.interviewWaveform.setActive(false)
+                    PageMotionBlueprint.stopPulse(b.btnInterviewMic)
+                }
             }
             val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
                 putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
@@ -63,6 +68,7 @@ class MockInterviewFragment : Fragment() {
                 micLauncher.launch(intent)
             } catch (_: Exception) {
                 binding.interviewWaveform.setActive(false)
+                PageMotionBlueprint.stopPulse(binding.btnInterviewMic)
                 GlassToast.show(requireContext(), "Voice unavailable — type your answer")
             }
         }
@@ -70,6 +76,7 @@ class MockInterviewFragment : Fragment() {
         binding.btnSubmitInterview.setOnClickListener {
             val answer = binding.etInterviewAnswer.text?.toString()?.trim().orEmpty()
             if (answer.isEmpty()) {
+                PageMotionBlueprint.animateWrongShake(binding.etInterviewAnswer)
                 GlassToast.show(requireContext(), "Provide an answer first")
                 return@setOnClickListener
             }
@@ -77,12 +84,15 @@ class MockInterviewFragment : Fragment() {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-4", AiFeature.MOCK_INTERVIEW, UserRole.STUDENT, answer)
                 )
+                if (_binding == null) return@launch
                 binding.tvInterviewFeedback.text = "AI Feedback: ${res.message}"
+                PageMotionBlueprint.animateChatBubblePopIn(binding.tvInterviewFeedback)
             }
         }
     }
 
     override fun onDestroyView() {
+        _binding?.btnInterviewMic?.let { PageMotionBlueprint.stopPulse(it) }
         super.onDestroyView()
         _binding = null
     }

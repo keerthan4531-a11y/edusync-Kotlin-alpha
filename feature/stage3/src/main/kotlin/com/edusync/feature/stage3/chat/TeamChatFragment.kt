@@ -11,6 +11,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage3Repository
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.feature.stage3.databinding.FragmentTeamChatBinding
 import kotlinx.coroutines.launch
 
@@ -86,7 +87,8 @@ class TeamChatFragment : Fragment() {
         scroll.addView(row)
         binding.teamChatContainer.addView(scroll)
 
-        Stage3Repository.teamMessages.value.filter { it.projectId == selectedProjectId }.forEach { msg ->
+        val filtered = Stage3Repository.teamMessages.value.filter { it.projectId == selectedProjectId }
+        filtered.forEachIndexed { idx, msg ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
@@ -106,6 +108,9 @@ class TeamChatFragment : Fragment() {
                 setTextColor(onSurface)
             })
             binding.teamChatContainer.addView(card)
+            if (idx == filtered.lastIndex) {
+                PageMotionBlueprint.animateChatBubblePopIn(card)
+            }
         }
     }
 

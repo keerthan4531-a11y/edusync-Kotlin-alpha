@@ -19,16 +19,18 @@ import androidx.recyclerview.widget.RecyclerView
 object LowRamRenderGuard {
 
     /**
-     * Returns true for 2GB RAM / Android Go / low-memory-class devices (`<= 2300 MB` RAM).
+     * Returns true for 2GB RAM / Android Go / low-memory-class devices (`<= 2300 MB` RAM)
+     * or when the active [AdaptiveUiEngine] tier is [PerformanceTier.ULTRA_LITE].
      */
     fun isUltraLowRam(context: Context): Boolean {
+        if (AdaptiveUiEngine.getActiveTier(context) == PerformanceTier.ULTRA_LITE) return true
         val profile = AdaptiveUiEngine.getDeviceProfile(context) ?: return false
         return profile.isLowRamDevice || profile.totalRamMb <= 2300 || profile.memoryClassMb <= 128
     }
 
     /**
-     * Gates `BlurMaskFilter` inside [GlassView.rim] so low-end / LITE devices never suffer
-     * Skia HWUI blur stalls across 15+ cards on screen.
+     * Gates `BlurMaskFilter` inside [GlassView.rim] so low-end / LITE / ULTRA_LITE devices
+     * never suffer Skia HWUI blur stalls across 15+ cards on screen.
      */
     fun shouldUseRimBlur(context: Context): Boolean {
         if (isUltraLowRam(context)) return false
@@ -36,8 +38,8 @@ object LowRamRenderGuard {
     }
 
     /**
-     * Skips attaching per-card `LayerDrawable` foreground rims on 2GB RAM devices to keep
-     * draw passes and heap allocations ultra-lean.
+     * Skips attaching per-card `LayerDrawable` foreground rims on 2GB RAM / ULTRA_LITE devices
+     * to keep draw passes and heap allocations ultra-lean.
      */
     fun shouldAttachGlassRim(context: Context): Boolean {
         return !isUltraLowRam(context)
@@ -45,16 +47,17 @@ object LowRamRenderGuard {
 
     /**
      * Gates offscreen `LAYER_TYPE_HARDWARE` blend buffers (`PorterDuff.Mode.SCREEN` on hero icons)
-     * so 2GB RAM GPUs never allocate extra offscreen FBO textures during scroll.
+     * so 2GB RAM / LITE / ULTRA_LITE GPUs never allocate extra offscreen FBO textures during scroll.
      */
     fun shouldUseHardwareBlend(context: Context): Boolean {
         if (isUltraLowRam(context)) return false
-        return AdaptiveUiEngine.getActiveTier(context) != PerformanceTier.LITE
+        val tier = AdaptiveUiEngine.getActiveTier(context)
+        return tier != PerformanceTier.LITE && tier != PerformanceTier.ULTRA_LITE
     }
 
     /**
      * Safely applies hardware screen-blend on capable GPUs, falling back cleanly to
-     * `LAYER_TYPE_NONE` on LITE / 2GB RAM phones with zero offscreen VRAM cost.
+     * `LAYER_TYPE_NONE` on LITE / ULTRA_LITE / 2GB RAM phones with zero offscreen VRAM cost.
      */
     fun applySafeScreenBlend(view: View, screenPaint: Paint) {
         if (shouldUseHardwareBlend(view.context)) {
@@ -66,11 +69,12 @@ object LowRamRenderGuard {
 
     /**
      * Optimizes deep ScrollView / RecyclerView trees (like Student Home & Dashboards)
-     * on low-RAM / LITE devices without removing any UI elements or features.
+     * on low-RAM / LITE / ULTRA_LITE devices without removing any UI elements or features.
      */
     fun optimizeScrollTree(root: View) {
         val ultraLow = isUltraLowRam(root.context)
-        val isLite = AdaptiveUiEngine.getActiveTier(root.context) == PerformanceTier.LITE
+        val tier = AdaptiveUiEngine.getActiveTier(root.context)
+        val isLite = tier == PerformanceTier.LITE || tier == PerformanceTier.ULTRA_LITE
         if (!ultraLow && !isLite) return
         optimizeRecursive(root, ultraLow, depth = 0)
     }

@@ -129,7 +129,8 @@ object AdaptiveUiEngine {
     fun attachWindow(window: Window, context: Context) {
         ensureInitialized(context)
         refreshPowerState(context)
-        if (preference == EnginePreference.AUTO && getActiveTier(context) != PerformanceTier.LITE) {
+        val active = getActiveTier(context)
+        if (preference == EnginePreference.AUTO && active != PerformanceTier.ULTRA_LITE) {
             val hz = deviceProfile?.refreshRateHz ?: 60f
             watchdog.attach(window, hz)
         } else {
@@ -171,7 +172,7 @@ object AdaptiveUiEngine {
         if (next != current) {
             runtimeJankDowngradedTier = next
             recomputeCapabilities(notify = true)
-            if (next == PerformanceTier.LITE) {
+            if (next == PerformanceTier.ULTRA_LITE) {
                 watchdog.detach()
             }
         }
@@ -183,6 +184,7 @@ object AdaptiveUiEngine {
             EnginePreference.ULTRA -> PerformanceTier.ULTRA
             EnginePreference.BALANCED -> PerformanceTier.BALANCED
             EnginePreference.LITE -> PerformanceTier.LITE
+            EnginePreference.ULTRA_LITE -> PerformanceTier.ULTRA_LITE
         }
         val profile = deviceProfile
         val nextCaps = RenderCapabilities.forTier(

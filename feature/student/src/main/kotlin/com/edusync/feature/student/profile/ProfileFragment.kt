@@ -14,6 +14,7 @@ import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.feature.student.databinding.FragmentProfileBinding
@@ -79,6 +80,14 @@ class ProfileFragment : Fragment() {
             open(SettingsFragment(), "settings")
         }
 
+        listOf(
+            binding.btnEditProfile,
+            binding.btnOpenNotifications,
+            binding.btnOpenLearningPath,
+            binding.btnOpenAppearance,
+            binding.btnOpenSettings
+        ).forEach { PageMotionBlueprint.attachTactileScalePress(it) }
+
         binding.btnSignOutProfile.setOnClickListener {
             Haptics.confirm(it)
             GlassToast.show(requireContext(), "Signed out")
@@ -104,7 +113,7 @@ class ProfileFragment : Fragment() {
                     val progressPct = ((intoLevel * 100) / 500).coerceIn(6, 100)
                     binding.tvProfileLevelLabel.text = "Level $level"
                     binding.tvProfileNextLevel.text = "$intoLevel / 500 XP to Lv ${level + 1}"
-                    binding.pbProfileLevel.progress = progressPct
+                    PageMotionBlueprint.animateProgressFill(binding.pbProfileLevel, progressPct)
                     binding.xpRingProfile.setProgressPercent(progressPct, animate = true)
 
                     binding.tvProfileStudentId.text = acad.studentId
@@ -159,6 +168,7 @@ class ProfileFragment : Fragment() {
             }
             container.addView(chip)
         }
+        PageMotionBlueprint.animateSkillChipsCascade(container)
     }
 
     override fun onDestroyView() {

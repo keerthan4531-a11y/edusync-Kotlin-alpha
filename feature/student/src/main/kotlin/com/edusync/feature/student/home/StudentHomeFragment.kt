@@ -24,6 +24,7 @@ import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
 import com.edusync.core.designsystem.UIengine.LazySectionInflator
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.BadgeItem
@@ -112,6 +113,7 @@ class StudentHomeFragment : Fragment() {
             binding.rvPromoSlider,
             StudentRepository.promoSlides.size
         )
+        PageMotionBlueprint.attachPromoScaleFocus(binding.rvPromoSlider)
 
         // Lazily inflate below-the-fold Badges & College Leaderboard after frame 1 for fast 2GB RAM startup
         LazySectionInflator.inflateAfterFirstFrame(binding.root, binding.stubHomeCommunity) { inflated ->

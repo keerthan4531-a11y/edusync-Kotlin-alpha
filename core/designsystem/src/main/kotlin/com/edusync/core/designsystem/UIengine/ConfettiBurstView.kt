@@ -67,14 +67,23 @@ class ConfettiBurstView private constructor(
         }
     }
 
+    private var detached = false
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        detached = false
         startTimeMs = SystemClock.uptimeMillis()
         lastFrameMs = startTimeMs
         postInvalidateOnAnimation()
     }
 
+    override fun onDetachedFromWindow() {
+        detached = true
+        super.onDetachedFromWindow()
+    }
+
     override fun onDraw(canvas: Canvas) {
+        if (detached || !isAttachedToWindow) return
         val now = SystemClock.uptimeMillis()
         val elapsed = now - startTimeMs
         if (elapsed >= durationMs) {
@@ -139,6 +148,7 @@ class ConfettiBurstView private constructor(
                 PerformanceTier.ULTRA -> 42
                 PerformanceTier.BALANCED -> 26
                 PerformanceTier.LITE -> 16
+                PerformanceTier.ULTRA_LITE -> 10
             }
 
             val anchorLoc = IntArray(2)

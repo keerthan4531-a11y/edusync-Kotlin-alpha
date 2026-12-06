@@ -55,6 +55,7 @@ class ShimmerSkeletonView @JvmOverloads constructor(
                 PerformanceTier.ULTRA -> 16L
                 PerformanceTier.BALANCED -> 24L
                 PerformanceTier.LITE -> 40L
+                PerformanceTier.ULTRA_LITE -> 50L
             }
             postDelayed(this, delayMs)
         }

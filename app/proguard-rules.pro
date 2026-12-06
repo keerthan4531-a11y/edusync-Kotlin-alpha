@@ -28,3 +28,20 @@
 -keep class com.edusync.core.model.** { *; }
 -dontwarn kotlin.Metadata
 -dontwarn kotlinx.coroutines.**
+
+# Aggressive safe APK size compression (R8 Full Mode)
+-allowaccessmodification
+-repackageclasses ''
+-assumenosideeffects class android.util.Log {
+    public static boolean isLoggable(java.lang.String, int);
+    public static int v(...);
+    public static int d(...);
+    public static int i(...);
+}
+-assumenosideeffects class kotlin.jvm.internal.Intrinsics {
+    public static void checkNotNull(java.lang.Object);
+    public static void checkNotNull(java.lang.Object, java.lang.String);
+    public static void checkNotNullParameter(java.lang.Object, java.lang.String);
+    public static void checkNotNullExpressionValue(java.lang.Object, java.lang.String);
+}
+

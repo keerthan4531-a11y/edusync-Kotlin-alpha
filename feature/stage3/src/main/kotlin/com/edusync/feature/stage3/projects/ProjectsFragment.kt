@@ -10,6 +10,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage3Repository
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.model.ProjectItem
 import com.edusync.feature.stage3.databinding.FragmentProjectsBinding
@@ -68,18 +69,23 @@ class ProjectsFragment : Fragment() {
                         .commit()
                 }
             }
-            card.addView(TextView(ctx).apply {
+            val titleView = TextView(ctx).apply {
                 text = "${proj.name} • ${proj.status}"
                 textSize = 16f
-                setTextColor(if (proj.status == "SUBMITTED") green else onSurface)
+                setTextColor(onSurface)
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
-            })
+            }
+            if (proj.status == "SUBMITTED") {
+                PageMotionBlueprint.animateStatusPillColor(titleView, onSurface, green)
+            }
+            card.addView(titleView)
             card.addView(TextView(ctx).apply {
                 text = "${proj.description}\nTeam: ${proj.teamName} (${proj.members.size} members) • ${proj.updatedAt}"
                 textSize = 13f
                 setTextColor(secondary)
                 setPadding(0, (4 * density).toInt(), 0, 0)
             })
+            PageMotionBlueprint.attachTactileScalePress(card)
             binding.projectsContainer.addView(card)
         }
     }

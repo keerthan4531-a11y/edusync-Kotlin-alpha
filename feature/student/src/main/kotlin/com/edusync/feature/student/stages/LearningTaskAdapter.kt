@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningTask
@@ -45,7 +46,7 @@ class LearningTaskAdapter(
         holder.binding.tvTaskStatus.setTextColor(color)
         holder.itemView.alpha = if (item.completed) 0.72f else 1f
         holder.itemView.setOnClickListener {
-            Haptics.confirm(it)
+            PageMotionBlueprint.animateCheckboxBounce(holder.binding.tvTaskStatus)
             onTaskClick(item)
         }
     }

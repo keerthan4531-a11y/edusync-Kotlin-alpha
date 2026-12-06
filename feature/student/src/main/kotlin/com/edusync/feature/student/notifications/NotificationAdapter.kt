@@ -5,6 +5,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.NotificationItem
 import com.edusync.feature.student.databinding.ItemNotificationBinding
@@ -33,6 +34,7 @@ class NotificationAdapter(
         holder.binding.tvNotifMessage.text = item.message
         holder.binding.tvNotifTime.text = item.timeLabel
         holder.binding.tvNotifBadge.visibility = if (item.isNew) View.VISIBLE else View.GONE
+        PageMotionBlueprint.attachUnreadDotPulse(holder.binding.tvNotifBadge, item.isNew)
     }
 
     override fun getItemCount(): Int = items.size
