@@ -26,6 +26,7 @@ import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LeaderboardEntry
 import com.edusync.core.model.LearningStage
@@ -59,10 +60,12 @@ class StudentHomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val ctx = requireContext()
 
-        // Pure Black OLED Liquid Glass tuning for Hero Pedestal
+        // Pure Black OLED Liquid Glass & Dark Neumorphism 2.0 tuning for Hero Pedestal
         if (ThemeManager.isPureBlackLiquidGlass(ctx)) {
             binding.heroGlassCard.setTint(0x6608090C)
             binding.heroAuraOverlay.alpha = 0.25f
+        } else if (ThemeManager.isNeumorphism2Dark(ctx)) {
+            binding.heroAuraOverlay.visibility = View.GONE
         }
 
         // Crystal telemetry icon blending (Liquid Glass vs Neumorphism safe)
@@ -266,12 +269,23 @@ class StudentHomeFragment : Fragment() {
                         else -> "Start Today"
                     }
                     val activeDays = session.currentStreak.coerceIn(0, 7)
+                    val isNeu2 = ThemeManager.isNeumorphism2Dark(ctx)
+                    val density = resources.displayMetrics.density
                     dayPills.forEachIndexed { idx, pill ->
                         val active = idx < activeDays
-                        pill.setBackgroundResource(
-                            if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_neu_inset
-                        )
-                        pill.alpha = if (active) 1f else 0.45f
+                        if (isNeu2) {
+                            pill.background = Neumorph2SurfaceDrawable(
+                                if (active) Neumorph2SurfaceDrawable.Style.NEON_ORB else Neumorph2SurfaceDrawable.Style.RECESSED,
+                                999f * density,
+                                density
+                            )
+                            pill.alpha = 1f
+                        } else {
+                            pill.setBackgroundResource(
+                                if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_neu_inset
+                            )
+                            pill.alpha = if (active) 1f else 0.45f
+                        }
                     }
 
                     updateCommunityPreview()

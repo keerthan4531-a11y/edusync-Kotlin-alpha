@@ -22,6 +22,8 @@ import com.edusync.core.designsystem.DesignTokens.CeramicLight
 import com.edusync.core.designsystem.DesignTokens.ObsidianDark
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 
 /**
  * Continuous Resting Liquid Capsule Indicator for the iOS 26 Floating Bottom Tab Bar.
@@ -48,29 +50,40 @@ class LiquidNavPillContainer @JvmOverloads constructor(
     private val ledGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = 0xAA60A5FA.toInt()
-        maskFilter = BlurMaskFilter(5.5f * density, BlurMaskFilter.Blur.NORMAL)
+        if (AdaptiveUiEngine.capabilities().enableLuminousGlowBlur) {
+            maskFilter = BlurMaskFilter(5.5f * density, BlurMaskFilter.Blur.NORMAL)
+        }
     }
     private val ledCorePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
         color = 0xFF93C5FD.toInt()
     }
+    private val neu2RimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.35f * density
+    }
     private val lightInnerDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 4.2f * density
         color = CeramicLight.INNER_SHADOW_DARK
-        maskFilter = BlurMaskFilter(5.0f * density, BlurMaskFilter.Blur.NORMAL)
+        if (AdaptiveUiEngine.capabilities().enableConcaveInnerBlur) {
+            maskFilter = BlurMaskFilter(5.0f * density, BlurMaskFilter.Blur.NORMAL)
+        }
     }
     private val lightInnerBrightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 3.6f * density
         color = CeramicLight.INNER_SHADOW_LIGHT
-        maskFilter = BlurMaskFilter(4.5f * density, BlurMaskFilter.Blur.NORMAL)
+        if (AdaptiveUiEngine.capabilities().enableConcaveInnerBlur) {
+            maskFilter = BlurMaskFilter(4.5f * density, BlurMaskFilter.Blur.NORMAL)
+        }
     }
     private val pillClipPath = Path()
     private val innerShadowRect = RectF()
     private val ledRect = RectF()
     private var cachedStyle: ThemeManager.UiStyle? = null
     private var cachedShader: LinearGradient? = null
+    private var cachedNeonRimShader: LinearGradient? = null
 
     private val leftHolder = FloatValueHolder(0f)
     private val rightHolder = FloatValueHolder(0f)
@@ -205,6 +218,11 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                     CeramicLight.INSET_TOP, CeramicLight.INSET_BOTTOM,
                     Shader.TileMode.CLAMP
                 )
+                ThemeManager.UiStyle.NEUMORPHISM_2_DARK -> LinearGradient(
+                    0f, 0f, 1f, 1f,
+                    Neumorph2Tokens.INSET_TOP, Neumorph2Tokens.INSET_BOTTOM,
+                    Shader.TileMode.CLAMP
+                )
                 ThemeManager.UiStyle.NEUMORPHISM_DARK -> LinearGradient(
                     0f, 0f, 1f, 1f,
                     ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
@@ -217,11 +235,26 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                     Shader.TileMode.CLAMP
                 )
             }
+            if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
+                cachedNeonRimShader = LinearGradient(
+                    0f, 0f, 1f, 1f,
+                    Neumorph2Tokens.NEON_GRADIENT_COLORS,
+                    Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+                    Shader.TileMode.CLAMP
+                )
+                neu2RimPaint.shader = cachedNeonRimShader
+            }
             fillPaint.shader = cachedShader
         }
         cachedShader?.let { shader ->
             shaderMatrix.setRectToRect(unitRect, pillRect, Matrix.ScaleToFit.FILL)
             shader.setLocalMatrix(shaderMatrix)
+        }
+        if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
+            cachedNeonRimShader?.let { rimShader ->
+                shaderMatrix.setRectToRect(unitRect, pillRect, Matrix.ScaleToFit.FILL)
+                rimShader.setLocalMatrix(shaderMatrix)
+            }
         }
 
         when (style) {
@@ -229,6 +262,10 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                 fillPaint.alpha = (250 * alphaFactor).toInt()
                 rimPaint.color = 0xE6FFFFFF.toInt()
                 rimPaint.alpha = (230 * alphaFactor).toInt()
+            }
+            ThemeManager.UiStyle.NEUMORPHISM_2_DARK -> {
+                fillPaint.alpha = (250 * alphaFactor).toInt()
+                neu2RimPaint.alpha = (235 * alphaFactor).toInt()
             }
             ThemeManager.UiStyle.NEUMORPHISM_DARK -> {
                 fillPaint.alpha = (245 * alphaFactor).toInt()
@@ -272,20 +309,31 @@ class LiquidNavPillContainer @JvmOverloads constructor(
             canvas.restore()
 
             canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
+        } else if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
+            // Sculpted recessed dark capsule encircled by Orchid->Violet->Azure neon ring
+            canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+            canvas.drawRoundRect(pillRect, radius, radius, neu2RimPaint)
         } else {
             canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
             canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
         }
 
-        // Bang & Olufsen precision Cobalt Blue LED micro-glow beneath active nav icon in Dark Neumorphism 2.0
-        if (style == ThemeManager.UiStyle.NEUMORPHISM_DARK) {
-            val barHalfW = minOf(13f * density, pillRect.width() * 0.22f)
-            val barH = 2.2f * density
+        // Precision luminous LED micro-glow beneath active nav icon in Dark Neumorphism modes
+        if (style == ThemeManager.UiStyle.NEUMORPHISM_DARK || style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
+            val barHalfW = minOf(14f * density, pillRect.width() * 0.24f)
+            val barH = 2.4f * density
             val cx = pillRect.centerX()
             val bottomY = pillRect.bottom - 3.2f * density
             ledRect.set(cx - barHalfW, bottomY - barH, cx + barHalfW, bottomY)
-            ledGlowPaint.alpha = (185 * alphaFactor).toInt()
-            ledCorePaint.alpha = (235 * alphaFactor).toInt()
+            if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
+                ledGlowPaint.color = Neumorph2Tokens.NEON_GLOW
+                ledCorePaint.color = Neumorph2Tokens.NEON_MAGENTA
+            } else {
+                ledGlowPaint.color = 0xAA60A5FA.toInt()
+                ledCorePaint.color = 0xFF93C5FD.toInt()
+            }
+            ledGlowPaint.alpha = (195 * alphaFactor).toInt()
+            ledCorePaint.alpha = (240 * alphaFactor).toInt()
             canvas.drawRoundRect(ledRect, barH, barH, ledGlowPaint)
             canvas.drawRoundRect(ledRect, barH, barH, ledCorePaint)
         }

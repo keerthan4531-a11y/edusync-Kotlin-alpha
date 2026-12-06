@@ -13,6 +13,7 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2TreeApplier
 import com.edusync.core.designsystem.glass.DarkNeumorphicDrawable
 import com.edusync.core.designsystem.glass.LightNeumorphicDrawable
 import com.edusync.core.designsystem.glass.TactileSpringHelper
@@ -27,6 +28,7 @@ object ThemeManager {
     enum class UiStyle(val title: String, val subtitle: String) {
         LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & luminous aurora"),
         LIQUID_GLASS_BLACK("Liquid Glass · Pure Black", "True #000000 OLED canvas & crystal glass"),
+        NEUMORPHISM_2_DARK("Dark Neumorphism 2.0", "Pure dark #27292F soft 3D & neon violet-blue"),
         NEUMORPHISM_DARK("Obsidian Neumorphism 2.0", "Velvet #1B1E26 sculpted tactile depth"),
         NEUMORPHISM_LIGHT("Ceramic Neumorphism 2.0", "Soft #E8ECF2 porcelain extruded daylight UI")
     }
@@ -84,7 +86,8 @@ object ThemeManager {
     fun toggleTheme(context: Context) {
         val next = when (getUiStyle(context)) {
             UiStyle.LIQUID_GLASS -> UiStyle.LIQUID_GLASS_BLACK
-            UiStyle.LIQUID_GLASS_BLACK -> UiStyle.NEUMORPHISM_DARK
+            UiStyle.LIQUID_GLASS_BLACK -> UiStyle.NEUMORPHISM_2_DARK
+            UiStyle.NEUMORPHISM_2_DARK -> UiStyle.NEUMORPHISM_DARK
             UiStyle.NEUMORPHISM_DARK -> UiStyle.NEUMORPHISM_LIGHT
             UiStyle.NEUMORPHISM_LIGHT -> UiStyle.LIQUID_GLASS
         }
@@ -105,9 +108,18 @@ object ThemeManager {
     fun isPureBlackLiquidGlass(context: Context): Boolean =
         getUiStyle(context) == UiStyle.LIQUID_GLASS_BLACK
 
+    fun isNeumorphism2Dark(context: Context): Boolean = getUiStyle(context) == UiStyle.NEUMORPHISM_2_DARK
+
     fun isDarkNeumorphism(context: Context): Boolean = getUiStyle(context) == UiStyle.NEUMORPHISM_DARK
 
     fun isLightNeumorphism(context: Context): Boolean = getUiStyle(context) == UiStyle.NEUMORPHISM_LIGHT
+
+    fun isAnyNeumorphism(context: Context): Boolean {
+        val style = getUiStyle(context)
+        return style == UiStyle.NEUMORPHISM_2_DARK ||
+            style == UiStyle.NEUMORPHISM_DARK ||
+            style == UiStyle.NEUMORPHISM_LIGHT
+    }
 
     fun getFontChoice(context: Context): FontChoice {
         val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
@@ -159,10 +171,11 @@ object ThemeManager {
 
     fun applyAppearanceToTree(root: View) {
         val ctx = root.context
+        val neu2Dark = isNeumorphism2Dark(ctx)
         val darkNeu = isDarkNeumorphism(ctx)
         val lightNeu = isLightNeumorphism(ctx)
         val pureBlackGlass = isPureBlackLiquidGlass(ctx)
-        val isNeu = darkNeu || lightNeu
+        val isNeu = neu2Dark || darkNeu || lightNeu
         val fontChoice = getFontChoice(ctx)
         val fontScale = getFontScale(ctx)
 
@@ -170,15 +183,18 @@ object ThemeManager {
             ensureShadowSafeRootPadding(root)
         }
 
-        val cardCs = if (isNeu || pureBlackGlass) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
-        val pillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
-        val insetCs = if (isNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
-        val primaryPillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
+        val neu2States = if (neu2Dark) Neumorph2TreeApplier.captureStates(root) else null
+        val cardCs = if (darkNeu || lightNeu || pureBlackGlass) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
+        val pillCs = if (darkNeu || lightNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
+        val insetCs = if (darkNeu || lightNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
+        val primaryPillCs = if (darkNeu || lightNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
         val streakDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_streak_dot_active)?.constantState else null
         val liveDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_status_dot_live)?.constantState else null
 
         applyRecursive(
             view = root,
+            neu2Dark = neu2Dark,
+            neu2States = neu2States,
             darkNeu = darkNeu,
             lightNeu = lightNeu,
             pureBlackGlass = pureBlackGlass,
@@ -219,6 +235,8 @@ object ThemeManager {
 
     private fun applyRecursive(
         view: View,
+        neu2Dark: Boolean,
+        neu2States: Neumorph2TreeApplier.DrawableStates?,
         darkNeu: Boolean,
         lightNeu: Boolean,
         pureBlackGlass: Boolean,
@@ -232,7 +250,15 @@ object ThemeManager {
         fontScale: FontScale
     ) {
         val density = view.resources.displayMetrics.density
-        if (darkNeu && view.getTag(R.id.tag_neu_dark_applied) != true) {
+        if (neu2Dark && neu2States != null) {
+            Neumorph2TreeApplier.applyToView(
+                view = view,
+                states = neu2States,
+                isHeroSurface = isHeroSurface(view),
+                isIdeEditor = isIdeEditor(view),
+                allowShadowBleed = ::allowShadowBleed
+            )
+        } else if (darkNeu && view.getTag(R.id.tag_neu_dark_applied) != true) {
             val bgCs = view.background?.constantState
             val isPressedTag = (view.tag as? String)?.equals("neu_pressed", ignoreCase = true) == true
             when {
@@ -408,6 +434,8 @@ object ThemeManager {
             for (i in 0 until view.childCount) {
                 applyRecursive(
                     view = view.getChildAt(i),
+                    neu2Dark = neu2Dark,
+                    neu2States = neu2States,
                     darkNeu = darkNeu,
                     lightNeu = lightNeu,
                     pureBlackGlass = pureBlackGlass,

@@ -35,6 +35,7 @@ class UiAppearanceFragment : Fragment() {
 
         binding.cardStyleLiquidGlass.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS) }
         binding.cardStyleLiquidGlassBlack.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS_BLACK) }
+        binding.cardStyleNeu2Dark.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_2_DARK) }
         binding.cardStyleDarkNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
         binding.cardStyleLightNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
 
@@ -54,6 +55,7 @@ class UiAppearanceFragment : Fragment() {
         listOf(
             binding.cardStyleLiquidGlass,
             binding.cardStyleLiquidGlassBlack,
+            binding.cardStyleNeu2Dark,
             binding.cardStyleDarkNeu,
             binding.cardStyleLightNeu,
             binding.btnPerfAuto,
@@ -124,7 +126,11 @@ class UiAppearanceFragment : Fragment() {
         val scale = ThemeManager.getFontScale(ctx)
 
         val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
-        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+        val onInverse = if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
+            android.graphics.Color.WHITE
+        } else {
+            ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+        }
 
         fun styleBadge(tv: TextView, active: Boolean) {
             tv.text = if (active) "Active" else "Select"
@@ -134,6 +140,7 @@ class UiAppearanceFragment : Fragment() {
 
         styleBadge(binding.badgeLiquidGlass, style == ThemeManager.UiStyle.LIQUID_GLASS)
         styleBadge(binding.badgeLiquidGlassBlack, style == ThemeManager.UiStyle.LIQUID_GLASS_BLACK)
+        styleBadge(binding.badgeNeu2Dark, style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK)
         styleBadge(binding.badgeDarkNeu, style == ThemeManager.UiStyle.NEUMORPHISM_DARK)
         styleBadge(binding.badgeLightNeu, style == ThemeManager.UiStyle.NEUMORPHISM_LIGHT)
 

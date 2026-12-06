@@ -29,6 +29,7 @@ import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.SectionStyleUnifier
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.designsystem.glass.IosPageChromeHelper
@@ -199,6 +200,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun configureMaterialBackdrop() {
         when {
+            ThemeManager.isNeumorphism2Dark(this) -> {
+                binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu2_dark_backdrop)
+                binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu2_dark_backdrop)
+                binding.rootContainer.clipChildren = false
+                binding.bottomDockRow.clipChildren = false
+                binding.navGlassContainer.elevation = 0f
+                binding.aiOrbContainer.elevation = 0f
+            }
             ThemeManager.isDarkNeumorphism(this) -> {
                 binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
                 binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_dark_backdrop)
@@ -457,9 +466,17 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateNavSelectionVisuals(activeIdx: Int, hoveredIdx: Int) {
         val tabRow = binding.liquidNavPillContainer.tabRow
-        val accentColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.edusync_accent)
-        val activeColor = accentColor
-        val inactiveColor = ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.meetube_nav_inactive)
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(this)
+        val activeColor = if (isNeu2) {
+            Neumorph2Tokens.NEON_ACTIVE_TINT
+        } else {
+            ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.edusync_accent)
+        }
+        val inactiveColor = if (isNeu2) {
+            Neumorph2Tokens.NAV_INACTIVE
+        } else {
+            ContextCompat.getColor(this, com.edusync.core.designsystem.R.color.meetube_nav_inactive)
+        }
         val highlightIdx = if (hoveredIdx >= 0) hoveredIdx else activeIdx
 
         for (i in 0 until tabRow.childCount) {

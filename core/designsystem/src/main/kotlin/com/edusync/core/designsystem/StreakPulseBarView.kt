@@ -12,6 +12,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.animation.OvershootInterpolator
 import androidx.core.content.ContextCompat
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 
 /**
  * Tactile 7-Day (Mon–Sun) Streak Visualizer built for iOS 26 Liquid Glass & Neumorphism 2.0.
@@ -86,6 +87,7 @@ class StreakPulseBarView @JvmOverloads constructor(
         val isDark = ThemeManager.isDarkMode(context)
         val isLightNeu = ThemeManager.isLightNeumorphism(context)
         val isDarkNeu = ThemeManager.isDarkNeumorphism(context)
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
 
         val flameColor = ContextCompat.getColor(context, R.color.streak_flame)
         val goldColor = ContextCompat.getColor(context, R.color.xp_gold)
@@ -93,18 +95,24 @@ class StreakPulseBarView @JvmOverloads constructor(
         val secondary = ContextCompat.getColor(context, R.color.mobile_color_on_surface_secondary)
 
         idleFillPaint.color = when {
+            isNeu2 -> Neumorph2Tokens.INSET_TOP
             isLightNeu -> Color.parseColor("#DDE2EA")
             isDarkNeu -> Color.parseColor("#14171F")
             isDark -> Color.argb(36, 255, 255, 255)
             else -> Color.argb(24, 15, 23, 42)
         }
         idleRimPaint.color = when {
+            isNeu2 -> Neumorph2Tokens.INSET_BEVEL_BOTTOM
             isLightNeu -> Color.argb(180, 255, 255, 255)
             isDarkNeu -> Color.argb(38, 255, 255, 255)
             isDark -> Color.argb(44, 255, 255, 255)
             else -> Color.argb(36, 15, 23, 42)
         }
-        activeGlowPaint.color = Color.argb(if (isDark) 42 else 30, Color.red(flameColor), Color.green(flameColor), Color.blue(flameColor))
+        activeGlowPaint.color = if (isNeu2) {
+            Color.argb(66, Color.red(Neumorph2Tokens.NEON_VIOLET), Color.green(Neumorph2Tokens.NEON_VIOLET), Color.blue(Neumorph2Tokens.NEON_VIOLET))
+        } else {
+            Color.argb(if (isDark) 42 else 30, Color.red(flameColor), Color.green(flameColor), Color.blue(flameColor))
+        }
 
         val slotW = width / 7f
         val orbR = (15.5f * density).coerceAtMost(slotW * 0.38f)
@@ -122,13 +130,22 @@ class StreakPulseBarView @JvmOverloads constructor(
                 // Soft ambient halo
                 canvas.drawCircle(cx, cy, r + 3.5f * density, activeGlowPaint)
 
-                // Sculpted flame-to-amber gradient sphere
-                activeFillPaint.shader = LinearGradient(
-                    cx - r, cy - r, cx + r, cy + r,
-                    intArrayOf(flameColor, goldColor),
-                    null,
-                    Shader.TileMode.CLAMP
-                )
+                // Sculpted gradient sphere (Neon Orchid-Violet-Azure in Neumorphism 2.0 Dark)
+                activeFillPaint.shader = if (isNeu2) {
+                    LinearGradient(
+                        cx - r, cy - r, cx + r, cy + r,
+                        Neumorph2Tokens.NEON_GRADIENT_COLORS,
+                        Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+                        Shader.TileMode.CLAMP
+                    )
+                } else {
+                    LinearGradient(
+                        cx - r, cy - r, cx + r, cy + r,
+                        intArrayOf(flameColor, goldColor),
+                        null,
+                        Shader.TileMode.CLAMP
+                    )
+                }
                 canvas.drawCircle(cx, cy, r, activeFillPaint)
 
                 // Crisp specular top highlight arc

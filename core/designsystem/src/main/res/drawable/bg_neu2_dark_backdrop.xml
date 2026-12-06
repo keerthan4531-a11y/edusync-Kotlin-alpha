@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure Dark Neumorphism 2.0 Canvas: Matte Charcoal Graphite #27292F with soft top-left studio light -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape android:shape="rectangle">
+            <solid android:color="#27292F" />
+        </shape>
+    </item>
+    <item>
+        <shape android:shape="rectangle">
+            <gradient
+                android:type="radial"
+                android:gradientRadius="520dp"
+                android:centerX="0.16"
+                android:centerY="0.06"
+                android:startColor="#16FFFFFF"
+                android:endColor="#0027292F" />
+        </shape>
+    </item>
+</layer-list>

@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <declare-styleable name="Neumorph2RadialGaugeView">
+        <attr name="neu2GaugeProgress" format="float" />
+        <attr name="neu2GaugeValueText" format="string" />
+        <attr name="neu2GaugeUnitText" format="string" />
+        <attr name="neu2GaugeStrokeWidth" format="dimension" />
+    </declare-styleable>
+
+    <declare-styleable name="Neumorph2ToggleView">
+        <attr name="neu2Checked" format="boolean" />
+    </declare-styleable>
+</resources>

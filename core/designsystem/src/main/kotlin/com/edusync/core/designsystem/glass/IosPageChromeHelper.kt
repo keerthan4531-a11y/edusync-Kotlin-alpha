@@ -264,7 +264,7 @@ object IosPageChromeHelper {
      * so Gaussian extruded dual-shadows render softly without hard box cutoff on any page.
      */
     private fun ensureShadowBleed(view: View) {
-        if (!ThemeManager.isLightNeumorphism(view.context) && !ThemeManager.isDarkNeumorphism(view.context)) {
+        if (!ThemeManager.isAnyNeumorphism(view.context)) {
             return
         }
         unclipRecursive(view, depth = 0)

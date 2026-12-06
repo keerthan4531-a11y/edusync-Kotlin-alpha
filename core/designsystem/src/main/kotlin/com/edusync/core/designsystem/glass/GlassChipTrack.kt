@@ -17,8 +17,12 @@ import androidx.core.content.ContextCompat
 import androidx.dynamicanimation.animation.FloatValueHolder
 import androidx.dynamicanimation.animation.SpringAnimation
 import androidx.dynamicanimation.animation.SpringForce
+import android.graphics.Color
+import android.graphics.LinearGradient
+import android.graphics.Shader
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -82,7 +86,11 @@ class GlassChipTrack @JvmOverloads constructor(
         row.removeAllViews()
         placed = false
 
-        val activeInk = ContextCompat.getColor(context, R.color.mobile_color_on_inverse_surface)
+        val activeInk = if (ThemeManager.isNeumorphism2Dark(context)) {
+            Color.WHITE
+        } else {
+            ContextCompat.getColor(context, R.color.mobile_color_on_inverse_surface)
+        }
         val idleInk = ContextCompat.getColor(context, R.color.mobile_color_on_surface)
 
         labels.forEachIndexed { idx, label ->
@@ -145,7 +153,11 @@ class GlassChipTrack @JvmOverloads constructor(
     }
 
     private fun updateInk() {
-        val activeInk = ContextCompat.getColor(context, R.color.mobile_color_on_inverse_surface)
+        val activeInk = if (ThemeManager.isNeumorphism2Dark(context)) {
+            Color.WHITE
+        } else {
+            ContextCompat.getColor(context, R.color.mobile_color_on_inverse_surface)
+        }
         val idleInk = ContextCompat.getColor(context, R.color.mobile_color_on_surface)
         for (i in 0 until row.childCount) {
             (row.getChildAt(i) as? TextView)?.setTextColor(if (i == selectedIndex) activeInk else idleInk)
@@ -183,13 +195,23 @@ class GlassChipTrack @JvmOverloads constructor(
     override fun dispatchDraw(canvas: Canvas) {
         if (placed && rightHolder.value > leftHolder.value) {
             val swell = liftHolder.value * 2.5f * dp
-            pillPaint.color = ContextCompat.getColor(context, R.color.mobile_color_inverse_surface)
             val l = leftHolder.value - swell + scrollX
             val r = rightHolder.value + swell + scrollX
             val t = paddingTop.toFloat() - swell * 0.5f
             val b = (height - paddingBottom).toFloat() + swell * 0.5f
             pillRect.set(l, t, r, b)
             val radius = (b - t) / 2f
+            if (ThemeManager.isNeumorphism2Dark(context)) {
+                pillPaint.shader = LinearGradient(
+                    l, t, r, b,
+                    Neumorph2Tokens.NEON_GRADIENT_COLORS,
+                    Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+                    Shader.TileMode.CLAMP
+                )
+            } else {
+                pillPaint.shader = null
+                pillPaint.color = ContextCompat.getColor(context, R.color.mobile_color_inverse_surface)
+            }
             canvas.drawRoundRect(pillRect, radius, radius, pillPaint)
         }
         super.dispatchDraw(canvas)

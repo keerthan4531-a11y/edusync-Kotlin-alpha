@@ -301,6 +301,14 @@ class NavLens @JvmOverloads constructor(
                     )
                     fallbackRimPaint.color = 0xE6FFFFFF.toInt()
                 }
+                ThemeManager.UiStyle.NEUMORPHISM_2_DARK -> {
+                    fallbackFillPaint.shader = LinearGradient(
+                        0f, 0f, width.toFloat(), height.toFloat(),
+                        0x5CE056FD, 0x422F7BFF,
+                        Shader.TileMode.CLAMP
+                    )
+                    fallbackRimPaint.color = 0xAAE056FD.toInt()
+                }
                 ThemeManager.UiStyle.NEUMORPHISM_DARK -> {
                     fallbackFillPaint.shader = LinearGradient(
                         0f, 0f, width.toFloat(), height.toFloat(),

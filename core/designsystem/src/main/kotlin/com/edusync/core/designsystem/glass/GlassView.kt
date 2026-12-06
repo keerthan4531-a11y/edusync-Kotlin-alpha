@@ -33,6 +33,7 @@ import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import java.util.Random
 import kotlin.math.min
 
@@ -341,6 +342,21 @@ class GlassView @JvmOverloads constructor(
                 floatArrayOf(0f, 0.45f, 1f),
                 Shader.TileMode.CLAMP
             )
+        } else if (ThemeManager.isNeumorphism2Dark(context)) {
+            neuBevelPaint.strokeWidth = 1.05f * density
+            neuLightShadowPaint.color = Neumorph2Tokens.SHADOW_LIGHT
+            neuDarkShadowPaint.color = Neumorph2Tokens.SHADOW_DARK
+            neuSurfacePaint.shader = LinearGradient(
+                0f, 0f, w, h,
+                Neumorph2Tokens.SURFACE_TOP, Neumorph2Tokens.SURFACE_BOTTOM,
+                Shader.TileMode.CLAMP
+            )
+            neuBevelPaint.shader = LinearGradient(
+                0f, 0f, w, h,
+                intArrayOf(Neumorph2Tokens.BEVEL_TOP, Neumorph2Tokens.BEVEL_MID, Neumorph2Tokens.BEVEL_BOTTOM),
+                floatArrayOf(0f, 0.46f, 1f),
+                Shader.TileMode.CLAMP
+            )
         } else if (ThemeManager.isDarkNeumorphism(context)) {
             neuBevelPaint.strokeWidth = 1.0f * density
             neuLightShadowPaint.color = ObsidianDark.SHADOW_LIGHT
@@ -363,8 +379,9 @@ class GlassView @JvmOverloads constructor(
         sourceRedrawPending = false
         val isLightNeu = ThemeManager.isLightNeumorphism(context)
         val isDarkNeu = ThemeManager.isDarkNeumorphism(context)
-        if (isLightNeu || isDarkNeu) {
-            drawNeumorphicSurface(canvas, isLightNeu)
+        val isNeu2Dark = ThemeManager.isNeumorphism2Dark(context)
+        if (isLightNeu || isDarkNeu || isNeu2Dark) {
+            drawNeumorphicSurface(canvas, isLightNeu, isNeu2Dark)
             super.onDraw(canvas)
             return
         }
@@ -414,7 +431,7 @@ class GlassView @JvmOverloads constructor(
         super.onDraw(canvas)
     }
 
-    private fun drawNeumorphicSurface(canvas: Canvas, isLightNeu: Boolean) {
+    private fun drawNeumorphicSurface(canvas: Canvas, isLightNeu: Boolean, isNeu2Dark: Boolean) {
         if (clipToOutline) clipToOutline = false
         val currentCaps = caps
         val useFadeLayer = fadeBottomPx > 0 && currentCaps.enableSaveLayerFade
@@ -432,7 +449,7 @@ class GlassView @JvmOverloads constructor(
                 bounds = rimRect,
                 scratchRect = neuShadowRect,
                 radius = r,
-                offsetPx = neuOffset,
+                offsetPx = if (isNeu2Dark) 4.6f * density else neuOffset,
                 lightPaint = neuLightShadowPaint,
                 darkPaint = neuDarkShadowPaint,
                 caps = currentCaps
@@ -442,7 +459,11 @@ class GlassView @JvmOverloads constructor(
             canvas.drawRoundRect(rimRect, r, r, neuSurfacePaint)
             canvas.drawRoundRect(bevelRect, r, r, neuBevelPaint)
         } else {
-            tintPaint.color = if (isLightNeu) CeramicLight.CANVAS else ObsidianDark.CANVAS
+            tintPaint.color = when {
+                isLightNeu -> CeramicLight.CANVAS
+                isNeu2Dark -> Neumorph2Tokens.CANVAS
+                else -> ObsidianDark.CANVAS
+            }
             canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
         }
         if (faded >= 0) {

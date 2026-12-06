@@ -2,6 +2,7 @@
 <resources>
     <item name="tag_glass_rim_applied" type="id" />
     <item name="tag_neu_dark_applied" type="id" />
+    <item name="tag_neu2_dark_applied" type="id" />
     <item name="tag_neu_light_applied" type="id" />
     <item name="tag_tactile_spring_applied" type="id" />
     <item name="tag_base_text_size" type="id" />

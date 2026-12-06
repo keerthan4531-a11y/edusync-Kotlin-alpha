@@ -13,6 +13,7 @@ import android.view.View
 import android.view.animation.DecelerateInterpolator
 import androidx.core.content.ContextCompat
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import kotlin.math.cos
 import kotlin.math.sin
 
@@ -83,6 +84,10 @@ class XpRingView @JvmOverloads constructor(
         color = Color.WHITE
     }
 
+    private val innerDialPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+    }
+
     fun setStrokeWidthDp(dp: Float) {
         strokeWidthPx = dp * density
         trackPaint.strokeWidth = strokeWidthPx
@@ -134,20 +139,43 @@ class XpRingView @JvmOverloads constructor(
         grooveLightRect.set(arcRect)
         grooveLightRect.offset(grooveOff, grooveOff)
 
-        val cobalt = ContextCompat.getColor(context, R.color.edusync_accent)
-        val sky = ContextCompat.getColor(context, R.color.stage_2_color)
-        val teal = ContextCompat.getColor(context, R.color.stage_3_color)
-        val sweepGradient = SweepGradient(
-            w / 2f,
-            h / 2f,
-            intArrayOf(cobalt, sky, teal, cobalt),
-            floatArrayOf(0f, 0.45f, 0.82f, 1f)
-        )
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
+        val sweepGradient = if (isNeu2) {
+            SweepGradient(
+                w / 2f,
+                h / 2f,
+                Neumorph2Tokens.NEON_GAUGE_SWEEP_COLORS,
+                Neumorph2Tokens.NEON_GAUGE_SWEEP_POSITIONS
+            )
+        } else {
+            val cobalt = ContextCompat.getColor(context, R.color.edusync_accent)
+            val sky = ContextCompat.getColor(context, R.color.stage_2_color)
+            val teal = ContextCompat.getColor(context, R.color.stage_3_color)
+            SweepGradient(
+                w / 2f,
+                h / 2f,
+                intArrayOf(cobalt, sky, teal, cobalt),
+                floatArrayOf(0f, 0.45f, 0.82f, 1f)
+            )
+        }
         progressPaint.shader = sweepGradient
         glowPaint.shader = sweepGradient
-        glowPaint.alpha = if (ThemeManager.isDarkNeumorphism(context)) 135 else 92
+        glowPaint.alpha = when {
+            isNeu2 -> 165
+            ThemeManager.isDarkNeumorphism(context) -> 135
+            else -> 92
+        }
 
-        if (ThemeManager.isLightNeumorphism(context)) {
+        if (isNeu2) {
+            trackPaint.color = Neumorph2Tokens.INSET_TOP
+            grooveDarkPaint.color = Neumorph2Tokens.INNER_SHADOW_DARK
+            grooveLightPaint.color = Neumorph2Tokens.INNER_SHADOW_LIGHT
+            innerDialPaint.shader = android.graphics.LinearGradient(
+                arcRect.left, arcRect.top, arcRect.right, arcRect.bottom,
+                Neumorph2Tokens.DIAL_CENTER_TOP, Neumorph2Tokens.DIAL_CENTER_BOTTOM,
+                android.graphics.Shader.TileMode.CLAMP
+            )
+        } else if (ThemeManager.isLightNeumorphism(context)) {
             trackPaint.color = DesignTokens.CeramicLight.INSET_TOP
             grooveDarkPaint.color = 0xB89BA9BF.toInt()
             grooveLightPaint.color = 0xFAFFFFFF.toInt()
@@ -165,7 +193,8 @@ class XpRingView @JvmOverloads constructor(
         if (arcRect.isEmpty) return
 
         val currentCaps = caps
-        val isNeu = ThemeManager.isLightNeumorphism(context) || ThemeManager.isDarkNeumorphism(context)
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
+        val isNeu = ThemeManager.isAnyNeumorphism(context)
         if (isNeu && currentCaps.enableXpRingGrooveBlur) {
             // Sculpted recessed track groove
             canvas.drawArc(grooveShadowRect, 0f, 360f, false, grooveDarkPaint)
@@ -173,12 +202,19 @@ class XpRingView @JvmOverloads constructor(
         }
         canvas.drawArc(arcRect, 0f, 360f, false, trackPaint)
 
+        if (isNeu2) {
+            val dialR = (arcRect.width() / 2f - strokeWidthPx * 0.65f).coerceAtLeast(0f)
+            if (dialR > 0f) {
+                canvas.drawCircle(arcRect.centerX(), arcRect.centerY(), dialR, innerDialPaint)
+            }
+        }
+
         val sweep = (progressFraction * 360f).coerceAtLeast(if (progressFraction > 0f) 6f else 0f)
         if (sweep > 0f) {
             canvas.save()
             canvas.rotate(-90f, width / 2f, height / 2f)
             if (currentCaps.enableXpRingGlow &&
-                (ThemeManager.isLiquidGlass(context) || ThemeManager.isDarkNeumorphism(context))
+                (ThemeManager.isLiquidGlass(context) || ThemeManager.isDarkNeumorphism(context) || isNeu2)
             ) {
                 canvas.drawArc(arcRect, 0f, sweep, false, glowPaint)
             }

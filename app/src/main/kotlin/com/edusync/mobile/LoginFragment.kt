@@ -66,6 +66,7 @@ class LoginFragment : Fragment() {
         binding.tvLoginStyleLabel.text = when (ThemeManager.getUiStyle(requireContext())) {
             ThemeManager.UiStyle.LIQUID_GLASS -> "Liquid Glass"
             ThemeManager.UiStyle.LIQUID_GLASS_BLACK -> "Liquid Black"
+            ThemeManager.UiStyle.NEUMORPHISM_2_DARK -> "Neumorphism 2.0"
             ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> "Ceramic Light"
             ThemeManager.UiStyle.NEUMORPHISM_DARK -> "Obsidian Dark"
         }

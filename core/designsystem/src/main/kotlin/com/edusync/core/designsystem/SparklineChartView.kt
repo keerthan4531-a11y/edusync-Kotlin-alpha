@@ -14,6 +14,7 @@ import android.util.AttributeSet
 import android.view.MotionEvent
 import android.view.View
 import androidx.core.content.ContextCompat
+import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2Tokens
 import com.edusync.core.designsystem.glass.Haptics
 import kotlin.math.roundToInt
 
@@ -152,12 +153,34 @@ class SparklineChartView @JvmOverloads constructor(
         if (h <= 0) return
         val topPad = 14f * density
         val bottomPad = if (labels.isNotEmpty()) 20f * density else 8f * density
-        fillPaint.shader = LinearGradient(
-            0f, topPad, 0f, (h - bottomPad).coerceAtLeast(topPad + 1f),
-            withAlpha(lineColor, 64),
-            withAlpha(lineColor, 0),
-            Shader.TileMode.CLAMP
-        )
+        val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
+        if (isNeu2) {
+            lineColor = Neumorph2Tokens.NEON_VIOLET
+            dotCorePaint.color = Neumorph2Tokens.NEON_MAGENTA
+            dotHaloPaint.color = withAlpha(Neumorph2Tokens.NEON_VIOLET, 88)
+            scrubLinePaint.color = withAlpha(Neumorph2Tokens.NEON_MAGENTA, 130)
+            linePaint.shader = LinearGradient(
+                0f, topPad, width.toFloat().coerceAtLeast(1f), topPad,
+                Neumorph2Tokens.NEON_GRADIENT_COLORS,
+                Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+                Shader.TileMode.CLAMP
+            )
+            fillPaint.shader = LinearGradient(
+                0f, topPad, 0f, (h - bottomPad).coerceAtLeast(topPad + 1f),
+                withAlpha(Neumorph2Tokens.NEON_VIOLET, 92),
+                withAlpha(Neumorph2Tokens.NEON_BLUE, 0),
+                Shader.TileMode.CLAMP
+            )
+        } else {
+            linePaint.shader = null
+            linePaint.color = lineColor
+            fillPaint.shader = LinearGradient(
+                0f, topPad, 0f, (h - bottomPad).coerceAtLeast(topPad + 1f),
+                withAlpha(lineColor, 64),
+                withAlpha(lineColor, 0),
+                Shader.TileMode.CLAMP
+            )
+        }
     }
 
     override fun onDraw(canvas: Canvas) {

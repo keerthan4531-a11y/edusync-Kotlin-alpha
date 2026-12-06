@@ -192,6 +192,62 @@
             android:visibility="gone" />
     </LinearLayout>
 
+    <!-- Mode 1C: Dark Neumorphism 2.0 (Pure Dark Matte + Neon Violet-Blue) -->
+    <LinearLayout
+        android:id="@+id/optNeu2Dark"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:background="@drawable/bg_glass_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="14dp">
+
+        <View
+            android:id="@+id/swatchNeu2Dark"
+            android:layout_width="34dp"
+            android:layout_height="34dp"
+            android:layout_marginEnd="12dp"
+            android:background="@drawable/bg_swatch_neu2_dark" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Dark Neumorphism 2.0"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="14.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Pure dark #27292F soft 3D &amp; neon violet-blue"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="11.5sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/checkNeu2Dark"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_display"
+            android:text="Active"
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+    </LinearLayout>
+
     <!-- Mode 2: Ceramic Light Neumorphism 2.0 -->
     <LinearLayout
         android:id="@+id/optCeramicLight"

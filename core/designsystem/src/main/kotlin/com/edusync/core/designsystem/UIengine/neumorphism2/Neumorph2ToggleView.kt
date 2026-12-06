@@ -1,0 +1,177 @@
+package com.edusync.core.designsystem.UIengine.neumorphism2
+
+import android.animation.ValueAnimator
+import android.content.Context
+import android.graphics.BlurMaskFilter
+import android.graphics.Canvas
+import android.graphics.LinearGradient
+import android.graphics.Paint
+import android.graphics.Shader
+import android.util.AttributeSet
+import android.view.View
+import android.view.animation.DecelerateInterpolator
+import com.edusync.core.designsystem.R
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.glass.Haptics
+import kotlin.math.min
+
+/**
+ * Pure Kotlin + Canvas **Dark Neumorphism 2.0 Tactile Toggle Switch**.
+ *
+ * Recreates the dual-state switch from the reference visual:
+ * - Deep recessed pill capsule track well.
+ * - OFF: Sculpted pearl-silver concave metallic thumb knob.
+ * - ON: Luminous Orchid Magenta -> Electric Violet -> Neon Azure glowing thumb orb.
+ */
+class Neumorph2ToggleView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : View(context, attrs, defStyleAttr) {
+
+    fun interface OnCheckedChangeListener {
+        fun onCheckedChanged(view: Neumorph2ToggleView, isChecked: Boolean)
+    }
+
+    private val density = resources.displayMetrics.density
+    private val caps get() = AdaptiveUiEngine.capabilities(context)
+
+    private var checked = false
+    private var thumbFraction = 0f
+    private var animator: ValueAnimator? = null
+    private var listener: OnCheckedChangeListener? = null
+
+    private val trackDrawable = Neumorph2SurfaceDrawable(
+        Neumorph2SurfaceDrawable.Style.RECESSED,
+        999f * density,
+        density
+    )
+
+    private val knobPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val knobInnerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
+    private val knobGlowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Neumorph2Tokens.NEON_GLOW
+    }
+    private val knobRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 0.9f * density
+        color = 0x55FFFFFF
+    }
+
+    init {
+        if (attrs != null) {
+            val a = context.obtainStyledAttributes(attrs, R.styleable.Neumorph2ToggleView)
+            checked = a.getBoolean(R.styleable.Neumorph2ToggleView_neu2Checked, false)
+            thumbFraction = if (checked) 1f else 0f
+            a.recycle()
+        }
+        if (caps.enableLuminousGlowBlur) {
+            knobGlowPaint.maskFilter = BlurMaskFilter(6f * density, BlurMaskFilter.Blur.NORMAL)
+        }
+        isClickable = true
+        isFocusable = true
+        setOnClickListener {
+            setChecked(!checked, animate = true, notify = true)
+            Haptics.nav(this, dragging = false)
+        }
+    }
+
+    fun isChecked(): Boolean = checked
+
+    fun setOnCheckedChangeListener(onCheckedChange: OnCheckedChangeListener?) {
+        listener = onCheckedChange
+    }
+
+    fun setChecked(value: Boolean, animate: Boolean = true, notify: Boolean = false) {
+        if (checked == value && !notify) return
+        checked = value
+        val target = if (checked) 1f else 0f
+        animator?.cancel()
+        if (!animate) {
+            thumbFraction = target
+            invalidate()
+        } else {
+            val durationMs = (240L * caps.animationDurationScale).toLong().coerceAtLeast(100L)
+            animator = ValueAnimator.ofFloat(thumbFraction, target).apply {
+                duration = durationMs
+                interpolator = DecelerateInterpolator(2.0f)
+                addUpdateListener {
+                    thumbFraction = it.animatedValue as Float
+                    invalidate()
+                }
+                start()
+            }
+        }
+        if (notify) {
+            listener?.onCheckedChanged(this, checked)
+        }
+    }
+
+    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        val defaultW = (62f * density).toInt()
+        val defaultH = (32f * density).toInt()
+        setMeasuredDimension(
+            resolveSize(defaultW, widthMeasureSpec),
+            resolveSize(defaultH, heightMeasureSpec)
+        )
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        trackDrawable.setBounds(0, 0, w, h)
+    }
+
+    override fun onDraw(canvas: Canvas) {
+        super.onDraw(canvas)
+        if (width <= 0 || height <= 0) return
+
+        trackDrawable.draw(canvas)
+
+        val pad = 3.5f * density
+        val radius = ((min(width, height) / 2f) - pad).coerceAtLeast(6f * density)
+        val minCx = pad + radius
+        val maxCx = (width - pad - radius).coerceAtLeast(minCx)
+        val cx = minCx + (maxCx - minCx) * thumbFraction
+        val cy = height / 2f
+
+        if (thumbFraction >= 0.45f) {
+            // Neon Orchid -> Violet -> Azure glowing orb thumb
+            if (caps.enableLuminousGlowBlur) {
+                knobGlowPaint.alpha = (180 * thumbFraction).toInt().coerceIn(0, 255)
+                canvas.drawCircle(cx, cy, radius * 1.06f, knobGlowPaint)
+            }
+            knobPaint.shader = LinearGradient(
+                cx - radius, cy - radius, cx + radius, cy + radius,
+                Neumorph2Tokens.NEON_GRADIENT_COLORS,
+                Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, radius, knobPaint)
+            canvas.drawCircle(cx, cy, radius - 0.5f * density, knobRimPaint)
+        } else {
+            // Sculpted pearl-silver metallic concave thumb
+            knobPaint.shader = LinearGradient(
+                cx - radius, cy - radius, cx + radius, cy + radius,
+                Neumorph2Tokens.PEARL_OUTER_TOP,
+                Neumorph2Tokens.PEARL_OUTER_BOTTOM,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, radius, knobPaint)
+
+            val dishR = radius * 0.68f
+            knobInnerPaint.shader = LinearGradient(
+                cx - dishR, cy - dishR, cx + dishR, cy + dishR,
+                Neumorph2Tokens.PEARL_INNER_TOP,
+                Neumorph2Tokens.PEARL_INNER_BOTTOM,
+                Shader.TileMode.CLAMP
+            )
+            canvas.drawCircle(cx, cy, dishR, knobInnerPaint)
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        animator?.cancel()
+        super.onDetachedFromWindow()
+    }
+}
