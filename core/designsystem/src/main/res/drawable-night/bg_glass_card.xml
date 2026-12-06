@@ -1,38 +1,53 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Dark Mode: iOS 26 Translucent Crystal Liquid Glass Card -->
+<!-- Dark Mode: iOS 26 Translucent Crystal Liquid Glass Card (Dual-Angle Fresnel Specular + Aurora Translucency) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Translucent obsidian glass fill + crisp hairline edge -->
+    <!-- Clearer translucent crystal veil + crisp frosted rim -->
     <item>
         <shape android:shape="rectangle">
             <solid android:color="@color/meetube_glass_fill" />
-            <stroke android:width="0.75dp" android:color="@color/meetube_glass_stroke" />
+            <stroke android:width="0.85dp" android:color="@color/meetube_glass_stroke" />
             <corners android:radius="@dimen/mobile_glass_card_corner" />
         </shape>
     </item>
-    <!-- Subtle diagonal inner light sheen (top-left studio catchlight) -->
-    <item android:top="0.75dp" android:left="0.75dp" android:right="0.75dp" android:bottom="0.75dp">
+    <!-- Diagonal internal glass caustic sheen (45 deg top-left catchlight -> subtle bottom-right bounce) -->
+    <item android:top="0.85dp" android:left="0.85dp" android:right="0.85dp" android:bottom="0.85dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="315"
-                android:startColor="#1EFFFFFF"
-                android:centerColor="#06FFFFFF"
-                android:endColor="#00FFFFFF" />
-            <corners android:radius="23.25dp" />
+                android:startColor="#2CFFFFFF"
+                android:centerColor="#08FFFFFF"
+                android:endColor="#1260A5FA" />
+            <corners android:radius="23dp" />
         </shape>
     </item>
-    <!-- Razor-sharp top-edge specular crystal highlight -->
+    <!-- Razor-sharp top-edge specular crystal catchlight -->
     <item
         android:gravity="top"
         android:height="1dp"
-        android:top="0.5dp"
-        android:left="18dp"
-        android:right="18dp">
+        android:top="0.6dp"
+        android:left="16dp"
+        android:right="16dp">
         <shape android:shape="rectangle">
             <gradient
                 android:angle="0"
                 android:startColor="#00FFFFFF"
-                android:centerColor="#5EFFFFFF"
+                android:centerColor="#8CFFFFFF"
                 android:endColor="#00FFFFFF" />
+        </shape>
+    </item>
+    <!-- Opposing bottom-edge internal refraction bounce highlight -->
+    <item
+        android:gravity="bottom"
+        android:height="1dp"
+        android:bottom="0.6dp"
+        android:left="26dp"
+        android:right="26dp">
+        <shape android:shape="rectangle">
+            <gradient
+                android:angle="0"
+                android:startColor="#0060A5FA"
+                android:centerColor="#4593C5FD"
+                android:endColor="#0060A5FA" />
         </shape>
     </item>
 </layer-list>

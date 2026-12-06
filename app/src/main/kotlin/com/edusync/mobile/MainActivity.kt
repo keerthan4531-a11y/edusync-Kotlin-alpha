@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.SectionStyleUnifier
 import com.edusync.core.designsystem.UIengine.UiMotionKit
@@ -106,7 +107,7 @@ class MainActivity : AppCompatActivity() {
                     v: View,
                     savedInstanceState: Bundle?
                 ) {
-                    if (f is QuickControlBottomSheet || f is AiStubBottomSheet) return
+                    if (f is androidx.fragment.app.DialogFragment) return
                     v.post {
                         ThemeManager.applyAppearanceToTree(v)
                         GlassRimHelper.applyToTree(v)
@@ -324,23 +325,12 @@ class MainActivity : AppCompatActivity() {
             true
         }
 
-        // Detached iOS 26 Circular INIXA AI Orb
+        // Detached iOS 26 Circular INIXA AI Orb with live touch-reactive specular gloss + spring gel-press
+        LiquidGlassShaderKit.attachGelPressAndSpecular(binding.aiOrbContainer) { x, y, strength ->
+            binding.aiOrbContainer.setTouchSpecular(x, y, strength)
+        }
         binding.aiOrbContainer.setOnClickListener { orb ->
             Haptics.nav(orb, dragging = false)
-            orb.animate().cancel()
-            orb.animate()
-                .scaleX(0.92f)
-                .scaleY(0.92f)
-                .setDuration(90L)
-                .withEndAction {
-                    orb.animate()
-                        .scaleX(1f)
-                        .scaleY(1f)
-                        .setDuration(220L)
-                        .setInterpolator(Motion.EMPHASIZED_DECELERATE)
-                        .start()
-                }
-                .start()
             AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
         }
     }

@@ -25,16 +25,16 @@
     <color name="neu_surface">#1B1E26</color>
     <color name="neu_highlight">#323A4D</color>
     <color name="neu_shadow_dark">#EB07090D</color>
-    <color name="meetube_glass_tint">#660C0F18</color>
-    <color name="meetube_frost_tint">#24FFFFFF</color>
-    <color name="meetube_bar_tint">#5506080E</color>
-    <color name="meetube_sheet_glass">#EA0C0F18</color>
-    <color name="meetube_glass_fill">#9410131C</color>
-    <color name="meetube_glass_stroke">#24FFFFFF</color>
-    <color name="meetube_glass_rim">#44FFFFFF</color>
-    <color name="meetube_glass_sheen">#1EFFFFFF</color>
-    <color name="meetube_glass_selected">#26FFFFFF</color>
-    <color name="meetube_nav_inactive">#8CF8FAFC</color>
+    <color name="meetube_glass_tint">#420D1426</color>
+    <color name="meetube_frost_tint">#2EFFFFFF</color>
+    <color name="meetube_bar_tint">#42070C1A</color>
+    <color name="meetube_sheet_glass">#E60B1120</color>
+    <color name="meetube_glass_fill">#66111A2E</color>
+    <color name="meetube_glass_stroke">#33FFFFFF</color>
+    <color name="meetube_glass_rim">#5CFFFFFF</color>
+    <color name="meetube_glass_sheen">#28FFFFFF</color>
+    <color name="meetube_glass_selected">#2EFFFFFF</color>
+    <color name="meetube_nav_inactive">#96F8FAFC</color>
 
     <!-- Tactile Press Glow (Dark) -->
     <color name="glass_press_fill">#14FFFFFF</color>

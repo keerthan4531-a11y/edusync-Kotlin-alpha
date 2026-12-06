@@ -32,6 +32,7 @@ import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import java.util.Random
 import kotlin.math.min
 
@@ -56,6 +57,7 @@ class GlassView @JvmOverloads constructor(
     private val fadeBottomPx: Int
 
     private val tintPaint = Paint()
+    private val crystalPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val noisePaint = Paint()
     private val rimPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val fadePaint = Paint()
@@ -92,6 +94,10 @@ class GlassView @JvmOverloads constructor(
     private var node: RenderNode? = null
     private var lensShader: Any? = null
     private var highlightShader: Any? = null
+    private var crystalShader: Any? = null
+    private var touchX = 0f
+    private var touchY = 0f
+    private var touchStrength = 0f
 
     private var sourceRedrawPending = false
 
@@ -208,6 +214,30 @@ class GlassView @JvmOverloads constructor(
         }
     }
 
+    /**
+     * Drives live touch-position specular gloss across both the dual-angle Fresnel rim and
+     * in-page crystal surface on Android 13+ ULTRA/BALANCED devices.
+     */
+    fun setTouchSpecular(x: Float, y: Float, strength: Float) {
+        touchX = x
+        touchY = y
+        touchStrength = strength.coerceIn(0f, 1f)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            liquidEnabled &&
+            ThemeManager.isLiquidGlass(context)
+        ) {
+            (highlightShader as? RuntimeShader)?.apply {
+                setFloatUniform("touchPos", touchX, touchY)
+                setFloatUniform("touchStrength", touchStrength)
+            }
+            (crystalShader as? RuntimeShader)?.apply {
+                setFloatUniform("touchPos", touchX, touchY)
+                setFloatUniform("touchStrength", touchStrength)
+            }
+            invalidate()
+        }
+    }
+
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         val currentCaps = caps
@@ -250,22 +280,40 @@ class GlassView @JvmOverloads constructor(
         }
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && w > 0 && h > 0) {
-            val shader = (highlightShader as? RuntimeShader) ?: RuntimeShader(HIGHLIGHT_AGSL).also {
-                it.setColorUniform("color", 0xA6FFFFFF.toInt())
-                it.setFloatUniform("angle", specularAngleRad)
-                it.setFloatUniform("falloff", 1.2f)
-                highlightShader = it
-            }
+            val shader = (highlightShader as? RuntimeShader)
+                ?: RuntimeShader(LiquidGlassShaderKit.DUAL_RIM_SPECULAR_AGSL).also {
+                    it.setColorUniform("color", 0xC2FFFFFF.toInt())
+                    it.setFloatUniform("angle", specularAngleRad)
+                    it.setFloatUniform("falloff", 1.35f)
+                    it.setFloatUniform("touchPos", touchX, touchY)
+                    it.setFloatUniform("touchStrength", touchStrength)
+                    highlightShader = it
+                }
             shader.setFloatUniform("size", w.toFloat(), h.toFloat())
             shader.setFloatUniform("radius", r)
             rimPaint.shader = shader
+
+            if (liquidEnabled && caps.enableAgslRefraction) {
+                val cShader = (crystalShader as? RuntimeShader)
+                    ?: RuntimeShader(LiquidGlassShaderKit.CRYSTAL_SURFACE_AGSL).also {
+                        it.setFloatUniform("touchPos", touchX, touchY)
+                        it.setFloatUniform("touchStrength", touchStrength)
+                        crystalShader = it
+                    }
+                cShader.setFloatUniform("size", w.toFloat(), h.toFloat())
+                cShader.setFloatUniform("radius", r)
+                crystalPaint.shader = cShader
+            } else {
+                crystalPaint.shader = null
+            }
         } else if (h > 0) {
             rimPaint.shader = LinearGradient(
-                0f, 0f, 0f, h.toFloat(),
-                intArrayOf(0x88FFFFFF.toInt(), 0x1AFFFFFF, 0x0AFFFFFF, 0x3AFFFFFF),
-                floatArrayOf(0f, 0.35f, 0.7f, 1f),
+                0f, 0f, w.toFloat() * 0.65f, h.toFloat(),
+                intArrayOf(0xB8FFFFFF.toInt(), 0x26FFFFFF, 0x10FFFFFF, 0x52FFFFFF),
+                floatArrayOf(0f, 0.30f, 0.72f, 1f),
                 Shader.TileMode.CLAMP
             )
+            crystalPaint.shader = null
         }
         if (fadeBottomPx > 0 && h > fadeBottomPx) {
             fadePaint.shader = LinearGradient(
@@ -346,6 +394,9 @@ class GlassView @JvmOverloads constructor(
         canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), tintPaint)
 
         if (liquidEnabled) {
+            if (crystalPaint.shader != null && (!live || touchStrength > 0.01f)) {
+                canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), crystalPaint)
+            }
             if (currentCaps.enableGlassNoise && noisePaint.shader != null) {
                 canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), noisePaint)
             }
@@ -456,13 +507,13 @@ class GlassView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val BLUR_DP = 12f
-        private const val SATURATION = 1.65f
-        private const val REFRACTION_HEIGHT_DP = 26f
-        private const val REFRACTION_AMOUNT_DP = 24f
+        private const val BLUR_DP = 14f
+        private const val SATURATION = 1.85f
+        private const val REFRACTION_HEIGHT_DP = 28f
+        private const val REFRACTION_AMOUNT_DP = 26f
         private const val HIGHLIGHT_ANGLE = 45f
-        private const val NOISE_ALPHA = 8
-        private const val FALLBACK_ALPHA = 0xD4
+        private const val NOISE_ALPHA = 6
+        private const val FALLBACK_ALPHA = 0x8A
 
         private var sNoise: Bitmap? = null
 
@@ -532,18 +583,20 @@ class GlassView @JvmOverloads constructor(
                     val r = min(cornerPx, min(rect.width(), rect.height()) / 2f).coerceAtLeast(0f)
                     drawRadius = r
                     paint.shader = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        RuntimeShader(HIGHLIGHT_AGSL).apply {
-                            setColorUniform("color", 0x9EFFFFFF.toInt())
+                        RuntimeShader(LiquidGlassShaderKit.DUAL_RIM_SPECULAR_AGSL).apply {
+                            setColorUniform("color", 0xB8FFFFFF.toInt())
                             setFloatUniform("angle", Math.toRadians(HIGHLIGHT_ANGLE.toDouble()).toFloat())
-                            setFloatUniform("falloff", 1.25f)
+                            setFloatUniform("falloff", 1.35f)
+                            setFloatUniform("touchPos", 0f, 0f)
+                            setFloatUniform("touchStrength", 0f)
                             setFloatUniform("size", w.toFloat(), h.toFloat())
                             setFloatUniform("radius", r)
                         }
                     } else {
                         LinearGradient(
-                            0f, 0f, 0f, h.toFloat(),
-                            intArrayOf(0x80FFFFFF.toInt(), 0x1AFFFFFF, 0x0AFFFFFF, 0x34FFFFFF),
-                            floatArrayOf(0f, 0.32f, 0.72f, 1f),
+                            0f, 0f, w.toFloat() * 0.65f, h.toFloat(),
+                            intArrayOf(0xA6FFFFFF.toInt(), 0x22FFFFFF, 0x0CFFFFFF, 0x46FFFFFF),
+                            floatArrayOf(0f, 0.30f, 0.72f, 1f),
                             Shader.TileMode.CLAMP
                         )
                     }
@@ -568,66 +621,6 @@ class GlassView @JvmOverloads constructor(
             }
         }
 
-        const val REFRACTION_AGSL =
-            "uniform shader content;\n" +
-                "uniform float2 size;\n" +
-                "uniform float radius;\n" +
-                "uniform float refractionHeight;\n" +
-                "uniform float refractionAmount;\n" +
-                "uniform float depthEffect;\n" +
-                "uniform float chromaticAberration;\n" +
-                ROUNDED_RECT_SDF +
-                "float circleMap(float x) {\n" +
-                "    return 1.0 - sqrt(1.0 - x * x);\n" +
-                "}\n" +
-                "half4 main(float2 coord) {\n" +
-                "    float2 halfSize = size * 0.5;\n" +
-                "    float2 centeredCoord = coord - halfSize;\n" +
-                "    float sd = sdRoundedRect(centeredCoord, halfSize, radius);\n" +
-                "    if (-sd >= refractionHeight) {\n" +
-                "        return content.eval(coord);\n" +
-                "    }\n" +
-                "    sd = min(sd, 0.0);\n" +
-                "    float d = circleMap(1.0 - -sd / refractionHeight) * refractionAmount;\n" +
-                "    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));\n" +
-                "    float2 grad = normalize(gradSdRoundedRect(centeredCoord, halfSize, gradRadius) + depthEffect * normalize(centeredCoord));\n" +
-                "    float2 refractedCoord = coord + d * grad;\n" +
-                "    float dispersionIntensity = chromaticAberration * ((centeredCoord.x * centeredCoord.y) / (halfSize.x * halfSize.y));\n" +
-                "    float2 dispersedCoord = d * grad * dispersionIntensity;\n" +
-                "    half4 color = half4(0.0);\n" +
-                "    half4 red = content.eval(refractedCoord + dispersedCoord);\n" +
-                "    color.r += red.r / 3.5; color.a += red.a / 7.0;\n" +
-                "    half4 orange = content.eval(refractedCoord + dispersedCoord * (2.0 / 3.0));\n" +
-                "    color.r += orange.r / 3.5; color.g += orange.g / 7.0; color.a += orange.a / 7.0;\n" +
-                "    half4 yellow = content.eval(refractedCoord + dispersedCoord * (1.0 / 3.0));\n" +
-                "    color.r += yellow.r / 3.5; color.g += yellow.g / 3.5; color.a += yellow.a / 7.0;\n" +
-                "    half4 green = content.eval(refractedCoord);\n" +
-                "    color.g += green.g / 3.5; color.a += green.a / 7.0;\n" +
-                "    half4 cyan = content.eval(refractedCoord - dispersedCoord * (1.0 / 3.0));\n" +
-                "    color.g += cyan.g / 3.5; color.b += cyan.b / 3.0; color.a += cyan.a / 7.0;\n" +
-                "    half4 blue = content.eval(refractedCoord - dispersedCoord * (2.0 / 3.0));\n" +
-                "    color.b += blue.b / 3.0; color.a += blue.a / 7.0;\n" +
-                "    half4 purple = content.eval(refractedCoord - dispersedCoord);\n" +
-                "    color.r += purple.r / 7.0; color.b += purple.b / 3.0; color.a += purple.a / 7.0;\n" +
-                "    return color;\n" +
-                "}\n"
-
-        private const val HIGHLIGHT_AGSL =
-            "uniform float2 size;\n" +
-                "uniform float radius;\n" +
-                "layout(color) uniform half4 color;\n" +
-                "uniform float angle;\n" +
-                "uniform float falloff;\n" +
-                ROUNDED_RECT_SDF +
-                "half4 main(float2 coord) {\n" +
-                "    float2 halfSize = size * 0.5;\n" +
-                "    float2 centeredCoord = coord - halfSize;\n" +
-                "    float gradRadius = min(radius * 1.5, min(halfSize.x, halfSize.y));\n" +
-                "    float2 grad = gradSdRoundedRect(centeredCoord, halfSize, gradRadius);\n" +
-                "    float2 normal = float2(cos(angle), sin(angle));\n" +
-                "    float d = dot(grad, normal);\n" +
-                "    float intensity = pow(abs(d), falloff);\n" +
-                "    return color * intensity;\n" +
-                "}\n"
+        const val REFRACTION_AGSL = LiquidGlassShaderKit.REFRACTION_V2_AGSL
     }
 }
