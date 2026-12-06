@@ -1,8 +1,8 @@
 # AGENTS.md — Mandatory Instructions for All AI Coding Agents
 
-> **CRITICAL DIRECTIVE — READ `agentm.md` FIRST BEFORE MAKING ANY CHANGE.**
+> **CRITICAL DIRECTIVE — READ `app build.md` FIRST BEFORE MAKING ANY CHANGE.**
 >
-> Any AI agent working in this repository **MUST** read `/agentm.md` in full before creating, modifying, or deleting any file.
+> Any AI agent working in this repository **MUST** read `/app build.md` in full before creating, modifying, or deleting any file.
 
 ## Non-Negotiable Hard Rules (Summary)
 
@@ -29,4 +29,4 @@
 5. **ALWAYS VERIFY THE BUILD**
    - Every change must compile cleanly (`./gradlew :app:assembleDebug` / `compile_applet`) with zero errors before finishing.
 
-> For the complete architecture, 12-module map, `UIengine` API catalog, and pre-flight checklist, **read `/agentm.md` completely before coding**.
+> For the complete architecture, 12-module map, `UIengine` API catalog, and pre-flight checklist, **read `/app build.md` completely before coding**.

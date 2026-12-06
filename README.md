@@ -26,7 +26,7 @@
 
 > ## 🚨 STOP — MANDATORY INSTRUCTIONS FOR ALL AI CODING AGENTS
 >
-> **Before reading, editing, refactoring, or adding ANY code in this repository, EVERY AI agent MUST read [`agentm.md`](./agentm.md) and [`AGENTS.md`](./AGENTS.md) completely.**
+> **Before reading, editing, refactoring, or adding ANY code in this repository, EVERY AI agent MUST read [`app build.md`](./app%20build.md) and [`AGENTS.md`](./AGENTS.md) completely.**
 >
 > ### Strict Non-Negotiable Rules (Summary)
 > 1. **100% PURE KOTLIN + ANDROID XML VIEWS ONLY — NEVER USE JETPACK COMPOSE.**
@@ -41,7 +41,7 @@
 > 4. **Always Verify Build.**
 >    - Run `./gradlew :app:assembleDebug` (or the build tool) after changes and confirm **0 errors**.
 >
-> 👉 **Full Engineering Constitution & Architecture Guide:** Read [`agentm.md`](./agentm.md) before touching any code.
+> 👉 **Full Engineering Constitution & Architecture Guide:** Read [`app build.md`](./app%20build.md) before touching any code.
 
 ---
 
@@ -125,7 +125,7 @@ User Prompt ──▶ Tier 1: ChatGPT Proxy (Vercel)
 
 ```text
 EduSync/
-├── agentm.md              # MANDATORY AI Agent Engineering Constitution (Read First!)
+├── app build.md           # MANDATORY AI Agent Engineering Constitution (Read First!)
 ├── AGENTS.md              # Standard AI Agent Auto-Discovery Rules
 ├── app/                   # MainActivity, Login, Role Routing, Floating Liquid Nav Dock
 ├── core/

@@ -1,4 +1,4 @@
-# EduSync Android — Mandatory AI Agent Engineering Constitution (`agentm.md`)
+# EduSync Android — Mandatory AI Agent Engineering Constitution (`app build.md`)
 
 > **STOP AND READ THIS ENTIRE DOCUMENT BEFORE WRITING, EDITING, OR DELETING ANY CODE IN THIS REPOSITORY.**
 >
@@ -8,7 +8,7 @@
 
 ## 1. THE #1 NON-NEGOTIABLE RULE: PURE KOTLIN + XML VIEWS ONLY (ZERO JETPACK COMPOSE)
 
-EduSync is engineered from the ground up as a **100% Pure Kotlin + Android XML Views + ViewBinding** native application so that it runs smoothly at **60fps even on 2GB RAM / Android 10–11 entry-level phones** while staying around **~8.5 MB APK size**.
+EduSync is engineered from the ground up as a **100% Pure Kotlin + Android XML Views + ViewBinding** native application so that it runs smoothly at **60fps even on 2GB RAM / Android 10–11 entry-level phones** while staying ultra-compact (**~2.7 MB Release APK** / **~8.5 MB Debug APK**).
 
 ### STRICTLY FORBIDDEN — NEVER ADD OR USE:
 - **NEVER** add Jetpack Compose (`androidx.compose.*`, `compose-bom`, `activity-compose`, `material3`, `ui-tooling`, etc.).
@@ -20,7 +20,7 @@ EduSync is engineered from the ground up as a **100% Pure Kotlin + Android XML V
 
 ### ALWAYS REQUIRED:
 - **ALWAYS** build every screen, dialog, bottom sheet, list item, and custom widget using **Android XML Layouts (`res/layout/*.xml`) + ViewBinding + Kotlin `Fragment` / `View` / `ViewGroup` / `RecyclerView`**.
-- **ALWAYS** keep APK size lean (prefer WebP drawables, XML vector drawables, pure Kotlin `Canvas` / `ViewPropertyAnimator` / `SpringAnimation`, and R8 minification in release).
+- **ALWAYS** keep APK size lean (prefer WebP drawables, XML vector drawables, pure Kotlin `Canvas` / `ViewPropertyAnimator` / `SpringAnimation`, R8 Full Mode, `shrinkResources`, and `crunchPngs` in release).
 
 ---
 
@@ -33,11 +33,11 @@ EduSync is engineered from the ground up as a **100% Pure Kotlin + Android XML V
 | **Android SDK** | `compileSdk = 36`, `targetSdk = 36`, `minSdk = 24` | Broad support from Android 7.0 through Android 16 |
 | **UI Framework** | **Android XML Views + ViewBinding** | Zero Jetpack Compose anywhere |
 | **Navigation** | Single-Activity (`MainActivity`) + Fragment transactions | Fluid XML transitions via `UiMotionKit.applyFluidTransition(tx)` |
-| **Async & State** | Kotlin Coroutines (`1.9.0`) + `StateFlow` + `ViewModel` (`2.8.7`) | Lifecycle-safe collection (`repeatOnLifecycle` / `launchWhenStarted` alternatives) |
-| **Material & Motion** | Material Components (`1.12.0`), `RecyclerView`, `DynamicAnimation` (`SpringAnimation`), `ViewPropertyAnimator`, XML ObjectAnimators | GPU-composited properties only (`translationX/Y`, `alpha`, `scaleX/Y`) |
-| **Rendering Engines** | 3-Mode Adaptive Material System + `UIengine` | Liquid Glass (AGSL/RenderNode API 33+), Obsidian Dark Neumorphism 2.0, Ceramic Light Neumorphism 2.0 |
+| **Async & State** | Kotlin Coroutines (`1.9.0`) + `StateFlow` + `ViewModel` (`2.8.7`) | Lifecycle-safe collection |
+| **Material & Motion** | Material Components (`1.12.0`), `RecyclerView`, `DynamicAnimation` (`SpringAnimation`), `ViewPropertyAnimator`, XML ObjectAnimators | GPU-composited properties only (`translationX/Y`, `alpha`, `scaleX/Y`, `rotationY`) |
+| **Rendering Engines** | 3-Mode Adaptive Material System + 4-Tier `UIengine` | Liquid Glass (AGSL/RenderNode API 33+), Obsidian Dark Neumorphism 2.0, Ceramic Light Neumorphism 2.0 |
 | **AI Gateway** | Custom 5-Tier Resilient HTTP Gateway (`:core:ai`) | Multi-tier fallback + anonymous AI Horde image generation |
-| **Release Optimization** | `minifyEnabled = true`, `shrinkResources = true`, `resourceConfigurations += ["en"]` | Ultra-compact binary footprint |
+| **Release Optimization** | R8 Full Mode (`android.enableR8.fullMode=true`), `minifyEnabled = true`, `shrinkResources = true`, `crunchPngs = true`, `resourceConfigurations += ["en"]` | Ultra-compact **2.7 MB** Release APK |
 
 ---
 
@@ -91,7 +91,7 @@ EduSync supports **3 distinct visual modes** coordinated by `ThemeManager.kt`:
 
 ---
 
-## 5. The `UIengine` System (Mandatory 2GB RAM / 60fps Architecture)
+## 5. The `UIengine` System (Mandatory 4-Tier 2GB RAM / 60fps Architecture)
 
 All performance profiling, rendering guards, motion utilities, and reusable pure-XML UI components live in:
 `/core/designsystem/src/main/kotlin/com/edusync/core/designsystem/UIengine/`
@@ -99,11 +99,12 @@ All performance profiling, rendering guards, motion utilities, and reusable pure
 Agents **MUST** reuse these existing classes instead of inventing ad-hoc animations, blur effects, or workarounds:
 
 ### A. Hardware Profiling & Low-RAM Guards
-- **`PerformanceTier.kt` / `RenderCapabilities.kt` / `DeviceHardwareProfiler.kt`**: Detects device RAM, CPU cores, Android API level, and `ActivityManager.isLowRamDevice`, classifying the device into performance tiers (`LOW`, `MEDIUM`, `HIGH`, `ULTRA`).
+- **`PerformanceTier.kt` / `RenderCapabilities.kt` / `DeviceHardwareProfiler.kt`**: Detects device RAM, CPU cores, Android API level, and `ActivityManager.isLowRamDevice`, classifying into **4 performance tiers**: `ULTRA`, `BALANCED`, `LITE`, and **`ULTRA_LITE`** (`totalRamMb <= 2300 || isLowRamDevice || memoryClassMb <= 128`).
 - **`FrameJankWatchdog.kt`**: Monitors Choreographer frame timings and automatically steps down visual effects if jank is detected.
-- **`AdaptiveUiEngine.kt`**: Central orchestrator providing scaled animation durations (`scaleDuration(...)`), blur/shader enablement, and tier checks.
+- **`AdaptiveUiEngine.kt`**: Central orchestrator providing tier checks, capabilities, and status summaries.
 - **`AdaptiveShadowPainter.kt`**: Renders hardware-tier-appropriate soft shadows without overdraw.
-- **`LowRamRenderGuard.kt`**: Gates expensive effects (`BlurMaskFilter` in `GlassView.rim()`, `LAYER_TYPE_HARDWARE` offscreen VRAM textures) so 2GB RAM devices NEVER allocate costly offscreen surfaces or drop frames across 15–20 cards.
+- **`LowRamRenderGuard.kt`**: Gates expensive effects (`BlurMaskFilter` in `GlassView.rim()`, `LAYER_TYPE_HARDWARE` offscreen VRAM textures) so 2GB RAM / `ULTRA_LITE` devices NEVER allocate costly offscreen surfaces or drop frames across 15–20 cards.
+- **`LowRamBitmapDecoder.kt`**: Automatically decodes opaque promo banners & illustrations using `Bitmap.Config.RGB_565` + downsampled `inSampleSize` on 2GB RAM / `ULTRA_LITE` devices for 50% lower bitmap RAM footprint.
 
 ### B. Lifecycle, Insets & Scroll Consistency
 - **`UiLifecycleGuard.kt`**: Automatically attaches `OnAttachStateChangeListener` cleanup to `ValueAnimator` / `ObjectAnimator` instances so tab switches never leak or tick animators in the background.
@@ -113,14 +114,16 @@ Agents **MUST** reuse these existing classes instead of inventing ad-hoc animati
 ### C. Pure Kotlin + XML Motion & UI Components (Zero External Dependencies)
 - **`UiMotionKit.kt`**:
   - `applyFluidTransition(tx)` — **MANDATORY** on every `FragmentTransaction` (uses `edusync_page_enter/exit/pop_enter/pop_exit.xml` GPU animators). Never use raw `.replace()` without fluid transitions.
-  - `animateStaggeredEntrance(container)` — GPU-only (`translationY` + `alpha`) entrance with de-duplication guard so `MainActivity` and `IosPageChromeHelper` NEVER double-animate the same view tree.
+  - `animateStaggeredEntrance(container)` — GPU-only (`translationY` + `alpha`) entrance with de-duplication guard (single crisp 120ms, 0ms stagger on `ULTRA_LITE`).
   - `animateNumberCountUp(...)` — Lifecycle-safe numeric counter guarded by `UiLifecycleGuard`.
-  - `attachSpringPress(...)` — Tactile `SpringAnimation` scale feedback.
-- **`PullToRefreshLayout.kt`**: Zero-dependency pure Kotlin + XML ViewGroup providing rubber-band pull-to-refresh (`translationY`), haptics, and adaptive spinner pill. Use on refreshable feeds/lists (`Mail`, `Notifications`, `Classrooms`, etc.).
-- **`SmartEmptyStateView.kt`**: Reusable pure XML glass/neumorphic empty state card (eyebrow, title, subtitle, optional primary CTA pill, GPU fade-in). Use for empty lists instead of plain unstyled text.
-- **`LazySectionInflator.kt`**: Post-frame-1 `<ViewStub>` lazy inflator that automatically applies `ThemeManager`, `GlassRimHelper`, and `LowRamRenderGuard` upon inflation. **MANDATORY** for heavy below-the-fold sections on dashboards/home screens (e.g., `stubHomeCommunity` -> `layout_home_community_section.xml` in `StudentHomeFragment`).
-- **`ShimmerSkeletonView.kt`**: Lightweight pure-Canvas loading shimmer skeleton.
-- **`ConfettiBurstView.kt`**: Lightweight GPU-friendly celebration burst particle view.
+  - `flipCard3D(...)` & `attachSwipeCardGesture(...)` — RenderThread 3D `rotationY` card flip & swipe gesture.
+- **`PageMotionBlueprint.kt`**: Reusable GPU-native animations (`animateLoginFloatAndSlide`, `attachPromoScaleFocus`, `animateProgressFill`, `animateWrongShake`, `animateRightPop`, `animateChatBubblePopIn`, `animateCheckboxBounce`, `animateStatusPillColor`, `startMicPulseRing`, `attachUnreadDotPulse`, `animateSkillChipsCascade`, `animateThemeCrossfade`, `attachTactileScalePress`).
+- **`MailSwipeTouchHelper.kt`**: Pure AndroidX `ItemTouchHelper` swipe-to-star / swipe-to-archive GPU feedback for Mail rows.
+- **`PullToRefreshLayout.kt`**: Zero-dependency pure Kotlin + XML ViewGroup providing rubber-band pull-to-refresh (`translationY`), haptics, and adaptive spinner pill.
+- **`SmartEmptyStateView.kt`**: Reusable pure XML glass/neumorphic empty state card (eyebrow, title, subtitle, optional primary CTA pill, GPU fade-in).
+- **`LazySectionInflator.kt`**: Post-frame-1 `<ViewStub>` lazy inflator that automatically applies `ThemeManager`, `GlassRimHelper`, and `LowRamRenderGuard` upon inflation.
+- **`ShimmerSkeletonView.kt`**: Lightweight pure-Canvas loading shimmer skeleton (50ms / 20fps cadence on `ULTRA_LITE` + detach cleanup).
+- **`ConfettiBurstView.kt`**: Lightweight GPU-friendly celebration burst particle view (capped at 10 tiny shapes on `ULTRA_LITE` + `onDetachedFromWindow()` stop).
 
 ---
 
@@ -142,7 +145,7 @@ To preserve Apple-level visual consistency (20dp corner radius, 16dp vertical rh
 2. **Modular Separate Files**: Place new reusable UI utilities, guards, or custom views in **dedicated separate Kotlin files** inside `:core:designsystem/.../UIengine/` (or feature-specific subpackages) rather than dumping monolithic code into `MainActivity` or a single Fragment.
 3. **Always Null Out ViewBindings in `onDestroyView()`**: Every Fragment holding a `_binding` (and any lazy-inflated `ViewStub` binding like `communityBinding`) MUST clear it to `null` in `onDestroyView()` to prevent memory leaks on 2GB RAM devices.
 4. **No Unconditional `BlurMaskFilter` or `LAYER_TYPE_HARDWARE`**: Every blur, shader, or hardware layer MUST check `LowRamRenderGuard` / `AdaptiveUiEngine`.
-5. **GPU-Only Animations**: Only animate `translationX`, `translationY`, `scaleX`, `scaleY`, `rotation`, and `alpha`. Never animate `layoutParams.height`, `padding`, or `margin` per-frame on scroll/entrance.
+5. **GPU-Only Animations**: Only animate `translationX`, `translationY`, `scaleX`, `scaleY`, `rotation`, `rotationY`, and `alpha`. Never animate `layoutParams.height`, `padding`, or `margin` per-frame on scroll/entrance.
 6. **Fluid Navigation Everywhere**: Every `FragmentTransaction` replacing/pushing a screen MUST call `UiMotionKit.applyFluidTransition(tx)`.
 7. **Always Verify Build**: After any code or XML change, run a full Gradle build (`./gradlew :app:assembleDebug` or the platform's compile tool) and ensure **0 errors** before completing the task.
 
@@ -153,7 +156,7 @@ To preserve Apple-level visual consistency (20dp corner radius, 16dp vertical rh
 Before finishing ANY task in this repository, verify every single box:
 - [ ] **Zero Jetpack Compose**: No Compose dependencies, plugins, `@Composable` annotations, or `ComposeView` introduced anywhere.
 - [ ] **Pure Kotlin + XML Views**: All UI created/updated via XML layouts + ViewBinding + pure Kotlin Views.
-- [ ] **2GB RAM Safe**: No unguarded `BlurMaskFilter`, no unguarded `LAYER_TYPE_HARDWARE`, no per-frame layout animations, heavy below-the-fold sections lazy-loaded via `ViewStub` + `LazySectionInflator`, all bindings nulled in `onDestroyView()`.
+- [ ] **2GB RAM Safe**: No unguarded `BlurMaskFilter`, no unguarded `LAYER_TYPE_HARDWARE`, `RGB_565` low-RAM bitmap decode for banners, no per-frame layout animations, heavy below-the-fold sections lazy-loaded via `ViewStub` + `LazySectionInflator`, all bindings nulled in `onDestroyView()`.
 - [ ] **3-Theme Safe**: Zero hardcoded `#FFFFFF` / dark-only hex colors on theme-switching text/cards; tested against Liquid Glass, Obsidian Dark, and Ceramic Light semantic tokens.
 - [ ] **Insets & Scroll Polish**: Scrollable containers respect `clipToPadding="false"` (via `SectionStyleUnifier`) and keyboard IME insets (`UiSafeInsetsHelper`).
 - [ ] **No Code Removed**: All previously working screens, features, and modules remain intact.
