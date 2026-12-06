@@ -25,7 +25,8 @@ object ThemeManager {
     private const val KEY_FONT_SCALE = "font_scale"
 
     enum class UiStyle(val title: String, val subtitle: String) {
-        LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & spatial obsidian"),
+        LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & luminous aurora"),
+        LIQUID_GLASS_BLACK("Liquid Glass · Pure Black", "True #000000 OLED canvas & crystal glass"),
         NEUMORPHISM_DARK("Obsidian Neumorphism 2.0", "Velvet #1B1E26 sculpted tactile depth"),
         NEUMORPHISM_LIGHT("Ceramic Neumorphism 2.0", "Soft #E8ECF2 porcelain extruded daylight UI")
     }
@@ -82,7 +83,8 @@ object ThemeManager {
 
     fun toggleTheme(context: Context) {
         val next = when (getUiStyle(context)) {
-            UiStyle.LIQUID_GLASS -> UiStyle.NEUMORPHISM_DARK
+            UiStyle.LIQUID_GLASS -> UiStyle.LIQUID_GLASS_BLACK
+            UiStyle.LIQUID_GLASS_BLACK -> UiStyle.NEUMORPHISM_DARK
             UiStyle.NEUMORPHISM_DARK -> UiStyle.NEUMORPHISM_LIGHT
             UiStyle.NEUMORPHISM_LIGHT -> UiStyle.LIQUID_GLASS
         }
@@ -95,7 +97,13 @@ object ThemeManager {
         return uiMode == android.content.res.Configuration.UI_MODE_NIGHT_YES
     }
 
-    fun isLiquidGlass(context: Context): Boolean = getUiStyle(context) == UiStyle.LIQUID_GLASS
+    fun isLiquidGlass(context: Context): Boolean {
+        val style = getUiStyle(context)
+        return style == UiStyle.LIQUID_GLASS || style == UiStyle.LIQUID_GLASS_BLACK
+    }
+
+    fun isPureBlackLiquidGlass(context: Context): Boolean =
+        getUiStyle(context) == UiStyle.LIQUID_GLASS_BLACK
 
     fun isDarkNeumorphism(context: Context): Boolean = getUiStyle(context) == UiStyle.NEUMORPHISM_DARK
 
@@ -153,6 +161,7 @@ object ThemeManager {
         val ctx = root.context
         val darkNeu = isDarkNeumorphism(ctx)
         val lightNeu = isLightNeumorphism(ctx)
+        val pureBlackGlass = isPureBlackLiquidGlass(ctx)
         val isNeu = darkNeu || lightNeu
         val fontChoice = getFontChoice(ctx)
         val fontScale = getFontScale(ctx)
@@ -161,7 +170,7 @@ object ThemeManager {
             ensureShadowSafeRootPadding(root)
         }
 
-        val cardCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
+        val cardCs = if (isNeu || pureBlackGlass) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
         val pillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
         val insetCs = if (isNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
         val primaryPillCs = if (isNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
@@ -172,6 +181,7 @@ object ThemeManager {
             view = root,
             darkNeu = darkNeu,
             lightNeu = lightNeu,
+            pureBlackGlass = pureBlackGlass,
             cardCs = cardCs,
             pillCs = pillCs,
             insetCs = insetCs,
@@ -211,6 +221,7 @@ object ThemeManager {
         view: View,
         darkNeu: Boolean,
         lightNeu: Boolean,
+        pureBlackGlass: Boolean,
         cardCs: Drawable.ConstantState?,
         pillCs: Drawable.ConstantState?,
         insetCs: Drawable.ConstantState?,
@@ -363,6 +374,12 @@ object ThemeManager {
                     view.setTag(R.id.tag_neu_light_applied, true)
                 }
             }
+        } else if (pureBlackGlass && view.getTag(R.id.tag_neu_dark_applied) != true) {
+            val bgCs = view.background?.constantState
+            if (bgCs != null && bgCs == cardCs) {
+                view.setBackgroundResource(R.drawable.bg_glass_card_black)
+                view.setTag(R.id.tag_neu_dark_applied, true)
+            }
         }
 
         if (view is TextView) {
@@ -393,6 +410,7 @@ object ThemeManager {
                     view = view.getChildAt(i),
                     darkNeu = darkNeu,
                     lightNeu = lightNeu,
+                    pureBlackGlass = pureBlackGlass,
                     cardCs = cardCs,
                     pillCs = pillCs,
                     insetCs = insetCs,

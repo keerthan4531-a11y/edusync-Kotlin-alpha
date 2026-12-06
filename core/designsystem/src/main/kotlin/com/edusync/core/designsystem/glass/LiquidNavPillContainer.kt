@@ -210,7 +210,8 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                     ObsidianDark.INSET_TOP, ObsidianDark.INSET_BOTTOM,
                     Shader.TileMode.CLAMP
                 )
-                ThemeManager.UiStyle.LIQUID_GLASS -> LinearGradient(
+                ThemeManager.UiStyle.LIQUID_GLASS,
+                ThemeManager.UiStyle.LIQUID_GLASS_BLACK -> LinearGradient(
                     0f, 0f, 0f, 1f,
                     0x2CFFFFFF, 0x12FFFFFF,
                     Shader.TileMode.CLAMP
@@ -234,9 +235,10 @@ class LiquidNavPillContainer @JvmOverloads constructor(
                 rimPaint.color = 0x5260A5FA
                 rimPaint.alpha = (220 * alphaFactor).toInt()
             }
-            ThemeManager.UiStyle.LIQUID_GLASS -> {
+            ThemeManager.UiStyle.LIQUID_GLASS,
+            ThemeManager.UiStyle.LIQUID_GLASS_BLACK -> {
                 fillPaint.alpha = (255 * alphaFactor).toInt()
-                rimPaint.color = 0x44FFFFFF
+                rimPaint.color = if (style == ThemeManager.UiStyle.LIQUID_GLASS_BLACK) 0x56FFFFFF else 0x44FFFFFF
                 rimPaint.alpha = (255 * alphaFactor).toInt()
             }
         }

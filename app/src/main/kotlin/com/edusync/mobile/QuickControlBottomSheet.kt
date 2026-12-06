@@ -50,7 +50,12 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
                 outline.setRoundRect(0, 0, v.width, v.height, swatchRadius)
             }
         }
-        listOf(binding.swatchLiquidGlass, binding.swatchCeramicLight, binding.swatchObsidianDark).forEach {
+        listOf(
+            binding.swatchLiquidGlass,
+            binding.swatchLiquidGlassBlack,
+            binding.swatchCeramicLight,
+            binding.swatchObsidianDark
+        ).forEach {
             it.outlineProvider = swatchClip
             it.clipToOutline = true
         }
@@ -70,10 +75,12 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
 
         val currentStyle = ThemeManager.getUiStyle(requireContext())
         binding.checkLiquidGlass.visibility = if (currentStyle == ThemeManager.UiStyle.LIQUID_GLASS) View.VISIBLE else View.GONE
+        binding.checkLiquidGlassBlack.visibility = if (currentStyle == ThemeManager.UiStyle.LIQUID_GLASS_BLACK) View.VISIBLE else View.GONE
         binding.checkCeramicLight.visibility = if (currentStyle == ThemeManager.UiStyle.NEUMORPHISM_LIGHT) View.VISIBLE else View.GONE
         binding.checkObsidianDark.visibility = if (currentStyle == ThemeManager.UiStyle.NEUMORPHISM_DARK) View.VISIBLE else View.GONE
 
         binding.optLiquidGlass.setOnClickListener { switchStyle(ThemeManager.UiStyle.LIQUID_GLASS) }
+        binding.optLiquidGlassBlack.setOnClickListener { switchStyle(ThemeManager.UiStyle.LIQUID_GLASS_BLACK) }
         binding.optCeramicLight.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
         binding.optObsidianDark.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
 

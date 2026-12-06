@@ -120,13 +120,65 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="2dp"
-                        android:text="Translucent AGSL refraction &amp; spatial dark glass"
+                        android:text="Translucent AGSL refraction &amp; luminous aurora"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="12sp" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/badgeLiquidGlass"
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Select"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- 1B. Liquid Glass · Pure Black (OLED Dark Screen) -->
+            <LinearLayout
+                android:id="@+id/cardStyleLiquidGlassBlack"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_neu_inset"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="Liquid Glass · Pure Black"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="True #000000 OLED dark screen with crystal glass"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/badgeLiquidGlassBlack"
                     android:layout_width="wrap_content"
                     android:layout_height="28dp"
                     android:background="@drawable/bg_glass_pill"

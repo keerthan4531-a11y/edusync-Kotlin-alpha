@@ -498,6 +498,7 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         return when (ThemeManager.getUiStyle(ctx)) {
             ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> DesignTokens.CeramicLight.CANVAS
             ThemeManager.UiStyle.NEUMORPHISM_DARK -> DesignTokens.ObsidianDark.CANVAS
+            ThemeManager.UiStyle.LIQUID_GLASS_BLACK -> 0xFF000000.toInt()
             ThemeManager.UiStyle.LIQUID_GLASS -> ContextCompat.getColor(ctx, DesignR.color.mobile_color_background)
         }
     }

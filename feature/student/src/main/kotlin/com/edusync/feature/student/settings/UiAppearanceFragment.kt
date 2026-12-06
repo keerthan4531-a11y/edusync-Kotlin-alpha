@@ -34,6 +34,7 @@ class UiAppearanceFragment : Fragment() {
         binding.btnBackUi.setOnClickListener { parentFragmentManager.popBackStack() }
 
         binding.cardStyleLiquidGlass.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS) }
+        binding.cardStyleLiquidGlassBlack.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS_BLACK) }
         binding.cardStyleDarkNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
         binding.cardStyleLightNeu.setOnClickListener { selectStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
 
@@ -52,6 +53,7 @@ class UiAppearanceFragment : Fragment() {
 
         listOf(
             binding.cardStyleLiquidGlass,
+            binding.cardStyleLiquidGlassBlack,
             binding.cardStyleDarkNeu,
             binding.cardStyleLightNeu,
             binding.btnPerfAuto,
@@ -131,6 +133,7 @@ class UiAppearanceFragment : Fragment() {
         }
 
         styleBadge(binding.badgeLiquidGlass, style == ThemeManager.UiStyle.LIQUID_GLASS)
+        styleBadge(binding.badgeLiquidGlassBlack, style == ThemeManager.UiStyle.LIQUID_GLASS_BLACK)
         styleBadge(binding.badgeDarkNeu, style == ThemeManager.UiStyle.NEUMORPHISM_DARK)
         styleBadge(binding.badgeLightNeu, style == ThemeManager.UiStyle.NEUMORPHISM_LIGHT)
 

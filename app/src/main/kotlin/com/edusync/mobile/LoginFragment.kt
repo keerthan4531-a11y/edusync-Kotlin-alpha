@@ -65,6 +65,7 @@ class LoginFragment : Fragment() {
         // Update live appearance preview pill label
         binding.tvLoginStyleLabel.text = when (ThemeManager.getUiStyle(requireContext())) {
             ThemeManager.UiStyle.LIQUID_GLASS -> "Liquid Glass"
+            ThemeManager.UiStyle.LIQUID_GLASS_BLACK -> "Liquid Black"
             ThemeManager.UiStyle.NEUMORPHISM_LIGHT -> "Ceramic Light"
             ThemeManager.UiStyle.NEUMORPHISM_DARK -> "Obsidian Dark"
         }

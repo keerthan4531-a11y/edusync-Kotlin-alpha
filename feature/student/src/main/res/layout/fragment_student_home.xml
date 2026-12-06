@@ -18,11 +18,11 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
-        <!-- 1. Minimal Editorial Header (Zero Duplicate Badges) -->
+        <!-- 1. Editorial Large-Title Greeting Header -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginBottom="20dp"
+            android:layout_marginBottom="18dp"
             android:gravity="bottom"
             android:orientation="horizontal">
 
@@ -96,7 +96,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 2. Flagship Live Liquid Glass Hero Focus Pedestal (AGSL Crystal + Touch Specular + Gel Press) -->
+        <!-- 2. Flagship Live Liquid Glass Hero Focus Pedestal -->
         <com.edusync.core.designsystem.glass.GlassView
             android:id="@+id/heroGlassCard"
             android:layout_width="match_parent"
@@ -108,8 +108,9 @@
             app:glassLiquid="true"
             app:glassTint="@color/meetube_glass_tint">
 
-            <!-- Soft Tinted Stage Aura Mesh Glow -->
+            <!-- Soft Tinted Stage Aura Mesh Glow (auto-muted in Pure Black OLED mode) -->
             <View
+                android:id="@+id/heroAuraOverlay"
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"
                 android:background="@drawable/bg_hero_aura_overlay" />
@@ -143,7 +144,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/edusync_display"
                             android:letterSpacing="0.1"
-                            android:text="CONTINUE LEARNING"
+                            android:text="STAGE 2  •  CONTINUE"
                             android:textColor="@color/edusync_accent"
                             android:textSize="10.5sp"
                             android:textStyle="bold" />
@@ -229,7 +230,6 @@
                     </FrameLayout>
                 </LinearLayout>
 
-                <!-- Hairline Divider -->
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
@@ -382,12 +382,431 @@
             </LinearLayout>
         </com.edusync.core.designsystem.glass.GlassView>
 
-        <!-- 3. Focused "Today's Quests" Crystal Glass Card (Next Assignment + 3 Daily Challenges) -->
+        <!-- 3. Apple-Style 2-Column Live Bento Widgets (My Path + Alerts — Zero Nav Duplication) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="horizontal">
+
+            <!-- Widget A: My Learning Path -->
+            <LinearLayout
+                android:id="@+id/bentoLearningPath"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_squircle_emerald">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_target_vec"
+                            app:tint="@color/stage_3_color" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <TextView
+                        android:id="@+id/tvBentoPathBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:text="60%"
+                        android:textColor="@color/stage_3_color"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.02"
+                    android:text="Learning Path"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBentoPathMeta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="4 tasks pending"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11.5sp" />
+
+                <ProgressBar
+                    android:id="@+id/pbBentoPath"
+                    style="@style/Widget.EduSync.ProgressBar.Capsule"
+                    android:layout_width="match_parent"
+                    android:layout_height="4dp"
+                    android:layout_marginTop="10dp"
+                    android:max="100"
+                    android:progress="60"
+                    android:progressTint="@color/stage_3_color" />
+            </LinearLayout>
+
+            <!-- Widget B: Campus Alerts & Updates -->
+            <LinearLayout
+                android:id="@+id/bentoAlerts"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="8dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_glass_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <FrameLayout
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:background="@drawable/bg_squircle_amber">
+
+                        <ImageView
+                            android:layout_width="18dp"
+                            android:layout_height="18dp"
+                            android:layout_gravity="center"
+                            android:src="@drawable/ic_bolt_vec"
+                            app:tint="@color/xp_gold" />
+                    </FrameLayout>
+
+                    <View
+                        android:layout_width="0dp"
+                        android:layout_height="0dp"
+                        android:layout_weight="1" />
+
+                    <View
+                        android:id="@+id/dotAlertsUnread"
+                        android:layout_width="8dp"
+                        android:layout_height="8dp"
+                        android:background="@drawable/bg_status_dot_live"
+                        android:backgroundTint="@color/xp_gold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="-0.02"
+                    android:text="Campus Alerts"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBentoAlertsMeta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:ellipsize="end"
+                    android:fontFeatureSettings="tnum"
+                    android:maxLines="1"
+                    android:text="2 unread updates"
+                    android:textColor="@color/xp_gold"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBentoClassesSub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    android:text="2 active classes"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="11sp" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 4. Weekly Momentum & 7-Day Activity Card (Apple Fitness Inspired) -->
+        <LinearLayout
+            android:id="@+id/cardWeeklyMomentum"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_glass_card"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:padding="18dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.09"
+                        android:text="WEEKLY MOMENTUM"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvWeeklyGoalValue"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="-0.02"
+                        android:text="680 / 1,000 XP"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="17sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvStreakStatusPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:background="@drawable/bg_neu_inset"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="11dp"
+                    android:text="On Fire"
+                    android:textColor="@color/streak_flame"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <ProgressBar
+                android:id="@+id/pbWeeklyGoal"
+                style="@style/Widget.EduSync.ProgressBar.Capsule"
+                android:layout_width="match_parent"
+                android:layout_height="6dp"
+                android:layout_marginTop="11dp"
+                android:max="100"
+                android:progress="68"
+                android:progressTint="@color/edusync_accent" />
+
+            <!-- Sleek Mon-Sun Consistency Capsule Strip -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill0"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="M"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill1"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="T"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill2"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="W"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill3"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="T"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill4"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="F"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill5"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="S"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <View
+                        android:id="@+id/dayPill6"
+                        android:layout_width="24dp"
+                        android:layout_height="7dp"
+                        android:background="@drawable/bg_primary_pill" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:text="S"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 5. Focused "Today's Quests" Crystal Glass Card -->
         <LinearLayout
             android:id="@+id/cardTodayQuests"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
@@ -648,87 +1067,295 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 4A. Sleek Tap-Through "College Rank & Badges" Glass Teaser Card (Opens HomeCommunityBottomSheet) -->
+        <!-- 6. Campus Standings & Top-3 Preview Card (Tapping opens full HomeCommunityBottomSheet) -->
         <LinearLayout
             android:id="@+id/cardCommunityTeaser"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clickable="true"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:focusable="true"
             android:foreground="@drawable/glass_press"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="16dp">
-
-            <TextView
-                android:id="@+id/tvTeaserRankBadge"
-                android:layout_width="42dp"
-                android:layout_height="42dp"
-                android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_primary_pill"
-                android:fontFamily="@font/edusync_display"
-                android:fontFeatureSettings="tnum"
-                android:gravity="center"
-                android:text="#4"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+            android:orientation="vertical"
+            android:padding="18dp">
 
             <LinearLayout
-                android:layout_width="0dp"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical"
-                android:paddingEnd="10dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/tvTeaserRankTitle"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
+                    android:id="@+id/tvTeaserRankBadge"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_primary_pill"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.02"
-                    android:text="College Rank &amp; Badges"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:text="#4"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="13.5sp"
                     android:textStyle="bold" />
 
-                <TextView
-                    android:id="@+id/tvTeaserRankSub"
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:ellipsize="end"
-                    android:fontFeatureSettings="tnum"
-                    android:maxLines="1"
-                    android:text="6 Badges  •  470 XP to Top 3"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp">
+
+                    <TextView
+                        android:id="@+id/tvTeaserRankTitle"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="-0.02"
+                        android:text="Campus Standings"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTeaserRankSub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:fontFeatureSettings="tnum"
+                        android:maxLines="1"
+                        android:text="6 Badges  •  470 XP to Top 3"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="All ›"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="14dp"
+                android:background="@color/mobile_color_divider" />
+
+            <!-- Compact Live Top-3 Leaders Row -->
+            <LinearLayout
+                android:id="@+id/miniPodiumRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <!-- #1 -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_neu_inset"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="10dp">
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader1Avatar"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_avatar_gold"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="D"
+                        android:textColor="@color/xp_gold"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader1Name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:text="#1 Divya"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader1Xp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="2,840 XP"
+                        android:textColor="@color/xp_gold"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- #2 -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="3dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_neu_inset"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="10dp">
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader2Avatar"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_avatar_silver"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="R"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader2Name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:text="#2 Rohan"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader2Xp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="2,420 XP"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+
+                <!-- #3 -->
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_neu_inset"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="10dp">
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader3Avatar"
+                        android:layout_width="32dp"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_avatar_bronze"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="P"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader3Name"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:text="#3 Priya"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvMiniLeader3Xp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="2,180 XP"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 7. Recent Badges Horizontal Carousel -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="10dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_glass_pill"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_weight="1"
                 android:fontFamily="@font/edusync_display"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="Rankings ›"
+                android:letterSpacing="0.09"
+                android:text="RECENT BADGES"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnSeeAllBadges"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="2dp"
+                android:text="Leaderboard ›"
                 android:textColor="@color/edusync_accent"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- 4B. Compact Featured Spotlight Slider -->
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/rvHomeBadges"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:overScrollMode="never"
+            android:paddingVertical="2dp" />
+
+        <!-- 8. Featured Spotlight Slider -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:layout_marginTop="22dp"
+            android:layout_marginTop="20dp"
             android:layout_marginBottom="10dp"
             android:fontFamily="@font/edusync_display"
             android:letterSpacing="0.09"

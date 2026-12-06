@@ -309,7 +309,8 @@ class NavLens @JvmOverloads constructor(
                     )
                     fallbackRimPaint.color = 0x52FFFFFF
                 }
-                ThemeManager.UiStyle.LIQUID_GLASS -> {
+                ThemeManager.UiStyle.LIQUID_GLASS,
+                ThemeManager.UiStyle.LIQUID_GLASS_BLACK -> {
                     fallbackFillPaint.shader = LinearGradient(
                         0f, 0f, 0f, height.toFloat(),
                         0x38FFFFFF, 0x16FFFFFF,

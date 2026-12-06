@@ -215,6 +215,14 @@ class MainActivity : AppCompatActivity() {
                 binding.navGlassContainer.elevation = 0f
                 binding.aiOrbContainer.elevation = 0f
             }
+            ThemeManager.isPureBlackLiquidGlass(this) -> {
+                binding.rootContainer.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_liquid_black_backdrop)
+                binding.glassSource.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_liquid_black_backdrop)
+                binding.topBarWrapper.setBackdropFraction(TOP_BAR_REST_FROST)
+                binding.topBarWrapper.setTint(0x3D000000)
+                binding.navGlassContainer.setTint(0x6608090C)
+                binding.aiOrbContainer.setTint(0x6608090C)
+            }
             else -> {
                 binding.topBarWrapper.setBackdropFraction(TOP_BAR_REST_FROST)
                 binding.topBarWrapper.setTint(TOP_BAR_REST_TINT)
@@ -228,7 +236,8 @@ class MainActivity : AppCompatActivity() {
             val alpha = (TOP_BAR_REST_ALPHA + (TOP_BAR_SCROLLED_ALPHA - TOP_BAR_REST_ALPHA) * f)
                 .toInt()
                 .coerceIn(0, 255)
-            binding.topBarWrapper.setTint((alpha shl 24) or TOP_BAR_BASE_RGB)
+            val baseRgb = if (ThemeManager.isPureBlackLiquidGlass(this)) 0x000000 else TOP_BAR_BASE_RGB
+            binding.topBarWrapper.setTint((alpha shl 24) or baseRgb)
             binding.topBarWrapper.setBackdropFraction(
                 TOP_BAR_REST_FROST + (1f - TOP_BAR_REST_FROST) * f
             )
