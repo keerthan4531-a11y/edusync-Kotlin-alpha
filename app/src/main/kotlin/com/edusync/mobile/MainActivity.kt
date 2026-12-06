@@ -11,8 +11,6 @@ import android.widget.ScrollView
 import android.widget.TextView
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.content.ContextCompat
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.ViewCompat
@@ -47,7 +45,6 @@ import com.edusync.feature.student.mail.MailFragment
 import com.edusync.feature.student.profile.ProfileFragment
 import com.edusync.feature.student.stages.StagesFragment
 import com.edusync.mobile.databinding.ActivityMainBinding
-import com.edusync.mobile.ui.EduSyncAnimatedIntro
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -58,7 +55,6 @@ class MainActivity : AppCompatActivity() {
     private var selectedTabIndex = 0
     private var renderedRole: UserRole? = null
     private var isRestoringActivity = false
-    private val isAppReady = mutableStateOf(false)
 
     data class NavTab(val label: String, val iconRes: Int)
 
@@ -87,22 +83,9 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         if (savedInstanceState == null) {
-            binding.introOverlay.apply {
-                visibility = View.VISIBLE
-                setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnViewTreeLifecycleDestroyed)
-                setContent {
-                    EduSyncAnimatedIntro(
-                        isAppReady = isAppReady.value,
-                        onIntroFinished = {
-                            visibility = View.GONE
-                            disposeComposition()
-                        }
-                    )
-                }
-            }
+            binding.introOverlay.start {}
         } else {
-            isAppReady.value = true
-            binding.introOverlay.visibility = View.GONE
+            binding.introOverlay.skipImmediately()
         }
 
         configureMaterialBackdrop()
@@ -188,7 +171,7 @@ class MainActivity : AppCompatActivity() {
                                 openTab(session, 0)
                             }
                         }
-                        isAppReady.value = true
+                        binding.introOverlay.markAppReady()
                     }
             }
         }

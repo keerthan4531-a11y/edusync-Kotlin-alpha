@@ -229,8 +229,8 @@
         android:elevation="14dp"
         android:visibility="gone" />
 
-    <!-- GPU-Accelerated Jetpack Compose Cold-Start Launch Intro -->
-    <androidx.compose.ui.platform.ComposeView
+    <!-- Pure Kotlin + XML View Cold-Start Launch Intro (Zero Compose Overhead) -->
+    <com.edusync.mobile.ui.EduSyncIntroOverlayView
         android:id="@+id/introOverlay"
         android:layout_width="match_parent"
         android:layout_height="match_parent"

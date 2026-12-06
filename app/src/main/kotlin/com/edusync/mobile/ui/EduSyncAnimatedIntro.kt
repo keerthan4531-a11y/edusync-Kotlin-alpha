@@ -1,97 +1,178 @@
 package com.edusync.mobile.ui
 
+import android.content.Context
+import android.graphics.Color
 import android.os.SystemClock
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
+import android.util.AttributeSet
+import android.view.Gravity
+import android.view.View
+import android.widget.FrameLayout
+import android.widget.ImageView
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.interpolator.view.animation.FastOutSlowInInterpolator
 import com.edusync.mobile.R
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
+import com.google.android.material.progressindicator.CircularProgressIndicator
+import kotlin.math.min
+import kotlin.math.roundToInt
 
-private val IntroBackgroundColor = Color(0xFF0A0A0C)
-private const val MIN_INTRO_DISPLAY_MS = 1400L
+/**
+ * Pure Kotlin + Android View cold-start intro overlay matching the exact visual choreography,
+ * 288dp splash-icon continuity, 2.5dp white Material progress spinner, 1400ms minimum hold,
+ * and 300ms FastOutSlowIn fade-out with zero Compose runtime overhead.
+ */
+class EduSyncIntroOverlayView @JvmOverloads constructor(
+    context: Context,
+    attrs: AttributeSet? = null,
+    defStyleAttr: Int = 0
+) : FrameLayout(context, attrs, defStyleAttr) {
 
-@Composable
-fun EduSyncAnimatedIntro(
-    isAppReady: Boolean,
-    onIntroFinished: () -> Unit
-) {
-    val screenAlpha = remember { Animatable(1f) }
-    val currentIsAppReady by rememberUpdatedState(isAppReady)
-    val currentOnIntroFinished by rememberUpdatedState(onIntroFinished)
+    private val density = resources.displayMetrics.density
+    private val logoView: ImageView
+    private val spinnerView: CircularProgressIndicator
 
-    LaunchedEffect(Unit) {
-        val startedAtMs = SystemClock.elapsedRealtime()
-        snapshotFlow { currentIsAppReady }.first { it }
-        val elapsedMs = SystemClock.elapsedRealtime() - startedAtMs
-        val remainingHoldMs = (MIN_INTRO_DISPLAY_MS - elapsedMs).coerceAtLeast(0L)
-        if (remainingHoldMs > 0L) {
-            delay(remainingHoldMs)
+    private var navBottomInsetPx = 0
+    private var startedAtMs = 0L
+    private var isStarted = false
+    private var isAppReady = false
+    private var isFadingOut = false
+    private var onIntroFinished: (() -> Unit)? = null
+
+    private val fadeOutRunnable = Runnable { performFadeOut() }
+
+    init {
+        setBackgroundColor(INTRO_BG_COLOR)
+        isClickable = true
+        isFocusable = true
+
+        val logoSizePx = (288f * density).roundToInt()
+        logoView = ImageView(context).apply {
+            setImageResource(R.drawable.ic_splash_logo)
+            contentDescription = "EduSync"
+            scaleType = ImageView.ScaleType.FIT_CENTER
+            layoutParams = LayoutParams(logoSizePx, logoSizePx, Gravity.CENTER)
         }
-        screenAlpha.animateTo(
-            targetValue = 0f,
-            animationSpec = tween(durationMillis = 300, easing = FastOutSlowInEasing)
-        )
-        currentOnIntroFinished()
+        addView(logoView)
+
+        val defaultSpinnerPx = (28f * density).roundToInt()
+        spinnerView = CircularProgressIndicator(context).apply {
+            isIndeterminate = true
+            setIndicatorColor(Color.WHITE)
+            trackColor = TRACK_COLOR_WHITE_22
+            trackThickness = (2.5f * density).roundToInt().coerceAtLeast(2)
+            indicatorSize = defaultSpinnerPx
+            layoutParams = LayoutParams(
+                LayoutParams.WRAP_CONTENT,
+                LayoutParams.WRAP_CONTENT,
+                Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+            ).apply {
+                bottomMargin = (64f * density).roundToInt()
+            }
+        }
+        addView(spinnerView)
+
+        ViewCompat.setOnApplyWindowInsetsListener(this) { _, insets ->
+            navBottomInsetPx = insets.getInsets(WindowInsetsCompat.Type.navigationBars()).bottom
+            updateResponsiveSpinnerMetrics(width, height)
+            insets
+        }
     }
 
-    BoxWithConstraints(
-        modifier = Modifier
-            .fillMaxSize()
-            .graphicsLayer { alpha = screenAlpha.value }
-            .background(IntroBackgroundColor)
-            .pointerInput(Unit) { detectTapGestures { } }
-    ) {
-        val minDimension = if (maxWidth < maxHeight) maxWidth else maxHeight
-        val spinnerSize = (minDimension * 0.072f).coerceIn(24.dp, 32.dp)
-        val spinnerBottomPadding = (maxHeight * 0.085f).coerceIn(48.dp, 88.dp)
+    fun start(onFinished: () -> Unit) {
+        removeCallbacks(fadeOutRunnable)
+        animate().cancel()
+        onIntroFinished = onFinished
+        startedAtMs = SystemClock.elapsedRealtime()
+        isStarted = true
+        isFadingOut = false
+        alpha = 1f
+        visibility = View.VISIBLE
+        if (isAppReady) {
+            scheduleFadeOutIfReady()
+        }
+    }
 
-        // Matches Theme.EduSync.Splash (@dimen/splashscreen_icon_size_no_background = 288dp) 1:1
-        // so the opening logo keeps one consistent size with zero scale jump.
-        Image(
-            painter = painterResource(id = R.drawable.ic_splash_logo),
-            contentDescription = "EduSync",
-            contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .align(Alignment.Center)
-                .size(288.dp)
-        )
+    fun markAppReady() {
+        if (isAppReady) return
+        isAppReady = true
+        if (isStarted && !isFadingOut) {
+            scheduleFadeOutIfReady()
+        }
+    }
 
-        CircularProgressIndicator(
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .windowInsetsPadding(WindowInsets.navigationBars)
-                .padding(bottom = spinnerBottomPadding)
-                .size(spinnerSize),
-            color = Color.White,
-            trackColor = Color.White.copy(alpha = 0.22f),
-            strokeWidth = 2.5.dp
-        )
+    fun skipImmediately() {
+        removeCallbacks(fadeOutRunnable)
+        animate().cancel()
+        isStarted = false
+        isAppReady = true
+        isFadingOut = false
+        visibility = View.GONE
+    }
+
+    override fun onSizeChanged(w: Int, h: Int, oldw: Int, oldh: Int) {
+        super.onSizeChanged(w, h, oldw, oldh)
+        updateResponsiveSpinnerMetrics(w, h)
+    }
+
+    override fun onDetachedFromWindow() {
+        removeCallbacks(fadeOutRunnable)
+        animate().cancel()
+        super.onDetachedFromWindow()
+    }
+
+    private fun updateResponsiveSpinnerMetrics(w: Int, h: Int) {
+        if (w <= 0 || h <= 0) return
+        val minDimPx = min(w, h).toFloat()
+        val spinnerPx = (minDimPx * 0.072f)
+            .coerceIn(24f * density, 32f * density)
+            .roundToInt()
+        val bottomPadPx = (h * 0.085f)
+            .coerceIn(48f * density, 88f * density)
+            .roundToInt()
+
+        if (spinnerView.indicatorSize != spinnerPx) {
+            spinnerView.indicatorSize = spinnerPx
+        }
+        val lp = spinnerView.layoutParams as? LayoutParams ?: return
+        val targetBottom = navBottomInsetPx + bottomPadPx
+        if (lp.bottomMargin != targetBottom) {
+            lp.bottomMargin = targetBottom
+            spinnerView.layoutParams = lp
+        }
+    }
+
+    private fun scheduleFadeOutIfReady() {
+        if (isFadingOut) return
+        val elapsedMs = SystemClock.elapsedRealtime() - startedAtMs
+        val remainingHoldMs = (MIN_INTRO_DISPLAY_MS - elapsedMs).coerceAtLeast(0L)
+        removeCallbacks(fadeOutRunnable)
+        if (remainingHoldMs > 0L) {
+            postDelayed(fadeOutRunnable, remainingHoldMs)
+        } else {
+            performFadeOut()
+        }
+    }
+
+    private fun performFadeOut() {
+        if (isFadingOut) return
+        isFadingOut = true
+        animate()
+            .alpha(0f)
+            .setDuration(FADE_OUT_MS)
+            .setInterpolator(FastOutSlowInInterpolator())
+            .withLayer()
+            .withEndAction {
+                visibility = View.GONE
+                onIntroFinished?.invoke()
+                onIntroFinished = null
+            }
+            .start()
+    }
+
+    companion object {
+        private const val INTRO_BG_COLOR = 0xFF0A0A0C.toInt()
+        private const val TRACK_COLOR_WHITE_22 = 0x38FFFFFF
+        private const val MIN_INTRO_DISPLAY_MS = 1400L
+        private const val FADE_OUT_MS = 300L
     }
 }
