@@ -22,13 +22,16 @@ import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.LazySectionInflator
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.model.BadgeItem
 import com.edusync.core.model.LeaderboardEntry
 import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
+import com.edusync.feature.student.databinding.LayoutHomeCommunitySectionBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.stages.LearningPathFragment
 import com.edusync.feature.student.stages.StagesFragment
@@ -39,10 +42,12 @@ class StudentHomeFragment : Fragment() {
 
     private var _binding: FragmentStudentHomeBinding? = null
     private val binding get() = _binding!!
+    private var communityBinding: LayoutHomeCommunitySectionBinding? = null
 
     private val badgesAdapter = BadgesAdapter()
     private val leaderboardAdapter = LeaderboardAdapter()
     private var sortByXpDesc = true
+    private var latestBadges: List<BadgeItem> = emptyList()
     private var latestLeaderboard: List<LeaderboardEntry> = emptyList()
 
     override fun onCreateView(
@@ -108,13 +113,31 @@ class StudentHomeFragment : Fragment() {
             StudentRepository.promoSlides.size
         )
 
-        binding.rvBadges.apply {
-            layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
-            adapter = badgesAdapter
-        }
-        binding.rvLeaderboard.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = leaderboardAdapter
+        // Lazily inflate below-the-fold Badges & College Leaderboard after frame 1 for fast 2GB RAM startup
+        LazySectionInflator.inflateAfterFirstFrame(binding.root, binding.stubHomeCommunity) { inflated ->
+            if (_binding == null || !isAdded) return@inflateAfterFirstFrame
+            val cb = LayoutHomeCommunitySectionBinding.bind(inflated)
+            communityBinding = cb
+            cb.rvBadges.apply {
+                layoutManager = LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false)
+                adapter = badgesAdapter
+            }
+            cb.rvLeaderboard.apply {
+                layoutManager = LinearLayoutManager(requireContext())
+                adapter = leaderboardAdapter
+            }
+            cb.btnSortLeaderboard.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                sortByXpDesc = !sortByXpDesc
+                cb.btnSortLeaderboard.text = if (sortByXpDesc) "Sort: XP" else "Sort: Level"
+                renderLeaderboard(latestLeaderboard)
+            }
+            if (latestBadges.isNotEmpty()) {
+                badgesAdapter.submitList(latestBadges)
+            }
+            if (latestLeaderboard.isNotEmpty()) {
+                renderLeaderboard(latestLeaderboard)
+            }
         }
 
         binding.challengeEasyRow.setOnClickListener {
@@ -146,13 +169,6 @@ class StudentHomeFragment : Fragment() {
             } else {
                 GlassToast.show(requireContext(), "Already completed today ✓")
             }
-        }
-
-        binding.btnSortLeaderboard.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            sortByXpDesc = !sortByXpDesc
-            binding.btnSortLeaderboard.text = if (sortByXpDesc) "Sort: XP" else "Sort: Level"
-            renderLeaderboard(latestLeaderboard)
         }
 
         binding.btnContinueHero.setOnClickListener {
@@ -308,7 +324,10 @@ class StudentHomeFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.badges.collect { badgesAdapter.submitList(it) }
+            StudentRepository.badges.collect { list ->
+                latestBadges = list
+                badgesAdapter.submitList(list)
+            }
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -320,6 +339,7 @@ class StudentHomeFragment : Fragment() {
     }
 
     private fun renderLeaderboard(list: List<LeaderboardEntry>) {
+        val cb = communityBinding ?: return
         val currentSession = SessionRepository.session.value
         val syncedList = if (currentSession != null) {
             list.map { entry ->
@@ -346,10 +366,10 @@ class StudentHomeFragment : Fragment() {
         val myId = currentSession?.id ?: "stu-1"
         val myEntry = sorted.find { it.id == myId }
         if (myEntry != null) {
-            binding.myRankStripCard.visibility = View.VISIBLE
-            binding.tvMyRankBadge.text = "#${myEntry.rank}"
-            binding.tvMyRankTitle.text = "Your Rank: #${myEntry.rank}"
-            binding.tvMyRankDelta.text = when {
+            cb.myRankStripCard.visibility = View.VISIBLE
+            cb.tvMyRankBadge.text = "#${myEntry.rank}"
+            cb.tvMyRankTitle.text = "Your Rank: #${myEntry.rank}"
+            cb.tvMyRankDelta.text = when {
                 myEntry.rank == 1 -> "Leading #1 🏆"
                 myEntry.rank <= 3 -> {
                     val above = sorted[myEntry.rank - 2]
@@ -364,42 +384,43 @@ class StudentHomeFragment : Fragment() {
                 else -> "${nf.format(myEntry.xp)} XP"
             }
         } else {
-            binding.myRankStripCard.visibility = View.GONE
+            cb.myRankStripCard.visibility = View.GONE
         }
 
         if (sorted.size >= 3) {
-            binding.podiumCard.visibility = View.VISIBLE
+            cb.podiumCard.visibility = View.VISIBLE
             val first = sorted[0]
             val second = sorted[1]
             val third = sorted[2]
 
-            binding.tvPodium1Avatar.text = first.name.firstOrNull()?.uppercase() ?: "1"
-            binding.tvPodium1Name.text = first.name.substringBefore(" ")
-            binding.tvPodium1Xp.text = "${nf.format(first.xp)} XP"
-            binding.tvPodium1Meta.text = "${first.department} • Lv ${first.level}"
+            cb.tvPodium1Avatar.text = first.name.firstOrNull()?.uppercase() ?: "1"
+            cb.tvPodium1Name.text = first.name.substringBefore(" ")
+            cb.tvPodium1Xp.text = "${nf.format(first.xp)} XP"
+            cb.tvPodium1Meta.text = "${first.department} • Lv ${first.level}"
 
-            binding.tvPodium2Avatar.text = second.name.firstOrNull()?.uppercase() ?: "2"
-            binding.tvPodium2Name.text = second.name.substringBefore(" ")
-            binding.tvPodium2Xp.text = "${nf.format(second.xp)} XP"
-            binding.tvPodium2Meta.text = "${second.department} • Lv ${second.level}"
+            cb.tvPodium2Avatar.text = second.name.firstOrNull()?.uppercase() ?: "2"
+            cb.tvPodium2Name.text = second.name.substringBefore(" ")
+            cb.tvPodium2Xp.text = "${nf.format(second.xp)} XP"
+            cb.tvPodium2Meta.text = "${second.department} • Lv ${second.level}"
 
-            binding.tvPodium3Avatar.text = third.name.firstOrNull()?.uppercase() ?: "3"
-            binding.tvPodium3Name.text = third.name.substringBefore(" ")
-            binding.tvPodium3Xp.text = "${nf.format(third.xp)} XP"
-            binding.tvPodium3Meta.text = "${third.department} • Lv ${third.level}"
+            cb.tvPodium3Avatar.text = third.name.firstOrNull()?.uppercase() ?: "3"
+            cb.tvPodium3Name.text = third.name.substringBefore(" ")
+            cb.tvPodium3Xp.text = "${nf.format(third.xp)} XP"
+            cb.tvPodium3Meta.text = "${third.department} • Lv ${third.level}"
 
             val rest = sorted.drop(3)
-            binding.leaderboardListCard.visibility = if (rest.isNotEmpty()) View.VISIBLE else View.GONE
+            cb.leaderboardListCard.visibility = if (rest.isNotEmpty()) View.VISIBLE else View.GONE
             leaderboardAdapter.submitList(rest)
         } else {
-            binding.podiumCard.visibility = View.GONE
-            binding.leaderboardListCard.visibility = if (sorted.isNotEmpty()) View.VISIBLE else View.GONE
+            cb.podiumCard.visibility = View.GONE
+            cb.leaderboardListCard.visibility = if (sorted.isNotEmpty()) View.VISIBLE else View.GONE
             leaderboardAdapter.submitList(sorted)
         }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        communityBinding = null
         _binding = null
     }
 }

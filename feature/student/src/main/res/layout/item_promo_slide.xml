@@ -39,14 +39,14 @@
                 android:id="@+id/tvPromoBadge"
                 android:layout_width="wrap_content"
                 android:layout_height="24dp"
-                android:background="#B80B0F19"
+                android:background="@color/color_promo_badge_bg"
                 android:fontFamily="@font/edusync_display"
                 android:gravity="center"
                 android:letterSpacing="0.09"
                 android:paddingHorizontal="10dp"
                 android:text="NEW"
                 android:textAllCaps="true"
-                android:textColor="#FFFFFF"
+                android:textColor="@color/color_on_scrim_primary"
                 android:textSize="9.5sp"
                 android:textStyle="bold" />
 
@@ -77,7 +77,7 @@
                         android:letterSpacing="-0.02"
                         android:maxLines="1"
                         android:text="Stage 2 Coding Arena Unlocked"
-                        android:textColor="#FFFFFF"
+                        android:textColor="@color/color_on_scrim_primary"
                         android:textSize="17sp"
                         android:textStyle="bold" />
 
@@ -90,7 +90,7 @@
                         android:lineSpacingExtra="1.5dp"
                         android:maxLines="2"
                         android:text="Solve daily DS &amp; Algo problems to climb the college leaderboard."
-                        android:textColor="#D4DCE8"
+                        android:textColor="@color/color_on_scrim_secondary"
                         android:textSize="11.5sp" />
                 </LinearLayout>
 
@@ -98,12 +98,12 @@
                     android:id="@+id/btnPromoCta"
                     android:layout_width="wrap_content"
                     android:layout_height="32dp"
-                    android:background="#F2FFFFFF"
+                    android:background="@color/color_promo_cta_bg"
                     android:fontFamily="@font/edusync_display"
                     android:gravity="center"
                     android:paddingHorizontal="13dp"
                     android:text="Explore ›"
-                    android:textColor="#0B1220"
+                    android:textColor="@color/color_promo_cta_text"
                     android:textSize="11.5sp"
                     android:textStyle="bold" />
             </LinearLayout>

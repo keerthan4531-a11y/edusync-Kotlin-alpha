@@ -36,13 +36,31 @@ class NotificationsFragment : Fragment() {
             adapter = this@NotificationsFragment.adapter
         }
 
+        binding.emptyNotifState.configure(
+            badge = "ALL CAUGHT UP",
+            title = "No notifications yet",
+            subtitle = "Classroom reminders, XP awards, and announcements will appear here."
+        )
+
+        binding.ptrNotifications.setOnRefreshListener {
+            binding.ptrNotifications.postDelayed({
+                if (_binding != null) {
+                    binding.ptrNotifications.finishRefreshing()
+                    GlassToast.show(requireContext(), "Notifications up to date")
+                }
+            }, 360L)
+        }
+
         binding.btnMarkAllRead.setOnClickListener {
             MailAndNotifRepository.markAllNotificationsRead()
             GlassToast.show(requireContext(), "All notifications marked read")
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            MailAndNotifRepository.notifications.collect { adapter.submitList(it) }
+            MailAndNotifRepository.notifications.collect { items ->
+                adapter.submitList(items)
+                binding.emptyNotifState.setEmptyVisible(items.isEmpty())
+            }
         }
     }
 

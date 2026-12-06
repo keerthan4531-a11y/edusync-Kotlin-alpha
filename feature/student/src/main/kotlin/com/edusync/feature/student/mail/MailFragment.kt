@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.model.MailFolder
 import com.edusync.feature.student.databinding.FragmentMailBinding
 import kotlinx.coroutines.launch
@@ -48,6 +49,25 @@ class MailFragment : Fragment() {
         binding.rvMails.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = this@MailFragment.adapter
+        }
+
+        binding.emptyMailState.configure(
+            badge = "CAMPUS MAIL",
+            title = "No messages here",
+            subtitle = "Try another folder, clear your search, or compose a new campus message.",
+            actionLabel = "+ Compose"
+        ) {
+            ComposeMailBottomSheet.newInstance().show(parentFragmentManager, "compose_mail")
+        }
+
+        binding.ptrMail.setOnRefreshListener {
+            refreshList()
+            binding.ptrMail.postDelayed({
+                if (_binding != null) {
+                    binding.ptrMail.finishRefreshing()
+                    GlassToast.show(requireContext(), "Inbox synced")
+                }
+            }, 380L)
         }
 
         binding.btnComposeMail.setOnClickListener {
@@ -96,7 +116,9 @@ class MailFragment : Fragment() {
     }
 
     private fun refreshList() {
-        adapter.submitList(MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery))
+        val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
+        adapter.submitList(items)
+        binding.emptyMailState.setEmptyVisible(items.isEmpty())
     }
 
     override fun onDestroyView() {

@@ -49,18 +49,49 @@ class ClassroomsFragment : Fragment() {
             adapter = this@ClassroomsFragment.adapter
         }
 
+        binding.emptyClassroomsState.configure(
+            badge = "CLASSROOMS",
+            title = "No items in this view",
+            subtitle = "Join a classroom with your faculty invite code or switch filter tabs.",
+            actionLabel = "+ Join Code"
+        ) {
+            JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
+        }
+
+        var filterIndex = 0
+        val syncEmptyState: () -> Unit = {
+            val enrolledCount = ClassroomRepository.classrooms.value.size
+            val inviteCount = ClassroomRepository.pendingInvites.value.size
+            val isEmpty = when (filterIndex) {
+                1 -> enrolledCount == 0
+                2 -> inviteCount == 0
+                else -> enrolledCount == 0 && inviteCount == 0
+            }
+            binding.emptyClassroomsState.setEmptyVisible(isEmpty)
+        }
+
+        binding.ptrClassrooms.setOnRefreshListener {
+            binding.ptrClassrooms.postDelayed({
+                if (_binding != null) {
+                    syncEmptyState()
+                    binding.ptrClassrooms.finishRefreshing()
+                    GlassToast.show(requireContext(), "Classrooms refreshed")
+                }
+            }, 380L)
+        }
+
         binding.btnJoinClass.setOnClickListener {
             Haptics.nav(it, dragging = false)
             JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
         }
 
-        var filterIndex = 0
         binding.chipTrackClassrooms.setChips(listOf("All", "Enrolled", "Invitations"), 0) { idx ->
             filterIndex = idx
             binding.invitesSection.visibility = if (idx == 0 || idx == 2) View.VISIBLE else View.GONE
             val showEnrolled = idx == 0 || idx == 1
             binding.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
             binding.rvClassrooms.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+            syncEmptyState()
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -68,6 +99,7 @@ class ClassroomsFragment : Fragment() {
                 adapter.submitList(list)
                 val inv = ClassroomRepository.pendingInvites.value.size
                 binding.tvClassroomsSummary.text = "${list.size} Enrolled  •  $inv Pending Invite"
+                syncEmptyState()
             }
         }
 
@@ -77,6 +109,7 @@ class ClassroomsFragment : Fragment() {
                 val cls = ClassroomRepository.classrooms.value.size
                 binding.tvClassroomsSummary.text = "$cls Enrolled  •  ${invites.size} Pending Invite"
                 if (filterIndex == 2) binding.invitesSection.visibility = View.VISIBLE
+                syncEmptyState()
             }
         }
     }

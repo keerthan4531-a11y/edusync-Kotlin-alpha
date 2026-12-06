@@ -48,4 +48,5 @@
     <color name="stage_4_color">#FBBF24</color>
     <color name="xp_gold">#FBBF24</color>
     <color name="streak_flame">#FB7185</color>
+    <color name="color_danger_action">#F87171</color>
 </resources>

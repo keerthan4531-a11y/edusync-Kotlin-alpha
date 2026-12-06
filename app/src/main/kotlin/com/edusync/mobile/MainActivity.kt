@@ -25,6 +25,7 @@ import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.SectionStyleUnifier
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.GlassRimHelper
@@ -110,6 +111,7 @@ class MainActivity : AppCompatActivity() {
                         ThemeManager.applyAppearanceToTree(v)
                         GlassRimHelper.applyToTree(v)
                         LowRamRenderGuard.optimizeScrollTree(v)
+                        SectionStyleUnifier.unifyScrollSurfaces(v)
                         applySafeScrollPadding(v)
                         UiMotionKit.animateStaggeredEntrance(v)
                         val session = SessionRepository.session.value
