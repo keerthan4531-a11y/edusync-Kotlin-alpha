@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML AnimatedVectorDrawable tracing the EduSync graduation cap, E body, and open book -->
+<animated-vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/vd_edusync_logo_outline">
+    <target
+        android:name="cap_stroke"
+        android:animation="@animator/anim_logo_trace_cap" />
+    <target
+        android:name="e_stem_stroke"
+        android:animation="@animator/anim_logo_trace_stem" />
+    <target
+        android:name="book_pages_stroke"
+        android:animation="@animator/anim_logo_trace_book" />
+</animated-vector>

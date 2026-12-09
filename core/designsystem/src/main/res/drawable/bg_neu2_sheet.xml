@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pure XML Dark Neumorphism 2.0 Bottom Sheet Container -->
+<!-- Pure XML Velvety Soft Dark Neumorphism 2.0 Bottom Sheet Container -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
@@ -9,12 +9,15 @@
                 android:topRightRadius="28dp" />
         </shape>
     </item>
-    <item android:top="1.2dp">
+    <item android:top="1dp">
         <shape android:shape="rectangle">
-            <solid android:color="@color/neu2_dark_bg" />
+            <gradient
+                android:angle="270"
+                android:startColor="@color/neu2_dark_surface_elevated"
+                android:endColor="@color/neu2_dark_bg" />
             <corners
-                android:topLeftRadius="27dp"
-                android:topRightRadius="27dp" />
+                android:topLeftRadius="27.5dp"
+                android:topRightRadius="27.5dp" />
         </shape>
     </item>
 </layer-list>

@@ -56,10 +56,20 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
     private var cachedHubShadow: Bitmap? = null
 
     private val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    private val circleLightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Neumorph2Tokens.SHADOW_LIGHT
+        com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter.configureBlurPaint(this, 11.5f * density, caps)
+    }
+    private val circleDarkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.FILL
+        color = Neumorph2Tokens.SHADOW_DARK
+        com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter.configureBlurPaint(this, 13.0f * density, caps)
+    }
     private val baseDiskPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val outerBevelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
-        strokeWidth = 1.1f * density
+        strokeWidth = 0.9f * density
     }
     private val trenchPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
@@ -263,17 +273,28 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         val liveCaps = AdaptiveUiEngine.capabilities(context)
         if (liveCaps.tier != cachedBlurTier) {
             cachedBlurTier = liveCaps.tier
+            com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter.configureBlurPaint(circleLightShadowPaint, 11.5f * density, liveCaps)
+            com.edusync.core.designsystem.UIengine.AdaptiveShadowPainter.configureBlurPaint(circleDarkShadowPaint, 13.0f * density, liveCaps)
             arcGlowPaint.maskFilter = if (liveCaps.enableXpRingGlow) {
                 BlurMaskFilter(7f * density, BlurMaskFilter.Blur.NORMAL)
             } else null
         }
 
-        // 1. Silky pre-baked outer Gaussian dual shadows + matte #22252A housing + 1dp rim
-        cachedOuterShadow?.takeIf { !it.isRecycled }?.let { bmp ->
-            canvas.drawBitmap(bmp, null, fullRect, bitmapPaint)
+        // 1. Creamy unclipped circular outer dual shadows + pillowy #262A32 housing + whisper bevel
+        if (liveCaps.enableNeumorphicBlurShadow) {
+            val off = 5.4f * density
+            canvas.drawCircle(cx - off, cy - off, outerRadius, circleLightShadowPaint)
+            canvas.drawCircle(cx + off, cy + off, outerRadius, circleDarkShadowPaint)
+        } else {
+            val outerBmp = cachedOuterShadow?.takeIf { !it.isRecycled }
+            if (outerBmp != null) {
+                canvas.drawBitmap(outerBmp, null, fullRect, bitmapPaint)
+            } else {
+                drawFeatheredCircleShadow(canvas, cx, cy, outerRadius, 4.8f * density)
+            }
         }
         canvas.drawCircle(cx, cy, outerRadius, baseDiskPaint)
-        canvas.drawCircle(cx, cy, outerRadius - 0.55f * density, outerBevelPaint)
+        canvas.drawCircle(cx, cy, outerRadius - 0.5f * density, outerBevelPaint)
 
         // 2. Deep carved dark circular track trench + inner shadow rim
         val trackR = arcRect.width() / 2f
@@ -282,11 +303,20 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         canvas.drawCircle(cx - 1.2f * density, cy - 1.2f * density, trackR + trenchPaint.strokeWidth * 0.32f, trenchInnerShadowPaint)
 
         // 3. Raised sculpted center hub casting soft 3D shadow into the circular groove
-        cachedHubShadow?.takeIf { !it.isRecycled }?.let { bmp ->
-            canvas.drawBitmap(bmp, null, hubShadowRect, bitmapPaint)
+        if (liveCaps.enableNeumorphicBlurShadow) {
+            val hubOff = 3.2f * density
+            canvas.drawCircle(cx - hubOff, cy - hubOff, innerDialRadius, circleLightShadowPaint)
+            canvas.drawCircle(cx + hubOff, cy + hubOff, innerDialRadius, circleDarkShadowPaint)
+        } else {
+            val hubBmp = cachedHubShadow?.takeIf { !it.isRecycled }
+            if (hubBmp != null) {
+                canvas.drawBitmap(hubBmp, null, hubShadowRect, bitmapPaint)
+            } else {
+                drawFeatheredCircleShadow(canvas, cx, cy, innerDialRadius, 2.8f * density)
+            }
         }
         canvas.drawCircle(cx, cy, innerDialRadius, innerDialPaint)
-        canvas.drawCircle(cx, cy, innerDialRadius - 0.55f * density, innerDialBevelPaint)
+        canvas.drawCircle(cx, cy, innerDialRadius - 0.5f * density, innerDialBevelPaint)
 
         // 4. Glowing rounded-cap Purple->Pink or Cyan sweep arc
         val startAngle = 140f
@@ -305,6 +335,28 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         if (unitLabel.isNotBlank()) {
             canvas.drawText(unitLabel, cx, valueY + unitTextPaint.textSize * 1.45f, unitTextPaint)
         }
+    }
+
+    private fun drawFeatheredCircleShadow(canvas: Canvas, centerX: Float, centerY: Float, radius: Float, off: Float) {
+        val far = off * 1.45f
+        val mid = off * 0.92f
+        val near = off * 0.46f
+
+        circleLightShadowPaint.alpha = 38
+        canvas.drawCircle(centerX - far, centerY - far, radius, circleLightShadowPaint)
+        circleLightShadowPaint.alpha = 74
+        canvas.drawCircle(centerX - mid, centerY - mid, radius, circleLightShadowPaint)
+        circleLightShadowPaint.alpha = 132
+        canvas.drawCircle(centerX - near, centerY - near, radius, circleLightShadowPaint)
+        circleLightShadowPaint.alpha = 255
+
+        circleDarkShadowPaint.alpha = 44
+        canvas.drawCircle(centerX + far, centerY + far, radius, circleDarkShadowPaint)
+        circleDarkShadowPaint.alpha = 88
+        canvas.drawCircle(centerX + mid, centerY + mid, radius, circleDarkShadowPaint)
+        circleDarkShadowPaint.alpha = 148
+        canvas.drawCircle(centerX + near, centerY + near, radius, circleDarkShadowPaint)
+        circleDarkShadowPaint.alpha = 255
     }
 
     override fun onDetachedFromWindow() {

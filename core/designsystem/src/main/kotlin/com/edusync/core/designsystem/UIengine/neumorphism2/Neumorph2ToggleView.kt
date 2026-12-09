@@ -73,12 +73,17 @@ class Neumorph2ToggleView @JvmOverloads constructor(
         if (caps.enableLuminousGlowBlur) {
             knobGlowPaint.maskFilter = BlurMaskFilter(5.5f * density, BlurMaskFilter.Blur.NORMAL)
         }
+        trackDrawable.callback = this
         isClickable = true
         isFocusable = true
         setOnClickListener {
             setChecked(!checked, animate = true, notify = true)
             Haptics.nav(this, dragging = false)
         }
+    }
+
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean {
+        return super.verifyDrawable(who) || who === trackDrawable
     }
 
     fun isChecked(): Boolean = checked

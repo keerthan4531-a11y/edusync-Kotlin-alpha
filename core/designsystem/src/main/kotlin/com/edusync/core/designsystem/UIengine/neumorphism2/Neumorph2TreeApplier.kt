@@ -95,8 +95,7 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_PILL_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (4f * density).toInt(), (3f * density).toInt(), density)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                 }
                 isNeonRingTag -> {
                     allowShadowBleed(view)
@@ -105,8 +104,7 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_PILL_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (4f * density).toInt(), (4f * density).toInt(), density)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                 }
                 bgCs != null && bgCs == states.sheetCs -> {
                     val d = Neumorph2SurfaceDrawable(
@@ -115,7 +113,6 @@ object Neumorph2TreeApplier {
                         density
                     )
                     applyDrawablePreservingPadding(view, d, 0, 0, density)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
                 }
                 bgCs != null && bgCs == states.cardCs -> {
                     allowShadowBleed(view)
@@ -130,9 +127,7 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_CARD_DP
                     }
                     val d = Neumorph2SurfaceDrawable(style, radiusDp * density, density)
-                    val padPx = if (isHeroSurface) (8f * density).toInt() else (6.5f * density).toInt()
-                    applyDrawablePreservingPadding(view, d, padPx, padPx, density)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                 }
                 bgCs != null && bgCs == states.pillCs -> {
                     allowShadowBleed(view)
@@ -141,8 +136,7 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_PILL_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (4.5f * density).toInt(), (3.5f * density).toInt(), density)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                 }
                 bgCs != null && bgCs == states.accentSoftPillCs -> {
                     val d = Neumorph2SurfaceDrawable(
@@ -150,9 +144,8 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_PILL_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (2f * density).toInt(), (1f * density).toInt(), density)
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                     tintAccentBadgeText(view)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
                 }
                 (bgCs != null && bgCs == states.insetCs) || isPressedTag -> {
                     val d = Neumorph2SurfaceDrawable(
@@ -160,8 +153,7 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_INSET_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (2f * density).toInt(), (2f * density).toInt(), density)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                 }
                 bgCs != null && bgCs == states.primaryPillCs -> {
                     allowShadowBleed(view)
@@ -170,9 +162,8 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_PILL_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (4.5f * density).toInt(), (3f * density).toInt(), density)
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                     ensureCrispOnNeonContrast(view)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
                 }
                 bgCs != null && (bgCs == states.streakDotCs || bgCs == states.liveDotCs || bgCs == states.avatarCs) -> {
                     allowShadowBleed(view)
@@ -183,7 +174,6 @@ object Neumorph2TreeApplier {
                     )
                     applyDrawablePreservingPadding(view, d, 0, 0, density)
                     ensureCrispOnNeonContrast(view)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
                 }
                 view is ProgressBar && !view.isIndeterminate && view.getTag(R.id.tag_neu2_dark_applied) != true -> {
                     val layers = view.progressDrawable?.mutate() as? LayerDrawable
@@ -213,10 +203,9 @@ object Neumorph2TreeApplier {
                         Neumorph2Tokens.RADIUS_INSET_DP * density,
                         density
                     )
-                    applyDrawablePreservingPadding(view, d, (2f * density).toInt(), (1f * density).toInt(), density)
+                    applyDrawablePreservingPadding(view, d, 0, 0, density)
                     view.setTextColor(Neumorph2Tokens.TEXT_PRIMARY)
                     view.setHintTextColor(Neumorph2Tokens.TEXT_SECONDARY)
-                    // base padding preserved in tag_neu2_dark_applied by applyDrawablePreservingPadding
                 }
             }
         }
@@ -237,8 +226,8 @@ object Neumorph2TreeApplier {
     }
 
     /**
-     * Safely reserves internal room for the soft Gaussian shadow zone ONCE per view without
-     * ever double-padding on re-application or squishing compact fixed-height pills.
+     * Preserves each view's exact XML padding when swapping to a full-bounds
+     * [Neumorph2SurfaceDrawable] so outer shadows breathe cleanly without cramping content.
      */
     private fun applyDrawablePreservingPadding(
         view: View,

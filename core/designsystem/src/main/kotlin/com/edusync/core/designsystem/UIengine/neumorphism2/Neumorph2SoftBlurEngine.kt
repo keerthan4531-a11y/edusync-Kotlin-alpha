@@ -34,10 +34,10 @@ import kotlin.math.roundToInt
  */
 object Neumorph2SoftBlurEngine {
 
-    private const val SCALE_ULTRA = 0.26f
-    private const val SCALE_BALANCED = 0.20f
-    private const val MAX_DIM_ULTRA = 220
-    private const val MAX_DIM_BALANCED = 160
+    private const val SCALE_ULTRA = 0.34f
+    private const val SCALE_BALANCED = 0.28f
+    private const val MAX_DIM_ULTRA = 256
+    private const val MAX_DIM_BALANCED = 208
     private const val CACHE_MAX_BYTES = 4 * 1024 * 1024 // 4 MB budget (zero thrashing across 40+ cards)
 
     private val mainHandler = Handler(Looper.getMainLooper())

@@ -60,35 +60,45 @@ object AdaptiveShadowPainter {
             return
         }
 
-        // LITE fast-path: zero BlurMaskFilter — 2 feathered offset passes simulate soft diffusion at 60fps
+        // Zero-BlurMaskFilter fast-path: 3 silky alpha-feathered offset layers emulate soft Gaussian
+        // diffusion at locked 60fps across BALANCED / LITE / ULTRA_LITE devices.
         val origLightAlpha = lightPaint.alpha
         val origDarkAlpha = darkPaint.alpha
-        val spreadOuter = offsetPx * 1.15f
-        val spreadInner = offsetPx * 0.62f
+        val spreadFar = offsetPx * 1.48f
+        val spreadMid = offsetPx * 0.96f
+        val spreadNear = offsetPx * 0.48f
 
-        // Soft outer light feather
-        lightPaint.alpha = (origLightAlpha * 0.26f).toInt().coerceIn(0, 255)
+        // 1. Soft top-left specular bloom (3 graduated feathered passes)
+        lightPaint.alpha = (origLightAlpha * 0.14f).toInt().coerceIn(0, 255)
         scratchRect.set(bounds)
-        scratchRect.offset(-spreadOuter, -spreadOuter)
-        canvas.drawRoundRect(scratchRect, radius + spreadInner * 0.35f, radius + spreadInner * 0.35f, lightPaint)
+        scratchRect.offset(-spreadFar, -spreadFar)
+        canvas.drawRoundRect(scratchRect, radius + spreadNear * 0.65f, radius + spreadNear * 0.65f, lightPaint)
 
-        // Tighter inner light highlight
-        lightPaint.alpha = (origLightAlpha * 0.52f).toInt().coerceIn(0, 255)
+        lightPaint.alpha = (origLightAlpha * 0.28f).toInt().coerceIn(0, 255)
         scratchRect.set(bounds)
-        scratchRect.offset(-spreadInner, -spreadInner)
+        scratchRect.offset(-spreadMid, -spreadMid)
+        canvas.drawRoundRect(scratchRect, radius + spreadNear * 0.3f, radius + spreadNear * 0.3f, lightPaint)
+
+        lightPaint.alpha = (origLightAlpha * 0.50f).toInt().coerceIn(0, 255)
+        scratchRect.set(bounds)
+        scratchRect.offset(-spreadNear, -spreadNear)
         canvas.drawRoundRect(scratchRect, radius, radius, lightPaint)
         lightPaint.alpha = origLightAlpha
 
-        // Soft outer dark ambient feather
-        darkPaint.alpha = (origDarkAlpha * 0.28f).toInt().coerceIn(0, 255)
+        // 2. Soft bottom-right ambient shadow (3 graduated feathered passes)
+        darkPaint.alpha = (origDarkAlpha * 0.16f).toInt().coerceIn(0, 255)
         scratchRect.set(bounds)
-        scratchRect.offset(spreadOuter, spreadOuter)
-        canvas.drawRoundRect(scratchRect, radius + spreadInner * 0.35f, radius + spreadInner * 0.35f, darkPaint)
+        scratchRect.offset(spreadFar, spreadFar)
+        canvas.drawRoundRect(scratchRect, radius + spreadNear * 0.65f, radius + spreadNear * 0.65f, darkPaint)
 
-        // Tighter contact ambient shadow
+        darkPaint.alpha = (origDarkAlpha * 0.32f).toInt().coerceIn(0, 255)
+        scratchRect.set(bounds)
+        scratchRect.offset(spreadMid, spreadMid)
+        canvas.drawRoundRect(scratchRect, radius + spreadNear * 0.3f, radius + spreadNear * 0.3f, darkPaint)
+
         darkPaint.alpha = (origDarkAlpha * 0.56f).toInt().coerceIn(0, 255)
         scratchRect.set(bounds)
-        scratchRect.offset(spreadInner, spreadInner)
+        scratchRect.offset(spreadNear, spreadNear)
         canvas.drawRoundRect(scratchRect, radius, radius, darkPaint)
         darkPaint.alpha = origDarkAlpha
     }

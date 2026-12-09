@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML Radial Glow Pulse for Kinetic Edu+Sync Lock-In Intro -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <gradient
+        android:type="radial"
+        android:gradientRadius="72dp"
+        android:startColor="#6626D0CE"
+        android:centerColor="#338B52FF"
+        android:endColor="#008B52FF" />
+</shape>

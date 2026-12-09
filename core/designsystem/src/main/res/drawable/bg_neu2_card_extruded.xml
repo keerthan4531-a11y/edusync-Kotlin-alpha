@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pure XML Multi-Layer Soft Dark Neumorphism 2.0 Extruded Card (Zero-Clip, Zero-Blur 60fps) -->
+<!-- Pure XML Multi-Layer Velvety Soft Dark Neumorphism 2.0 Extruded Card (Zero-Blur 60fps) -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 1. Outer Soft Bottom-Right Ambient Shadow -->
+    <!-- 1. Wide Outer Feathered Bottom-Right Ambient Shadow -->
     <item
-        android:left="7dp"
-        android:top="7dp">
+        android:left="8dp"
+        android:top="8dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_dark_outer" />
-            <corners android:radius="22dp" />
+            <corners android:radius="26dp" />
         </shape>
     </item>
 
-    <!-- 2. Mid Bottom-Right Deep Shadow -->
+    <!-- 2. Mid Feathered Bottom-Right Velvet Shadow -->
     <item
-        android:left="6dp"
-        android:top="6dp"
-        android:right="1dp"
-        android:bottom="1dp">
+        android:left="6.5dp"
+        android:top="6.5dp"
+        android:right="1.5dp"
+        android:bottom="1.5dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_dark_mid" />
-            <corners android:radius="21dp" />
+            <corners android:radius="24.5dp" />
         </shape>
     </item>
 
@@ -27,37 +27,49 @@
     <item
         android:left="5dp"
         android:top="5dp"
-        android:right="2dp"
-        android:bottom="2dp">
+        android:right="2.5dp"
+        android:bottom="2.5dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_dark" />
-            <corners android:radius="20dp" />
+            <corners android:radius="23dp" />
         </shape>
     </item>
 
-    <!-- 4. Outer Soft Top-Left Light Highlight -->
+    <!-- 4. Wide Outer Feathered Top-Left Light Bloom -->
     <item
-        android:right="7dp"
-        android:bottom="7dp">
+        android:right="8dp"
+        android:bottom="8dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_light_outer" />
-            <corners android:radius="22dp" />
+            <corners android:radius="26dp" />
         </shape>
     </item>
 
-    <!-- 5. Core Top-Left Bright Specular Highlight -->
+    <!-- 5. Mid Feathered Top-Left Specular Halo -->
     <item
-        android:left="1dp"
-        android:top="1dp"
+        android:left="1.5dp"
+        android:top="1.5dp"
+        android:right="6.5dp"
+        android:bottom="6.5dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_light_mid" />
+            <corners android:radius="24.5dp" />
+        </shape>
+    </item>
+
+    <!-- 6. Core Soft Top-Left Catch Light -->
+    <item
+        android:left="2.5dp"
+        android:top="2.5dp"
         android:right="5dp"
         android:bottom="5dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_light" />
-            <corners android:radius="20dp" />
+            <corners android:radius="23dp" />
         </shape>
     </item>
 
-    <!-- 6. Main Sculpted Convex Surface + Neumorphism 2.0 1dp Contrast Border -->
+    <!-- 7. Pillowy Molded Convex Surface + Whisper-Soft Translucent Specular Hairline -->
     <item
         android:left="4dp"
         android:top="4dp"
@@ -69,9 +81,9 @@
                 android:startColor="@color/neu2_dark_surface_top"
                 android:centerColor="@color/neu2_dark_bg"
                 android:endColor="@color/neu2_dark_surface_bottom" />
-            <corners android:radius="18dp" />
+            <corners android:radius="22dp" />
             <stroke
-                android:width="1dp"
+                android:width="0.85dp"
                 android:color="@color/neu2_dark_stroke" />
         </shape>
     </item>

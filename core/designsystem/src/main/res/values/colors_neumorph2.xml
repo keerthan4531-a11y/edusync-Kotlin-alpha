@@ -1,31 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pure Dark Neumorphism 2.0 Semantic Color System (Exact Matte Slate #22252A Palette) -->
-    <color name="neu2_dark_bg">#22252A</color>
-    <color name="neu2_dark_surface_top">#282C33</color>
-    <color name="neu2_dark_surface_bottom">#1F2228</color>
-    <color name="neu2_dark_surface_elevated">#262A31</color>
+    <!-- Velvety Soft Dark Neumorphism 2.0 Semantic Color System (#262A32 Matte Slate Palette) -->
+    <!-- Lifted soft-slate canvas gives wide luminance headroom for both creamy top-left light bloom & deep bottom-right shadow -->
+    <color name="neu2_dark_bg">#262A32</color>
+    <color name="neu2_dark_surface_top">#2E333E</color>
+    <color name="neu2_dark_surface_bottom">#1F232A</color>
+    <color name="neu2_dark_surface_elevated">#2B303A</color>
 
-    <!-- Multi-Step Top-Left Light Highlight -->
-    <color name="neu2_dark_shadow_light_outer">#2D3138</color>
-    <color name="neu2_dark_shadow_light_mid">#343943</color>
-    <color name="neu2_dark_shadow_light">#3F4654</color>
+    <!-- Multi-Step Translucent Soft Top-Left Light Bloom (feathers organically into #262A32 canvas) -->
+    <color name="neu2_dark_shadow_light_outer">#26465064</color>
+    <color name="neu2_dark_shadow_light_mid">#59424B5E</color>
+    <color name="neu2_dark_shadow_light">#B83E4759</color>
 
-    <!-- Multi-Step Bottom-Right Deep Shadow -->
-    <color name="neu2_dark_shadow_dark_outer">#16181B</color>
-    <color name="neu2_dark_shadow_dark_mid">#111317</color>
-    <color name="neu2_dark_shadow_dark">#0A0C0F</color>
+    <!-- Multi-Step Translucent Soft Bottom-Right Velvet Ambient Shadow -->
+    <color name="neu2_dark_shadow_dark_outer">#2E090B0F</color>
+    <color name="neu2_dark_shadow_dark_mid">#6E090B0F</color>
+    <color name="neu2_dark_shadow_dark">#CC090B0F</color>
 
-    <!-- Neumorphism 2.0 Signature 1dp Contrast Border -->
-    <color name="neu2_dark_stroke">#363B42</color>
-    <color name="neu2_dark_stroke_bright">#474E5C</color>
+    <!-- Whisper-Soft Translucent Specular Rim (never an opaque box outline) -->
+    <color name="neu2_dark_stroke">#18FFFFFF</color>
+    <color name="neu2_dark_stroke_bright">#30FFFFFF</color>
 
     <!-- Carved Concave / Inset Recessed Well Tokens -->
-    <color name="neu2_dark_inset_bg">#181A1E</color>
-    <color name="neu2_dark_inset_bottom">#21242B</color>
-    <color name="neu2_dark_inset_trench">#101216</color>
-    <color name="neu2_dark_inset_lip">#393F4C</color>
-    <color name="neu2_dark_pressed_bg">#191B1E</color>
+    <color name="neu2_dark_inset_bg">#1B1E25</color>
+    <color name="neu2_dark_inset_bottom">#262B34</color>
+    <color name="neu2_dark_inset_trench">#111319</color>
+    <color name="neu2_dark_inset_lip">#3E4656</color>
+    <color name="neu2_dark_pressed_bg">#1C1F26</color>
 
     <!-- Signature Accents (Purple-Pink #5B5CE6->#E03E8C & Electric Cyan #26D0CE/#00E5FF) -->
     <color name="neu2_accent_cyan">#26D0CE</color>
@@ -35,6 +36,6 @@
     <color name="neu2_accent_violet">#8B52FF</color>
     <color name="neu2_accent_magenta">#E03E8C</color>
     <color name="neu2_text_primary">#FFFFFF</color>
-    <color name="neu2_text_secondary">#9AA0AE</color>
-    <color name="neu2_text_muted">#727885</color>
+    <color name="neu2_text_secondary">#9FA6B5</color>
+    <color name="neu2_text_muted">#767D8C</color>
 </resources>

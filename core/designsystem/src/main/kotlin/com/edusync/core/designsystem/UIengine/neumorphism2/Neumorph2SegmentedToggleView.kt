@@ -72,6 +72,12 @@ class Neumorph2SegmentedToggleView @JvmOverloads constructor(
     init {
         isClickable = true
         isFocusable = true
+        outerCapsule.callback = this
+        recessedPocket.callback = this
+    }
+
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean {
+        return super.verifyDrawable(who) || who === outerCapsule || who === recessedPocket
     }
 
     fun setLabels(left: String, right: String) {

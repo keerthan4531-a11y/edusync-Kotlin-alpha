@@ -54,7 +54,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
         orientation = VERTICAL
         clipChildren = false
         clipToPadding = false
-        setPadding(dp(24f), dp(24f), dp(24f), dp(24f))
+        setPadding(dp(18f), dp(18f), dp(18f), dp(18f))
         background = Neumorph2SurfaceDrawable(
             Neumorph2SurfaceDrawable.Style.HERO,
             Neumorph2Tokens.RADIUS_HERO_DP * density,
@@ -115,8 +115,8 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
             )
             setPadding(dp(15f), dp(10f), dp(14f), dp(10f))
             protectFromRetheme(this)
-            layoutParams = LayoutParams(0, dp(46f), 1f).apply {
-                marginEnd = dp(8f)
+            layoutParams = LayoutParams(0, dp(44f), 1f).apply {
+                marginEnd = dp(12f)
             }
         }
         searchWell.addView(TextView(context).apply {
@@ -146,15 +146,15 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
                 density
             )
             protectFromRetheme(this)
-            layoutParams = LayoutParams(dp(50f), dp(50f)).apply {
-                marginStart = dp(6f)
+            layoutParams = LayoutParams(dp(44f), dp(44f)).apply {
+                marginStart = dp(12f)
             }
             val innerDot = View(context).apply {
                 background = GradientDrawable().apply {
                     shape = GradientDrawable.OVAL
                     setColor(Color.WHITE)
                 }
-                layoutParams = FrameLayout.LayoutParams(dp(16f), dp(16f), Gravity.CENTER)
+                layoutParams = FrameLayout.LayoutParams(dp(15f), dp(15f), Gravity.CENTER)
             }
             addView(innerDot)
             setOnClickListener {
@@ -178,15 +178,15 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
             clipChildren = false
             clipToPadding = false
             layoutParams = LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT).apply {
-                topMargin = dp(12f)
+                topMargin = dp(16f)
             }
         }
 
         segmentedToggle = Neumorph2SegmentedToggleView(context).apply {
             setLabels("Violet", "Cyan")
             setSelectedIndex(0, animate = false)
-            layoutParams = LayoutParams(0, dp(48f), 1.15f).apply {
-                marginEnd = dp(8f)
+            layoutParams = LayoutParams(0, dp(42f), 1.15f).apply {
+                marginEnd = dp(12f)
             }
         }
 
@@ -337,7 +337,7 @@ class Neumorph2ShowcaseCardView @JvmOverloads constructor(
             )
             setPadding(0, 0, 0, 0)
             protectFromRetheme(this)
-            layoutParams = LayoutParams(dp(50f), dp(50f))
+            layoutParams = LayoutParams(dp(44f), dp(44f))
             setOnClickListener(onClick)
         }
     }

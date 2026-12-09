@@ -1,0 +1,297 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML Cold-Start Intro Stage supporting all 4 rotating EduSync launch choreographies -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <FrameLayout
+        android:id="@+id/introStage"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipChildren="false"
+        android:clipToPadding="false">
+
+        <!-- Variant 1: Kinetic Lock-In Radial Cyan-Violet Pulse Glow -->
+        <View
+            android:id="@+id/introSyncPulse"
+            android:layout_width="180dp"
+            android:layout_height="180dp"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:background="@drawable/bg_intro_sync_pulse"
+            android:visibility="gone" />
+
+        <!-- Shared Animated Logo Stage (Emboss Pedestal + Vector Trace + Chrome Emblem + Shimmer) -->
+        <FrameLayout
+            android:id="@+id/introLogoGroup"
+            android:layout_width="148dp"
+            android:layout_height="148dp"
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false">
+
+            <!-- Variant 2: Theme-Aware Soft 3D Neumorphic / Glass Pedestal -->
+            <View
+                android:id="@+id/introEmbossPedestal"
+                android:layout_width="124dp"
+                android:layout_height="124dp"
+                android:layout_gravity="center"
+                android:alpha="0"
+                android:visibility="gone" />
+
+            <!-- Clipped Emblem Viewport for Shimmer & Vector Trace -->
+            <FrameLayout
+                android:id="@+id/introLogoMask"
+                android:layout_width="132dp"
+                android:layout_height="132dp"
+                android:layout_gravity="center"
+                android:clipChildren="true">
+
+                <!-- Variant 3: Pure XML AnimatedVectorDrawable Stroke Trace -->
+                <ImageView
+                    android:id="@+id/introLogoTraceView"
+                    android:layout_width="112dp"
+                    android:layout_height="112dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/avd_edusync_logo_trace"
+                    android:visibility="gone" />
+
+                <!-- Primary Liquid-Chrome EduSync Emblem -->
+                <ImageView
+                    android:id="@+id/introLogoImage"
+                    android:layout_width="132dp"
+                    android:layout_height="132dp"
+                    android:layout_gravity="center"
+                    android:contentDescription="EduSync"
+                    android:scaleType="fitCenter"
+                    android:src="@mipmap/ic_launcher_foreground" />
+
+                <!-- Diagonal Glass Shimmer Sheen Sweep -->
+                <View
+                    android:id="@+id/introLogoShimmer"
+                    android:layout_width="52dp"
+                    android:layout_height="190dp"
+                    android:layout_gravity="center"
+                    android:alpha="0"
+                    android:background="@drawable/bg_intro_shimmer_beam"
+                    android:rotation="24"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </FrameLayout>
+
+        <!-- Variant 0 & Variant 3: Invisible Vertical Clip-Mask Reveal for "EduSync" -->
+        <FrameLayout
+            android:id="@+id/introNameMaskContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="52dp"
+            android:layout_gravity="center"
+            android:clipChildren="true"
+            android:clipToPadding="true"
+            android:paddingStart="16dp"
+            android:paddingEnd="16dp"
+            android:translationY="58dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/introAppNameText"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.02"
+                android:text="EduSync"
+                android:textColor="#FFFFFF"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <!-- Variant 3: Silver Light Sweep Across "EduSync" -->
+            <View
+                android:id="@+id/introNameShimmer"
+                android:layout_width="44dp"
+                android:layout_height="88dp"
+                android:layout_gravity="center_vertical"
+                android:alpha="0"
+                android:background="@drawable/bg_intro_shimmer_beam"
+                android:rotation="20"
+                android:visibility="gone" />
+        </FrameLayout>
+
+        <!-- Variant 1: Kinetic "Edu" + "Sync" Opposite Lock-In Row -->
+        <LinearLayout
+            android:id="@+id/introKineticRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:translationX="44dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/introKineticEdu"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.025"
+                android:text="Edu"
+                android:textColor="#FFFFFF"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/introKineticSync"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="sans-serif-medium"
+                android:includeFontPadding="false"
+                android:letterSpacing="-0.025"
+                android:text="Sync"
+                android:textColor="#26D0CE"
+                android:textSize="34sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Variant 2: Letter-by-Letter Staggered Spring Reveal + Cyan-to-Violet Light Bar -->
+        <LinearLayout
+            android:id="@+id/introStaggerContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:translationY="64dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:id="@+id/introStaggerLettersRow"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvLetterE"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="E"
+                    android:textColor="#FFFFFF"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLetterD"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="d"
+                    android:textColor="#FFFFFF"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLetterU"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="u"
+                    android:textColor="#FFFFFF"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLetterS"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="S"
+                    android:textColor="#26D0CE"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLetterY"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="y"
+                    android:textColor="#26D0CE"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLetterN"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="n"
+                    android:textColor="#26D0CE"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvLetterC"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:includeFontPadding="false"
+                    android:text="c"
+                    android:textColor="#26D0CE"
+                    android:textSize="33sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/introAccentBar"
+                android:layout_width="96dp"
+                android:layout_height="3dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_intro_accent_bar"
+                android:pivotX="0%"
+                android:scaleX="0" />
+        </LinearLayout>
+
+        <!-- Subtle Editorial Tagline -->
+        <TextView
+            android:id="@+id/introTaglineText"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:alpha="0"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.22"
+            android:text="LEARN  •  BUILD  •  SYNC"
+            android:textColor="#B8C2D6"
+            android:textSize="10.5sp"
+            android:translationY="102dp"
+            android:visibility="gone" />
+
+        <!-- Subtle Bottom Cold-Start Progress Indicator -->
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/introSpinner"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="bottom|center_horizontal"
+            android:layout_marginBottom="64dp"
+            android:indeterminate="true"
+            app:indicatorColor="#FFFFFF"
+            app:indicatorSize="26dp"
+            app:trackColor="#38FFFFFF"
+            app:trackThickness="2.5dp" />
+    </FrameLayout>
+</merge>

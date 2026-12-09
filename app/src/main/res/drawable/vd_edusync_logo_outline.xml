@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pure XML Vector Outline of the EduSync Emblem (Graduation Cap + Bold E + Open Book) -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="132dp"
+    android:height="132dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+
+    <!-- 1. Graduation Cap + Tassel -->
+    <path
+        android:name="cap_stroke"
+        android:pathData="M21,31 L42,17 L64,23 L43,35 Z M28,33 L28,43 M25,43 C25,46 31,46 31,43"
+        android:strokeColor="#F4F7FF"
+        android:strokeWidth="2.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathEnd="0" />
+
+    <!-- 2. Bold Sculpted 'E' Body -->
+    <path
+        android:name="e_stem_stroke"
+        android:pathData="M34,34 L68,34 L68,45 L47,45 L47,53 L64,53 C63,60 58,63 47,63 L47,73 L34,77 Z"
+        android:strokeColor="#E2ECFF"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathEnd="0" />
+
+    <!-- 3. Flowing Open Book Pages at Base -->
+    <path
+        android:name="book_pages_stroke"
+        android:pathData="M34,80 C44,72 58,69 72,72 M36,83 C46,77 59,75 73,77 M34,85 L72,85"
+        android:strokeColor="#26D0CE"
+        android:strokeWidth="2.3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:trimPathEnd="0" />
+</vector>

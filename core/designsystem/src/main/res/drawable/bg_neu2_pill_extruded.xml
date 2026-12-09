@@ -1,42 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Pure XML Dark Neumorphism 2.0 Extruded Pill / Icon Button -->
+<!-- Pure XML Velvety Soft Dark Neumorphism 2.0 Extruded Pill / Icon Button -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- 1. Outer Soft Bottom-Right Dark Shadow -->
+    <!-- 1. Wide Outer Feathered Bottom-Right Shadow -->
     <item
-        android:left="5dp"
-        android:top="5dp">
+        android:left="6dp"
+        android:top="6dp">
+        <shape android:shape="rectangle">
+            <solid android:color="@color/neu2_dark_shadow_dark_outer" />
+            <corners android:radius="999dp" />
+        </shape>
+    </item>
+
+    <!-- 2. Mid Feathered Bottom-Right Shadow -->
+    <item
+        android:left="4.5dp"
+        android:top="4.5dp"
+        android:right="1dp"
+        android:bottom="1dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_dark_mid" />
             <corners android:radius="999dp" />
         </shape>
     </item>
 
-    <!-- 2. Core Deep Bottom-Right Contact Shadow -->
+    <!-- 3. Core Bottom-Right Contact Shadow -->
     <item
-        android:left="4dp"
-        android:top="4dp"
-        android:right="1dp"
-        android:bottom="1dp">
+        android:left="3.5dp"
+        android:top="3.5dp"
+        android:right="2dp"
+        android:bottom="2dp">
         <shape android:shape="rectangle">
             <solid android:color="@color/neu2_dark_shadow_dark" />
             <corners android:radius="999dp" />
         </shape>
     </item>
 
-    <!-- 3. Top-Left Soft Highlight -->
+    <!-- 4. Wide Outer Feathered Top-Left Light Bloom -->
     <item
-        android:right="5dp"
-        android:bottom="5dp">
+        android:right="6dp"
+        android:bottom="6dp">
         <shape android:shape="rectangle">
-            <solid android:color="@color/neu2_dark_shadow_light_mid" />
+            <solid android:color="@color/neu2_dark_shadow_light_outer" />
             <corners android:radius="999dp" />
         </shape>
     </item>
 
-    <!-- 4. Core Top-Left Crisp Highlight -->
+    <!-- 5. Core Soft Top-Left Highlight -->
     <item
-        android:left="1dp"
-        android:top="1dp"
+        android:left="1.5dp"
+        android:top="1.5dp"
         android:right="4dp"
         android:bottom="4dp">
         <shape android:shape="rectangle">
@@ -45,7 +57,7 @@
         </shape>
     </item>
 
-    <!-- 5. Main Sculpted Pill Surface + 1dp Border -->
+    <!-- 6. Pillowy Molded Pill Surface + Whisper-Soft Translucent Specular Rim -->
     <item
         android:left="3dp"
         android:top="3dp"
@@ -55,10 +67,11 @@
             <gradient
                 android:angle="315"
                 android:startColor="@color/neu2_dark_surface_top"
+                android:centerColor="@color/neu2_dark_bg"
                 android:endColor="@color/neu2_dark_surface_bottom" />
             <corners android:radius="999dp" />
             <stroke
-                android:width="1dp"
+                android:width="0.85dp"
                 android:color="@color/neu2_dark_stroke" />
         </shape>
     </item>

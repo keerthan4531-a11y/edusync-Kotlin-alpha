@@ -86,8 +86,8 @@ class GlassView @JvmOverloads constructor(
     private val neuShadowRect = RectF()
     private var neu2SurfaceDrawable: Neumorph2SurfaceDrawable? = null
     private val neu2TopBarDividerPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Neumorph2Tokens.STROKE_BASE
-        strokeWidth = 1f * density
+        color = 0x14FFFFFF
+        strokeWidth = 0.75f * density
     }
 
     private var recordedX = Int.MIN_VALUE
@@ -523,6 +523,12 @@ class GlassView @JvmOverloads constructor(
         val r = if (liquidEnabled) radius(width, height) else 0f
         if (r > 0f) {
             if (isNeu2Dark) {
+                (parent as? ViewGroup)?.let { p ->
+                    if (ThemeManager.canUnclipForShadowBleed(p)) {
+                        p.clipChildren = false
+                        p.clipToPadding = false
+                    }
+                }
                 val d = neu2SurfaceDrawable ?: Neumorph2SurfaceDrawable(
                     if ((tag as? String)?.equals("neu_hero", ignoreCase = true) == true) {
                         Neumorph2SurfaceDrawable.Style.HERO
