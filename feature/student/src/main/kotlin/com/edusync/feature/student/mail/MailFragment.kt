@@ -8,7 +8,9 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
@@ -103,7 +105,9 @@ class MailFragment : Fragment() {
         })
 
         viewLifecycleOwner.lifecycleScope.launch {
-            MailAndNotifRepository.mails.collect { refreshList() }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MailAndNotifRepository.mails.collect { refreshList() }
+            }
         }
     }
 

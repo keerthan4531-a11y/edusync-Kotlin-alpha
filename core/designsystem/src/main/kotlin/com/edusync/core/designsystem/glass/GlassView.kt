@@ -352,6 +352,7 @@ class GlassView @JvmOverloads constructor(
                     Neumorph2SurfaceDrawable.Style.RAISED
                 }
                 neu2SurfaceDrawable = Neumorph2SurfaceDrawable(style, r, density).apply {
+                    callback = this@GlassView
                     setBounds(0, 0, w, h)
                 }
             }
@@ -531,6 +532,7 @@ class GlassView @JvmOverloads constructor(
                     r,
                     density
                 ).also {
+                    it.callback = this
                     it.setBounds(0, 0, width, height)
                     neu2SurfaceDrawable = it
                 }
@@ -622,6 +624,10 @@ class GlassView @JvmOverloads constructor(
         lens.setFloatUniform("depthEffect", 1f)
         lens.setFloatUniform("chromaticAberration", 1f)
         return RenderEffect.createChainEffect(RenderEffect.createRuntimeShaderEffect(lens, "content"), frost)
+    }
+
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean {
+        return super.verifyDrawable(who) || who === neu2SurfaceDrawable
     }
 
     fun corner(): Float = radius(width, height)

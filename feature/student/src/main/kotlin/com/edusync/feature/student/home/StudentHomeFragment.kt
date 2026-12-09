@@ -11,7 +11,9 @@ import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.PagerSnapHelper
 import com.edusync.core.data.ClassroomRepository
@@ -46,6 +48,7 @@ class StudentHomeFragment : Fragment() {
     private val badgesAdapter = BadgesAdapter()
     private var latestBadgeCount = 0
     private var latestLeaderboard: List<LeaderboardEntry> = emptyList()
+    private var renderedActiveDays = -1
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -218,157 +221,165 @@ class StudentHomeFragment : Fragment() {
             binding.dayPill6
         )
 
-        // 1. Live Session telemetry -> Header + Hero Glass Pedestal + Weekly Momentum + Teaser sync
+        // Lifecycle-aware live collectors: automatically pause when fragment moves to backstack
         viewLifecycleOwner.lifecycleScope.launch {
-            SessionRepository.session.collect { session ->
-                if (session != null) {
-                    val nf = NumberFormat.getInstance()
-                    val firstName = session.name.substringBefore(" ").ifBlank { session.name }
-                    val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
-                    val greeting = when {
-                        hour < 12 -> "Good morning"
-                        hour < 17 -> "Good afternoon"
-                        else -> "Good evening"
-                    }
-                    binding.tvHomeGreeting.text = "$greeting, $firstName"
-                    binding.tvHomeSubGreeting.text = "TODAY  •  ${session.departmentName.uppercase()}"
-                    binding.tvHeaderStreakPill.text = "${session.currentStreak}d"
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                // 1. Live Session telemetry -> Header + Hero Glass Pedestal + Weekly Momentum + Teaser sync
+                launch {
+                    SessionRepository.session.collect { session ->
+                        if (session != null) {
+                            val nf = NumberFormat.getInstance()
+                            val firstName = session.name.substringBefore(" ").ifBlank { session.name }
+                            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                            val greeting = when {
+                                hour < 12 -> "Good morning"
+                                hour < 17 -> "Good afternoon"
+                                else -> "Good evening"
+                            }
+                            binding.tvHomeGreeting.text = "$greeting, $firstName"
+                            binding.tvHomeSubGreeting.text = "TODAY  •  ${session.departmentName.uppercase()}"
+                            binding.tvHeaderStreakPill.text = "${session.currentStreak}d"
 
-                    val level = (session.xp / 500) + 1
-                    val intoLevel = session.xp % 500
-                    val ringPercent = ((intoLevel * 100) / 500).coerceIn(8, 100)
+                            val level = (session.xp / 500) + 1
+                            val intoLevel = session.xp % 500
+                            val ringPercent = ((intoLevel * 100) / 500).coerceIn(8, 100)
 
-                    binding.tvRingLevel.text = "LV $level"
-                    binding.tvRingPercent.text = "$ringPercent% XP"
-                    binding.xpRingHome.setProgressPercent(ringPercent, animate = true)
+                            binding.tvRingLevel.text = "LV $level"
+                            binding.tvRingPercent.text = "$ringPercent% XP"
+                            binding.xpRingHome.setProgressPercent(ringPercent, animate = true)
 
-                    val activeStage = LearningStage.entries.lastOrNull { session.xp >= it.unlockXp }
-                        ?: LearningStage.entries.first()
-                    binding.tvHeroStageBadge.text = "STAGE ${activeStage.number}  •  CONTINUE"
-                    binding.tvHeroTitle.text = activeStage.title
-                    binding.tvHeroSubtitle.text = "${activeStage.subtitle}  •  +50 XP"
+                            val activeStage = LearningStage.entries.lastOrNull { session.xp >= it.unlockXp }
+                                ?: LearningStage.entries.first()
+                            binding.tvHeroStageBadge.text = "STAGE ${activeStage.number}  •  CONTINUE"
+                            binding.tvHeroTitle.text = activeStage.title
+                            binding.tvHeroSubtitle.text = "${activeStage.subtitle}  •  +50 XP"
 
-                    UiMotionKit.animateNumberCountUp(binding.tvXpValue, session.xp)
-                    UiMotionKit.animateNumberCountUp(binding.tvCoinsValue, session.coins)
-                    UiMotionKit.animateNumberCountUp(
-                        binding.tvHeroStreak,
-                        session.currentStreak,
-                        suffix = "d",
-                        useGrouping = false
-                    )
-
-                    // Weekly Momentum progress & 7-day capsule strip
-                    val weekly = (session.xp % 1000).coerceAtLeast(250)
-                    binding.tvWeeklyGoalValue.text = "${nf.format(weekly)} / 1,000 XP"
-                    PageMotionBlueprint.animateProgressFill(binding.pbWeeklyGoal, (weekly * 100) / 1000)
-
-                    binding.tvStreakStatusPill.text = when {
-                        session.currentStreak >= 7 -> "Perfect Week"
-                        session.currentStreak >= 3 -> "On Fire"
-                        session.currentStreak > 0 -> "Active"
-                        else -> "Start Today"
-                    }
-                    val activeDays = session.currentStreak.coerceIn(0, 7)
-                    val isNeu2 = ThemeManager.isNeumorphism2Dark(ctx)
-                    val density = resources.displayMetrics.density
-                    dayPills.forEachIndexed { idx, pill ->
-                        val active = idx < activeDays
-                        if (isNeu2) {
-                            pill.background = Neumorph2SurfaceDrawable(
-                                if (active) Neumorph2SurfaceDrawable.Style.NEON_ORB else Neumorph2SurfaceDrawable.Style.RECESSED,
-                                999f * density,
-                                density
+                            UiMotionKit.animateNumberCountUp(binding.tvXpValue, session.xp)
+                            UiMotionKit.animateNumberCountUp(binding.tvCoinsValue, session.coins)
+                            UiMotionKit.animateNumberCountUp(
+                                binding.tvHeroStreak,
+                                session.currentStreak,
+                                suffix = "d",
+                                useGrouping = false
                             )
-                            pill.alpha = 1f
-                        } else {
-                            pill.setBackgroundResource(
-                                if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_neu_inset
-                            )
-                            pill.alpha = if (active) 1f else 0.45f
+
+                            // Weekly Momentum progress & 7-day capsule strip
+                            val weekly = (session.xp % 1000).coerceAtLeast(250)
+                            binding.tvWeeklyGoalValue.text = "${nf.format(weekly)} / 1,000 XP"
+                            PageMotionBlueprint.animateProgressFill(binding.pbWeeklyGoal, (weekly * 100) / 1000)
+
+                            binding.tvStreakStatusPill.text = when {
+                                session.currentStreak >= 7 -> "Perfect Week"
+                                session.currentStreak >= 3 -> "On Fire"
+                                session.currentStreak > 0 -> "Active"
+                                else -> "Start Today"
+                            }
+                            val activeDays = session.currentStreak.coerceIn(0, 7)
+                            if (activeDays != renderedActiveDays) {
+                                renderedActiveDays = activeDays
+                                val isNeu2 = ThemeManager.isNeumorphism2Dark(ctx)
+                                val density = resources.displayMetrics.density
+                                dayPills.forEachIndexed { idx, pill ->
+                                    val active = idx < activeDays
+                                    if (isNeu2) {
+                                        pill.background = Neumorph2SurfaceDrawable(
+                                            if (active) Neumorph2SurfaceDrawable.Style.NEON_ORB else Neumorph2SurfaceDrawable.Style.RECESSED,
+                                            999f * density,
+                                            density
+                                        )
+                                        pill.alpha = 1f
+                                    } else {
+                                        pill.setBackgroundResource(
+                                            if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_neu_inset
+                                        )
+                                        pill.alpha = if (active) 1f else 0.45f
+                                    }
+                                }
+                            }
+
+                            updateCommunityPreview()
                         }
                     }
-
-                    updateCommunityPreview()
                 }
-            }
-        }
 
-        // 2. Live Bento Widgets: Learning Path + Campus Alerts + Active Classes
-        viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.learningTasks.collect { tasks ->
-                val total = tasks.size.coerceAtLeast(1)
-                val done = tasks.count { it.completed }
-                val pending = (tasks.size - done).coerceAtLeast(0)
-                val pct = (done * 100) / total
-                binding.tvBentoPathBadge.text = "$pct%"
-                binding.tvBentoPathMeta.text = if (pending > 0) "$pending tasks pending" else "All milestones done ✓"
-                PageMotionBlueprint.animateProgressFill(binding.pbBentoPath, pct)
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            MailAndNotifRepository.notifications.collect { items ->
-                val unread = items.count { it.isNew }
-                binding.dotAlertsUnread.visibility = if (unread > 0) View.VISIBLE else View.INVISIBLE
-                binding.tvBentoAlertsMeta.text = if (unread > 0) "$unread unread updates" else "All caught up ✓"
-                binding.tvBentoAlertsMeta.setTextColor(
-                    ContextCompat.getColor(
-                        requireContext(),
-                        if (unread > 0) DesignR.color.xp_gold else DesignR.color.mobile_color_on_surface_secondary
-                    )
-                )
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            ClassroomRepository.classrooms.collect { classes ->
-                binding.tvBentoClassesSub.text = "${classes.size} active classrooms"
-            }
-        }
-
-        // 3. Live Next Pending Classroom Assignment
-        viewLifecycleOwner.lifecycleScope.launch {
-            ClassroomRepository.assignments.collect { assignments ->
-                val pending = assignments.firstOrNull { it.submission == null }
-                if (pending != null) {
-                    binding.tvFocusAssignmentTitle.text = pending.title
-                    binding.tvFocusAssignmentMeta.text = "${pending.dueDate}  •  Classroom  •  +${pending.xpReward} XP"
-                } else {
-                    binding.tvFocusAssignmentTitle.text = "All Classroom Tasks Submitted ✓"
-                    binding.tvFocusAssignmentMeta.text = "Check grades & announcements"
+                // 2. Live Bento Widgets: Learning Path + Campus Alerts + Active Classes
+                launch {
+                    StudentRepository.learningTasks.collect { tasks ->
+                        val total = tasks.size.coerceAtLeast(1)
+                        val done = tasks.count { it.completed }
+                        val pending = (tasks.size - done).coerceAtLeast(0)
+                        val pct = (done * 100) / total
+                        binding.tvBentoPathBadge.text = "$pct%"
+                        binding.tvBentoPathMeta.text = if (pending > 0) "$pending tasks pending" else "All milestones done ✓"
+                        PageMotionBlueprint.animateProgressFill(binding.pbBentoPath, pct)
+                    }
                 }
-            }
-        }
 
-        // 4. Live Daily Challenges
-        viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.dailyChallenges.collect { status ->
-                val done = status.doneCount
-                binding.tvChallengeProgress.text =
-                    if (status.allComplete) "+${status.xpAwarded} XP!" else "$done/3 done"
-                PageMotionBlueprint.animateProgressFill(binding.pbChallenges, (done * 100) / 3)
-                binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
-                binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
-                binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
-                binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.62f else 1f
-                binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.62f else 1f
-                binding.challengeHardRow.alpha = if (status.hard.isDone) 0.62f else 1f
-            }
-        }
+                launch {
+                    MailAndNotifRepository.notifications.collect { items ->
+                        val unread = items.count { it.isNew }
+                        binding.dotAlertsUnread.visibility = if (unread > 0) View.VISIBLE else View.INVISIBLE
+                        binding.tvBentoAlertsMeta.text = if (unread > 0) "$unread unread updates" else "All caught up ✓"
+                        binding.tvBentoAlertsMeta.setTextColor(
+                            ContextCompat.getColor(
+                                requireContext(),
+                                if (unread > 0) DesignR.color.xp_gold else DesignR.color.mobile_color_on_surface_secondary
+                            )
+                        )
+                    }
+                }
 
-        // 5. Live Recent Badges Carousel + Standings Preview
-        viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.badges.collect { list ->
-                latestBadgeCount = list.count { it.earned }.takeIf { it > 0 } ?: list.size
-                badgesAdapter.submitList(list)
-                updateCommunityPreview()
-            }
-        }
+                launch {
+                    ClassroomRepository.classrooms.collect { classes ->
+                        binding.tvBentoClassesSub.text = "${classes.size} active classrooms"
+                    }
+                }
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.leaderboard.collect { list ->
-                latestLeaderboard = list
-                updateCommunityPreview()
+                // 3. Live Next Pending Classroom Assignment
+                launch {
+                    ClassroomRepository.assignments.collect { assignments ->
+                        val pending = assignments.firstOrNull { it.submission == null }
+                        if (pending != null) {
+                            binding.tvFocusAssignmentTitle.text = pending.title
+                            binding.tvFocusAssignmentMeta.text = "${pending.dueDate}  •  Classroom  •  +${pending.xpReward} XP"
+                        } else {
+                            binding.tvFocusAssignmentTitle.text = "All Classroom Tasks Submitted ✓"
+                            binding.tvFocusAssignmentMeta.text = "Check grades & announcements"
+                        }
+                    }
+                }
+
+                // 4. Live Daily Challenges
+                launch {
+                    StudentRepository.dailyChallenges.collect { status ->
+                        val done = status.doneCount
+                        binding.tvChallengeProgress.text =
+                            if (status.allComplete) "+${status.xpAwarded} XP!" else "$done/3 done"
+                        PageMotionBlueprint.animateProgressFill(binding.pbChallenges, (done * 100) / 3)
+                        binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
+                        binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
+                        binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
+                        binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.62f else 1f
+                        binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.62f else 1f
+                        binding.challengeHardRow.alpha = if (status.hard.isDone) 0.62f else 1f
+                    }
+                }
+
+                // 5. Live Recent Badges Carousel + Standings Preview
+                launch {
+                    StudentRepository.badges.collect { list ->
+                        latestBadgeCount = list.count { it.earned }.takeIf { it > 0 } ?: list.size
+                        badgesAdapter.submitList(list)
+                        updateCommunityPreview()
+                    }
+                }
+
+                launch {
+                    StudentRepository.leaderboard.collect { list ->
+                        latestLeaderboard = list
+                        updateCommunityPreview()
+                    }
+                }
             }
         }
     }
@@ -438,6 +449,7 @@ class StudentHomeFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        renderedActiveDays = -1
         super.onDestroyView()
         _binding = null
     }

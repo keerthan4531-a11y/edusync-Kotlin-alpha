@@ -239,8 +239,21 @@ class LoginFragment : Fragment() {
         binding.loginScrollView.animate().alpha(1f).setDuration(240L).start()
     }
 
+    override fun onResume() {
+        super.onResume()
+        if (!introEntered && chevronAnim?.isPaused == true) {
+            chevronAnim?.resume()
+        }
+    }
+
+    override fun onPause() {
+        chevronAnim?.pause()
+        super.onPause()
+    }
+
     override fun onDestroyView() {
         chevronAnim?.cancel()
+        chevronAnim = null
         super.onDestroyView()
         _binding = null
     }

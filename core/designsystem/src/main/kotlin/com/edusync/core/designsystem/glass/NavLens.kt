@@ -20,6 +20,7 @@ import android.view.View
 import android.view.animation.LinearInterpolator
 import androidx.annotation.RequiresApi
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -266,13 +267,19 @@ class NavLens @JvmOverloads constructor(
         rim = GlassView.rim(r, density).apply { setBounds(0, 0, w, h) }
     }
 
+    override fun onDetachedFromWindow() {
+        stop()
+        super.onDetachedFromWindow()
+    }
+
     override fun onDraw(canvas: Canvas) {
         val barView = bar ?: return
         if (width <= 0 || height <= 0) return
 
         val useLiveAgslLens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             canvas.isHardwareAccelerated &&
-            ThemeManager.isLiquidGlass(context)
+            ThemeManager.isLiquidGlass(context) &&
+            AdaptiveUiEngine.capabilities(context).enableAgslRefraction
 
         if (useLiveAgslLens) {
             drawLens(canvas, barView)

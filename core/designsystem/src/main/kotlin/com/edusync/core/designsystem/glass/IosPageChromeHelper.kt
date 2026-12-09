@@ -240,15 +240,19 @@ object IosPageChromeHelper {
         if (depth > 6 || view !is ViewGroup || view is RecyclerView) return
         if (view is LinearLayout && view.getTag(R.id.tag_dynamic_material_observer) != true) {
             view.setTag(R.id.tag_dynamic_material_observer, true)
+            var restylePosted = false
+            val restyleParent = Runnable {
+                restylePosted = false
+                if (!view.isAttachedToWindow) return@Runnable
+                ThemeManager.applyAppearanceToTree(view)
+                GlassRimHelper.applyToTree(view)
+                ensureShadowBleed(view)
+            }
             view.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: View?, child: View?) {
-                    if (child == null) return
-                    ThemeManager.applyAppearanceToTree(child)
-                    GlassRimHelper.applyToTree(child)
-                    ensureShadowBleed(child)
-                    if (parent is ViewGroup) {
-                        ensureShadowBleed(parent)
-                    }
+                    if (child == null || restylePosted) return
+                    restylePosted = true
+                    view.post(restyleParent)
                 }
 
                 override fun onChildViewRemoved(parent: View?, child: View?) = Unit

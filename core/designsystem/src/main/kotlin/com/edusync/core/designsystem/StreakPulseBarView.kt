@@ -38,6 +38,11 @@ class StreakPulseBarView @JvmOverloads constructor(
         style = Paint.Style.STROKE
         strokeWidth = 1.1f * density
     }
+    private val activeRimPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        style = Paint.Style.STROKE
+        strokeWidth = 1.1f * density
+        color = Color.argb(115, 255, 255, 255)
+    }
     private val checkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 2.1f * density
@@ -109,8 +114,8 @@ class StreakPulseBarView @JvmOverloads constructor(
 
         idleFillPaint.color = when {
             isNeu2 -> Neumorph2Tokens.INSET_TOP
-            isLightNeu -> Color.parseColor("#DDE2EA")
-            isDarkNeu -> Color.parseColor("#14171F")
+            isLightNeu -> 0xFFDDE2EA.toInt()
+            isDarkNeu -> 0xFF14171F.toInt()
             isDark -> Color.argb(36, 255, 255, 255)
             else -> Color.argb(24, 15, 23, 42)
         }
@@ -165,9 +170,8 @@ class StreakPulseBarView @JvmOverloads constructor(
                 activeFillPaint.shader = orbShader
                 canvas.drawCircle(cx, cy, r, activeFillPaint)
 
-                // Crisp specular top highlight arc
-                idleRimPaint.color = Color.argb(115, 255, 255, 255)
-                canvas.drawCircle(cx, cy, r - 0.6f * density, idleRimPaint)
+                // Crisp specular top highlight arc (uses dedicated paint so idleRimPaint is never corrupted)
+                canvas.drawCircle(cx, cy, r - 0.6f * density, activeRimPaint)
 
                 // Crisp vector checkmark
                 checkPath.reset()

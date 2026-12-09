@@ -122,10 +122,22 @@ class LiquidNavPillContainer @JvmOverloads constructor(
         setWillNotDraw(false)
         clipChildren = false
         clipToPadding = false
+        neu2RecessedPill.callback = this
         addView(
             tabRow,
             LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT)
         )
+    }
+
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean {
+        return super.verifyDrawable(who) || who === neu2RecessedPill
+    }
+
+    override fun onDetachedFromWindow() {
+        leftSpring.cancel()
+        rightSpring.cancel()
+        alphaSpring.cancel()
+        super.onDetachedFromWindow()
     }
 
     fun setActiveTab(index: Int, animate: Boolean) {
@@ -302,44 +314,56 @@ class LiquidNavPillContainer @JvmOverloads constructor(
         }
 
         if (style == ThemeManager.UiStyle.NEUMORPHISM_LIGHT) {
-            // True Porsche/Braun carved-in concave ceramic nav capsule with clipped inner dual-shadow
-            pillClipPath.reset()
-            pillClipPath.addRoundRect(pillRect, radius, radius, Path.Direction.CW)
-            canvas.save()
-            canvas.clipPath(pillClipPath)
-            canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+            if (liveCaps.enableConcaveInnerBlur) {
+                // True Porsche/Braun carved-in concave ceramic nav capsule with clipped inner dual-shadow
+                pillClipPath.reset()
+                pillClipPath.addRoundRect(pillRect, radius, radius, Path.Direction.CW)
+                canvas.save()
+                canvas.clipPath(pillClipPath)
+                canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
 
-            val depth = 2.8f * density
-            lightInnerDarkPaint.alpha = (210 * alphaFactor).toInt()
-            innerShadowRect.set(
-                pillRect.left - depth,
-                pillRect.top - depth,
-                pillRect.right + depth * 1.5f,
-                pillRect.bottom + depth * 1.5f
-            )
-            canvas.drawRoundRect(innerShadowRect, radius, radius, lightInnerDarkPaint)
+                val depth = 2.8f * density
+                lightInnerDarkPaint.alpha = (210 * alphaFactor).toInt()
+                innerShadowRect.set(
+                    pillRect.left - depth,
+                    pillRect.top - depth,
+                    pillRect.right + depth * 1.5f,
+                    pillRect.bottom + depth * 1.5f
+                )
+                canvas.drawRoundRect(innerShadowRect, radius, radius, lightInnerDarkPaint)
 
-            lightInnerBrightPaint.alpha = (235 * alphaFactor).toInt()
-            innerShadowRect.set(
-                pillRect.left - depth * 1.5f,
-                pillRect.top - depth * 1.5f,
-                pillRect.right + depth,
-                pillRect.bottom + depth
-            )
-            canvas.drawRoundRect(innerShadowRect, radius, radius, lightInnerBrightPaint)
-            canvas.restore()
+                lightInnerBrightPaint.alpha = (235 * alphaFactor).toInt()
+                innerShadowRect.set(
+                    pillRect.left - depth * 1.5f,
+                    pillRect.top - depth * 1.5f,
+                    pillRect.right + depth,
+                    pillRect.bottom + depth
+                )
+                canvas.drawRoundRect(innerShadowRect, radius, radius, lightInnerBrightPaint)
+                canvas.restore()
+            } else {
+                canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+            }
 
             canvas.drawRoundRect(pillRect, radius, radius, rimPaint)
         } else if (style == ThemeManager.UiStyle.NEUMORPHISM_2_DARK) {
-            // Deep carved concave dark capsule encircled by subtle Blue->Violet->Magenta rim
-            neu2RecessedPill.alpha = (255 * alphaFactor).toInt().coerceIn(0, 255)
-            neu2RecessedPill.setBounds(
-                pillRect.left.toInt(),
-                pillRect.top.toInt(),
-                pillRect.right.toInt(),
-                pillRect.bottom.toInt()
-            )
-            neu2RecessedPill.draw(canvas)
+            val isAnimating = leftSpring.isRunning || rightSpring.isRunning
+            if (isAnimating) {
+                // Zero-allocation smooth concave gradient while jelly spring is gliding at 60fps
+                canvas.drawRoundRect(pillRect, radius, radius, fillPaint)
+            } else {
+                // Settled resting state: full soft-blurred concave capsule (re-bound only when geometry changes)
+                val l = pillRect.left.toInt()
+                val t = pillRect.top.toInt()
+                val r = pillRect.right.toInt()
+                val b = pillRect.bottom.toInt()
+                val cur = neu2RecessedPill.bounds
+                if (cur.left != l || cur.top != t || cur.right != r || cur.bottom != b) {
+                    neu2RecessedPill.setBounds(l, t, r, b)
+                }
+                neu2RecessedPill.alpha = (255 * alphaFactor).toInt().coerceIn(0, 255)
+                neu2RecessedPill.draw(canvas)
+            }
             canvas.drawRoundRect(pillRect, radius, radius, neu2RimPaint)
         } else {
             canvas.drawRoundRect(pillRect, radius, radius, fillPaint)

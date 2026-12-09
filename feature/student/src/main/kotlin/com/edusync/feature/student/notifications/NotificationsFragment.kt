@@ -5,7 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
@@ -57,9 +59,11 @@ class NotificationsFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            MailAndNotifRepository.notifications.collect { items ->
-                adapter.submitList(items)
-                binding.emptyNotifState.setEmptyVisible(items.isEmpty())
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                MailAndNotifRepository.notifications.collect { items ->
+                    adapter.submitList(items)
+                    binding.emptyNotifState.setEmptyVisible(items.isEmpty())
+                }
             }
         }
     }

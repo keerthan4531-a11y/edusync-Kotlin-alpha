@@ -30,28 +30,25 @@ class LuminousGlowDrawable(
 
     private var pressedState = false
 
-    private val caps = AdaptiveUiEngine.capabilities()
+    private val glowBlurPx: Float = when (style) {
+        Style.PRIMARY_CTA -> 9.5f * density
+        Style.LIGHT_OBSIDIAN_CTA -> 8.0f * density
+        Style.STREAK_DOT -> 6.5f * density
+        Style.LIVE_DOT -> 4.5f * density
+    }
+
+    private val initialCaps = AdaptiveUiEngine.capabilities()
+    private var cachedTier = initialCaps.tier
 
     private val glowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         this.style = Paint.Style.FILL
-        when (this@LuminousGlowDrawable.style) {
-            Style.PRIMARY_CTA -> {
-                color = 0x7A3B82F6
-                AdaptiveShadowPainter.configureGlowPaint(this, 9.5f * density, caps)
-            }
-            Style.LIGHT_OBSIDIAN_CTA -> {
-                color = 0x580F172A
-                AdaptiveShadowPainter.configureGlowPaint(this, 8.0f * density, caps)
-            }
-            Style.STREAK_DOT -> {
-                color = 0x88FB7185.toInt()
-                AdaptiveShadowPainter.configureGlowPaint(this, 6.5f * density, caps)
-            }
-            Style.LIVE_DOT -> {
-                color = 0x8C34D399.toInt()
-                AdaptiveShadowPainter.configureGlowPaint(this, 4.5f * density, caps)
-            }
+        color = when (this@LuminousGlowDrawable.style) {
+            Style.PRIMARY_CTA -> 0x7A3B82F6
+            Style.LIGHT_OBSIDIAN_CTA -> 0x580F172A
+            Style.STREAK_DOT -> 0x88FB7185.toInt()
+            Style.LIVE_DOT -> 0x8C34D399.toInt()
         }
+        AdaptiveShadowPainter.configureGlowPaint(this, glowBlurPx, initialCaps)
     }
 
     private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -138,6 +135,12 @@ class LuminousGlowDrawable(
     override fun draw(canvas: Canvas) {
         if (rectF.isEmpty) return
 
+        val liveCaps = AdaptiveUiEngine.capabilities()
+        if (liveCaps.tier != cachedTier) {
+            cachedTier = liveCaps.tier
+            AdaptiveShadowPainter.configureGlowPaint(glowPaint, glowBlurPx, liveCaps)
+        }
+
         val glowAlpha = if (pressedState) 145 else 255
         glowRect.set(rectF)
         when (style) {
@@ -148,7 +151,7 @@ class LuminousGlowDrawable(
             }
             else -> Unit
         }
-        AdaptiveShadowPainter.drawSoftGlow(canvas, glowRect, radius, glowPaint, glowAlpha, density, caps)
+        AdaptiveShadowPainter.drawSoftGlow(canvas, glowRect, radius, glowPaint, glowAlpha, density, liveCaps)
         canvas.drawRoundRect(rectF, radius, radius, fillPaint)
         if (style == Style.LIGHT_OBSIDIAN_CTA && glossPaint.shader != null) {
             canvas.drawRoundRect(rectF, radius, radius, glossPaint)

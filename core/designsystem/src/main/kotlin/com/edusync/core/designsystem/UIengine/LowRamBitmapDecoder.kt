@@ -3,28 +3,46 @@ package com.edusync.core.designsystem.UIengine
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.Handler
+import android.os.Looper
+import android.os.Process
 import android.util.LruCache
 import android.widget.ImageView
 import androidx.annotation.DrawableRes
+import java.lang.ref.WeakReference
+import java.util.WeakHashMap
+import java.util.concurrent.Executors
 
 /**
- * Pure Kotlin Low-RAM Bitmap Decoder for 2GB RAM / ULTRA_LITE Android devices.
+ * Pure Kotlin **Async Sampled Bitmap Decoder** across all [PerformanceTier]s.
  *
- * On [PerformanceTier.ULTRA_LITE] or low-RAM hardware (`<= 2300 MB`), promo banners and
- * opaque illustrations are decoded with [Bitmap.Config.RGB_565] (2 bytes/pixel instead of 4 =
- * 50% RAM footprint) and power-of-two `inSampleSize` downsampling, cached in a compact LruCache
- * so RecyclerView recycling never triggers repeated decode GC spikes.
+ * - Eliminates synchronous UI-thread PNG decoding during RecyclerView flings on ALL phones.
+ * - Uses [Bitmap.Config.RGB_565] (50% RAM) on LITE / ULTRA_LITE opaque banners and crisp
+ *   [Bitmap.Config.ARGB_8888] on BALANCED / ULTRA, downsampled cleanly via `inSampleSize`.
+ * - Caches decoded bitmaps in an 8 MB [LruCache] and tracks active per-[ImageView] keys via
+ *   [WeakHashMap] so recycled RecyclerView rows never show stale artwork.
  */
 object LowRamBitmapDecoder {
 
-    private val cache = object : LruCache<String, Bitmap>(6 * 1024) { // 6 MB max cap in KB
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val pendingLock = Any()
+    private val activeKeys = WeakHashMap<ImageView, String>()
+
+    private val decodeExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread({
+            Process.setThreadPriority(Process.THREAD_PRIORITY_BACKGROUND)
+            runnable.run()
+        }, "EduSync-BitmapDecode").apply { isDaemon = true }
+    }
+
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024) { // 8 MB max cap in KB
         override fun sizeOf(key: String, value: Bitmap): Int =
             (value.allocationByteCount / 1024).coerceAtLeast(1)
     }
 
     /**
-     * Loads [resId] into [imageView], automatically using RGB_565 + downsampling on 2GB RAM /
-     * ULTRA_LITE devices when [opaque] is true (e.g. promo slider artwork, stage banners).
+     * Loads [resId] into [imageView] from the in-memory [LruCache] immediately on hit,
+     * or decodes off the UI thread on miss without dropping scroll frames.
      */
     fun loadInto(
         imageView: ImageView,
@@ -33,16 +51,18 @@ object LowRamBitmapDecoder {
         reqHeightDp: Int = 180,
         opaque: Boolean = true
     ) {
-        val ctx = imageView.context
-        if (!LowRamRenderGuard.isUltraLowRam(ctx)) {
-            imageView.setImageResource(resId)
-            return
-        }
+        val ctx = imageView.context.applicationContext
+        val tier = AdaptiveUiEngine.getActiveTier(ctx)
+        val useRgb565 = opaque && (tier == PerformanceTier.ULTRA_LITE || tier == PerformanceTier.LITE)
 
         val density = ctx.resources.displayMetrics.density
         val targetW = (reqWidthDp * density).toInt().coerceAtLeast(64)
         val targetH = (reqHeightDp * density).toInt().coerceAtLeast(64)
-        val cacheKey = "$resId:${targetW}x${targetH}:$opaque"
+        val cacheKey = "$resId:${targetW}x${targetH}:$useRgb565"
+
+        synchronized(pendingLock) {
+            activeKeys[imageView] = cacheKey
+        }
 
         cache.get(cacheKey)?.let { cached ->
             if (!cached.isRecycled) {
@@ -51,12 +71,22 @@ object LowRamBitmapDecoder {
             }
         }
 
-        val decoded = decodeSampled(ctx, resId, targetW, targetH, opaque)
-        if (decoded != null) {
-            cache.put(cacheKey, decoded)
-            imageView.setImageBitmap(decoded)
-        } else {
-            imageView.setImageResource(resId)
+        val viewRef = WeakReference(imageView)
+        decodeExecutor.execute {
+            val decoded = cache.get(cacheKey)?.takeIf { !it.isRecycled }
+                ?: decodeSampled(ctx, resId, targetW, targetH, useRgb565)?.also { bmp ->
+                    cache.put(cacheKey, bmp)
+                }
+            mainHandler.post {
+                val targetView = viewRef.get() ?: return@post
+                val matches = synchronized(pendingLock) { activeKeys[targetView] == cacheKey }
+                if (!matches) return@post
+                if (decoded != null && !decoded.isRecycled) {
+                    targetView.setImageBitmap(decoded)
+                } else {
+                    targetView.setImageResource(resId)
+                }
+            }
         }
     }
 
@@ -65,7 +95,7 @@ object LowRamBitmapDecoder {
         @DrawableRes resId: Int,
         reqWidth: Int,
         reqHeight: Int,
-        opaque: Boolean
+        useRgb565: Boolean
     ): Bitmap? = runCatching {
         val res = context.resources
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
@@ -74,8 +104,8 @@ object LowRamBitmapDecoder {
 
         val opts = BitmapFactory.Options().apply {
             inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
-            inPreferredConfig = if (opaque) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
-            inDither = opaque
+            inPreferredConfig = if (useRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
+            inDither = useRgb565
         }
         BitmapFactory.decodeResource(res, resId, opts)
     }.getOrNull()

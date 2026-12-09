@@ -150,6 +150,7 @@ object LiquidGlassShaderKit {
         view: View,
         onTouchSpecular: ((x: Float, y: Float, strength: Float) -> Unit)? = null
     ) {
+        view.setTag(com.edusync.core.designsystem.R.id.tag_tactile_press_attached, true)
         view.setOnTouchListener { v, ev ->
             val tier = AdaptiveUiEngine.getActiveTier(v.context)
             when (ev.actionMasked) {

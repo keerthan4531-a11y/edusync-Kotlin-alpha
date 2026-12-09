@@ -38,7 +38,11 @@ object TactileSpringHelper {
     }
 
     private fun shouldAttach(view: View): Boolean {
-        if (view.getTag(R.id.tag_tactile_spring_applied) == true) return false
+        if (view.getTag(R.id.tag_tactile_spring_applied) == true ||
+            view.getTag(R.id.tag_tactile_press_attached) == true
+        ) {
+            return false
+        }
         if (!view.isClickable) return false
         if (view is EditText || view is GlassChipTrack || view is NavLens) return false
         // Skip tiny utility views or full-screen containers
@@ -47,7 +51,11 @@ object TactileSpringHelper {
 
     @SuppressLint("ClickableViewAccessibility")
     fun attach(view: View, pressScaleOverride: Float? = null) {
-        if (view.getTag(R.id.tag_tactile_spring_applied) == true) return
+        if (view.getTag(R.id.tag_tactile_spring_applied) == true ||
+            view.getTag(R.id.tag_tactile_press_attached) == true
+        ) {
+            return
+        }
         view.setTag(R.id.tag_tactile_spring_applied, true)
 
         val useSprings = AdaptiveUiEngine.capabilities(view.context).enableTactileSprings

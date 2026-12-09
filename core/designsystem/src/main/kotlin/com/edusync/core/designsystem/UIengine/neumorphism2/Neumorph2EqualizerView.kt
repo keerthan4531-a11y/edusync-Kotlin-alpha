@@ -60,9 +60,14 @@ class Neumorph2EqualizerView @JvmOverloads constructor(
     private var cachedBlurTier = caps.tier
 
     init {
+        wellDrawable.callback = this
         if (caps.enableLuminousGlowBlur) {
             barGlowPaint.maskFilter = BlurMaskFilter(5f * density, BlurMaskFilter.Blur.NORMAL)
         }
+    }
+
+    override fun verifyDrawable(who: android.graphics.drawable.Drawable): Boolean {
+        return super.verifyDrawable(who) || who === wellDrawable
     }
 
     fun setCyanAccent(enabled: Boolean) {

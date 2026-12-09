@@ -25,6 +25,15 @@ object ThemeManager {
     private const val KEY_FONT_CHOICE = "font_choice"
     private const val KEY_FONT_SCALE = "font_scale"
 
+    @Volatile
+    private var cachedUiStyle: UiStyle? = null
+
+    @Volatile
+    private var cachedFontChoice: FontChoice? = null
+
+    @Volatile
+    private var cachedFontScale: FontScale? = null
+
     enum class UiStyle(val title: String, val subtitle: String) {
         LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & luminous aurora"),
         LIQUID_GLASS_BLACK("Liquid Glass · Pure Black", "True #000000 OLED canvas & crystal glass"),
@@ -56,26 +65,31 @@ object ThemeManager {
     }
 
     fun getUiStyle(context: Context): UiStyle {
-        val prefs = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        cachedUiStyle?.let { return it }
+        val prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val saved = prefs.getString(KEY_UI_STYLE, null)
-        if (saved != null) {
-            return runCatching { UiStyle.valueOf(saved) }.getOrDefault(UiStyle.LIQUID_GLASS)
-        }
-        val legacyNight = prefs.getInt(KEY_MODE, AppCompatDelegate.MODE_NIGHT_YES)
-        return if (legacyNight == AppCompatDelegate.MODE_NIGHT_NO) {
-            UiStyle.NEUMORPHISM_LIGHT
+        val resolved = if (saved != null) {
+            runCatching { UiStyle.valueOf(saved) }.getOrDefault(UiStyle.LIQUID_GLASS)
         } else {
-            UiStyle.LIQUID_GLASS
+            val legacyNight = prefs.getInt(KEY_MODE, AppCompatDelegate.MODE_NIGHT_YES)
+            if (legacyNight == AppCompatDelegate.MODE_NIGHT_NO) {
+                UiStyle.NEUMORPHISM_LIGHT
+            } else {
+                UiStyle.LIQUID_GLASS
+            }
         }
+        cachedUiStyle = resolved
+        return resolved
     }
 
     fun setUiStyle(context: Context, style: UiStyle) {
+        cachedUiStyle = style
         val nightMode = if (style == UiStyle.NEUMORPHISM_LIGHT) {
             AppCompatDelegate.MODE_NIGHT_NO
         } else {
             AppCompatDelegate.MODE_NIGHT_YES
         }
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_UI_STYLE, style.name)
             .putInt(KEY_MODE, nightMode)
@@ -122,28 +136,36 @@ object ThemeManager {
     }
 
     fun getFontChoice(context: Context): FontChoice {
-        val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        cachedFontChoice?.let { return it }
+        val name = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_FONT_CHOICE, FontChoice.SANS.name)
-        return runCatching { FontChoice.valueOf(name ?: FontChoice.SANS.name) }
+        val resolved = runCatching { FontChoice.valueOf(name ?: FontChoice.SANS.name) }
             .getOrDefault(FontChoice.SANS)
+        cachedFontChoice = resolved
+        return resolved
     }
 
     fun setFontChoice(context: Context, choice: FontChoice) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        cachedFontChoice = choice
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_FONT_CHOICE, choice.name)
             .apply()
     }
 
     fun getFontScale(context: Context): FontScale {
-        val name = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        cachedFontScale?.let { return it }
+        val name = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .getString(KEY_FONT_SCALE, FontScale.DEFAULT.name)
-        return runCatching { FontScale.valueOf(name ?: FontScale.DEFAULT.name) }
+        val resolved = runCatching { FontScale.valueOf(name ?: FontScale.DEFAULT.name) }
             .getOrDefault(FontScale.DEFAULT)
+        cachedFontScale = resolved
+        return resolved
     }
 
     fun setFontScale(context: Context, scale: FontScale) {
-        context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
+        cachedFontScale = scale
+        context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
             .edit()
             .putString(KEY_FONT_SCALE, scale.name)
             .apply()

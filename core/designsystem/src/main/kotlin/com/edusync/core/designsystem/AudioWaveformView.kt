@@ -43,22 +43,38 @@ class AudioWaveformView @JvmOverloads constructor(
     fun setActive(isActive: Boolean) {
         if (active == isActive) return
         active = isActive
-        if (isActive) {
+        if (isActive && isAttachedToWindow && windowVisibility == VISIBLE) {
             startAnimation()
         } else {
+            stopAnimation()
             invalidate()
         }
     }
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
-        startAnimation()
+        if (active && windowVisibility == VISIBLE) {
+            startAnimation()
+        }
+    }
+
+    override fun onWindowVisibilityChanged(visibility: Int) {
+        super.onWindowVisibilityChanged(visibility)
+        if (visibility == VISIBLE && active && isAttachedToWindow) {
+            startAnimation()
+        } else {
+            stopAnimation()
+        }
     }
 
     override fun onDetachedFromWindow() {
+        stopAnimation()
+        super.onDetachedFromWindow()
+    }
+
+    private fun stopAnimation() {
         animator?.cancel()
         animator = null
-        super.onDetachedFromWindow()
     }
 
     private fun startAnimation() {
