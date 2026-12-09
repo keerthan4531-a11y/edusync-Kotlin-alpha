@@ -179,6 +179,11 @@ object ThemeManager {
         val fontChoice = getFontChoice(ctx)
         val fontScale = getFontScale(ctx)
 
+        if (!isNeu && !pureBlackGlass && fontChoice == FontChoice.SANS && fontScale == FontScale.DEFAULT) {
+            TactileSpringHelper.applyToTree(root)
+            return
+        }
+
         if (isNeu) {
             ensureShadowSafeRootPadding(root)
         }

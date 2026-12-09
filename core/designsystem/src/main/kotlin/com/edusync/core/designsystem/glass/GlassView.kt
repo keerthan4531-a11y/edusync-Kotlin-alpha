@@ -107,8 +107,10 @@ class GlassView @JvmOverloads constructor(
     private var touchStrength = 0f
 
     private var sourceRedrawPending = false
+    private var backdropDirty = true
 
     private val onSourceContentDrawn = Runnable {
+        backdropDirty = true
         if (!sourceRedrawPending &&
             isAttachedToWindow &&
             visibility == VISIBLE &&
@@ -120,16 +122,20 @@ class GlassView @JvmOverloads constructor(
     }
 
     private val onSourceScroll = Runnable {
-        if (isAttachedToWindow &&
+        backdropDirty = true
+        if (!sourceRedrawPending &&
+            isAttachedToWindow &&
             visibility == VISIBLE &&
             ThemeManager.isLiquidGlass(context)
         ) {
+            sourceRedrawPending = true
             invalidate()
         }
     }
 
     private val trackPosition = ViewTreeObserver.OnPreDrawListener {
         if (source != null && hasMoved()) {
+            backdropDirty = true
             invalidate()
         }
         true
@@ -138,7 +144,8 @@ class GlassView @JvmOverloads constructor(
     private val tiltListener = SpecularTiltController.Listener { angleRad ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             liquidEnabled &&
-            ThemeManager.isLiquidGlass(context)
+            ThemeManager.isLiquidGlass(context) &&
+            kotlin.math.abs(angleRad - specularAngleRad) >= 0.015f
         ) {
             specularAngleRad = angleRad
             (highlightShader as? RuntimeShader)?.let { shader ->
@@ -199,6 +206,7 @@ class GlassView @JvmOverloads constructor(
             glassSource?.addScrollSyncListener(onSourceScroll)
         }
         recordedX = Int.MIN_VALUE
+        backdropDirty = true
         invalidate()
     }
 
@@ -509,23 +517,27 @@ class GlassView @JvmOverloads constructor(
 
     @RequiresApi(Build.VERSION_CODES.S)
     private fun drawBackdrop(canvas: Canvas, hwNode: RenderNode, src: GlassSource) {
-        hasMoved()
-        recordedX = loc[0] - sourceLoc[0]
-        recordedY = loc[1] - sourceLoc[1]
+        val moved = hasMoved()
         val w = width
         val h = height
-        hwNode.setPosition(0, 0, w, h)
+        val sizeChanged = w != effectW || h != effectH
         hwNode.alpha = backdropFraction
-        if (w != effectW || h != effectH) {
+        if (sizeChanged) {
+            hwNode.setPosition(0, 0, w, h)
             effectW = w
             effectH = h
             hwNode.setRenderEffect(effect(w, h))
         }
-        val recording = hwNode.beginRecording()
-        recording.translate(-recordedX.toFloat(), -recordedY.toFloat())
-        src.background?.draw(recording)
-        src.node?.let { recording.drawRenderNode(it) }
-        hwNode.endRecording()
+        if (backdropDirty || moved || sizeChanged || !hwNode.hasDisplayList()) {
+            recordedX = loc[0] - sourceLoc[0]
+            recordedY = loc[1] - sourceLoc[1]
+            val recording = hwNode.beginRecording()
+            recording.translate(-recordedX.toFloat(), -recordedY.toFloat())
+            src.background?.draw(recording)
+            src.node?.let { recording.drawRenderNode(it) }
+            hwNode.endRecording()
+            backdropDirty = false
+        }
         canvas.drawRenderNode(hwNode)
     }
 

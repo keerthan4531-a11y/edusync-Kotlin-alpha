@@ -108,13 +108,13 @@ object DeviceHardwareProfiler {
         }
 
         // Android 13–16 (API 33+): full AGSL + RenderNode pipeline
-        val hasFastClock = freqKhz == 0 || freqKhz >= 2_200_000
-        val hasStrongRam = ram >= 5632 // 6GB+ physical RAM (~5.5GB+ reported totalMem)
+        val hasFastClock = freqKhz == 0 || freqKhz >= 2_500_000
+        val hasFlagshipRam = ram >= 7168 // 8GB+ physical RAM (~7.0GB+ reported totalMem)
         val hasHighRefresh = profile.refreshRateHz >= 89f
 
         return when {
             profile.mediaPerformanceClass >= Build.VERSION_CODES.TIRAMISU -> PerformanceTier.ULTRA
-            hasStrongRam && cores >= 8 && (hasFastClock || hasHighRefresh) -> PerformanceTier.ULTRA
+            hasFlagshipRam && cores >= 8 && (hasFastClock || hasHighRefresh) -> PerformanceTier.ULTRA
             ram >= 4608 && cores >= 6 -> PerformanceTier.BALANCED
             else -> PerformanceTier.LITE
         }
