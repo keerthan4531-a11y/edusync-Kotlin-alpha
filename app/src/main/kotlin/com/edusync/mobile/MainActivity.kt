@@ -72,10 +72,24 @@ class MainActivity : AppCompatActivity() {
 
     private val engineTierListener = AdaptiveUiEngine.TierChangeListener {
         if (!isFinishing && !isDestroyed) {
+            refreshGlassTree(binding.rootContainer)
+            binding.glassSource.invalidate()
+            supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view?.let { fragRoot ->
+                LowRamRenderGuard.optimizeScrollTree(fragRoot)
+                fragRoot.invalidate()
+            }
             binding.rootContainer.invalidate()
-            binding.topBarWrapper.invalidate()
-            binding.navGlassContainer.invalidate()
-            binding.aiOrbContainer.invalidate()
+        }
+    }
+
+    private fun refreshGlassTree(view: View) {
+        if (view is com.edusync.core.designsystem.glass.GlassView) {
+            view.refreshCapabilities()
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                refreshGlassTree(view.getChildAt(i))
+            }
         }
     }
 

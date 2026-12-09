@@ -84,11 +84,11 @@ internal class FrameJankWatchdog(
     }
 
     companion object {
-        private const val JANK_MULTIPLIER = 1.55
-        private const val MIN_JANK_THRESHOLD_NS = 22_000_000L // 22ms
+        private const val JANK_MULTIPLIER = 1.50
+        private const val MIN_JANK_THRESHOLD_NS = 21_000_000L // 21ms
         private const val MAX_VALID_FRAME_NS = 250_000_000L   // 250ms
-        private const val SAMPLE_WINDOW_SIZE = 32
-        private const val JANK_RATIO_TRIGGER = 0.42f        // >= 42% slow frames in a window
-        private const val DOWNGRADE_COOLDOWN_MS = 12_000L
+        private const val SAMPLE_WINDOW_SIZE = 24
+        private const val JANK_RATIO_TRIGGER = 0.35f        // >= 35% slow frames in a window
+        private const val DOWNGRADE_COOLDOWN_MS = 6_000L
     }
 }

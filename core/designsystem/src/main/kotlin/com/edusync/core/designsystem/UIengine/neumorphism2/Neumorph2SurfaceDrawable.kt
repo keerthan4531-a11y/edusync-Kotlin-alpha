@@ -106,9 +106,22 @@ class Neumorph2SurfaceDrawable(
     private var neonShader: LinearGradient? = null
     private var cyanShader: LinearGradient? = null
 
+    private val fallbackLightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.style = Paint.Style.FILL
+        color = Neumorph2Tokens.SHADOW_LIGHT
+        alpha = 110
+    }
+    private val fallbackDarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        this.style = Paint.Style.FILL
+        color = Neumorph2Tokens.SHADOW_DARK
+        alpha = 165
+    }
+
     private var cachedShadowBitmap: Bitmap? = null
     private var cachedConcaveBitmap: Bitmap? = null
     private var cachedPressedBitmap: Bitmap? = null
+    private var boundsGeneration = 0
+    private var pressedBakeRequested = false
 
     override fun isStateful(): Boolean =
         style == Style.RAISED || style == Style.HERO || style == Style.PILL ||
@@ -128,6 +141,8 @@ class Neumorph2SurfaceDrawable(
     override fun onBoundsChange(bounds: Rect) {
         super.onBoundsChange(bounds)
         outerRect.set(bounds)
+        boundsGeneration++
+        pressedBakeRequested = false
         cachedShadowBitmap = null
         cachedConcaveBitmap = null
         cachedPressedBitmap = null
@@ -214,12 +229,13 @@ class Neumorph2SurfaceDrawable(
             }
         }
 
-        // Pre-bake cached soft Gaussian shadow / concave bitmap ONCE for this size
+        // Non-blocking async soft Gaussian shadow / concave lookup (zero UI-thread freeze!)
         val w = bounds.width()
         val h = bounds.height()
+        val gen = boundsGeneration
         when (style) {
             Style.HERO, Style.RAISED, Style.PILL, Style.NEON_RING -> {
-                cachedShadowBitmap = Neumorph2SoftBlurEngine.getOrBakeExtrudedShadow(
+                cachedShadowBitmap = Neumorph2SoftBlurEngine.getOrBakeExtrudedShadowAsync(
                     widthPx = w,
                     heightPx = h,
                     faceInsetPx = inset,
@@ -228,10 +244,15 @@ class Neumorph2SurfaceDrawable(
                     blurRadiusPx = min(shadowBlurPx, inset * 0.92f),
                     lightColor = Neumorph2Tokens.SHADOW_LIGHT,
                     darkColor = Neumorph2Tokens.SHADOW_DARK
-                )
+                ) { bmp ->
+                    if (boundsGeneration == gen) {
+                        cachedShadowBitmap = bmp
+                        invalidateSelf()
+                    }
+                }
             }
             Style.RECESSED -> {
-                cachedConcaveBitmap = Neumorph2SoftBlurEngine.getOrBakeConcaveWell(
+                cachedConcaveBitmap = Neumorph2SoftBlurEngine.getOrBakeConcaveWellAsync(
                     widthPx = w,
                     heightPx = h,
                     cornerRadiusPx = min(cornerRadiusPx, min(w, h) * 0.5f),
@@ -241,27 +262,42 @@ class Neumorph2SurfaceDrawable(
                     wellBottomColor = Neumorph2Tokens.INSET_BOTTOM,
                     innerDarkColor = Neumorph2Tokens.INNER_SHADOW_DARK,
                     innerLightColor = Neumorph2Tokens.INNER_SHADOW_LIGHT
-                )
+                ) { bmp ->
+                    if (boundsGeneration == gen) {
+                        cachedConcaveBitmap = bmp
+                        invalidateSelf()
+                    }
+                }
             }
             Style.NEON_ORB -> {
-                cachedShadowBitmap = Neumorph2SoftBlurEngine.getOrBakeNeonGlow(
+                cachedShadowBitmap = Neumorph2SoftBlurEngine.getOrBakeNeonGlowAsync(
                     widthPx = w,
                     heightPx = h,
                     faceInsetPx = inset,
                     cornerRadiusPx = resolvedFaceRadius,
                     glowColor = Neumorph2Tokens.NEON_GLOW,
                     darkShadowColor = Neumorph2Tokens.SHADOW_DARK
-                )
+                ) { bmp ->
+                    if (boundsGeneration == gen) {
+                        cachedShadowBitmap = bmp
+                        invalidateSelf()
+                    }
+                }
             }
             Style.CYAN_PILL -> {
-                cachedShadowBitmap = Neumorph2SoftBlurEngine.getOrBakeNeonGlow(
+                cachedShadowBitmap = Neumorph2SoftBlurEngine.getOrBakeNeonGlowAsync(
                     widthPx = w,
                     heightPx = h,
                     faceInsetPx = inset,
                     cornerRadiusPx = resolvedFaceRadius,
                     glowColor = Neumorph2Tokens.CYAN_GLOW,
                     darkShadowColor = Neumorph2Tokens.SHADOW_DARK
-                )
+                ) { bmp ->
+                    if (boundsGeneration == gen) {
+                        cachedShadowBitmap = bmp
+                        invalidateSelf()
+                    }
+                }
             }
             Style.SHEET -> Unit
         }
@@ -304,10 +340,18 @@ class Neumorph2SurfaceDrawable(
             return
         }
 
-        // 1. Creamy soft Gaussian dual shadow (Top-Left Light Bloom + Bottom-Right Deep Shadow)
+        // 1. Creamy soft Gaussian dual shadow (or instant zero-blur fallback while baking / on LITE)
         val shadowBmp = cachedShadowBitmap
         if (shadowBmp != null && !shadowBmp.isRecycled) {
             canvas.drawBitmap(shadowBmp, null, outerRect, bitmapPaint)
+        } else {
+            val d = min(shadowOffsetPx * 0.65f, shadowInsetPx * 0.55f)
+            scratchRect.set(faceRect)
+            scratchRect.offset(-d * 0.85f, -d * 0.85f)
+            canvas.drawRoundRect(scratchRect, resolvedFaceRadius, resolvedFaceRadius, fallbackLightPaint)
+            scratchRect.set(faceRect)
+            scratchRect.offset(d, d)
+            canvas.drawRoundRect(scratchRect, resolvedFaceRadius, resolvedFaceRadius, fallbackDarkPaint)
         }
 
         // 2. Smooth Matte Charcoal-Slate #22252A Convex Surface
@@ -340,8 +384,10 @@ class Neumorph2SurfaceDrawable(
     private fun drawPressedConcave(canvas: Canvas) {
         val fw = faceRect.width().toInt()
         val fh = faceRect.height().toInt()
-        if (cachedPressedBitmap == null && fw > 8 && fh > 8) {
-            cachedPressedBitmap = Neumorph2SoftBlurEngine.getOrBakeConcaveWell(
+        if (cachedPressedBitmap == null && !pressedBakeRequested && fw > 8 && fh > 8) {
+            pressedBakeRequested = true
+            val gen = boundsGeneration
+            cachedPressedBitmap = Neumorph2SoftBlurEngine.getOrBakeConcaveWellAsync(
                 widthPx = fw,
                 heightPx = fh,
                 cornerRadiusPx = resolvedFaceRadius,
@@ -351,7 +397,12 @@ class Neumorph2SurfaceDrawable(
                 wellBottomColor = Neumorph2Tokens.INSET_BOTTOM,
                 innerDarkColor = Neumorph2Tokens.INNER_SHADOW_DARK,
                 innerLightColor = Neumorph2Tokens.INNER_SHADOW_LIGHT
-            )
+            ) { bmp ->
+                if (boundsGeneration == gen) {
+                    cachedPressedBitmap = bmp
+                    if (pressedState) invalidateSelf()
+                }
+            }
         }
         val bmp = cachedPressedBitmap
         if (bmp != null && !bmp.isRecycled) {

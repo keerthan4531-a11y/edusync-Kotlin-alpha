@@ -5,6 +5,7 @@ import android.hardware.Sensor
 import android.hardware.SensorEvent
 import android.hardware.SensorEventListener
 import android.hardware.SensorManager
+import android.os.SystemClock
 import android.provider.Settings
 import java.util.concurrent.CopyOnWriteArraySet
 import kotlin.math.PI
@@ -15,8 +16,8 @@ import kotlin.math.abs
  *
  * Uses a battery-friendly throttled Gravity / Accelerometer listener with low-pass
  * exponential smoothing to sweep the specular light angle across Liquid Glass edges
- * when the user tilts the phone. Automatically disables itself when Reduce Motion
- * (animator_duration_scale == 0) is active.
+ * when the user tilts the phone. Automatically pauses during active scrolling and
+ * disables itself when Reduce Motion (animator_duration_scale == 0) is active.
  */
 object SpecularTiltController : SensorEventListener {
 
@@ -26,14 +27,19 @@ object SpecularTiltController : SensorEventListener {
 
     private const val BASE_ANGLE_DEG = 45f
     private const val MAX_SWEEP_DEG = 26f
-    private const val SMOOTH_ALPHA = 0.14f
-    private const val MIN_DELTA_RAD = 0.008f
+    private const val SMOOTH_ALPHA = 0.16f
+    private const val MIN_DELTA_RAD = 0.024f
+    private const val MIN_INTERVAL_MS = 50L
+    private const val SCROLL_PAUSE_MS = 400L
 
     private val listeners = CopyOnWriteArraySet<Listener>()
     private var sensorManager: SensorManager? = null
     private var registered = false
     private var currentAngleRad = Math.toRadians(BASE_ANGLE_DEG.toDouble()).toFloat()
     private var lastBroadcastRad = currentAngleRad
+    private var lastEventMs = 0L
+    @Volatile
+    private var scrollPauseUntilMs = 0L
 
     fun register(context: Context, listener: Listener) {
         listeners.add(listener)
@@ -46,6 +52,12 @@ object SpecularTiltController : SensorEventListener {
         if (listeners.isEmpty()) {
             stop()
         }
+    }
+
+    /** Temporarily suspends tilt-driven invalidations while the user is actively scrolling. */
+    fun notifyScrollActive() {
+        if (!registered) return
+        scrollPauseUntilMs = SystemClock.uptimeMillis() + SCROLL_PAUSE_MS
     }
 
     private fun startIfNeeded(appContext: Context) {
@@ -75,7 +87,11 @@ object SpecularTiltController : SensorEventListener {
     }
 
     override fun onSensorChanged(event: SensorEvent) {
-        if (event.values.size < 2) return
+        if (event.values.size < 2 || listeners.isEmpty()) return
+        val now = SystemClock.uptimeMillis()
+        if (now < scrollPauseUntilMs || now - lastEventMs < MIN_INTERVAL_MS) return
+        lastEventMs = now
+
         // Normalize device tilt on X and Y into [-1, 1]
         val nx = (event.values[0] / 9.81f).coerceIn(-1f, 1f)
         val ny = ((event.values[1] - 4.5f) / 9.81f).coerceIn(-1f, 1f)

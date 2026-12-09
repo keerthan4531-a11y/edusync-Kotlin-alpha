@@ -29,20 +29,19 @@ object LowRamRenderGuard {
     }
 
     /**
-     * Gates `BlurMaskFilter` inside [GlassView.rim] so low-end / LITE / ULTRA_LITE devices
-     * never suffer Skia HWUI blur stalls across 15+ cards on screen.
+     * Per-card `BlurMaskFilter` on 15–25 foreground rims causes Skia HWUI stalls during scroll;
+     * crisp gradient rims require zero blur pass while preserving the 1dp specular edge highlight.
      */
-    fun shouldUseRimBlur(context: Context): Boolean {
-        if (isUltraLowRam(context)) return false
-        return AdaptiveUiEngine.capabilities(context).enableNeumorphicBlurShadow
-    }
+    fun shouldUseRimBlur(@Suppress("UNUSED_PARAMETER") context: Context): Boolean = false
 
     /**
-     * Skips attaching per-card `LayerDrawable` foreground rims on 2GB RAM / ULTRA_LITE devices
-     * to keep draw passes and heap allocations ultra-lean.
+     * Skips attaching per-card `LayerDrawable` foreground rims on LITE / ULTRA_LITE / 2GB RAM
+     * devices to keep draw passes and heap allocations ultra-lean.
      */
     fun shouldAttachGlassRim(context: Context): Boolean {
-        return !isUltraLowRam(context)
+        if (isUltraLowRam(context)) return false
+        val tier = AdaptiveUiEngine.getActiveTier(context)
+        return tier != PerformanceTier.LITE && tier != PerformanceTier.ULTRA_LITE
     }
 
     /**

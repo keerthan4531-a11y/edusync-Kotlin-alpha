@@ -179,7 +179,7 @@ class LightNeumorphicDrawable(
         val drawConcave = style == Style.PRESSED || pressedState
         if (drawConcave) {
             surfacePaint.shader = pressedShader
-            if (caps.enableConcaveInnerBlur) {
+            if (liveCaps.enableConcaveInnerBlur) {
                 canvas.save()
                 canvas.clipPath(clipPath)
                 canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
@@ -222,7 +222,7 @@ class LightNeumorphicDrawable(
             offsetPx = offsetPx,
             lightPaint = lightShadowPaint,
             darkPaint = darkShadowPaint,
-            caps = caps
+            caps = liveCaps
         )
 
         // 3. Tactile Ceramic Convex Surface

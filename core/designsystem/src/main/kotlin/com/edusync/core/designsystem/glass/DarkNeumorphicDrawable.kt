@@ -52,18 +52,19 @@ class DarkNeumorphicDrawable(
         Style.PRESSED -> 3.6f * density
     }
 
-    private val caps = AdaptiveUiEngine.capabilities()
+    private val initialCaps = AdaptiveUiEngine.capabilities()
+    private var cachedBlurTier = initialCaps.tier
 
     private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ObsidianDark.SHADOW_LIGHT
         this.style = Paint.Style.FILL
-        AdaptiveShadowPainter.configureBlurPaint(this, lightBlurPx, caps)
+        AdaptiveShadowPainter.configureBlurPaint(this, lightBlurPx, initialCaps)
     }
 
     private val darkShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = ObsidianDark.SHADOW_DARK
         this.style = Paint.Style.FILL
-        AdaptiveShadowPainter.configureBlurPaint(this, darkBlurPx, caps)
+        AdaptiveShadowPainter.configureBlurPaint(this, darkBlurPx, initialCaps)
     }
 
     private val surfacePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -79,7 +80,7 @@ class DarkNeumorphicDrawable(
         color = ObsidianDark.INNER_SHADOW_DARK
         this.style = Paint.Style.STROKE
         strokeWidth = 5.2f * density
-        if (caps.enableConcaveInnerBlur) {
+        if (initialCaps.enableConcaveInnerBlur) {
             maskFilter = BlurMaskFilter(darkBlurPx, BlurMaskFilter.Blur.NORMAL)
         }
     }
@@ -88,7 +89,7 @@ class DarkNeumorphicDrawable(
         color = ObsidianDark.INNER_SHADOW_LIGHT
         this.style = Paint.Style.STROKE
         strokeWidth = 4.2f * density
-        if (caps.enableConcaveInnerBlur) {
+        if (initialCaps.enableConcaveInnerBlur) {
             maskFilter = BlurMaskFilter(lightBlurPx, BlurMaskFilter.Blur.NORMAL)
         }
     }
@@ -161,10 +162,23 @@ class DarkNeumorphicDrawable(
     override fun draw(canvas: Canvas) {
         if (rectF.isEmpty) return
 
+        val liveCaps = AdaptiveUiEngine.capabilities()
+        if (liveCaps.tier != cachedBlurTier) {
+            cachedBlurTier = liveCaps.tier
+            AdaptiveShadowPainter.configureBlurPaint(lightShadowPaint, lightBlurPx, liveCaps)
+            AdaptiveShadowPainter.configureBlurPaint(darkShadowPaint, darkBlurPx, liveCaps)
+            innerDarkStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+                BlurMaskFilter(darkBlurPx, BlurMaskFilter.Blur.NORMAL)
+            } else null
+            innerLightStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+                BlurMaskFilter(lightBlurPx, BlurMaskFilter.Blur.NORMAL)
+            } else null
+        }
+
         val drawConcave = style == Style.PRESSED || pressedState
         if (drawConcave) {
             surfacePaint.shader = pressedShader
-            if (caps.enableConcaveInnerBlur) {
+            if (liveCaps.enableConcaveInnerBlur) {
                 canvas.save()
                 canvas.clipPath(clipPath)
                 canvas.drawRoundRect(rectF, resolvedRadius, resolvedRadius, surfacePaint)
@@ -204,7 +218,7 @@ class DarkNeumorphicDrawable(
             offsetPx = offsetPx,
             lightPaint = lightShadowPaint,
             darkPaint = darkShadowPaint,
-            caps = caps
+            caps = liveCaps
         )
 
         // 3. Seamless Velvet Matte Titanium Convex Surface
