@@ -57,6 +57,7 @@ class Neumorph2EqualizerView @JvmOverloads constructor(
     private val slotRect = RectF()
     private var gradientTop = 0f
     private var gradientBottom = 0f
+    private var cachedBlurTier = caps.tier
 
     init {
         if (caps.enableLuminousGlowBlur) {
@@ -123,6 +124,13 @@ class Neumorph2EqualizerView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        val liveCaps = com.edusync.core.designsystem.UIengine.AdaptiveUiEngine.capabilities(context)
+        if (liveCaps.tier != cachedBlurTier) {
+            cachedBlurTier = liveCaps.tier
+            barGlowPaint.maskFilter = if (liveCaps.enableLuminousGlowBlur) {
+                BlurMaskFilter(5f * density, BlurMaskFilter.Blur.NORMAL)
+            } else null
+        }
         if (width <= 0 || height <= 0) return
 
         wellDrawable.draw(canvas)

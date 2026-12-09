@@ -255,9 +255,18 @@ class Neumorph2RadialGaugeView @JvmOverloads constructor(
         unitTextPaint.textSize = (innerDialRadius * 0.27f).coerceIn(minUnitPx, maxUnitPx)
     }
 
+    private var cachedBlurTier = caps.tier
+
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (outerRadius <= 0f) return
+        val liveCaps = AdaptiveUiEngine.capabilities(context)
+        if (liveCaps.tier != cachedBlurTier) {
+            cachedBlurTier = liveCaps.tier
+            arcGlowPaint.maskFilter = if (liveCaps.enableXpRingGlow) {
+                BlurMaskFilter(7f * density, BlurMaskFilter.Blur.NORMAL)
+            } else null
+        }
 
         // 1. Silky pre-baked outer Gaussian dual shadows + matte #22252A housing + 1dp rim
         cachedOuterShadow?.takeIf { !it.isRecycled }?.let { bmp ->

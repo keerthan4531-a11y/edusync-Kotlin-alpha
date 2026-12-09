@@ -83,6 +83,7 @@ class LiquidNavPillContainer @JvmOverloads constructor(
     private val innerShadowRect = RectF()
     private val ledRect = RectF()
     private var cachedStyle: ThemeManager.UiStyle? = null
+    private var cachedBlurTier: com.edusync.core.designsystem.UIengine.PerformanceTier? = AdaptiveUiEngine.capabilities().tier
     private var cachedShader: LinearGradient? = null
     private var cachedNeonRimShader: LinearGradient? = null
     private val neu2RecessedPill = Neumorph2SurfaceDrawable(
@@ -205,6 +206,20 @@ class LiquidNavPillContainer @JvmOverloads constructor(
         super.onDraw(canvas)
         val alphaFactor = alphaHolder.value.coerceIn(0f, 1f)
         if (!placed || rightHolder.value <= leftHolder.value || alphaFactor <= 0.01f) return
+
+        val liveCaps = AdaptiveUiEngine.capabilities(context)
+        if (liveCaps.tier != cachedBlurTier) {
+            cachedBlurTier = liveCaps.tier
+            ledGlowPaint.maskFilter = if (liveCaps.enableLuminousGlowBlur) {
+                BlurMaskFilter(5.5f * density, BlurMaskFilter.Blur.NORMAL)
+            } else null
+            lightInnerDarkPaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+                BlurMaskFilter(5.0f * density, BlurMaskFilter.Blur.NORMAL)
+            } else null
+            lightInnerBrightPaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+                BlurMaskFilter(4.5f * density, BlurMaskFilter.Blur.NORMAL)
+            } else null
+        }
 
         val vPad = 1.5f * density
         pillRect.set(

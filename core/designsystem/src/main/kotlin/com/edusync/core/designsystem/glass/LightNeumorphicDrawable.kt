@@ -53,6 +53,8 @@ class LightNeumorphicDrawable(
 
     private val caps = AdaptiveUiEngine.capabilities()
 
+    private var cachedBlurTier = caps.tier
+
     private val lightShadowPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = CeramicLight.SHADOW_LIGHT
         this.style = Paint.Style.FILL
@@ -160,6 +162,19 @@ class LightNeumorphicDrawable(
 
     override fun draw(canvas: Canvas) {
         if (rectF.isEmpty) return
+
+        val liveCaps = AdaptiveUiEngine.capabilities()
+        if (liveCaps.tier != cachedBlurTier) {
+            cachedBlurTier = liveCaps.tier
+            AdaptiveShadowPainter.configureBlurPaint(lightShadowPaint, blurPx, liveCaps)
+            AdaptiveShadowPainter.configureBlurPaint(darkShadowPaint, blurPx, liveCaps)
+            innerDarkStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+                BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+            } else null
+            innerLightStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+                BlurMaskFilter(blurPx, BlurMaskFilter.Blur.NORMAL)
+            } else null
+        }
 
         val drawConcave = style == Style.PRESSED || pressedState
         if (drawConcave) {

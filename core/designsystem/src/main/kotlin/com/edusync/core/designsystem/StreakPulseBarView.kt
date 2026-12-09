@@ -5,6 +5,7 @@ import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
+import android.graphics.Matrix
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Shader
@@ -50,6 +51,18 @@ class StreakPulseBarView @JvmOverloads constructor(
         isFakeBoldText = true
     }
     private val checkPath = Path()
+    private val shaderMatrix = Matrix()
+    private var cachedFlameColor = 0
+    private var cachedGoldColor = 0
+    private var cachedFlameShader: LinearGradient? = null
+    private val neu2OrbShader: LinearGradient by lazy {
+        LinearGradient(
+            -1f, -1f, 1f, 1f,
+            Neumorph2Tokens.NEON_GRADIENT_COLORS,
+            Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
+            Shader.TileMode.CLAMP
+        )
+    }
     private var anim: ValueAnimator? = null
 
     fun setActiveDays(count: Int, animate: Boolean = true) {
@@ -131,21 +144,25 @@ class StreakPulseBarView @JvmOverloads constructor(
                 canvas.drawCircle(cx, cy, r + 3.5f * density, activeGlowPaint)
 
                 // Sculpted gradient sphere (Neon Orchid-Violet-Azure in Neumorphism 2.0 Dark)
-                activeFillPaint.shader = if (isNeu2) {
-                    LinearGradient(
-                        cx - r, cy - r, cx + r, cy + r,
-                        Neumorph2Tokens.NEON_GRADIENT_COLORS,
-                        Neumorph2Tokens.NEON_GRADIENT_POSITIONS,
-                        Shader.TileMode.CLAMP
-                    )
+                val orbShader = if (isNeu2) {
+                    neu2OrbShader
                 } else {
-                    LinearGradient(
-                        cx - r, cy - r, cx + r, cy + r,
-                        intArrayOf(flameColor, goldColor),
-                        null,
-                        Shader.TileMode.CLAMP
-                    )
+                    if (cachedFlameShader == null || cachedFlameColor != flameColor || cachedGoldColor != goldColor) {
+                        cachedFlameColor = flameColor
+                        cachedGoldColor = goldColor
+                        cachedFlameShader = LinearGradient(
+                            -1f, -1f, 1f, 1f,
+                            intArrayOf(flameColor, goldColor),
+                            null,
+                            Shader.TileMode.CLAMP
+                        )
+                    }
+                    cachedFlameShader!!
                 }
+                shaderMatrix.setScale(r, r)
+                shaderMatrix.postTranslate(cx, cy)
+                orbShader.setLocalMatrix(shaderMatrix)
+                activeFillPaint.shader = orbShader
                 canvas.drawCircle(cx, cy, r, activeFillPaint)
 
                 // Crisp specular top highlight arc
