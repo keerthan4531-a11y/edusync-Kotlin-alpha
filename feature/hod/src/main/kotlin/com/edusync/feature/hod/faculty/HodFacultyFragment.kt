@@ -10,11 +10,17 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.model.HodFacultyMember
 import com.edusync.feature.hod.common.HodUiHelpers
+import com.edusync.feature.hod.common.HodUiLogic
 import com.edusync.feature.hod.databinding.FragmentHodListBinding
+import kotlinx.coroutines.launch
 
 class HodFacultyFragment : Fragment() {
 
@@ -47,13 +53,23 @@ class HodFacultyFragment : Fragment() {
             hint = "Search faculty name or email..."
         ) { query ->
             searchQuery = query
-            renderFaculty()
+            renderFaculty(HodRepository.faculty())
         }
 
         binding.btnBack.visibility = View.GONE
 
+        HodUiHelpers.bindPullToRefresh(binding.ptrList) {
+            HodRepository.refreshFromSync()
+        }
+
         renderFilters()
-        renderFaculty()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                HodRepository.facultyState.collect { facultyList ->
+                    renderFaculty(facultyList)
+                }
+            }
+        }
     }
 
     private fun renderFilters() {
@@ -64,28 +80,38 @@ class HodFacultyFragment : Fragment() {
                 HodUiHelpers.createPill(ctx, tab, selected = tab == statusFilter) {
                     statusFilter = tab
                     renderFilters()
-                    renderFaculty()
+                    renderFaculty(HodRepository.faculty())
                 }
             )
         }
     }
 
-    private fun renderFaculty() {
+    private fun renderFaculty(allFaculty: List<HodFacultyMember> = HodRepository.faculty()) {
+        if (_binding == null) return
         val ctx = requireContext()
         binding.listContainer.removeAllViews()
 
-        val list = HodRepository.faculty().filter {
-            val matchStatus = statusFilter == "All" || it.status.equals(statusFilter, ignoreCase = true)
-            val matchQuery = searchQuery.isEmpty() ||
-                it.name.contains(searchQuery, ignoreCase = true) ||
-                it.email.contains(searchQuery, ignoreCase = true)
-            matchStatus && matchQuery
-        }
+        val list = HodUiLogic.filterFaculty(allFaculty, statusFilter, searchQuery)
 
-        if (list.isEmpty()) {
-            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No faculty members match this filter."))
-            return
+        HodUiHelpers.updateEmptyState(
+            emptyView = binding.emptyListState,
+            isEmpty = list.isEmpty(),
+            badge = "DIRECTORY",
+            title = "No Faculty Found",
+            subtitle = "No faculty members match \"$statusFilter\" filter or your search.",
+            actionLabel = if (statusFilter != "All" || searchQuery.isNotEmpty()) "Reset Filters" else "+ Add Faculty"
+        ) {
+            if (statusFilter != "All" || searchQuery.isNotEmpty()) {
+                statusFilter = "All"
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderFilters()
+                renderFaculty()
+            } else {
+                showAddFacultyDialog()
+            }
         }
+        if (list.isEmpty()) return
 
         list.forEach { member ->
             val card = HodUiHelpers.createGlassCard(ctx).apply {

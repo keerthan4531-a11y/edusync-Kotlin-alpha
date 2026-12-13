@@ -504,6 +504,10 @@ object Neumorph2SoftBlurEngine {
         return bmp
     }
 
+    fun trimToSize(maxBytes: Int) {
+        bitmapCache.trimToSize(maxBytes.coerceAtLeast(0))
+    }
+
     fun clearCache() {
         bitmapCache.evictAll()
     }

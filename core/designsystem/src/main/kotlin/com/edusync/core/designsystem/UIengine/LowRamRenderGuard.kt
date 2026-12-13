@@ -82,6 +82,7 @@ object LowRamRenderGuard {
         if (depth > 8) return
         if (view is RecyclerView) {
             view.setItemViewCacheSize(if (ultraLow) 1 else 2)
+            view.recycledViewPool.setMaxRecycledViews(0, if (ultraLow) 4 else 6)
             view.itemAnimator = null
         }
         if (view is ViewGroup) {

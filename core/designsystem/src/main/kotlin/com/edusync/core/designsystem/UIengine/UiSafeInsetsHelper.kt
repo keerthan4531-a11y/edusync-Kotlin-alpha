@@ -85,6 +85,9 @@ object UiSafeInsetsHelper {
         // locate the primary vertical list/scroll child and grant it smooth clipToPadding=false bottom room.
         val innerScroll = findPrimaryVerticalScrollChild(fragmentRoot, depth = 0)
         if (innerScroll != null) {
+            if (innerScroll.paddingTop in 1 until minTopPad) {
+                innerScroll.updatePadding(top = minTopPad)
+            }
             if (innerScroll.paddingBottom < minBottomPad) {
                 innerScroll.updatePadding(bottom = minBottomPad)
             }

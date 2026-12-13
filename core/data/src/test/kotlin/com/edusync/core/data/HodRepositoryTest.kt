@@ -1,6 +1,8 @@
 package com.edusync.core.data
 
 import com.edusync.core.model.ApprovalStatus
+import com.edusync.core.model.FacultyLeaveType
+import com.edusync.core.model.LeaveStatus
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -111,5 +113,39 @@ class HodRepositoryTest {
         assertEquals("AI-ML", HodRepository.settings.deptCode)
         assertEquals("B-202", HodRepository.settings.room)
         assertTrue(HodRepository.faculty().any { it.email == "persisted@edusync.edu" })
+        assertEquals(4, HodRepository.cohorts().size)
+        assertEquals(5, HodRepository.researchMetrics().size)
+    }
+
+    @Test
+    fun assignCourseFacultyAndStatus_updatesCourseAndSyncsToFacultyPlans() {
+        assertTrue(HodRepository.assignCourseFacultyAndStatus("CS501", "Dr. Meera Nair", "Active"))
+        val updated = HodRepository.courses().first { it.code == "CS501" }
+        assertEquals("Dr. Meera Nair", updated.faculty)
+        assertEquals("Active", updated.status)
+        assertTrue(FacultyRepository.coursePlans().any { it.fileName.startsWith("CS501") })
+
+        assertEquals("Pending", HodRepository.toggleCourseStatus("CS501"))
+        assertEquals("Pending", HodRepository.courses().first { it.code == "CS501" }.status)
+    }
+
+    @Test
+    fun refreshFromSync_importsPendingFacultyLeavesAndSyncsDecisionBack() {
+        FacultyRepository.applyFacultyLeave(
+            leaveType = FacultyLeaveType.CL,
+            dateRange = "Dec 20 - Dec 21",
+            reason = "Academic conference travel",
+            substituteName = "Dr. Priya Sharma",
+            affectedSlots = "CS-301 (10:00 AM)"
+        )
+        val createdLeave = FacultyRepository.facultyLeaves().first()
+        HodRepository.refreshFromSync()
+
+        val syncedApprovalId = "hod_fl_${createdLeave.id}"
+        assertTrue(HodRepository.approvals().any { it.id == syncedApprovalId && it.status == ApprovalStatus.PENDING })
+
+        HodRepository.updateApproval(syncedApprovalId, ApprovalStatus.APPROVED)
+        val syncedLeave = FacultyRepository.facultyLeaves().first { it.id == createdLeave.id }
+        assertEquals(LeaveStatus.APPROVED, syncedLeave.status)
     }
 }

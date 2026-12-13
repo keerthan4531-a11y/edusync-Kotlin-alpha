@@ -1,25 +1,23 @@
 package com.edusync.feature.faculty.students
 
-import android.app.AlertDialog
 import android.os.Bundle
-import android.text.Editable
-import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.EditText
+import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
-import android.widget.Spinner
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.FacultyLeaveType
 import com.edusync.core.model.LeaveStatus
 import com.edusync.feature.faculty.common.FacultyUiHelpers
+import com.edusync.feature.faculty.common.FacultyUiLogic
 import com.edusync.feature.faculty.databinding.FragmentFacultyListBinding
 
 class FacultyStudentsFragment : Fragment() {
@@ -28,6 +26,7 @@ class FacultyStudentsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private var selectedTab: Int = 0 // 0=Attendance, 1=Att Stats, 2=Student Leaves, 3=My Leaves
+    private var selectedClassroomId: String? = null
     private var searchQuery: String = ""
     private var leaveFilter: String = "ALL"
 
@@ -41,26 +40,39 @@ class FacultyStudentsFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val ctx = requireContext()
         binding.tvTitle.text = "Students & Leave Hub"
-        binding.tvSubtitle.text = "Attendance, statistics, student approvals & faculty leaves"
+        binding.tvSubtitle.text = "Classroom attendance, stats, student approvals & leaves"
         binding.filterScroll.visibility = View.VISIBLE
-        binding.etSearch.visibility = View.VISIBLE
-        binding.etSearch.hint = "Search student name or roll number..."
-        binding.etSearch.addTextChangedListener(object : TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                searchQuery = s?.toString().orEmpty().trim()
-                renderContent()
-            }
-            override fun afterTextChanged(s: Editable?) {}
-        })
 
         if (parentFragmentManager.backStackEntryCount > 0) {
             binding.btnBack.visibility = View.VISIBLE
             binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         }
+
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = FacultyUiHelpers.dp(ctx, 6),
+            minBottomPad = FacultyUiHelpers.dp(ctx, 116)
+        )
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        FacultyUiHelpers.bindHeaderSearch(
+            btnSearch = binding.btnSearch,
+            etSearch = binding.etSearch,
+            hint = "Search student name or roll number..."
+        ) { query ->
+            searchQuery = query
+            renderContent()
+        }
+        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderContent() }
+
         renderTabs()
         renderContent()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) renderContent()
     }
 
     private fun renderTabs() {
@@ -77,17 +89,46 @@ class FacultyStudentsFragment : Fragment() {
             )
         }
         binding.btnAction.visibility = when (selectedTab) {
-            0 -> View.VISIBLE
-            3 -> View.VISIBLE
+            0, 3 -> View.VISIBLE
             else -> View.GONE
         }
-        binding.btnAction.text = if (selectedTab == 0) "Save Att." else "+ Apply Leave"
+        binding.btnAction.text = if (selectedTab == 0) "Save" else "+ Apply Leave"
         binding.btnAction.setOnClickListener {
             if (selectedTab == 0) {
-                GlassToast.show(ctx, "Attendance saved for today's slot")
+                showSaveAttendanceSheet()
             } else {
-                showApplyFacultyLeaveDialog()
+                showApplyFacultyLeaveSheet()
             }
+        }
+    }
+
+    private fun buildClassroomFilterRow(): HorizontalScrollView {
+        val ctx = requireContext()
+        val classrooms = FacultyRepository.classrooms()
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            clipChildren = false
+            clipToPadding = false
+        }
+        row.addView(FacultyUiHelpers.createPill(ctx, "All Classes", selected = selectedClassroomId == null) {
+            selectedClassroomId = null
+            renderContent()
+        })
+        classrooms.forEach { cls ->
+            row.addView(FacultyUiHelpers.createPill(ctx, cls.code, selected = selectedClassroomId == cls.id) {
+                selectedClassroomId = cls.id
+                renderContent()
+            })
+        }
+        return HorizontalScrollView(ctx).apply {
+            isHorizontalScrollBarEnabled = false
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 10) }
+            addView(row)
         }
     }
 
@@ -96,12 +137,15 @@ class FacultyStudentsFragment : Fragment() {
         binding.listContainer.removeAllViews()
         when (selectedTab) {
             0 -> {
-                val allRecords = FacultyRepository.attendanceList()
+                binding.listContainer.addView(buildClassroomFilterRow())
+
+                val allRecords = FacultyRepository.attendanceList(selectedClassroomId)
                 val presentCount = allRecords.count { it.present }
                 val absentCount = allRecords.size - presentCount
 
                 val controlCard = FacultyUiHelpers.createGlassCard(ctx)
-                controlCard.addView(FacultyUiHelpers.titleText(ctx, "Present: $presentCount  •  Absent: $absentCount", 14f))
+                val classLabel = selectedClassroomId?.let { FacultyRepository.getClassroom(it)?.name } ?: "All Classrooms"
+                controlCard.addView(FacultyUiHelpers.titleText(ctx, "$classLabel  •  $presentCount Present / $absentCount Absent", 14f))
                 val btnRow = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
                     layoutParams = LinearLayout.LayoutParams(
@@ -110,11 +154,11 @@ class FacultyStudentsFragment : Fragment() {
                     ).apply { topMargin = FacultyUiHelpers.dp(ctx, 10) }
                 }
                 btnRow.addView(FacultyUiHelpers.createPill(ctx, "All Present", selected = true) {
-                    FacultyRepository.markAllAttendance(true)
+                    FacultyRepository.markAllAttendance(true, selectedClassroomId)
                     renderContent()
                 })
                 btnRow.addView(FacultyUiHelpers.createPill(ctx, "All Absent", selected = false) {
-                    FacultyRepository.markAllAttendance(false)
+                    FacultyRepository.markAllAttendance(false, selectedClassroomId)
                     renderContent()
                 })
                 controlCard.addView(btnRow)
@@ -125,10 +169,24 @@ class FacultyStudentsFragment : Fragment() {
                         it.studentName.contains(searchQuery, ignoreCase = true) ||
                         it.rollNumber.contains(searchQuery, ignoreCase = true)
                 }
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    records.isEmpty(),
+                    badge = "ATTENDANCE",
+                    title = "No Students in Scope",
+                    subtitle = "Switch classroom filter or enroll students in Classroom Detail.",
+                    actionLabel = if (selectedClassroomId != null || searchQuery.isNotEmpty()) "Show All" else null
+                ) {
+                    selectedClassroomId = null
+                    searchQuery = ""
+                    binding.etSearch.setText("")
+                    renderContent()
+                }
+
                 records.forEach { rec ->
                     val card = FacultyUiHelpers.createGlassCard(ctx).apply {
                         setOnClickListener {
-                            FacultyRepository.toggleAttendance(rec.studentId)
+                            FacultyRepository.toggleAttendance(rec.studentId, selectedClassroomId)
                             renderContent()
                         }
                     }
@@ -168,10 +226,36 @@ class FacultyStudentsFragment : Fragment() {
                 }
             }
             1 -> {
-                val stats = FacultyRepository.attendanceStats().filter {
+                binding.listContainer.addView(buildClassroomFilterRow())
+
+                val sessions = FacultyRepository.attendanceSessions()
+                if (sessions.isNotEmpty()) {
+                    binding.listContainer.addView(FacultyUiHelpers.sectionTitle(ctx, "Saved Attendance Sessions", 4))
+                    sessions.take(5).forEach { ses ->
+                        val card = FacultyUiHelpers.createGlassCard(ctx, bottomMarginDp = 10)
+                        card.addView(FacultyUiHelpers.titleText(ctx, "${ses.classroomName}  •  ${ses.slotLabel}", 14f))
+                        card.addView(FacultyUiHelpers.subtitleText(ctx, "${ses.date}  •  ${ses.presentCount}/${ses.totalCount} Present", 3))
+                        binding.listContainer.addView(card)
+                    }
+                }
+
+                val stats = FacultyRepository.attendanceStats(selectedClassroomId).filter {
                     searchQuery.isEmpty() ||
                         it.studentName.contains(searchQuery, ignoreCase = true) ||
                         it.rollNumber.contains(searchQuery, ignoreCase = true)
+                }
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    stats.isEmpty(),
+                    badge = "STATS",
+                    title = "No Attendance Records",
+                    subtitle = "No matching students found for this filter.",
+                    actionLabel = if (selectedClassroomId != null || searchQuery.isNotEmpty()) "Reset" else null
+                ) {
+                    selectedClassroomId = null
+                    searchQuery = ""
+                    binding.etSearch.setText("")
+                    renderContent()
                 }
                 stats.forEach { st ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
@@ -183,25 +267,55 @@ class FacultyStudentsFragment : Fragment() {
             2 -> {
                 val filterRow = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 10) }
+                    clipChildren = false
+                    clipToPadding = false
                 }
-                listOf("ALL", "PENDING", "APPROVED", "REJECTED").forEach { st ->
-                    filterRow.addView(FacultyUiHelpers.createPill(ctx, st, selected = st == leaveFilter) {
+                FacultyUiLogic.studentLeaveFilterOptions().forEach { st ->
+                    val label = when (st) {
+                        "ALL" -> "All"
+                        "PENDING" -> "Pending"
+                        "APPROVED" -> "Approved"
+                        "FORWARDED_TO_HOD" -> "Forwarded"
+                        "REJECTED" -> "Rejected"
+                        else -> st.replace('_', ' ')
+                    }
+                    filterRow.addView(FacultyUiHelpers.createPill(ctx, label, selected = st == leaveFilter) {
                         leaveFilter = st
                         renderContent()
                     })
                 }
-                binding.listContainer.addView(filterRow)
+                val filterScroll = HorizontalScrollView(ctx).apply {
+                    isHorizontalScrollBarEnabled = false
+                    clipChildren = false
+                    clipToPadding = false
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 10) }
+                    addView(filterRow)
+                }
+                binding.listContainer.addView(filterScroll)
 
-                val leaves = FacultyRepository.studentLeaves().filter { lv ->
-                    val matchStatus = leaveFilter == "ALL" || lv.status.name == leaveFilter
-                    val matchQuery = searchQuery.isEmpty() ||
+                val leaves = FacultyUiLogic.filterStudentLeaves(
+                    all = FacultyRepository.studentLeaves(),
+                    statusFilter = leaveFilter
+                ).filter { lv ->
+                    searchQuery.isEmpty() ||
                         lv.studentName.contains(searchQuery, ignoreCase = true) ||
                         lv.rollNumber.contains(searchQuery, ignoreCase = true)
-                    matchStatus && matchQuery
+                }
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    leaves.isEmpty(),
+                    badge = "STUDENT LEAVES",
+                    title = "No Leave Requests",
+                    subtitle = "No student leave requests match this status filter.",
+                    actionLabel = if (leaveFilter != "ALL" || searchQuery.isNotEmpty()) "Show All" else null
+                ) {
+                    leaveFilter = "ALL"
+                    searchQuery = ""
+                    binding.etSearch.setText("")
+                    renderContent()
                 }
                 leaves.forEach { lv ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
@@ -222,13 +336,13 @@ class FacultyStudentsFragment : Fragment() {
                             ).apply { topMargin = FacultyUiHelpers.dp(ctx, 10) }
                         }
                         actions.addView(FacultyUiHelpers.createPill(ctx, "Approve", selected = true) {
-                            promptLeaveRemark(lv.id, LeaveStatus.APPROVED)
+                            promptLeaveRemarkSheet(lv.id, LeaveStatus.APPROVED)
                         })
                         actions.addView(FacultyUiHelpers.createPill(ctx, "Reject", selected = false) {
-                            promptLeaveRemark(lv.id, LeaveStatus.REJECTED)
+                            promptLeaveRemarkSheet(lv.id, LeaveStatus.REJECTED)
                         })
                         actions.addView(FacultyUiHelpers.createPill(ctx, "Forward HOD", selected = false) {
-                            promptLeaveRemark(lv.id, LeaveStatus.FORWARDED_TO_HOD)
+                            promptLeaveRemarkSheet(lv.id, LeaveStatus.FORWARDED_TO_HOD)
                         })
                         card.addView(actions)
                     }
@@ -237,6 +351,14 @@ class FacultyStudentsFragment : Fragment() {
             }
             else -> {
                 val myLeaves = FacultyRepository.facultyLeaves()
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    myLeaves.isEmpty(),
+                    badge = "FACULTY LEAVES",
+                    title = "No Leave Applications",
+                    subtitle = "Submit a leave application to route automatically to your HOD.",
+                    actionLabel = "+ Apply Leave"
+                ) { showApplyFacultyLeaveSheet() }
                 myLeaves.forEach { fl ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
                     card.addView(FacultyUiHelpers.titleText(ctx, "${fl.leaveType.code} — ${fl.leaveType.label}", 15f))
@@ -247,62 +369,101 @@ class FacultyStudentsFragment : Fragment() {
                 }
             }
         }
+        FacultyUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
-    private fun promptLeaveRemark(leaveId: String, targetStatus: LeaveStatus) {
+    private fun showSaveAttendanceSheet() {
         val ctx = requireContext()
-        val input = EditText(ctx).apply { hint = "Optional faculty remark..." }
-        AlertDialog.Builder(ctx)
-            .setTitle(targetStatus.name.replace('_', ' '))
-            .setView(input)
-            .setPositiveButton("Confirm") { _, _ ->
-                FacultyRepository.updateStudentLeave(leaveId, targetStatus, input.text.toString().trim())
-                renderContent()
-                GlassToast.show(ctx, "Updated leave request")
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
-    }
+        val classLabel = selectedClassroomId?.let { FacultyRepository.getClassroom(it)?.name } ?: "All Classrooms"
+        val defaultSlot = FacultyRepository.allScheduleSlots().firstOrNull()?.let {
+            "${it.dayOfWeek.take(3)} ${it.timeRange}"
+        } ?: "Morning Slot"
 
-    private fun showApplyFacultyLeaveDialog() {
-        val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val spinner = Spinner(ctx).apply {
-            adapter = ArrayAdapter(
-                ctx,
-                android.R.layout.simple_spinner_dropdown_item,
-                FacultyLeaveType.entries.map { "${it.code} (${it.label})" }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Save Attendance Session",
+            subtitle = "Scope: $classLabel",
+            confirmLabel = "Save Session",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text(
+                    key = "date",
+                    label = "Session Date",
+                    hint = "YYYY-MM-DD",
+                    initialValue = FacultyUiHelpers.currentDateIso()
+                ),
+                FacultyUiHelpers.ModalField.Text(
+                    key = "slot",
+                    label = "Timetable Slot",
+                    hint = "e.g., 09:00 AM - 09:50 AM",
+                    initialValue = defaultSlot
+                )
             )
-        }
-        val etDate = EditText(ctx).apply { hint = "Date Range (e.g., Dec 12 - Dec 13)" }
-        val etReason = EditText(ctx).apply { hint = "Reason" }
-        val etSub = EditText(ctx).apply { hint = "Substitute Faculty (e.g., Dr. Priya Sundar)" }
-        val etSlots = EditText(ctx).apply { hint = "Affected Timetable Slots (e.g., CS-301 9AM)" }
-
-        layout.addView(spinner)
-        layout.addView(etDate)
-        layout.addView(etReason)
-        layout.addView(etSub)
-        layout.addView(etSlots)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Apply Faculty Leave")
-            .setView(layout)
-            .setPositiveButton("Submit") { _, _ ->
-                val type = FacultyLeaveType.entries[spinner.selectedItemPosition]
-                val date = etDate.text.toString().trim().ifEmpty { "Dec 12" }
-                val reason = etReason.text.toString().trim().ifEmpty { "Personal" }
-                val sub = etSub.text.toString().trim().ifEmpty { "Dr. Priya Sundar" }
-                val slots = etSlots.text.toString().trim().ifEmpty { "Morning Lecture" }
-                FacultyRepository.applyFacultyLeave(type, date, reason, sub, slots)
-                renderContent()
-                GlassToast.show(ctx, "Leave application submitted")
+        ) { values ->
+            val date = values["date"].orEmpty().ifEmpty { FacultyUiHelpers.currentDateIso() }
+            val slot = values["slot"].orEmpty().ifEmpty { defaultSlot }
+            val saved = FacultyRepository.saveAttendanceSession(selectedClassroomId, date, slot)
+            if (saved == null) {
+                GlassToast.show(ctx, "No students in selected classroom scope")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            renderContent()
+            GlassToast.show(ctx, "Saved ${saved.presentCount}/${saved.totalCount} present (${saved.date})")
+            true
+        }
+    }
+
+    private fun promptLeaveRemarkSheet(leaveId: String, targetStatus: LeaveStatus) {
+        val ctx = requireContext()
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = targetStatus.name.replace('_', ' '),
+            subtitle = if (targetStatus == LeaveStatus.FORWARDED_TO_HOD) "Routes request straight to HOD queue." else "Confirm decision and optional remark.",
+            confirmLabel = "Confirm",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("remark", "Faculty Remark", "Optional remark for student or HOD")
+            )
+        ) { values ->
+            FacultyRepository.updateStudentLeave(leaveId, targetStatus, values["remark"].orEmpty())
+            renderContent()
+            GlassToast.show(ctx, "Updated leave request")
+            true
+        }
+    }
+
+    private fun showApplyFacultyLeaveSheet() {
+        val ctx = requireContext()
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Apply Faculty Leave",
+            subtitle = "Syncs immediately to the HOD Approval Queue.",
+            confirmLabel = "Submit",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Options(
+                    key = "type",
+                    label = "Leave Type",
+                    options = FacultyLeaveType.entries.map { "${it.code} (${it.label})" }
+                ),
+                FacultyUiHelpers.ModalField.Text("date", "Date Range", "e.g., Dec 15 - Dec 16", FacultyUiHelpers.currentDateIso()),
+                FacultyUiHelpers.ModalField.Text("reason", "Reason", "Reason for leave"),
+                FacultyUiHelpers.ModalField.Text("sub", "Substitute Faculty", "e.g., Dr. Priya Sundar", "Dr. Priya Sundar"),
+                FacultyUiHelpers.ModalField.Text("slots", "Affected Timetable Slots", "e.g., CS-301 9AM")
+            )
+        ) { values ->
+            val typeStr = values["type"].orEmpty()
+            val type = FacultyLeaveType.entries.firstOrNull { typeStr.startsWith(it.code) } ?: FacultyLeaveType.CL
+            val date = values["date"].orEmpty().ifEmpty { FacultyUiHelpers.currentDateIso() }
+            val reason = values["reason"].orEmpty()
+            if (reason.isEmpty()) {
+                GlassToast.show(ctx, "Enter leave reason")
+                return@showFormSheet false
+            }
+            val sub = values["sub"].orEmpty().ifEmpty { "Dr. Priya Sundar" }
+            val slots = values["slots"].orEmpty().ifEmpty { "Morning Lecture" }
+            FacultyRepository.applyFacultyLeave(type, date, reason, sub, slots)
+            renderContent()
+            GlassToast.show(ctx, "Leave submitted & synced to HOD")
+            true
+        }
     }
 
     override fun onDestroyView() {

@@ -116,6 +116,16 @@ class PullToRefreshLayout @JvmOverloads constructor(
         return null
     }
 
+    private fun headerBaseTopPx(): Float {
+        val targetTop = contentView()?.paddingTop ?: 0
+        val clearanceThreshold = (48f * density).toInt()
+        return if (targetTop > clearanceThreshold) {
+            (targetTop - (16f * density)).coerceAtLeast(0f)
+        } else {
+            0f
+        }
+    }
+
     private fun canContentScrollUp(view: View?): Boolean {
         if (view == null) return false
         if (view.canScrollVertically(-1)) return true
@@ -165,7 +175,7 @@ class PullToRefreshLayout @JvmOverloads constructor(
                 target.translationY = currentPull
                 val frac = (currentPull / triggerDistPx).coerceIn(0f, 1f)
                 headerPill.alpha = frac
-                headerPill.translationY = (currentPull * 0.45f) - (10f * density * (1f - frac))
+                headerPill.translationY = headerBaseTopPx() + (currentPull * 0.45f) - (10f * density * (1f - frac))
                 val ready = currentPull >= triggerDistPx
                 if (ready != crossedThreshold) {
                     crossedThreshold = ready
@@ -202,7 +212,7 @@ class PullToRefreshLayout @JvmOverloads constructor(
         headerPill.animate().cancel()
         headerPill.animate()
             .alpha(1f)
-            .translationY(6f * density)
+            .translationY(headerBaseTopPx() + 6f * density)
             .setDuration(180L)
             .start()
         onRefreshListener?.invoke()
@@ -223,7 +233,7 @@ class PullToRefreshLayout @JvmOverloads constructor(
         headerPill.animate().cancel()
         headerPill.animate()
             .alpha(0f)
-            .translationY(-12f * density)
+            .translationY(headerBaseTopPx() - 12f * density)
             .setDuration(dur)
             .withEndAction {
                 if (!isRefreshing) {

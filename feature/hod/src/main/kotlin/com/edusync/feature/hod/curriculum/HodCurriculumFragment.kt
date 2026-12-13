@@ -6,11 +6,20 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.model.HodCalendarEvent
+import com.edusync.core.model.HodCourse
+import com.edusync.core.model.HodSyllabusTopic
 import com.edusync.feature.hod.common.HodUiHelpers
+import com.edusync.feature.hod.common.HodUiLogic
 import com.edusync.feature.hod.databinding.FragmentHodListBinding
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 
 class HodCurriculumFragment : Fragment() {
 
@@ -19,6 +28,18 @@ class HodCurriculumFragment : Fragment() {
 
     private var selectedTab: Int = 0 // 0=Courses, 1=Syllabus, 2=Calendar, 3=Assignments, 4=Structure
     private var searchQuery: String = ""
+
+    private data class CurriculumState(
+        val courses: List<HodCourse>,
+        val syllabus: List<HodSyllabusTopic>,
+        val calendar: List<HodCalendarEvent>
+    )
+
+    private var latestState = CurriculumState(
+        courses = HodRepository.courses(),
+        syllabus = HodRepository.syllabus(),
+        calendar = HodRepository.calendarEvents()
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -49,8 +70,26 @@ class HodCurriculumFragment : Fragment() {
         }
 
         binding.btnBack.visibility = View.GONE
+
+        HodUiHelpers.bindPullToRefresh(binding.ptrList) {
+            HodRepository.refreshFromSync()
+        }
+
         renderTabs()
-        renderContent()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    HodRepository.coursesState,
+                    HodRepository.syllabusState,
+                    HodRepository.calendarState
+                ) { courses, syllabus, calendar ->
+                    CurriculumState(courses, syllabus, calendar)
+                }.collect { state ->
+                    latestState = state
+                    renderContent()
+                }
+            }
+        }
     }
 
     private fun renderTabs() {
@@ -73,31 +112,52 @@ class HodCurriculumFragment : Fragment() {
     }
 
     private fun renderContent() {
+        if (_binding == null) return
         val ctx = requireContext()
         binding.listContainer.removeAllViews()
+        var isEmpty = false
+        var emptyBadge = "CURRICULUM"
+        var emptyTitle = "Nothing to Show"
+        var emptySub = "No items match \"$searchQuery\"."
+
         when (selectedTab) {
             0 -> {
-                val filtered = HodRepository.courses().filter { c ->
-                    searchQuery.isEmpty() ||
-                        c.code.contains(searchQuery, ignoreCase = true) ||
-                        c.title.contains(searchQuery, ignoreCase = true) ||
-                        c.faculty.contains(searchQuery, ignoreCase = true) ||
-                        c.type.contains(searchQuery, ignoreCase = true)
-                }
-                if (filtered.isEmpty()) {
-                    binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No courses match \"$searchQuery\"."))
-                } else {
-                    filtered.forEach { c ->
-                        val card = HodUiHelpers.createGlassCard(ctx)
-                        card.addView(HodUiHelpers.titleText(ctx, "${c.code} — ${c.title}", 15f))
-                        card.addView(HodUiHelpers.subtitleText(ctx, "${c.type}  •  ${c.credits} Credits  •  Year ${c.year}, Sem ${c.sem}", 2))
-                        card.addView(HodUiHelpers.subtitleText(ctx, "Faculty: ${c.faculty}  •  Status: ${c.status}", 6))
-                        binding.listContainer.addView(card)
+                val filtered = HodUiLogic.filterCourses(latestState.courses, searchQuery)
+                isEmpty = filtered.isEmpty()
+                emptyBadge = "COURSES"
+                emptyTitle = "No Courses Found"
+                emptySub = if (searchQuery.isEmpty()) "Add a course to populate the catalog." else "No courses match \"$searchQuery\"."
+                filtered.forEach { c ->
+                    val statusColor = if (c.status.equals("Active", ignoreCase = true)) {
+                        DesignR.color.stage_3_color
+                    } else {
+                        DesignR.color.stage_4_color
                     }
+                    val card = HodUiHelpers.createGlassCard(ctx).apply {
+                        setOnClickListener { showEditCourseDialog(c) }
+                    }
+                    card.addView(HodUiHelpers.statusChip(ctx, "${c.status} · ${c.type}", statusColor))
+                    card.addView(HodUiHelpers.titleText(ctx, "${c.code} — ${c.title}", 15f))
+                    card.addView(
+                        HodUiHelpers.subtitleText(
+                            ctx,
+                            "${c.credits} Credits  •  Year ${c.year}, Sem ${c.sem}",
+                            3
+                        )
+                    )
+                    card.addView(
+                        HodUiHelpers.subtitleText(
+                            ctx,
+                            "Faculty: ${c.faculty}  •  Tap to assign faculty or toggle status",
+                            5
+                        )
+                    )
+                    binding.listContainer.addView(card)
                 }
             }
             1 -> {
-                val (done, total) = HodRepository.syllabusProgress()
+                val done = latestState.syllabus.count { it.status == "Completed" }
+                val total = latestState.syllabus.size
                 val pct = if (total > 0) (done * 100) / total else 0
                 val summary = HodUiHelpers.createGlassCard(ctx)
                 summary.addView(
@@ -111,16 +171,11 @@ class HodCurriculumFragment : Fragment() {
                 )
                 binding.listContainer.addView(summary)
 
-                val filteredSyllabus = HodRepository.syllabus().filter { s ->
-                    searchQuery.isEmpty() ||
-                        s.course.contains(searchQuery, ignoreCase = true) ||
-                        s.topic.contains(searchQuery, ignoreCase = true) ||
-                        s.status.contains(searchQuery, ignoreCase = true) ||
-                        "Week ${s.week}".contains(searchQuery, ignoreCase = true)
-                }
-                if (filteredSyllabus.isEmpty()) {
-                    binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No syllabus topics match \"$searchQuery\"."))
-                }
+                val filteredSyllabus = HodUiLogic.filterSyllabus(latestState.syllabus, searchQuery)
+                isEmpty = filteredSyllabus.isEmpty()
+                emptyBadge = "SYLLABUS"
+                emptyTitle = "No Topics Match"
+                emptySub = "No syllabus topics match \"$searchQuery\"."
                 filteredSyllabus.forEach { s ->
                     val statusColor = when (s.status) {
                         "Completed" -> DesignR.color.stage_3_color
@@ -130,7 +185,6 @@ class HodCurriculumFragment : Fragment() {
                     val card = HodUiHelpers.createGlassCard(ctx).apply {
                         setOnClickListener {
                             val next = HodRepository.cycleSyllabusStatus(s.course, s.week)
-                            renderContent()
                             GlassToast.show(ctx, "${s.course} Week ${s.week}: $next")
                         }
                     }
@@ -142,80 +196,148 @@ class HodCurriculumFragment : Fragment() {
                 }
             }
             2 -> {
-                val events = HodRepository.calendarEvents().filter { ev ->
-                    searchQuery.isEmpty() ||
-                        ev.date.contains(searchQuery, ignoreCase = true) ||
-                        ev.title.contains(searchQuery, ignoreCase = true) ||
-                        ev.type.contains(searchQuery, ignoreCase = true)
-                }
-                if (events.isEmpty()) {
-                    val emptyMsg = if (searchQuery.isEmpty()) "No upcoming calendar events." else "No calendar events match \"$searchQuery\"."
-                    binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, emptyMsg))
-                } else {
-                    events.forEach { ev ->
-                        val card = HodUiHelpers.createGlassCard(ctx).apply {
-                            setOnClickListener {
-                                HodUiHelpers.showChoiceSheet(
-                                    context = ctx,
-                                    title = "Remove Calendar Event?",
-                                    subtitle = "${ev.date} — ${ev.title}",
-                                    options = listOf("Remove Event" to "Delete from department calendar"),
-                                    destructiveIndex = 0
-                                ) {
-                                    HodRepository.removeCalendarEvent(ev.date, ev.title)
-                                    renderContent()
-                                    GlassToast.show(ctx, "Removed ${ev.title}")
-                                }
+                val events = HodUiLogic.filterCalendar(latestState.calendar, searchQuery)
+                isEmpty = events.isEmpty()
+                emptyBadge = "CALENDAR"
+                emptyTitle = "No Calendar Events"
+                emptySub = if (searchQuery.isEmpty()) "No upcoming calendar events scheduled." else "No calendar events match \"$searchQuery\"."
+                events.forEach { ev ->
+                    val card = HodUiHelpers.createGlassCard(ctx).apply {
+                        setOnClickListener {
+                            HodUiHelpers.showChoiceSheet(
+                                context = ctx,
+                                title = "Remove Calendar Event?",
+                                subtitle = "${ev.date} — ${ev.title}",
+                                options = listOf("Remove Event" to "Delete from department calendar"),
+                                destructiveIndex = 0
+                            ) {
+                                HodRepository.removeCalendarEvent(ev.date, ev.title)
+                                GlassToast.show(ctx, "Removed ${ev.title}")
                             }
                         }
-                        card.addView(HodUiHelpers.titleText(ctx, "${ev.date} — ${ev.title}", 15f))
-                        card.addView(HodUiHelpers.subtitleText(ctx, "Category: ${ev.type}  •  Tap to remove", 4))
-                        binding.listContainer.addView(card)
                     }
+                    card.addView(HodUiHelpers.titleText(ctx, "${ev.date} — ${ev.title}", 15f))
+                    card.addView(HodUiHelpers.subtitleText(ctx, "Category: ${ev.type}  •  Tap to remove", 4))
+                    binding.listContainer.addView(card)
                 }
             }
             3 -> {
-                val filteredAssignments = HodRepository.courses().filter { c ->
-                    searchQuery.isEmpty() ||
-                        c.faculty.contains(searchQuery, ignoreCase = true) ||
-                        c.code.contains(searchQuery, ignoreCase = true) ||
-                        c.title.contains(searchQuery, ignoreCase = true)
-                }
-                if (filteredAssignments.isEmpty()) {
-                    binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No course assignments match \"$searchQuery\"."))
-                } else {
-                    filteredAssignments.forEach { c ->
-                        val card = HodUiHelpers.createGlassCard(ctx)
-                        card.addView(HodUiHelpers.titleText(ctx, c.faculty, 15f))
-                        card.addView(HodUiHelpers.subtitleText(ctx, "Course: ${c.code} (${c.title})  •  ${c.credits} hrs/week", 4))
-                        binding.listContainer.addView(card)
+                val filteredAssignments = HodUiLogic.filterCourses(latestState.courses, searchQuery)
+                isEmpty = filteredAssignments.isEmpty()
+                emptyBadge = "FACULTY LOAD"
+                emptyTitle = "No Course Assignments"
+                emptySub = "No course assignments match \"$searchQuery\"."
+                filteredAssignments.forEach { c ->
+                    val statusColor = if (c.faculty.equals("Unassigned", ignoreCase = true)) {
+                        DesignR.color.stage_4_color
+                    } else {
+                        DesignR.color.edusync_accent
                     }
+                    val card = HodUiHelpers.createGlassCard(ctx).apply {
+                        setOnClickListener { showEditCourseDialog(c) }
+                    }
+                    card.addView(HodUiHelpers.statusChip(ctx, "${c.status} · ${c.credits} hrs/wk", statusColor))
+                    card.addView(HodUiHelpers.titleText(ctx, c.faculty, 15f))
+                    card.addView(
+                        HodUiHelpers.subtitleText(
+                            ctx,
+                            "Course: ${c.code} (${c.title})  •  Tap to reassign faculty",
+                            4
+                        )
+                    )
+                    binding.listContainer.addView(card)
                 }
             }
             else -> {
-                val years = listOf(
-                    "1st Year (Sem 1-2)" to "Core Programming, Discrete Math, Digital Logic",
-                    "2nd Year (Sem 3-4)" to "Data Structures, DBMS, OS, Computer Architecture",
-                    "3rd Year (Sem 5-6)" to "Machine Learning, Computer Networks, Compiler Design",
-                    "4th Year (Sem 7-8)" to "AI Electives, Cloud Computing, Capstone Project"
-                ).filter { (yr, desc) ->
-                    searchQuery.isEmpty() ||
-                        yr.contains(searchQuery, ignoreCase = true) ||
-                        desc.contains(searchQuery, ignoreCase = true)
-                }
-                if (years.isEmpty()) {
-                    binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No curriculum structure matches \"$searchQuery\"."))
-                } else {
-                    years.forEach { (yr, desc) ->
-                        val card = HodUiHelpers.createGlassCard(ctx)
-                        card.addView(HodUiHelpers.titleText(ctx, yr, 15f))
-                        card.addView(HodUiHelpers.subtitleText(ctx, desc, 4))
-                        binding.listContainer.addView(card)
+                val years = HodUiLogic.buildStructureByYear(latestState.courses, searchQuery)
+                isEmpty = years.isEmpty()
+                emptyBadge = "STRUCTURE"
+                emptyTitle = "No Structure Match"
+                emptySub = "No year structure matches \"$searchQuery\"."
+                years.forEach { yr ->
+                    val card = HodUiHelpers.createGlassCard(ctx)
+                    val chipColor = if (yr.pendingCount > 0) DesignR.color.stage_4_color else DesignR.color.stage_3_color
+                    card.addView(
+                        HodUiHelpers.statusChip(
+                            ctx,
+                            "${yr.courses.size} Courses · ${yr.totalCredits} Credits",
+                            chipColor
+                        )
+                    )
+                    card.addView(HodUiHelpers.titleText(ctx, yr.title, 15f))
+                    card.addView(HodUiHelpers.subtitleText(ctx, yr.summaryLine, 4))
+                    if (yr.pendingCount > 0) {
+                        card.addView(
+                            HodUiHelpers.subtitleText(
+                                ctx,
+                                "${yr.pendingCount} pending/unassigned — switch to Courses to assign",
+                                4
+                            )
+                        )
                     }
+                    binding.listContainer.addView(card)
                 }
             }
         }
+
+        HodUiHelpers.updateEmptyState(
+            emptyView = binding.emptyListState,
+            isEmpty = isEmpty,
+            badge = emptyBadge,
+            title = emptyTitle,
+            subtitle = emptySub,
+            actionLabel = if (searchQuery.isNotEmpty()) "Clear Search" else if (selectedTab == 2) "+ Add Event" else "+ Add Course"
+        ) {
+            if (searchQuery.isNotEmpty()) {
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderContent()
+            } else if (selectedTab == 2) {
+                showAddCalendarEventDialog()
+            } else {
+                showAddCourseDialog()
+            }
+        }
         HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
+    }
+
+    private fun showEditCourseDialog(course: HodCourse) {
+        val ctx = requireContext()
+        val facultyOptions = buildList {
+            addAll(HodRepository.faculty().map { it.name })
+            if (!contains(course.faculty)) add(course.faculty)
+            if (!contains("Unassigned")) add("Unassigned")
+        }
+        val selectedFacIdx = facultyOptions.indexOfFirst {
+            it.equals(course.faculty, ignoreCase = true)
+        }.coerceAtLeast(0)
+        val statusOptions = listOf("Active", "Pending")
+        val selectedStatusIdx = statusOptions.indexOfFirst {
+            it.equals(course.status, ignoreCase = true)
+        }.coerceAtLeast(0)
+
+        HodUiHelpers.showFormSheet(
+            context = ctx,
+            title = "${course.code} — ${course.title}",
+            subtitle = "Assign faculty & manage course activation status",
+            confirmLabel = "Save Assignment",
+            fields = listOf(
+                HodUiHelpers.ModalField.Options("faculty", "Assigned Faculty", facultyOptions, selectedFacIdx),
+                HodUiHelpers.ModalField.Options("status", "Course Status", statusOptions, selectedStatusIdx)
+            )
+        ) { values ->
+            val chosenFaculty = values["faculty"].orEmpty().ifEmpty { course.faculty }
+            val chosenStatus = values["status"].orEmpty().ifEmpty { course.status }
+            if (chosenStatus.equals("Active", ignoreCase = true) &&
+                chosenFaculty.equals("Unassigned", ignoreCase = true)
+            ) {
+                GlassToast.show(ctx, "Assign a faculty member before activating ${course.code}")
+                return@showFormSheet false
+            }
+            HodRepository.assignCourseFacultyAndStatus(course.code, chosenFaculty, chosenStatus)
+            GlassToast.show(ctx, "${course.code}: $chosenFaculty ($chosenStatus)")
+            true
+        }
     }
 
     private fun showAddCalendarEventDialog() {
@@ -243,7 +365,6 @@ class HodCurriculumFragment : Fragment() {
                 return@showFormSheet false
             }
             HodRepository.addCalendarEvent(date, title, type)
-            renderContent()
             GlassToast.show(ctx, "Added $title")
             true
         }
@@ -289,7 +410,6 @@ class HodCurriculumFragment : Fragment() {
             selectedTab = 0
             syncActionButton()
             renderTabs()
-            renderContent()
             GlassToast.show(ctx, "Added $code")
             true
         }

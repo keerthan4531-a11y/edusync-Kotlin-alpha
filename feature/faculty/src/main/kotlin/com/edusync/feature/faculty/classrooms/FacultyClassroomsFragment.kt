@@ -10,6 +10,8 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.faculty.common.FacultyUiHelpers
 import com.edusync.feature.faculty.databinding.FragmentFacultyListBinding
 
@@ -17,6 +19,8 @@ class FacultyClassroomsFragment : Fragment() {
 
     private var _binding: FragmentFacultyListBinding? = null
     private val binding get() = _binding!!
+
+    private var searchQuery: String = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -28,19 +32,39 @@ class FacultyClassroomsFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val ctx = requireContext()
         binding.tvTitle.text = "Faculty Classrooms"
         binding.tvSubtitle.text = "Manage courses, join codes & assignments"
         binding.btnAction.visibility = View.VISIBLE
         binding.btnAction.text = "+ Create"
-        binding.btnAction.setOnClickListener {
-            CreateClassroomBottomSheet { renderClassrooms() }
-                .show(parentFragmentManager, "CreateClassroomBottomSheet")
-        }
+        binding.btnAction.setOnClickListener { openCreateSheet() }
+
         if (parentFragmentManager.backStackEntryCount > 0) {
             binding.btnBack.visibility = View.VISIBLE
             binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         }
+
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = FacultyUiHelpers.dp(ctx, 6),
+            minBottomPad = FacultyUiHelpers.dp(ctx, 116)
+        )
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        FacultyUiHelpers.bindHeaderSearch(
+            btnSearch = binding.btnSearch,
+            etSearch = binding.etSearch,
+            hint = "Search classroom, subject or code..."
+        ) { query ->
+            searchQuery = query
+            renderClassrooms()
+        }
+        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderClassrooms() }
         renderClassrooms()
+    }
+
+    private fun openCreateSheet() {
+        CreateClassroomBottomSheet { renderClassrooms() }
+            .show(parentFragmentManager, "CreateClassroomBottomSheet")
     }
 
     override fun onResume() {
@@ -51,7 +75,34 @@ class FacultyClassroomsFragment : Fragment() {
     private fun renderClassrooms() {
         val ctx = requireContext()
         binding.listContainer.removeAllViews()
-        val classrooms = FacultyRepository.classrooms()
+        val classrooms = FacultyRepository.classrooms().filter { cls ->
+            searchQuery.isEmpty() ||
+                cls.name.contains(searchQuery, ignoreCase = true) ||
+                cls.subject.contains(searchQuery, ignoreCase = true) ||
+                cls.code.contains(searchQuery, ignoreCase = true) ||
+                cls.description.contains(searchQuery, ignoreCase = true)
+        }
+
+        FacultyUiHelpers.updateEmptyState(
+            emptyView = binding.emptyStateView,
+            isEmpty = classrooms.isEmpty(),
+            badge = "CLASSROOMS",
+            title = if (searchQuery.isNotEmpty()) "No Matching Classrooms" else "No Classrooms Yet",
+            subtitle = if (searchQuery.isNotEmpty()) {
+                "No courses match \"$searchQuery\"."
+            } else {
+                "Create a classroom to generate a student join code and stream announcements."
+            },
+            actionLabel = if (searchQuery.isNotEmpty()) "Clear Search" else "+ Create Classroom"
+        ) {
+            if (searchQuery.isNotEmpty()) {
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderClassrooms()
+            } else {
+                openCreateSheet()
+            }
+        }
 
         classrooms.forEach { cls ->
             val card = FacultyUiHelpers.createGlassCard(ctx).apply {
@@ -99,8 +150,7 @@ class FacultyClassroomsFragment : Fragment() {
             val metrics = TextView(ctx).apply {
                 text = "${cls.studentCount} Students  •  ${cls.assignmentCount} Assignments"
                 textSize = 12f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
+                setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
@@ -109,6 +159,7 @@ class FacultyClassroomsFragment : Fragment() {
             card.addView(metrics)
             binding.listContainer.addView(card)
         }
+        FacultyUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
     override fun onDestroyView() {

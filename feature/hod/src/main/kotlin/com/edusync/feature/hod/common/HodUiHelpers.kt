@@ -24,6 +24,8 @@ import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.PullToRefreshLayout
+import com.edusync.core.designsystem.UIengine.SmartEmptyStateView
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
@@ -640,6 +642,39 @@ object HodUiHelpers {
             applyLuxuryMaterial(root)
         }
         dialog.show()
+    }
+
+    fun bindPullToRefresh(ptr: PullToRefreshLayout, onRefresh: () -> Unit) {
+        ptr.setOnRefreshListener {
+            onRefresh()
+            ptr.postDelayed({
+                if (ptr.isAttachedToWindow) {
+                    ptr.finishRefreshing()
+                }
+            }, 260L)
+        }
+    }
+
+    fun updateEmptyState(
+        emptyView: SmartEmptyStateView,
+        isEmpty: Boolean,
+        badge: String,
+        title: String,
+        subtitle: String,
+        actionLabel: String? = null,
+        onAction: (() -> Unit)? = null
+    ) {
+        if (isEmpty) {
+            emptyView.configure(
+                badge = badge,
+                title = title,
+                subtitle = subtitle,
+                actionLabel = actionLabel,
+                onAction = onAction
+            )
+            applyLuxuryMaterial(emptyView)
+        }
+        emptyView.setEmptyVisible(isEmpty)
     }
 
     fun applyLuxuryMaterial(view: View) {

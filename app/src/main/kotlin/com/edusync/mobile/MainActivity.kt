@@ -24,6 +24,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.AppCacheCleaner
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.SectionStyleUnifier
@@ -70,8 +71,9 @@ class MainActivity : AppCompatActivity() {
         outState.putInt(KEY_SELECTED_TAB, selectedTabIndex)
     }
 
-    private val engineTierListener = AdaptiveUiEngine.TierChangeListener {
+    private val engineTierListener = AdaptiveUiEngine.TierChangeListener { caps ->
         if (!isFinishing && !isDestroyed) {
+            AppCacheCleaner.trimForTier(caps.tier)
             refreshGlassTree(binding.rootContainer)
             binding.glassSource.invalidate()
             supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.view?.let { fragRoot ->
@@ -104,7 +106,14 @@ class MainActivity : AppCompatActivity() {
         setContentView(binding.root)
 
         if (savedInstanceState == null) {
-            binding.introOverlay.start {}
+            val insetsController = androidx.core.view.WindowInsetsControllerCompat(window, binding.root)
+            insetsController.isAppearanceLightStatusBars = false
+            insetsController.isAppearanceLightNavigationBars = false
+            binding.introOverlay.start {
+                val isLight = ThemeManager.isLightNeumorphism(this)
+                insetsController.isAppearanceLightStatusBars = isLight
+                insetsController.isAppearanceLightNavigationBars = isLight
+            }
         } else {
             binding.introOverlay.skipImmediately()
         }
@@ -130,7 +139,9 @@ class MainActivity : AppCompatActivity() {
                         LowRamRenderGuard.optimizeScrollTree(v)
                         SectionStyleUnifier.unifyScrollSurfaces(v)
                         applySafeScrollPadding(v)
-                        UiMotionKit.animateStaggeredEntrance(v)
+                        if (f !is LoginFragment) {
+                            UiMotionKit.animateStaggeredEntrance(v)
+                        }
                         val session = SessionRepository.session.value
                         if (session != null && binding.topBarWrapper.visibility == View.VISIBLE) {
                             val fallback = tabsForRole(session.role).getOrNull(selectedTabIndex)?.label

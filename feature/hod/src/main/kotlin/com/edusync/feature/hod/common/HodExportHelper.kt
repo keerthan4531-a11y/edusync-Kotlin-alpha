@@ -149,7 +149,10 @@ internal object HodExportHelper {
                     val bytes = produceBytes()
                     val exportDir = File(appContext.cacheDir, "exports").apply { mkdirs() }
                     pruneOldExports(exportDir)
-                    val cleanName = fileName.replace(Regex("[^A-Za-z0-9._-]"), "_").ifEmpty { "export.dat" }
+                    val cleanName = fileName
+                        .replace(Regex("[^A-Za-z0-9._-]"), "_")
+                        .trimStart('.')
+                        .ifEmpty { "export.dat" }
                     val outFile = File(exportDir, cleanName)
                     val baseCanonical = exportDir.canonicalPath + File.separator
                     require(outFile.canonicalPath.startsWith(baseCanonical)) { "Invalid export path" }
@@ -169,7 +172,11 @@ internal object HodExportHelper {
                         putExtra(Intent.EXTRA_SUBJECT, cleanName)
                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    context.startActivity(Intent.createChooser(intent, "Export $cleanName"))
+                    val chooser = Intent.createChooser(intent, "Export $cleanName")
+                    if (context !is android.app.Activity) {
+                        chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(chooser)
                 }.onFailure { err ->
                     GlassToast.show(appContext, "No share app available: ${err.message ?: "error"}")
                 }
@@ -325,22 +332,34 @@ internal object HodExportHelper {
     internal fun csvSafe(value: String): String =
         "\"" + neutralizeFormula(value).replace("\"", "\"\"") + "\""
 
-    internal fun jsonSafe(value: String): String = value
-        .replace("\\", "\\\\")
-        .replace("\"", "\\\"")
-        .replace("\n", "\\n")
-        .replace("\r", "\\r")
-        .replace("\t", "\\t")
+    internal fun jsonSafe(value: String): String = buildString(value.length) {
+        for (ch in value) {
+            when (ch) {
+                '\\' -> append("\\\\")
+                '"' -> append("\\\"")
+                '\b' -> append("\\b")
+                '\u000C' -> append("\\f")
+                '\n' -> append("\\n")
+                '\r' -> append("\\r")
+                '\t' -> append("\\t")
+                else -> if (ch.code < 0x20) {
+                    append(String.format(Locale.US, "\\u%04x", ch.code))
+                } else {
+                    append(ch)
+                }
+            }
+        }
+    }
 
     internal fun xmlSafe(value: String): String = buildString(value.length) {
         for (ch in value) {
-            when (ch) {
-                '&' -> append("&amp;")
-                '<' -> append("&lt;")
-                '>' -> append("&gt;")
-                '"' -> append("&quot;")
-                '\'' -> append("&apos;")
-                else -> append(ch)
+            when {
+                ch == '&' -> append("&amp;")
+                ch == '<' -> append("&lt;")
+                ch == '>' -> append("&gt;")
+                ch == '"' -> append("&quot;")
+                ch == '\'' -> append("&apos;")
+                ch.code >= 0x20 || ch == '\t' || ch == '\n' || ch == '\r' -> append(ch)
             }
         }
     }

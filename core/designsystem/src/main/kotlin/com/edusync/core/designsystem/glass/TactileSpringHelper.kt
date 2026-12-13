@@ -27,12 +27,19 @@ object TactileSpringHelper {
     private const val DAMPING_UP = 0.64f
 
     fun applyToTree(root: View) {
-        if (shouldAttach(root)) {
-            attach(root)
+        if (AdaptiveUiEngine.getActiveTier(root.context) == com.edusync.core.designsystem.UIengine.PerformanceTier.ULTRA_LITE) {
+            return
         }
-        if (root is ViewGroup) {
-            for (i in 0 until root.childCount) {
-                applyToTree(root.getChildAt(i))
+        applyRecursive(root)
+    }
+
+    private fun applyRecursive(view: View) {
+        if (shouldAttach(view)) {
+            attach(view)
+        }
+        if (view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                applyRecursive(view.getChildAt(i))
             }
         }
     }

@@ -12,12 +12,15 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
-import com.edusync.core.model.HodDepartmentSettings
 import com.edusync.feature.hod.common.HodUiHelpers
 import com.edusync.feature.hod.databinding.FragmentHodListBinding
+import kotlinx.coroutines.launch
 
 class HodSettingsFragment : Fragment() {
 
@@ -48,8 +51,13 @@ class HodSettingsFragment : Fragment() {
         binding.btnAction.setOnClickListener { saveSettings() }
 
         binding.btnBack.visibility = View.GONE
+        binding.emptyListState.visibility = View.GONE
 
-        (binding.listContainer.parent as? ScrollView)?.let { scroll ->
+        HodUiHelpers.bindPullToRefresh(binding.ptrList) {
+            HodRepository.refreshFromSync()
+        }
+
+        findAncestorScrollView(binding.listContainer)?.let { scroll ->
             val baseBottom = scroll.paddingBottom
             ViewCompat.setOnApplyWindowInsetsListener(scroll) { v, insets ->
                 val ime = insets.getInsets(WindowInsetsCompat.Type.ime())
@@ -59,7 +67,22 @@ class HodSettingsFragment : Fragment() {
             }
         }
 
-        renderForm()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                HodRepository.settingsState.collect {
+                    renderForm()
+                }
+            }
+        }
+    }
+
+    private fun findAncestorScrollView(view: View): ScrollView? {
+        var parent = view.parent
+        while (parent is View) {
+            if (parent is ScrollView) return parent
+            parent = parent.parent
+        }
+        return null
     }
 
     private fun field(label: String, initialValue: String): EditText {

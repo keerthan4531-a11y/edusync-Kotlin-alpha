@@ -43,8 +43,22 @@ object Neumorph2TreeApplier {
         val cobaltDeepColor: Int
     )
 
+    @Volatile
+    private var cachedNightMask: Int = Int.MIN_VALUE
+
+    @Volatile
+    private var cachedStates: DrawableStates? = null
+
+    fun clearStateCache() {
+        cachedStates = null
+        cachedNightMask = Int.MIN_VALUE
+    }
+
     fun captureStates(view: View): DrawableStates {
         val ctx = view.context
+        val nightMask = ctx.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        cachedStates?.let { if (cachedNightMask == nightMask) return it }
         return DrawableStates(
             cardCs = ctx.getDrawable(R.drawable.bg_glass_card)?.constantState,
             pillCs = ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState,
@@ -58,7 +72,10 @@ object Neumorph2TreeApplier {
             heroAuraCs = ctx.getDrawable(R.drawable.bg_hero_aura_overlay)?.constantState,
             cobaltAccentColor = ContextCompat.getColor(ctx, R.color.edusync_accent),
             cobaltDeepColor = ContextCompat.getColor(ctx, R.color.edusync_accent_deep)
-        )
+        ).also {
+            cachedNightMask = nightMask
+            cachedStates = it
+        }
     }
 
     fun applyToView(

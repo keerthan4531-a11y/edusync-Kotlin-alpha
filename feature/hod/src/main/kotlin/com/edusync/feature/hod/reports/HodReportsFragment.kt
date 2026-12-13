@@ -10,13 +10,18 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.model.HodReportItem
 import com.edusync.feature.hod.common.HodExportHelper
 import com.edusync.feature.hod.common.HodUiHelpers
+import com.edusync.feature.hod.common.HodUiLogic
 import com.edusync.feature.hod.databinding.FragmentHodReportsBinding
+import kotlinx.coroutines.launch
 
 class HodReportsFragment : Fragment() {
 
@@ -49,17 +54,26 @@ class HodReportsFragment : Fragment() {
             hint = "Search reports..."
         ) { query ->
             searchQuery = query
-            renderReports()
+            renderReports(HodRepository.reports())
         }
 
         binding.btnBack.visibility = View.GONE
 
+        HodUiHelpers.bindPullToRefresh(binding.ptrReports) {
+            HodRepository.refreshFromSync()
+        }
+
         renderTabs()
-        renderReports()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                HodRepository.reportsState.collect { reports ->
+                    renderReports(reports)
+                }
+            }
+        }
     }
 
-    private fun renderSummary() {
-        val all = HodRepository.reports()
+    private fun renderSummary(all: List<HodReportItem> = HodRepository.reports()) {
         binding.tvGeneratedCount.text = all.count { it.status.equals("Generated", ignoreCase = true) }.toString()
         binding.tvScheduledCount.text = all.count { it.status.equals("Scheduled", ignoreCase = true) }.toString()
         binding.tvPendingCount.text = all.count { it.status.equals("Pending", ignoreCase = true) }.toString()
@@ -104,27 +118,39 @@ class HodReportsFragment : Fragment() {
                 HodUiHelpers.createPill(ctx, tab, selected = tab == selectedTab) {
                     selectedTab = tab
                     renderTabs()
-                    renderReports()
+                    renderReports(HodRepository.reports())
                 }
             )
         }
     }
 
-    private fun renderReports() {
+    private fun renderReports(allReports: List<HodReportItem> = HodRepository.reports()) {
+        if (_binding == null) return
         val ctx = requireContext()
-        renderSummary()
+        renderSummary(allReports)
         binding.listContainer.removeAllViews()
 
-        val list = HodRepository.reports().filter { r ->
-            val matchTab = selectedTab == "All" || r.status.equals(selectedTab, ignoreCase = true)
-            val matchSearch = searchQuery.isEmpty() || r.title.contains(searchQuery, ignoreCase = true)
-            matchTab && matchSearch
-        }
+        val list = HodUiLogic.filterReports(allReports, selectedTab, searchQuery)
 
-        if (list.isEmpty()) {
-            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No reports match this filter."))
-            return
+        HodUiHelpers.updateEmptyState(
+            emptyView = binding.emptyReportsState,
+            isEmpty = list.isEmpty(),
+            badge = "REPORTS",
+            title = "No Reports Found",
+            subtitle = "No reports match \"$selectedTab\" or your search query.",
+            actionLabel = if (selectedTab != "All" || searchQuery.isNotEmpty()) "Reset Filters" else "+ Generate"
+        ) {
+            if (selectedTab != "All" || searchQuery.isNotEmpty()) {
+                selectedTab = "All"
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderTabs()
+                renderReports()
+            } else {
+                showGenerateReportDialog()
+            }
         }
+        if (list.isEmpty()) return
 
         list.forEach { rep ->
             val card = HodUiHelpers.createGlassCard(ctx).apply {
@@ -142,7 +168,6 @@ class HodReportsFragment : Fragment() {
                             )
                         ) { idx ->
                             val readyReport = HodRepository.markReportGenerated(rep.id) ?: rep
-                            renderReports()
                             if (idx == 0) {
                                 HodExportHelper.exportReportFile(ctx, readyReport, viewLifecycleOwner.lifecycleScope)
                             } else {
@@ -209,7 +234,6 @@ class HodReportsFragment : Fragment() {
                 return@showFormSheet false
             }
             HodRepository.generateReport(title, type, format)
-            renderReports()
             GlassToast.show(ctx, "Generated $title ($format)")
             true
         }

@@ -1,11 +1,10 @@
 package com.edusync.feature.faculty.classrooms
 
-import android.app.AlertDialog
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
@@ -14,7 +13,10 @@ import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.faculty.common.FacultyUiHelpers
+import com.edusync.feature.faculty.common.FacultyUiLogic
 import com.edusync.feature.faculty.databinding.FragmentFacultyClassroomDetailBinding
 
 class FacultyClassroomDetailFragment : Fragment() {
@@ -24,6 +26,7 @@ class FacultyClassroomDetailFragment : Fragment() {
 
     private var classroomId: String = ""
     private var selectedTab: Int = 0 // 0=Stream, 1=Classwork, 2=Grades, 3=People
+    private var pendingOnlyGrades: Boolean = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -40,13 +43,35 @@ class FacultyClassroomDetailFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val ctx = requireContext()
         binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = FacultyUiHelpers.dp(ctx, 6),
+            minBottomPad = FacultyUiHelpers.dp(ctx, 104)
+        )
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) {
+            refreshMeta()
+            renderContent()
+        }
+        refreshMeta()
+        renderTabs()
+        renderContent()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) {
+            refreshMeta()
+            renderContent()
+        }
+    }
+
+    private fun refreshMeta() {
         val cls = FacultyRepository.getClassroom(classroomId)
         binding.tvClassName.text = cls?.name ?: "Classroom"
         binding.tvClassMeta.text = "Code: ${cls?.code ?: "-"}  •  ${cls?.studentCount ?: 0} Students"
-
-        renderTabs()
-        renderContent()
     }
 
     private fun renderTabs() {
@@ -65,15 +90,19 @@ class FacultyClassroomDetailFragment : Fragment() {
         binding.btnTabAction.text = when (selectedTab) {
             0 -> "+ Announce"
             1 -> "+ Assignment"
-            2 -> "Pending"
+            2 -> if (pendingOnlyGrades) "All Grades" else "Pending Only"
             else -> "+ Add Student"
         }
         binding.btnTabAction.setOnClickListener {
             when (selectedTab) {
-                0 -> showAnnouncementDialog()
-                1 -> showCreateAssignmentDialog()
-                2 -> GlassToast.show(ctx, "Tap any submission card to grade")
-                else -> showAddStudentDialog()
+                0 -> showAnnouncementSheet()
+                1 -> showCreateAssignmentSheet()
+                2 -> {
+                    pendingOnlyGrades = !pendingOnlyGrades
+                    renderTabs()
+                    renderContent()
+                }
+                else -> showAddStudentSheet()
             }
         }
     }
@@ -84,9 +113,15 @@ class FacultyClassroomDetailFragment : Fragment() {
         when (selectedTab) {
             0 -> {
                 val posts = FacultyRepository.announcementsFor(classroomId)
-                if (posts.isEmpty()) {
-                    binding.contentContainer.addView(FacultyUiHelpers.subtitleText(ctx, "No announcements yet. Tap + Announce to post."))
-                }
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    posts.isEmpty(),
+                    badge = "STREAM",
+                    title = "No Announcements Yet",
+                    subtitle = "Post an announcement for students enrolled in this course.",
+                    actionLabel = "+ Post Announcement"
+                ) { showAnnouncementSheet() }
+
                 posts.forEach { post ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
                     card.addView(FacultyUiHelpers.titleText(ctx, post.author, 14f))
@@ -105,9 +140,15 @@ class FacultyClassroomDetailFragment : Fragment() {
             }
             1 -> {
                 val assignments = FacultyRepository.assignmentsFor(classroomId)
-                if (assignments.isEmpty()) {
-                    binding.contentContainer.addView(FacultyUiHelpers.subtitleText(ctx, "No classwork assignments yet."))
-                }
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    assignments.isEmpty(),
+                    badge = "CLASSWORK",
+                    title = "No Assignments Posted",
+                    subtitle = "Create an assignment to sync directly to student classrooms.",
+                    actionLabel = "+ New Assignment"
+                ) { showCreateAssignmentSheet() }
+
                 assignments.forEach { asg ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
                     card.addView(FacultyUiHelpers.titleText(ctx, asg.title, 15f))
@@ -116,16 +157,27 @@ class FacultyClassroomDetailFragment : Fragment() {
                 }
             }
             2 -> {
-                val subs = FacultyRepository.submissionsFor(classroomId)
-                if (subs.isEmpty()) {
-                    binding.contentContainer.addView(FacultyUiHelpers.subtitleText(ctx, "No student submissions in this classroom yet."))
+                val allSubs = FacultyRepository.submissionsFor(classroomId)
+                val subs = if (pendingOnlyGrades) allSubs.filter { it.status == "Pending" } else allSubs
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    subs.isEmpty(),
+                    badge = "GRADING",
+                    title = if (pendingOnlyGrades) "No Pending Reviews" else "No Submissions Yet",
+                    subtitle = if (pendingOnlyGrades) "All turned-in assignments in this course are graded." else "Student submissions will appear here automatically.",
+                    actionLabel = if (pendingOnlyGrades) "Show All Grades" else null
+                ) {
+                    pendingOnlyGrades = false
+                    renderTabs()
+                    renderContent()
                 }
+
                 subs.forEach { sub ->
                     val card = FacultyUiHelpers.createGlassCard(ctx).apply {
-                        setOnClickListener { showGradeDialog(sub.id, sub.studentName, sub.grade, sub.feedback) }
+                        setOnClickListener { showGradeSheet(sub.id, sub.studentName, sub.grade, sub.feedback) }
                     }
                     card.addView(FacultyUiHelpers.titleText(ctx, "${sub.studentName} — ${sub.assignmentTitle}", 14f))
-                    val gradeText = if (sub.grade != null) "Graded: ${sub.grade}/100" else "Pending Review"
+                    val gradeText = if (sub.grade != null) "Graded: ${sub.grade}/100" else "Pending Review • Tap to grade"
                     card.addView(FacultyUiHelpers.subtitleText(ctx, "$gradeText  •  ${sub.submittedAt}", 4))
                     if (sub.feedback.isNotEmpty()) {
                         card.addView(FacultyUiHelpers.subtitleText(ctx, "Feedback: ${sub.feedback}", 4))
@@ -135,9 +187,15 @@ class FacultyClassroomDetailFragment : Fragment() {
             }
             else -> {
                 val students = FacultyRepository.studentsFor(classroomId)
-                if (students.isEmpty()) {
-                    binding.contentContainer.addView(FacultyUiHelpers.subtitleText(ctx, "No students enrolled yet. Tap + Add Student."))
-                }
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    students.isEmpty(),
+                    badge = "ROSTER",
+                    title = "No Enrolled Students",
+                    subtitle = "Enroll students manually or share your classroom join code.",
+                    actionLabel = "+ Add Student"
+                ) { showAddStudentSheet() }
+
                 students.forEach { st ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
                     card.addView(FacultyUiHelpers.titleText(ctx, "${st.name} (${st.rollNumber})", 14f))
@@ -146,115 +204,134 @@ class FacultyClassroomDetailFragment : Fragment() {
                 }
             }
         }
+        FacultyUiHelpers.applyLuxuryMaterial(binding.contentContainer)
     }
 
-    private fun showAnnouncementDialog() {
+    private fun showAnnouncementSheet() {
         val ctx = requireContext()
-        val input = EditText(ctx).apply { hint = "Write announcement for students..." }
-        AlertDialog.Builder(ctx)
-            .setTitle("Post Announcement")
-            .setView(input)
-            .setPositiveButton("Post") { _, _ ->
-                val msg = input.text.toString().trim()
-                if (msg.isNotEmpty()) {
-                    val author = SessionRepository.session.value?.name ?: "Faculty"
-                    FacultyRepository.postAnnouncement(classroomId, author, msg)
-                    renderContent()
-                    GlassToast.show(ctx, "Announcement posted")
-                }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Post Announcement",
+            subtitle = "Broadcasts to students in this classroom.",
+            confirmLabel = "Post",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text(
+                    key = "message",
+                    label = "Announcement",
+                    hint = "Write update or deadline reminder..."
+                )
+            )
+        ) { values ->
+            val msg = values["message"].orEmpty()
+            if (msg.isEmpty()) {
+                GlassToast.show(ctx, "Enter an announcement message")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val author = SessionRepository.session.value?.name ?: "Faculty"
+            FacultyRepository.postAnnouncement(classroomId, author, msg)
+            renderContent()
+            GlassToast.show(ctx, "Announcement posted")
+            true
+        }
     }
 
-    private fun showCreateAssignmentDialog() {
+    private fun showCreateAssignmentSheet() {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val etTitle = EditText(ctx).apply { hint = "Assignment Title" }
-        val etDue = EditText(ctx).apply { hint = "Due Date (e.g., Dec 10)" }
-        layout.addView(etTitle)
-        layout.addView(etDue)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("New Assignment")
-            .setView(layout)
-            .setPositiveButton("Create") { _, _ ->
-                val title = etTitle.text.toString().trim()
-                val due = etDue.text.toString().trim().ifEmpty { "Dec 10" }
-                if (title.isNotEmpty()) {
-                    FacultyRepository.createAssignment(classroomId, title, due, 100)
-                    renderContent()
-                    GlassToast.show(ctx, "Assignment created")
-                }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "New Assignment",
+            subtitle = "Creates classwork synced with Student classrooms.",
+            confirmLabel = "Create",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("title", "Assignment Title", "e.g., Lab 5 Graph Algorithms"),
+                FacultyUiHelpers.ModalField.Text("due", "Due Date", "e.g., Dec 20", "Due Dec 20"),
+                FacultyUiHelpers.ModalField.Text("marks", "Max Marks", "100", "100", InputType.TYPE_CLASS_NUMBER)
+            )
+        ) { values ->
+            val title = values["title"].orEmpty()
+            if (title.isEmpty()) {
+                GlassToast.show(ctx, "Enter assignment title")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val due = values["due"].orEmpty().ifEmpty { "Due Dec 20" }
+            val maxMarks = FacultyUiLogic.parsePositiveCount(values["marks"].orEmpty(), max = 500)
+            if (maxMarks == null) {
+                GlassToast.show(ctx, "Enter valid max marks (1–500)")
+                return@showFormSheet false
+            }
+            FacultyRepository.createAssignment(classroomId, title, due, maxMarks)
+            refreshMeta()
+            renderContent()
+            GlassToast.show(ctx, "Assignment created")
+            true
+        }
     }
 
-    private fun showGradeDialog(subId: String, studentName: String, currentGrade: Int?, currentFeedback: String) {
+    private fun showGradeSheet(subId: String, studentName: String, currentGrade: Int?, currentFeedback: String) {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val etGrade = EditText(ctx).apply {
-            hint = "Marks (0-100)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            if (currentGrade != null) setText(currentGrade.toString())
-        }
-        val etFeedback = EditText(ctx).apply {
-            hint = "Feedback comment"
-            setText(currentFeedback)
-        }
-        layout.addView(etGrade)
-        layout.addView(etFeedback)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Grade $studentName")
-            .setView(layout)
-            .setPositiveButton("Save Grade") { _, _ ->
-                val grade = etGrade.text.toString().toIntOrNull()
-                if (grade != null) {
-                    FacultyRepository.gradeSubmission(subId, grade, etFeedback.text.toString().trim())
-                    renderContent()
-                    GlassToast.show(ctx, "Saved grade $grade/100")
-                }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Grade $studentName",
+            subtitle = "Score must be between 0 and 100.",
+            confirmLabel = "Save Grade",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text(
+                    key = "grade",
+                    label = "Marks (0–100)",
+                    hint = "Enter score 0 to 100",
+                    initialValue = currentGrade?.toString().orEmpty(),
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                ),
+                FacultyUiHelpers.ModalField.Text(
+                    key = "feedback",
+                    label = "Feedback",
+                    hint = "Constructive feedback for student",
+                    initialValue = currentFeedback
+                )
+            )
+        ) { values ->
+            val grade = FacultyUiLogic.parseScoreInRange(values["grade"].orEmpty(), 100)
+            if (grade == null) {
+                GlassToast.show(ctx, "Enter a valid grade between 0 and 100")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            FacultyRepository.gradeSubmission(subId, grade, values["feedback"].orEmpty())
+            renderContent()
+            GlassToast.show(ctx, "Saved grade $grade/100")
+            true
+        }
     }
 
-    private fun showAddStudentDialog() {
+    private fun showAddStudentSheet() {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val etName = EditText(ctx).apply { hint = "Student Name" }
-        val etRoll = EditText(ctx).apply { hint = "Roll Number (e.g., 22CS041)" }
-        val etEmail = EditText(ctx).apply { hint = "Email" }
-        layout.addView(etName)
-        layout.addView(etRoll)
-        layout.addView(etEmail)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Add Student")
-            .setView(layout)
-            .setPositiveButton("Add") { _, _ ->
-                val name = etName.text.toString().trim()
-                val roll = etRoll.text.toString().trim().ifEmpty { "22CS099" }
-                val email = etEmail.text.toString().trim().ifEmpty { "student@edusync.edu" }
-                if (name.isNotEmpty()) {
-                    FacultyRepository.addStudentToClassroom(classroomId, name, email, roll)
-                    renderContent()
-                    GlassToast.show(ctx, "Added $name")
-                }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Enroll Student",
+            subtitle = "Adds student directly to roster & updates headcount.",
+            confirmLabel = "Enroll",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("name", "Student Name", "e.g., Kavya Menon"),
+                FacultyUiHelpers.ModalField.Text("roll", "Roll Number", "e.g., 22CS041"),
+                FacultyUiHelpers.ModalField.Text("email", "Email", "student@edusync.edu", "", InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS)
+            )
+        ) { values ->
+            val name = values["name"].orEmpty()
+            if (name.isEmpty()) {
+                GlassToast.show(ctx, "Enter student name")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val roll = values["roll"].orEmpty().ifEmpty { "22CS099" }
+            val email = values["email"].orEmpty().ifEmpty { "student@edusync.edu" }
+            if (!email.contains('@') || !email.contains('.')) {
+                GlassToast.show(ctx, "Enter a valid email address")
+                return@showFormSheet false
+            }
+            FacultyRepository.addStudentToClassroom(classroomId, name, email, roll)
+            refreshMeta()
+            renderContent()
+            GlassToast.show(ctx, "Enrolled $name")
+            true
+        }
     }
 
     override fun onDestroyView() {

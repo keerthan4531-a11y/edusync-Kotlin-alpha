@@ -81,16 +81,103 @@ object ClassroomRepository {
     fun joinByCode(code: String): Boolean {
         val clean = code.trim().uppercase()
         if (clean.length < 4) return false
-        if (_classrooms.value.any { it.code == clean }) return true
-        _classrooms.value = _classrooms.value + ClassroomItem(
-            id = "cls-${System.currentTimeMillis()}",
-            name = "Classroom $clean",
-            code = clean,
-            facultyName = "Department Faculty",
-            facultyEmail = "faculty@edusync.edu",
-            studentCount = 28
-        )
+        if (_classrooms.value.any { it.code.equals(clean, ignoreCase = true) }) return true
+        val matchedFaculty = FacultyRepository.findClassroomByCode(clean)
+        _classrooms.value = _classrooms.value + if (matchedFaculty != null) {
+            ClassroomItem(
+                id = matchedFaculty.id,
+                name = matchedFaculty.name,
+                code = matchedFaculty.code,
+                facultyName = SessionRepository.session.value?.name ?: "Faculty Lead",
+                facultyEmail = SessionRepository.session.value?.email ?: "faculty@edusync.edu",
+                studentCount = matchedFaculty.studentCount.coerceAtLeast(1)
+            )
+        } else {
+            ClassroomItem(
+                id = "cls-${System.currentTimeMillis()}",
+                name = "Classroom $clean",
+                code = clean,
+                facultyName = "Department Faculty",
+                facultyEmail = "faculty@edusync.edu",
+                studentCount = 28
+            )
+        }
         return true
+    }
+
+    fun upsertFromFaculty(
+        id: String,
+        name: String,
+        code: String,
+        facultyName: String,
+        facultyEmail: String,
+        studentCount: Int
+    ) {
+        val item = ClassroomItem(id, name, code, facultyName, facultyEmail, studentCount)
+        val exists = _classrooms.value.any { it.id == id || it.code.equals(code, ignoreCase = true) }
+        _classrooms.value = if (exists) {
+            _classrooms.value.map {
+                if (it.id == id || it.code.equals(code, ignoreCase = true)) item else it
+            }
+        } else {
+            _classrooms.value + item
+        }
+    }
+
+    fun addAnnouncementFromFaculty(classroomId: String, message: String, timestamp: String) {
+        val item = AnnouncementItem(
+            id = "ann_${System.currentTimeMillis()}",
+            classroomId = classroomId,
+            content = message,
+            createdAt = timestamp
+        )
+        _announcements.value = listOf(item) + _announcements.value
+    }
+
+    fun addAssignmentFromFaculty(
+        id: String,
+        classroomId: String,
+        title: String,
+        dueDate: String,
+        maxPoints: Int
+    ) {
+        if (_assignments.value.any { it.id == id }) return
+        _assignments.value = listOf(
+            AssignmentItem(
+                id = id,
+                classroomId = classroomId,
+                title = title,
+                description = "Assigned via Faculty Portal",
+                dueDate = dueDate,
+                xpReward = 75,
+                coinReward = 50,
+                maxPoints = maxPoints,
+                submission = null
+            )
+        ) + _assignments.value
+    }
+
+    fun applyGradeFromFaculty(
+        assignmentTitle: String,
+        classroomId: String,
+        grade: Int,
+        feedback: String
+    ) {
+        _assignments.value = _assignments.value.map { asg ->
+            val sameRoom = classroomId.isBlank() || asg.classroomId == classroomId
+            val existingSub = asg.submission
+            if (sameRoom && existingSub != null && asg.title.equals(assignmentTitle, ignoreCase = true)) {
+                asg.copy(
+                    submission = existingSub.copy(
+                        grade = grade,
+                        feedback = feedback.ifBlank { "Graded by faculty" },
+                        status = "GRADED"
+                    )
+                )
+            } else {
+                asg
+            }
+        }
     }
 
     fun submitAssignment(assignmentId: String, code: String) {
@@ -109,6 +196,14 @@ object ClassroomRepository {
                 )
             } else it
         }
+        val session = SessionRepository.session.value
+        FacultyRepository.recordStudentSubmissionFromStudent(
+            classroomId = target.classroomId,
+            classroomName = _classrooms.value.find { it.id == target.classroomId }?.name ?: "Classroom",
+            assignmentTitle = target.title,
+            studentName = session?.name ?: "Student",
+            studentEmail = session?.email ?: "student@edusync.edu"
+        )
         SessionRepository.awardXpAndCoins(target.xpReward, target.coinReward)
     }
 }

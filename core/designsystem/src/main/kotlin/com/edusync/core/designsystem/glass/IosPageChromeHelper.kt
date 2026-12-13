@@ -14,6 +14,8 @@ import androidx.core.widget.NestedScrollView
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.PerformanceTier
 
 /**
  * Whole-App iOS 26 Luxury Page Chrome & Dynamic Material Engine.
@@ -237,25 +239,52 @@ object IosPageChromeHelper {
      * or iOS 26 Liquid Glass rims + unclipped shadow bleed.
      */
     private fun attachDynamicMaterialObservers(view: View, depth: Int) {
-        if (depth > 6 || view !is ViewGroup || view is RecyclerView) return
-        if (view is LinearLayout && view.getTag(R.id.tag_dynamic_material_observer) != true) {
+        if (depth > 3 || view !is ViewGroup || view is RecyclerView) return
+        if (view is LinearLayout &&
+            view.background == null &&
+            view.getTag(R.id.tag_dynamic_material_observer) != true
+        ) {
             view.setTag(R.id.tag_dynamic_material_observer, true)
+            val pendingChildren = ArrayList<View>(4)
             var restylePosted = false
-            val restyleParent = Runnable {
+            val isNeu = ThemeManager.isAnyNeumorphism(view.context)
+            val restylePending = Runnable {
                 restylePosted = false
-                if (!view.isAttachedToWindow) return@Runnable
-                ThemeManager.applyAppearanceToTree(view)
-                GlassRimHelper.applyToTree(view)
-                ensureShadowBleed(view)
+                if (!view.isAttachedToWindow) {
+                    pendingChildren.clear()
+                    return@Runnable
+                }
+                for (i in 0 until pendingChildren.size) {
+                    val child = pendingChildren[i]
+                    if (child.parent === view) {
+                        ThemeManager.applyAppearanceToTree(child)
+                        GlassRimHelper.applyToTree(child)
+                        if (isNeu) unclipRecursive(child, depth = 0)
+                    }
+                }
+                pendingChildren.clear()
+                if (isNeu) {
+                    ThemeManager.canUnclipForShadowBleed(view).let { allowed ->
+                        if (allowed) {
+                            view.clipChildren = false
+                            view.clipToPadding = false
+                        }
+                    }
+                }
             }
             view.setOnHierarchyChangeListener(object : ViewGroup.OnHierarchyChangeListener {
                 override fun onChildViewAdded(parent: View?, child: View?) {
-                    if (child == null || restylePosted) return
-                    restylePosted = true
-                    view.post(restyleParent)
+                    if (child == null) return
+                    pendingChildren.add(child)
+                    if (!restylePosted) {
+                        restylePosted = true
+                        view.post(restylePending)
+                    }
                 }
 
-                override fun onChildViewRemoved(parent: View?, child: View?) = Unit
+                override fun onChildViewRemoved(parent: View?, child: View?) {
+                    if (child != null) pendingChildren.remove(child)
+                }
             })
         }
         for (i in 0 until view.childCount) {
@@ -287,6 +316,8 @@ object IosPageChromeHelper {
 
     private fun animateSubtleEntrance(root: View) {
         if (root.getTag(R.id.tag_stagger_animated) == true) return
+        val tier = AdaptiveUiEngine.getActiveTier(root.context)
+        if (tier == PerformanceTier.LITE || tier == PerformanceTier.ULTRA_LITE) return
         val reduceMotion = runCatching {
             Settings.Global.getFloat(
                 root.context.contentResolver,

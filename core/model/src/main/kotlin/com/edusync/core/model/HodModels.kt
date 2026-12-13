@@ -93,3 +93,21 @@ data class HodDepartmentSettings(
     val academicYear: String = "2025-2026",
     val semWeeks: Int = 16
 )
+
+data class HodStudentCohort(
+    val year: Int,
+    val yearLabel: String,
+    val studentCount: Int,
+    val avgGpa: Double,
+    val attendancePercent: Int,
+    val completionPercent: Int
+)
+
+data class HodResearchMetric(
+    val facultyId: String,
+    val facultyName: String,
+    val publications: Int,
+    val citations: Int,
+    val activeProjects: Int,
+    val grantsLakhs: Double
+)

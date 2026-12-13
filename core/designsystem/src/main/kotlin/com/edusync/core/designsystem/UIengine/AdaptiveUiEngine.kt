@@ -171,6 +171,7 @@ object AdaptiveUiEngine {
         val next = current.stepDown()
         if (next != current) {
             runtimeJankDowngradedTier = next
+            AppCacheCleaner.trimForTier(next)
             recomputeCapabilities(notify = true)
             if (next == PerformanceTier.ULTRA_LITE) {
                 watchdog.detach()

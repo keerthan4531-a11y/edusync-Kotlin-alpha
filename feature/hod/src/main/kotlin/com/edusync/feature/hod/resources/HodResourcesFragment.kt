@@ -5,10 +5,16 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.model.HodResourceItem
 import com.edusync.feature.hod.common.HodUiHelpers
+import com.edusync.feature.hod.common.HodUiLogic
 import com.edusync.feature.hod.databinding.FragmentHodListBinding
+import kotlinx.coroutines.launch
 
 class HodResourcesFragment : Fragment() {
 
@@ -41,13 +47,23 @@ class HodResourcesFragment : Fragment() {
             hint = "Search equipment or serial number..."
         ) { query ->
             searchQuery = query
-            renderResources()
+            renderResources(HodRepository.resources())
         }
 
         binding.btnBack.visibility = View.GONE
 
+        HodUiHelpers.bindPullToRefresh(binding.ptrList) {
+            HodRepository.refreshFromSync()
+        }
+
         renderTabs()
-        renderResources()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                HodRepository.resourcesState.collect { resources ->
+                    renderResources(resources)
+                }
+            }
+        }
     }
 
     private fun renderTabs() {
@@ -58,28 +74,38 @@ class HodResourcesFragment : Fragment() {
                 HodUiHelpers.createPill(ctx, tab, selected = tab == selectedTab) {
                     selectedTab = tab
                     renderTabs()
-                    renderResources()
+                    renderResources(HodRepository.resources())
                 }
             )
         }
     }
 
-    private fun renderResources() {
+    private fun renderResources(allResources: List<HodResourceItem> = HodRepository.resources()) {
+        if (_binding == null) return
         val ctx = requireContext()
         binding.listContainer.removeAllViews()
 
-        val list = HodRepository.resources().filter { res ->
-            val matchTab = selectedTab == "All" || res.status.equals(selectedTab, ignoreCase = true)
-            val matchSearch = searchQuery.isEmpty() ||
-                res.name.contains(searchQuery, ignoreCase = true) ||
-                res.serial.contains(searchQuery, ignoreCase = true)
-            matchTab && matchSearch
-        }
+        val list = HodUiLogic.filterResources(allResources, selectedTab, searchQuery)
 
-        if (list.isEmpty()) {
-            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No resources match this filter."))
-            return
+        HodUiHelpers.updateEmptyState(
+            emptyView = binding.emptyListState,
+            isEmpty = list.isEmpty(),
+            badge = "LAB INVENTORY",
+            title = "No Resources Found",
+            subtitle = "No lab assets match \"$selectedTab\" or your search query.",
+            actionLabel = if (selectedTab != "All" || searchQuery.isNotEmpty()) "Reset Filters" else "+ Add Asset"
+        ) {
+            if (selectedTab != "All" || searchQuery.isNotEmpty()) {
+                selectedTab = "All"
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderTabs()
+                renderResources()
+            } else {
+                showAddResourceDialog()
+            }
         }
+        if (list.isEmpty()) return
 
         list.forEach { res ->
             val card = HodUiHelpers.createGlassCard(ctx).apply {
@@ -110,7 +136,6 @@ class HodResourcesFragment : Fragment() {
             val chosen = options[idx].first
             val maintenance = if (chosen == "Maintenance" || chosen == "Available") "Today" else res.lastMaintenance
             HodRepository.updateResourceStatus(res.id, chosen, maintenance)
-            renderResources()
             GlassToast.show(ctx, "${res.name} marked $chosen")
         }
     }
@@ -151,7 +176,6 @@ class HodResourcesFragment : Fragment() {
                 GlassToast.show(ctx, "Serial number $serial is already registered")
                 return@showFormSheet false
             }
-            renderResources()
             GlassToast.show(ctx, "Added $name")
             true
         }

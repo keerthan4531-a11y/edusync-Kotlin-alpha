@@ -330,6 +330,10 @@ class GlassView @JvmOverloads constructor(
         viewTreeObserver.removeOnPreDrawListener(trackPosition)
         source?.removeContentDrawListener(onSourceContentDrawn)
         sourceRedrawPending = false
+        backdropDirty = true
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            node?.discardDisplayList()
+        }
         SpecularTiltController.unregister(tiltListener)
         super.onDetachedFromWindow()
     }
@@ -658,6 +662,10 @@ class GlassView @JvmOverloads constructor(
         private const val FALLBACK_ALPHA = 0x8A
 
         private var sNoise: Bitmap? = null
+
+        fun releaseNoiseCache() {
+            sNoise = null
+        }
 
         private fun noise(): Bitmap {
             sNoise?.let { return it }

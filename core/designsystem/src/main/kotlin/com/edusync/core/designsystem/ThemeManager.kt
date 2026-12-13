@@ -13,6 +13,9 @@ import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.widget.NestedScrollView
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.AppCacheCleaner
+import com.edusync.core.designsystem.UIengine.PerformanceTier
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2TreeApplier
 import com.edusync.core.designsystem.glass.DarkNeumorphicDrawable
 import com.edusync.core.designsystem.glass.LightNeumorphicDrawable
@@ -33,6 +36,38 @@ object ThemeManager {
 
     @Volatile
     private var cachedFontScale: FontScale? = null
+
+    private class DrawableStateCache(
+        val nightMask: Int,
+        val cardCs: Drawable.ConstantState?,
+        val pillCs: Drawable.ConstantState?,
+        val insetCs: Drawable.ConstantState?,
+        val primaryPillCs: Drawable.ConstantState?,
+        val streakDotCs: Drawable.ConstantState?,
+        val liveDotCs: Drawable.ConstantState?
+    )
+
+    @Volatile
+    private var drawableStateCache: DrawableStateCache? = null
+
+    fun clearDrawableStateCache() {
+        drawableStateCache = null
+    }
+
+    private fun getCachedStates(context: Context): DrawableStateCache {
+        val nightMask = context.resources.configuration.uiMode and
+            android.content.res.Configuration.UI_MODE_NIGHT_MASK
+        drawableStateCache?.let { if (it.nightMask == nightMask) return it }
+        return DrawableStateCache(
+            nightMask = nightMask,
+            cardCs = context.getDrawable(R.drawable.bg_glass_card)?.constantState,
+            pillCs = context.getDrawable(R.drawable.bg_glass_pill)?.constantState,
+            insetCs = context.getDrawable(R.drawable.bg_neu_inset)?.constantState,
+            primaryPillCs = context.getDrawable(R.drawable.bg_primary_pill)?.constantState,
+            streakDotCs = context.getDrawable(R.drawable.bg_streak_dot_active)?.constantState,
+            liveDotCs = context.getDrawable(R.drawable.bg_status_dot_live)?.constantState
+        ).also { drawableStateCache = it }
+    }
 
     enum class UiStyle(val title: String, val subtitle: String) {
         LIQUID_GLASS("iOS 26 Liquid Glass", "Live AGSL refraction & luminous aurora"),
@@ -94,6 +129,7 @@ object ThemeManager {
             .putString(KEY_UI_STYLE, style.name)
             .putInt(KEY_MODE, nightMode)
             .apply()
+        AppCacheCleaner.onThemeChanged(context)
         AppCompatDelegate.setDefaultNightMode(nightMode)
     }
 
@@ -201,8 +237,11 @@ object ThemeManager {
         val fontChoice = getFontChoice(ctx)
         val fontScale = getFontScale(ctx)
 
+        val skipSprings = AdaptiveUiEngine.getActiveTier(ctx) == PerformanceTier.ULTRA_LITE
         if (!isNeu && !pureBlackGlass && fontChoice == FontChoice.SANS && fontScale == FontScale.DEFAULT) {
-            TactileSpringHelper.applyToTree(root)
+            if (!skipSprings) {
+                TactileSpringHelper.applyToTree(root)
+            }
             return
         }
 
@@ -211,12 +250,13 @@ object ThemeManager {
         }
 
         val neu2States = if (neu2Dark) Neumorph2TreeApplier.captureStates(root) else null
-        val cardCs = if (darkNeu || lightNeu || pureBlackGlass) ctx.getDrawable(R.drawable.bg_glass_card)?.constantState else null
-        val pillCs = if (darkNeu || lightNeu) ctx.getDrawable(R.drawable.bg_glass_pill)?.constantState else null
-        val insetCs = if (darkNeu || lightNeu) ctx.getDrawable(R.drawable.bg_neu_inset)?.constantState else null
-        val primaryPillCs = if (darkNeu || lightNeu) ctx.getDrawable(R.drawable.bg_primary_pill)?.constantState else null
-        val streakDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_streak_dot_active)?.constantState else null
-        val liveDotCs = if (darkNeu) ctx.getDrawable(R.drawable.bg_status_dot_live)?.constantState else null
+        val states = if (darkNeu || lightNeu || pureBlackGlass) getCachedStates(ctx) else null
+        val cardCs = states?.cardCs
+        val pillCs = if (darkNeu || lightNeu) states?.pillCs else null
+        val insetCs = if (darkNeu || lightNeu) states?.insetCs else null
+        val primaryPillCs = if (darkNeu || lightNeu) states?.primaryPillCs else null
+        val streakDotCs = if (darkNeu) states?.streakDotCs else null
+        val liveDotCs = if (darkNeu) states?.liveDotCs else null
 
         applyRecursive(
             view = root,
@@ -234,7 +274,9 @@ object ThemeManager {
             fontChoice = fontChoice,
             fontScale = fontScale
         )
-        TactileSpringHelper.applyToTree(root)
+        if (!skipSprings) {
+            TactileSpringHelper.applyToTree(root)
+        }
     }
 
     /**

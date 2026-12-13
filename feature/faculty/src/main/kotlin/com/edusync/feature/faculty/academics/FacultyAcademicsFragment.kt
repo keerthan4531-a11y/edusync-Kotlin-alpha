@@ -1,19 +1,22 @@
 package com.edusync.feature.faculty.academics
 
-import android.app.AlertDialog
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ArrayAdapter
-import android.widget.EditText
-import android.widget.LinearLayout
-import android.widget.Spinner
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.ExamType
 import com.edusync.feature.faculty.common.FacultyUiHelpers
+import com.edusync.feature.faculty.common.FacultyUiLogic
 import com.edusync.feature.faculty.databinding.FragmentFacultyListBinding
 
 class FacultyAcademicsFragment : Fragment() {
@@ -26,6 +29,21 @@ class FacultyAcademicsFragment : Fragment() {
     private var selectedClassGroup: String = "CSE-A"
     private var selectedExamType: ExamType = ExamType.CIA1
 
+    private val pdfPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri == null || _binding == null) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        runCatching {
+            ctx.contentResolver.takePersistableUriPermission(
+                uri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION
+            )
+        }
+        val fileName = resolveFileName(uri) ?: "Course_Plan.pdf"
+        showUploadCoursePlanSheet(initialFileName = fileName, pickedUri = uri.toString())
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -36,6 +54,7 @@ class FacultyAcademicsFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val ctx = requireContext()
         binding.tvTitle.text = "Academics & Lesson Plans"
         binding.tvSubtitle.text = "Course plans, internal marks & daily period logs"
         binding.filterScroll.visibility = View.VISIBLE
@@ -43,8 +62,33 @@ class FacultyAcademicsFragment : Fragment() {
             binding.btnBack.visibility = View.VISIBLE
             binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         }
+
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = FacultyUiHelpers.dp(ctx, 6),
+            minBottomPad = FacultyUiHelpers.dp(ctx, 116)
+        )
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderContent() }
+
         renderTabs()
         renderContent()
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null) renderContent()
+    }
+
+    private fun resolveFileName(uri: Uri): String? {
+        val resolver = context?.contentResolver ?: return null
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) return cursor.getString(idx)
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')
     }
 
     private fun renderTabs() {
@@ -67,9 +111,9 @@ class FacultyAcademicsFragment : Fragment() {
         }
         binding.btnAction.setOnClickListener {
             when (selectedTab) {
-                0 -> showUploadCoursePlanDialog()
-                1 -> showMarksFilterDialog()
-                else -> showAddPeriodLogDialog()
+                0 -> showCoursePlanUploadChoice()
+                1 -> showMarksFilterSheet()
+                else -> showAddPeriodLogSheet()
             }
         }
     }
@@ -81,11 +125,26 @@ class FacultyAcademicsFragment : Fragment() {
         when (selectedTab) {
             0 -> {
                 val plans = FacultyRepository.coursePlans()
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    plans.isEmpty(),
+                    badge = "COURSE PLANS",
+                    title = "No Course Plans Uploaded",
+                    subtitle = "Attach a syllabus or course plan PDF for your classes.",
+                    actionLabel = "+ Upload Plan"
+                ) { showCoursePlanUploadChoice() }
+
                 plans.forEach { plan ->
-                    val card = FacultyUiHelpers.createGlassCard(ctx)
+                    val hasUri = plan.fileUri.isNotBlank()
+                    val card = FacultyUiHelpers.createGlassCard(ctx).apply {
+                        if (hasUri) {
+                            setOnClickListener { openPdfUri(plan.fileUri, plan.fileName) }
+                        }
+                    }
                     card.addView(FacultyUiHelpers.titleText(ctx, plan.subject, 15f))
                     card.addView(FacultyUiHelpers.subtitleText(ctx, "${plan.classGroup}  •  Sem ${plan.semester} (${plan.academicYear})", 2))
-                    card.addView(FacultyUiHelpers.subtitleText(ctx, "PDF: ${plan.fileName}  •  Uploaded ${plan.uploadedAt}", 6))
+                    val actionSuffix = if (hasUri) "  •  Tap to Preview" else ""
+                    card.addView(FacultyUiHelpers.subtitleText(ctx, "PDF: ${plan.fileName}  •  ${plan.uploadedAt}$actionSuffix", 6))
                     binding.listContainer.addView(card)
                 }
             }
@@ -96,9 +155,16 @@ class FacultyAcademicsFragment : Fragment() {
                 binding.listContainer.addView(headerCard)
 
                 val records = FacultyRepository.internalMarks(selectedSubject, selectedClassGroup, selectedExamType)
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    records.isEmpty(),
+                    badge = "INTERNAL MARKS",
+                    title = "No Student Roster Found",
+                    subtitle = "Add students to a classroom first to record internal marks."
+                )
                 records.forEach { rec ->
                     val card = FacultyUiHelpers.createGlassCard(ctx).apply {
-                        setOnClickListener { showEditMarkDialog(rec.studentId, rec.studentName, rec.scoredMark) }
+                        setOnClickListener { showEditMarkSheet(rec.studentId, rec.studentName, rec.scoredMark) }
                     }
                     card.addView(FacultyUiHelpers.titleText(ctx, "${rec.studentName} (${rec.rollNumber})", 14f))
                     card.addView(FacultyUiHelpers.subtitleText(ctx, "${selectedExamType.name}: ${rec.scoredMark} / ${rec.maxMark}", 4))
@@ -107,6 +173,15 @@ class FacultyAcademicsFragment : Fragment() {
             }
             else -> {
                 val logs = FacultyRepository.periodLogs()
+                FacultyUiHelpers.updateEmptyState(
+                    binding.emptyStateView,
+                    logs.isEmpty(),
+                    badge = "PERIOD LOG",
+                    title = "No Period Logs Yet",
+                    subtitle = "Record covered syllabus topics and session notes after each class.",
+                    actionLabel = "+ Log Period"
+                ) { showAddPeriodLogSheet() }
+
                 logs.forEach { log ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)
                     card.addView(FacultyUiHelpers.titleText(ctx, log.topicCovered, 15f))
@@ -118,133 +193,169 @@ class FacultyAcademicsFragment : Fragment() {
                 }
             }
         }
+        FacultyUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }
 
-    private fun showUploadCoursePlanDialog() {
+    private fun openPdfUri(uriStr: String, fileName: String) {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
+        val uri = runCatching { Uri.parse(uriStr) }.getOrNull()
+        if (uri == null || !uri.scheme.equals("content", ignoreCase = true)) {
+            GlassToast.show(ctx, "Invalid or unsupported PDF link")
+            return
         }
-        val etSubject = EditText(ctx).apply { hint = "Subject (e.g., Compiler Design)" }
-        val etClass = EditText(ctx).apply { hint = "Class Group (e.g., CSE-A)" }
-        val etSem = EditText(ctx).apply { hint = "Semester (e.g., 5)"; setText("5") }
-        val etFile = EditText(ctx).apply { hint = "PDF Filename (e.g., CS305_Plan.pdf)" }
-        layout.addView(etSubject)
-        layout.addView(etClass)
-        layout.addView(etSem)
-        layout.addView(etFile)
+        runCatching {
+            val intent = Intent(Intent.ACTION_VIEW).apply {
+                setDataAndType(uri, "application/pdf")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            startActivity(Intent.createChooser(intent, "Open $fileName"))
+        }.onFailure {
+            GlassToast.show(ctx, "No PDF viewer available for $fileName")
+        }
+    }
 
-        AlertDialog.Builder(ctx)
-            .setTitle("Upload Course Plan PDF")
-            .setView(layout)
-            .setPositiveButton("Upload") { _, _ ->
-                val subj = etSubject.text.toString().trim()
-                val cls = etClass.text.toString().trim().ifEmpty { "CSE-A" }
-                val sem = etSem.text.toString().trim().ifEmpty { "1" }
-                val file = etFile.text.toString().trim().ifEmpty { "${subj.replace(' ', '_')}.pdf" }
-                if (subj.isNotEmpty()) {
-                    FacultyRepository.uploadCoursePlan(subj, cls, sem, "2025-2026", file)
-                    renderContent()
-                    GlassToast.show(ctx, "Uploaded $file")
+    private fun showCoursePlanUploadChoice() {
+        val ctx = requireContext()
+        FacultyUiHelpers.showChoiceSheet(
+            context = ctx,
+            title = "Upload Course Plan",
+            subtitle = "Attach an actual PDF document or enter plan metadata.",
+            options = listOf(
+                "Pick PDF from Device" to "Select a .pdf file using the system document picker",
+                "Enter Plan Details" to "Record course plan filename without local attachment"
+            )
+        ) { idx ->
+            when (idx) {
+                0 -> {
+                    runCatching {
+                        pdfPickerLauncher.launch(arrayOf("application/pdf"))
+                    }.onFailure {
+                        GlassToast.show(ctx, "Document picker unavailable")
+                        showUploadCoursePlanSheet()
+                    }
                 }
+                else -> showUploadCoursePlanSheet()
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }
     }
 
-    private fun showMarksFilterDialog() {
+    private fun showUploadCoursePlanSheet(initialFileName: String = "", pickedUri: String = "") {
         val ctx = requireContext()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val etSubj = EditText(ctx).apply { hint = "Subject"; setText(selectedSubject) }
-        val etClass = EditText(ctx).apply { hint = "Class Group"; setText(selectedClassGroup) }
-        val spinner = Spinner(ctx).apply {
-            adapter = ArrayAdapter(ctx, android.R.layout.simple_spinner_dropdown_item, ExamType.entries.map { it.name })
-            setSelection(ExamType.entries.indexOf(selectedExamType))
-        }
-        layout.addView(etSubj)
-        layout.addView(etClass)
-        layout.addView(spinner)
-
-        AlertDialog.Builder(ctx)
-            .setTitle("Internal Marks Filter")
-            .setView(layout)
-            .setPositiveButton("Load Roster") { _, _ ->
-                selectedSubject = etSubj.text.toString().trim().ifEmpty { "Data Structures" }
-                selectedClassGroup = etClass.text.toString().trim().ifEmpty { "CSE-A" }
-                selectedExamType = ExamType.entries[spinner.selectedItemPosition]
-                renderContent()
+        val year = FacultyUiHelpers.currentAcademicYear()
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Upload Course Plan PDF",
+            subtitle = if (pickedUri.isNotEmpty()) "PDF attached from device ($year)" else "Academic Year $year",
+            confirmLabel = "Upload",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("subject", "Subject", "e.g., Compiler Design"),
+                FacultyUiHelpers.ModalField.Text("classGroup", "Class Group", "e.g., CSE-A", "CSE-A"),
+                FacultyUiHelpers.ModalField.Text("semester", "Semester", "1–8", "5", InputType.TYPE_CLASS_NUMBER),
+                FacultyUiHelpers.ModalField.Text("fileName", "PDF Filename", "e.g., CS305_Plan.pdf", initialFileName)
+            )
+        ) { values ->
+            val subj = values["subject"].orEmpty()
+            if (subj.isEmpty()) {
+                GlassToast.show(ctx, "Enter subject title")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val cls = values["classGroup"].orEmpty().ifEmpty { "CSE-A" }
+            val semNum = FacultyUiLogic.parsePositiveCount(values["semester"].orEmpty().ifEmpty { "5" }, max = 12)
+            if (semNum == null) {
+                GlassToast.show(ctx, "Enter valid semester (1–12)")
+                return@showFormSheet false
+            }
+            val sem = semNum.toString()
+            val file = values["fileName"].orEmpty().ifEmpty { "${subj.replace(' ', '_')}.pdf" }
+            FacultyRepository.uploadCoursePlan(subj, cls, sem, year, file, pickedUri)
+            renderContent()
+            GlassToast.show(ctx, "Uploaded $file")
+            true
+        }
     }
 
-    private fun showEditMarkDialog(studentId: String, studentName: String, currentMark: Int) {
+    private fun showMarksFilterSheet() {
         val ctx = requireContext()
-        val input = EditText(ctx).apply {
-            hint = "Score (0-100)"
-            inputType = android.text.InputType.TYPE_CLASS_NUMBER
-            setText(currentMark.toString())
+        val examOptions = ExamType.entries.map { it.name }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Internal Marks Filter",
+            subtitle = "Choose subject, class section, and exam type.",
+            confirmLabel = "Load Roster",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("subject", "Subject", "Subject", selectedSubject),
+                FacultyUiHelpers.ModalField.Text("classGroup", "Class Group", "CSE-A", selectedClassGroup),
+                FacultyUiHelpers.ModalField.Options("examType", "Exam Type", examOptions, ExamType.entries.indexOf(selectedExamType))
+            )
+        ) { values ->
+            selectedSubject = values["subject"].orEmpty().ifEmpty { "Data Structures" }
+            selectedClassGroup = values["classGroup"].orEmpty().ifEmpty { "CSE-A" }
+            selectedExamType = ExamType.entries.firstOrNull { it.name == values["examType"] } ?: ExamType.CIA1
+            renderContent()
+            true
         }
-        AlertDialog.Builder(ctx)
-            .setTitle("$studentName — ${selectedExamType.name}")
-            .setView(input)
-            .setPositiveButton("Save") { _, _ ->
-                val score = input.text.toString().toIntOrNull()
-                if (score != null) {
-                    FacultyRepository.saveInternalMark(studentId, selectedSubject, selectedExamType, score)
-                    renderContent()
-                    GlassToast.show(ctx, "Saved $score/100")
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
     }
 
-    private fun showAddPeriodLogDialog() {
+    private fun showEditMarkSheet(studentId: String, studentName: String, currentMark: Int) {
+        val ctx = requireContext()
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "$studentName — ${selectedExamType.name}",
+            subtitle = "$selectedSubject ($selectedClassGroup) · 0 to 100",
+            confirmLabel = "Save Score",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text(
+                    key = "score",
+                    label = "Marks (0–100)",
+                    hint = "Enter 0 to 100",
+                    initialValue = currentMark.toString(),
+                    inputType = InputType.TYPE_CLASS_NUMBER
+                )
+            )
+        ) { values ->
+            val score = FacultyUiLogic.parseScoreInRange(values["score"].orEmpty(), 100)
+            if (score == null) {
+                GlassToast.show(ctx, "Enter valid score between 0 and 100")
+                return@showFormSheet false
+            }
+            FacultyRepository.saveInternalMark(studentId, selectedSubject, selectedExamType, score)
+            renderContent()
+            GlassToast.show(ctx, "Saved $score/100")
+            true
+        }
+    }
+
+    private fun showAddPeriodLogSheet() {
         val ctx = requireContext()
         val slots = FacultyRepository.allScheduleSlots()
-        val layout = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding(48, 24, 48, 12)
-        }
-        val slotSpinner = Spinner(ctx).apply {
-            adapter = ArrayAdapter(
-                ctx,
-                android.R.layout.simple_spinner_dropdown_item,
-                slots.map { "${it.dayOfWeek.take(3)} • ${it.subject}" }
-            )
-        }
-        val etDate = EditText(ctx).apply { hint = "Date (YYYY-MM-DD)"; setText("2025-11-28") }
-        val etTopic = EditText(ctx).apply { hint = "Topic Covered" }
-        val etNotes = EditText(ctx).apply { hint = "Session Notes (optional)" }
-        layout.addView(slotSpinner)
-        layout.addView(etDate)
-        layout.addView(etTopic)
-        layout.addView(etNotes)
+        val slotLabels = if (slots.isEmpty()) listOf("General Session") else slots.map { "${it.dayOfWeek.take(3)} • ${it.subject}" }
+        val today = FacultyUiHelpers.currentDateIso()
 
-        AlertDialog.Builder(ctx)
-            .setTitle("Log Daily Period Topic")
-            .setView(layout)
-            .setPositiveButton("Save Log") { _, _ ->
-                val topic = etTopic.text.toString().trim()
-                if (topic.isNotEmpty() && slots.isNotEmpty()) {
-                    val slot = slots[slotSpinner.selectedItemPosition]
-                    FacultyRepository.addPeriodLog(
-                        slotLabel = "${slot.dayOfWeek.take(3)} • ${slot.subject}",
-                        date = etDate.text.toString().trim().ifEmpty { "2025-11-28" },
-                        topicCovered = topic,
-                        notes = etNotes.text.toString().trim()
-                    )
-                    renderContent()
-                    GlassToast.show(ctx, "Period log saved")
-                }
+        FacultyUiHelpers.showFormSheet(
+            context = ctx,
+            title = "Log Daily Period Topic",
+            subtitle = "Track covered syllabus units & notes.",
+            confirmLabel = "Save Log",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Options("slot", "Timetable Slot", slotLabels, 0),
+                FacultyUiHelpers.ModalField.Text("date", "Date (YYYY-MM-DD)", "YYYY-MM-DD", today),
+                FacultyUiHelpers.ModalField.Text("topic", "Topic Covered", "e.g., Red-Black Tree Insertions"),
+                FacultyUiHelpers.ModalField.Text("notes", "Session Notes", "Optional homework or notes")
+            )
+        ) { values ->
+            val topic = values["topic"].orEmpty()
+            if (topic.isEmpty()) {
+                GlassToast.show(ctx, "Enter topic covered")
+                return@showFormSheet false
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+            val slotLabel = values["slot"].orEmpty().ifEmpty { slotLabels.first() }
+            val date = values["date"].orEmpty().ifEmpty { today }
+            val notes = values["notes"].orEmpty()
+            FacultyRepository.addPeriodLog(slotLabel, date, topic, notes)
+            renderContent()
+            GlassToast.show(ctx, "Period log saved")
+            true
+        }
     }
 
     override fun onDestroyView() {

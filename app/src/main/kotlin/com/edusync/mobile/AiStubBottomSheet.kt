@@ -25,6 +25,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
+import com.edusync.core.data.FacultyRepository
+import com.edusync.core.data.HodRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.DesignTokens
 import com.edusync.core.designsystem.GlassToast
@@ -35,6 +37,7 @@ import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
+import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.UserRole
 import com.edusync.mobile.databinding.BottomSheetAiBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -140,9 +143,31 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         binding.btnCloseAi.setOnClickListener { dismiss() }
         binding.btnBackAi.setOnClickListener { dismiss() }
 
-        binding.chipPrompt1.setOnClickListener { sendPrompt("Explain the Sliding Window technique with a clean example.") }
-        binding.chipPrompt2.setOnClickListener { sendPrompt("Give me 3 behavioral interview questions and strong answer tips.") }
-        binding.chipPrompt3.setOnClickListener { sendPrompt("Suggest a focused 5-day study sprint plan for DSA and system design.") }
+        when (SessionRepository.session.value?.role) {
+            UserRole.HOD -> {
+                binding.tvAiSubtitle.text = "HOD Executive Co-Pilot • Live Dept Context"
+                binding.chipPrompt1.text = "Dept Health"
+                binding.chipPrompt2.text = "Approvals Queue"
+                binding.chipPrompt3.text = "Workload Audit"
+                binding.chipPrompt1.setOnClickListener { sendPrompt("Give me a concise executive health summary of the department right now.") }
+                binding.chipPrompt2.setOnClickListener { sendPrompt("Prioritize pending approvals by urgency and recommend which to clear first.") }
+                binding.chipPrompt3.setOnClickListener { sendPrompt("Audit faculty workload and unassigned courses, and suggest balanced reallocations.") }
+            }
+            UserRole.FACULTY -> {
+                binding.tvAiSubtitle.text = "Faculty Co-Pilot • Live Class Context"
+                binding.chipPrompt1.text = "Classrooms"
+                binding.chipPrompt2.text = "Pending Grades"
+                binding.chipPrompt3.text = "Leave & Roster"
+                binding.chipPrompt1.setOnClickListener { sendPrompt("Summarize my active classrooms, join codes, and student counts.") }
+                binding.chipPrompt2.setOnClickListener { sendPrompt("Prioritize pending assignment submissions to grade first.") }
+                binding.chipPrompt3.setOnClickListener { sendPrompt("Summarize pending student leaves, attendance sessions, and teaching workload.") }
+            }
+            else -> {
+                binding.chipPrompt1.setOnClickListener { sendPrompt("Explain the Sliding Window technique with a clean example.") }
+                binding.chipPrompt2.setOnClickListener { sendPrompt("Give me 3 behavioral interview questions and strong answer tips.") }
+                binding.chipPrompt3.setOnClickListener { sendPrompt("Suggest a focused 5-day study sprint plan for DSA and system design.") }
+            }
+        }
 
         binding.btnAttach.setOnClickListener {
             Haptics.nav(it, dragging = false)
@@ -285,8 +310,22 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
     private fun readTextPreview(uri: Uri): String? {
         return try {
             requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
-                val raw = reader.readText()
-                if (raw.length > 5000) raw.take(5000) + "\n...[truncated]" else raw
+                val maxChars = 5000
+                val buffer = CharArray(1024)
+                val sb = StringBuilder(minOf(maxChars, 1024))
+                var truncated = false
+                while (true) {
+                    val read = reader.read(buffer)
+                    if (read <= 0) break
+                    val remaining = maxChars - sb.length
+                    if (read > remaining) {
+                        sb.append(buffer, 0, remaining)
+                        truncated = true
+                        break
+                    }
+                    sb.append(buffer, 0, read)
+                }
+                if (truncated) "$sb\n...[truncated]" else sb.toString()
             }
         } catch (_: Exception) {
             null
@@ -381,6 +420,17 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         binding.etAiPrompt.text?.clear()
 
         val promptWithAttachments = buildString {
+            when (role) {
+                UserRole.HOD -> {
+                    appendLine(hodDepartmentSnapshot())
+                    appendLine()
+                }
+                UserRole.FACULTY -> {
+                    appendLine(FacultyRepository.buildAiSnapshotContext())
+                    appendLine()
+                }
+                else -> Unit
+            }
             if (attachedCopy.isNotEmpty()) {
                 appendLine("User attached ${attachedCopy.size} item(s):")
                 attachedCopy.forEach { att ->
@@ -400,15 +450,31 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         renderChatMessages()
         scrollToLatest()
 
+        val stage = when (role) {
+            UserRole.HOD -> "HOD"
+            UserRole.FACULTY -> "Faculty"
+            else -> "general"
+        }
+        val feature = when (role) {
+            UserRole.HOD -> AiFeature.HOD_COMMAND
+            UserRole.FACULTY -> AiFeature.FACULTY_COMMAND
+            else -> AiFeature.CHAT
+        }
+        val systemContext = when (role) {
+            UserRole.HOD -> "You are INIXA HOD Intelligence, an executive academic assistant. Use concise Markdown headings and bulleted key-value lines. Never use Markdown pipe tables or emojis."
+            UserRole.FACULTY -> "You are INIXA Faculty Intelligence, an academic teaching assistant with live classroom, submission, attendance, and leave context. Use concise Markdown headings and bulleted key-value lines. Never use Markdown pipe tables or emojis."
+            else -> "You are INIXA Intelligence, EduSync's concise study & career co-pilot. Use clean Markdown headings and bulleted lists. Never use Markdown pipe tables or emojis."
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             try {
                 val res = AiServiceLocator.gateway.generateStream(
                     AiRequest(
-                        stage = "general",
-                        feature = AiFeature.CHAT,
+                        stage = stage,
+                        feature = feature,
                         role = role,
                         prompt = promptWithAttachments,
-                        systemContext = "You are INIXA Intelligence, EduSync's concise study & career co-pilot. Use clean Markdown headings and bulleted lists. Never use Markdown pipe tables or emojis."
+                        systemContext = systemContext
                     )
                 ) { live ->
                     aiEntry.text = live
@@ -437,6 +503,23 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 }
             }
         }
+    }
+
+    private fun hodDepartmentSnapshot(): String {
+        val settings = HodRepository.settings
+        val faculty = HodRepository.faculty()
+        val courses = HodRepository.courses()
+        val unassigned = courses.count { it.faculty.equals("Unassigned", ignoreCase = true) }
+        val pending = HodRepository.pendingApprovals()
+        val urgent = pending.count { it.priority == ApprovalPriority.URGENT }
+        val syllabus = HodRepository.syllabusProgress()
+        val resources = HodRepository.resourceStatusCounts()
+        return "Department: ${settings.deptName} (${settings.deptCode}), ${settings.academicYear}. " +
+            "Faculty: ${faculty.size}, avg rating ${String.format(java.util.Locale.US, "%.1f", HodRepository.averageFacultyRating())}, " +
+            "${HodRepository.inactiveFacultyCount()} inactive. Courses: ${courses.size} ($unassigned unassigned). " +
+            "Pending approvals: ${pending.size} ($urgent urgent). " +
+            "Syllabus: ${syllabus.first}/${syllabus.second} topics complete. " +
+            "Assets: ${resources.first} available, ${resources.second} in use, ${resources.third} in maintenance."
     }
 
     private fun onFirstChatSuccess() {
@@ -689,6 +772,9 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroyView() {
+        _binding?.btnAttach?.animate()?.cancel()
+        activeReplyTextView = null
+        isSending = false
         super.onDestroyView()
         _binding = null
     }

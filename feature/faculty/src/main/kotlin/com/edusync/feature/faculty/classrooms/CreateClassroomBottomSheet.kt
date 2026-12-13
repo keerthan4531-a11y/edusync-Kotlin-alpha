@@ -4,9 +4,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowManager
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.feature.faculty.common.FacultyUiHelpers
 import com.edusync.feature.faculty.databinding.BottomSheetCreateClassroomBinding
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.bottomsheet.BottomSheetDialog
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
 class CreateClassroomBottomSheet(
@@ -25,7 +30,24 @@ class CreateClassroomBottomSheet(
         return binding.root
     }
 
+    override fun onStart() {
+        super.onStart()
+        val sheetDialog = dialog as? BottomSheetDialog ?: return
+        @Suppress("DEPRECATION")
+        sheetDialog.window?.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE)
+        val sheet = sheetDialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+        sheet?.setBackgroundResource(android.R.color.transparent)
+        sheet?.let {
+            BottomSheetBehavior.from(it).apply {
+                state = BottomSheetBehavior.STATE_EXPANDED
+                skipCollapsed = true
+            }
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        FacultyUiHelpers.applyLuxuryMaterial(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(binding.root, minTopPad = 0, minBottomPad = FacultyUiHelpers.dp(requireContext(), 24))
         binding.btnCreate.setOnClickListener {
             val name = binding.etClassName.text.toString().trim()
             val subject = binding.etSubject.text.toString().trim()

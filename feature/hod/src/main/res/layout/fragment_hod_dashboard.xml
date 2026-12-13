@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ptrHodDashboard"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
+    android:id="@+id/hodDashboardScroll"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="false"
@@ -376,16 +382,11 @@
             android:clipToPadding="false"
             android:orientation="vertical" />
 
-        <TextView
-            android:id="@+id/tvAllClear"
+        <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+            android:id="@+id/emptyAttentionState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="10dp"
-            android:background="@drawable/bg_neu_inset"
-            android:padding="18dp"
-            android:text="All caught up — no pending executive approvals."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp"
             android:visibility="gone" />
 
         <!-- Executive 2x3 KPI Bento -->
@@ -659,75 +660,13 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Department Pulse Pedestal -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.10"
-            android:text="DEPARTMENT PULSE"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/pulseContainer"
+        <ViewStub
+            android:id="@+id/stubBelowFold"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:padding="20dp" />
-
-        <!-- Upcoming Deadlines Pedestal -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.10"
-            android:text="UPCOMING DEADLINES"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/calendarContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="4dp" />
-
-        <!-- Department Modules Grouped Pedestal -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.10"
-            android:text="DEPARTMENT MODULES"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/hubCardsContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="4dp" />
+            android:inflatedId="@+id/belowFoldContainer"
+            android:layout="@layout/layout_hod_dashboard_below_fold" />
 
     </LinearLayout>
 </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

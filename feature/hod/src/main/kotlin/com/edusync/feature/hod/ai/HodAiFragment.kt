@@ -277,8 +277,22 @@ class HodAiFragment : Fragment() {
     private fun readTextPreview(uri: Uri): String? {
         return try {
             requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { reader ->
-                val raw = reader.readText()
-                if (raw.length > 5000) raw.take(5000) + "\n...[truncated]" else raw
+                val maxChars = 5000
+                val buffer = CharArray(1024)
+                val sb = StringBuilder(minOf(maxChars, 1024))
+                var truncated = false
+                while (true) {
+                    val read = reader.read(buffer)
+                    if (read <= 0) break
+                    val remaining = maxChars - sb.length
+                    if (read > remaining) {
+                        sb.append(buffer, 0, remaining)
+                        truncated = true
+                        break
+                    }
+                    sb.append(buffer, 0, read)
+                }
+                if (truncated) "$sb\n...[truncated]" else sb.toString()
             }
         } catch (_: Exception) {
             null
@@ -628,6 +642,9 @@ class HodAiFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        _binding?.btnAttach?.animate()?.cancel()
+        activeReplyTextView = null
+        isSending = false
         super.onDestroyView()
         _binding = null
     }

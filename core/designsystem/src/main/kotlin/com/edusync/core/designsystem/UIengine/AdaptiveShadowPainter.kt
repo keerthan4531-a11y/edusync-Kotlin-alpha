@@ -27,6 +27,7 @@ object AdaptiveShadowPainter {
     }
 
     fun configureGlowPaint(paint: Paint, baseBlurPx: Float, caps: RenderCapabilities) {
+        if (caps.tier == PerformanceTier.ULTRA_LITE) return
         if (caps.enableLuminousGlowBlur) {
             paint.maskFilter = BlurMaskFilter(baseBlurPx.coerceAtLeast(1.5f), BlurMaskFilter.Blur.NORMAL)
         } else {
@@ -60,13 +61,59 @@ object AdaptiveShadowPainter {
             return
         }
 
-        // Zero-BlurMaskFilter fast-path: 3 silky alpha-feathered offset layers emulate soft Gaussian
-        // diffusion at locked 60fps across BALANCED / LITE / ULTRA_LITE devices.
+        if (caps.tier == PerformanceTier.ULTRA_LITE) {
+            // 2GB RAM ultra-fast path: 2 clean offset passes (67% less GPU overdraw per card)
+            val origLightAlpha = lightPaint.alpha
+            val origDarkAlpha = darkPaint.alpha
+            val off = offsetPx * 0.72f
+            lightPaint.alpha = (origLightAlpha * 0.34f).toInt().coerceIn(0, 255)
+            scratchRect.set(bounds)
+            scratchRect.offset(-off, -off)
+            canvas.drawRoundRect(scratchRect, radius, radius, lightPaint)
+            lightPaint.alpha = origLightAlpha
+
+            darkPaint.alpha = (origDarkAlpha * 0.44f).toInt().coerceIn(0, 255)
+            scratchRect.set(bounds)
+            scratchRect.offset(off, off)
+            canvas.drawRoundRect(scratchRect, radius, radius, darkPaint)
+            darkPaint.alpha = origDarkAlpha
+            return
+        }
+
         val origLightAlpha = lightPaint.alpha
         val origDarkAlpha = darkPaint.alpha
         val spreadFar = offsetPx * 1.48f
         val spreadMid = offsetPx * 0.96f
         val spreadNear = offsetPx * 0.48f
+
+        if (caps.tier == PerformanceTier.LITE) {
+            // Budget Android 10/11 fast path: 4 feathered passes (33% less GPU overdraw)
+            lightPaint.alpha = (origLightAlpha * 0.22f).toInt().coerceIn(0, 255)
+            scratchRect.set(bounds)
+            scratchRect.offset(-spreadMid, -spreadMid)
+            canvas.drawRoundRect(scratchRect, radius + spreadNear * 0.4f, radius + spreadNear * 0.4f, lightPaint)
+
+            lightPaint.alpha = (origLightAlpha * 0.46f).toInt().coerceIn(0, 255)
+            scratchRect.set(bounds)
+            scratchRect.offset(-spreadNear, -spreadNear)
+            canvas.drawRoundRect(scratchRect, radius, radius, lightPaint)
+            lightPaint.alpha = origLightAlpha
+
+            darkPaint.alpha = (origDarkAlpha * 0.26f).toInt().coerceIn(0, 255)
+            scratchRect.set(bounds)
+            scratchRect.offset(spreadMid, spreadMid)
+            canvas.drawRoundRect(scratchRect, radius + spreadNear * 0.4f, radius + spreadNear * 0.4f, darkPaint)
+
+            darkPaint.alpha = (origDarkAlpha * 0.52f).toInt().coerceIn(0, 255)
+            scratchRect.set(bounds)
+            scratchRect.offset(spreadNear, spreadNear)
+            canvas.drawRoundRect(scratchRect, radius, radius, darkPaint)
+            darkPaint.alpha = origDarkAlpha
+            return
+        }
+
+        // Zero-BlurMaskFilter fast-path: 3 silky alpha-feathered offset layers emulate soft Gaussian
+        // diffusion at locked 60fps across BALANCED devices.
 
         // 1. Soft top-left specular bloom (3 graduated feathered passes)
         lightPaint.alpha = (origLightAlpha * 0.14f).toInt().coerceIn(0, 255)
@@ -116,6 +163,7 @@ object AdaptiveShadowPainter {
         density: Float,
         caps: RenderCapabilities
     ) {
+        if (caps.tier == PerformanceTier.ULTRA_LITE) return
         if (caps.enableLuminousGlowBlur) {
             glowPaint.alpha = alphaScale
             canvas.drawRoundRect(glowRect, radius, radius, glowPaint)

@@ -13,13 +13,18 @@ import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.LazySectionInflator
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.feature.faculty.academics.FacultyAcademicsFragment
 import com.edusync.feature.faculty.ai.FacultyAiFragment
 import com.edusync.feature.faculty.classrooms.FacultyClassroomsFragment
 import com.edusync.feature.faculty.common.FacultyUiHelpers
 import com.edusync.feature.faculty.databinding.FragmentFacultyDashboardBinding
+import com.edusync.feature.faculty.databinding.LayoutFacultyDashboardBelowFoldBinding
 import com.edusync.feature.faculty.schedule.FacultyScheduleFragment
 import com.edusync.feature.faculty.students.FacultyStudentsFragment
 import com.edusync.feature.faculty.submissions.FacultySubmissionsFragment
@@ -28,6 +33,8 @@ class FacultyDashboardFragment : Fragment() {
 
     private var _binding: FragmentFacultyDashboardBinding? = null
     private val binding get() = _binding!!
+
+    private var _belowFoldBinding: LayoutFacultyDashboardBelowFoldBinding? = null
 
     private data class HubRow(
         val iconRes: Int,
@@ -48,65 +55,87 @@ class FacultyDashboardFragment : Fragment() {
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        val ctx = requireContext()
         val session = SessionRepository.session.value
         binding.tvFacultyGreeting.text = "Welcome, ${session?.name ?: "Faculty"}"
         binding.tvFacultySubtitle.text = "${session?.departmentName ?: "Computer Science"} · Academic Hub"
+
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = FacultyUiHelpers.dp(ctx, 106),
+            minBottomPad = FacultyUiHelpers.dp(ctx, 116)
+        )
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
 
         binding.btnOpenAiAssistant.setOnClickListener {
             Haptics.nav(it, dragging = false)
             FacultyUiHelpers.navigateTo(this, FacultyAiFragment())
         }
-        binding.quickFacultyClasses.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            FacultyUiHelpers.navigateTo(this, FacultyClassroomsFragment())
-        }
-        binding.quickFacultyGrading.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            FacultyUiHelpers.navigateTo(this, FacultySubmissionsFragment())
-        }
-        binding.quickFacultyStudents.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            FacultyUiHelpers.navigateTo(this, FacultyStudentsFragment())
-        }
-        binding.quickFacultyPlans.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            FacultyUiHelpers.navigateTo(this, FacultyAcademicsFragment())
+
+        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) {
+            renderTopTelemetry()
+            renderBelowFoldHub()
+            GlassToast.show(requireContext(), "Dashboard telemetry refreshed")
         }
 
-        renderStatsAndHub()
+        renderTopTelemetry()
+
+        LazySectionInflator.inflateAfterFirstFrame(
+            hostRoot = binding.root,
+            stub = binding.stubFacultyBelowFold
+        ) { inflated ->
+            if (_binding == null) return@inflateAfterFirstFrame
+            val below = LayoutFacultyDashboardBelowFoldBinding.bind(inflated)
+            _belowFoldBinding = below
+
+            below.quickFacultyClasses.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                FacultyUiHelpers.navigateTo(this, FacultyClassroomsFragment())
+            }
+            below.quickFacultyGrading.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                FacultyUiHelpers.navigateTo(this, FacultySubmissionsFragment())
+            }
+            below.quickFacultyStudents.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                FacultyUiHelpers.navigateTo(this, FacultyStudentsFragment())
+            }
+            below.quickFacultyPlans.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                FacultyUiHelpers.navigateTo(this, FacultyAcademicsFragment())
+            }
+            renderBelowFoldHub()
+        }
     }
 
     override fun onResume() {
         super.onResume()
-        if (_binding != null) renderStatsAndHub()
+        if (_binding != null) {
+            renderTopTelemetry()
+            renderBelowFoldHub()
+        }
     }
 
-    private fun renderStatsAndHub() {
-        val avgGrade = FacultyRepository.averageGrade().toFloat().coerceIn(50f, 100f)
+    private fun renderTopTelemetry() {
+        val avgGrade = FacultyRepository.averageGrade()
         binding.tvStatStudents.text = FacultyRepository.totalStudentsCount().toString()
         binding.tvStatClassrooms.text = FacultyRepository.classrooms().size.toString()
         binding.tvStatPending.text = FacultyRepository.pendingSubmissionsCount().toString()
-        binding.tvStatAvgGrade.text = "${avgGrade.toInt()}%"
+        binding.tvStatAvgGrade.text = "$avgGrade%"
 
-        // Render live 7-week grade momentum sparkline ending on current average grade
-        val baseSeries = listOf(
-            (avgGrade - 9f).coerceAtLeast(55f),
-            (avgGrade - 7f).coerceAtLeast(58f),
-            (avgGrade - 8f).coerceAtLeast(56f),
-            (avgGrade - 4f).coerceAtLeast(60f),
-            (avgGrade - 2.5f).coerceAtLeast(62f),
-            (avgGrade - 1f).coerceAtLeast(64f),
-            avgGrade
-        )
+        val (series, deltaLabel) = FacultyRepository.gradeTrendSeries()
         binding.sparklineFaculty.setData(
-            points = baseSeries,
+            points = series,
             xLabels = listOf("W1", "W2", "W3", "W4", "W5", "W6", "Now"),
             accentColorRes = DesignR.color.edusync_accent
         )
-        binding.tvFacultyTrendDelta.text = "+4.2% ↑"
+        binding.tvFacultyTrendDelta.text = deltaLabel
+    }
 
-        binding.hubCardsContainer.removeAllViews()
+    private fun renderBelowFoldHub() {
+        val below = _belowFoldBinding ?: return
         val ctx = requireContext()
+        below.hubCardsContainer.removeAllViews()
 
         val items = listOf(
             HubRow(
@@ -197,17 +226,18 @@ class FacultyDashboardFragment : Fragment() {
             row.addView(icon)
             row.addView(textCol)
             row.addView(ctaText)
-            binding.hubCardsContainer.addView(row)
+            below.hubCardsContainer.addView(row)
 
             if (index < items.lastIndex) {
-                binding.hubCardsContainer.addView(FacultyUiHelpers.divider(ctx))
+                below.hubCardsContainer.addView(FacultyUiHelpers.divider(ctx))
             }
         }
-        FacultyUiHelpers.applyLuxuryMaterial(binding.hubCardsContainer)
+        FacultyUiHelpers.applyLuxuryMaterial(below.hubCardsContainer)
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
+        _belowFoldBinding = null
         _binding = null
     }
 }

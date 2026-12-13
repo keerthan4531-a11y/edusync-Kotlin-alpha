@@ -9,12 +9,22 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.model.HodCourse
+import com.edusync.core.model.HodFacultyMember
+import com.edusync.core.model.HodResearchMetric
+import com.edusync.core.model.HodResourceItem
+import com.edusync.core.model.HodStudentCohort
 import com.edusync.feature.hod.common.HodExportHelper
 import com.edusync.feature.hod.common.HodUiHelpers
+import com.edusync.feature.hod.common.HodUiLogic
 import com.edusync.feature.hod.databinding.FragmentHodAnalyticsBinding
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.launch
 import java.util.Locale
 
 class HodAnalyticsFragment : Fragment() {
@@ -24,6 +34,22 @@ class HodAnalyticsFragment : Fragment() {
 
     private var selectedTab: Int = 0 // 0=Faculty, 1=Student, 2=Course, 3=Resource, 4=Research
     private var searchQuery: String = ""
+
+    private data class AnalyticsState(
+        val faculty: List<HodFacultyMember>,
+        val courses: List<HodCourse>,
+        val resources: List<HodResourceItem>,
+        val cohorts: List<HodStudentCohort>,
+        val research: List<HodResearchMetric>
+    )
+
+    private var latestState = AnalyticsState(
+        faculty = HodRepository.faculty(),
+        courses = HodRepository.courses(),
+        resources = HodRepository.resources(),
+        cohorts = HodRepository.cohorts(),
+        research = HodRepository.researchMetrics()
+    )
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -54,14 +80,42 @@ class HodAnalyticsFragment : Fragment() {
         }
 
         binding.btnBack.visibility = View.GONE
-        renderSummary()
+
+        HodUiHelpers.bindPullToRefresh(binding.ptrAnalytics) {
+            HodRepository.refreshFromSync()
+        }
+
         renderTabs()
-        renderContent()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    HodRepository.facultyState,
+                    HodRepository.coursesState,
+                    HodRepository.resourcesState
+                ) { faculty, courses, resources ->
+                    Triple(faculty, courses, resources)
+                }.combine(HodRepository.cohortsState) { base, cohorts ->
+                    base to cohorts
+                }.combine(HodRepository.researchState) { pair, research ->
+                    AnalyticsState(
+                        faculty = pair.first.first,
+                        courses = pair.first.second,
+                        resources = pair.first.third,
+                        cohorts = pair.second,
+                        research = research
+                    )
+                }.collect { state ->
+                    latestState = state
+                    renderSummary()
+                    renderContent()
+                }
+            }
+        }
     }
 
     private fun renderSummary() {
-        val faculty = HodRepository.faculty()
-        val courses = HodRepository.courses()
+        val faculty = latestState.faculty
+        val courses = latestState.courses
         val avg = if (faculty.isEmpty()) 0.0 else faculty.sumOf { it.rating } / faculty.size
         binding.tvAvgRating.text = String.format(Locale.US, "%.1f", avg)
         binding.tvFacultyCount.text = faculty.count { it.status.equals("Active", ignoreCase = true) }.toString()
@@ -144,12 +198,15 @@ class HodAnalyticsFragment : Fragment() {
     }
 
     private fun renderContent() {
+        if (_binding == null) return
         val ctx = requireContext()
         binding.listContainer.removeAllViews()
 
-        val faculty = HodRepository.faculty()
-        val courses = HodRepository.courses()
-        val resources = HodRepository.resources()
+        val faculty = latestState.faculty
+        val courses = latestState.courses
+        val resources = latestState.resources
+        val cohorts = latestState.cohorts
+        val research = latestState.research
         val avg = if (faculty.isEmpty()) 0.0 else faculty.sumOf { it.rating } / faculty.size
         val avgText = String.format(Locale.US, "%.1f", avg)
         val activeFaculty = faculty.count { it.status.equals("Active", ignoreCase = true) }
@@ -178,6 +235,22 @@ class HodAnalyticsFragment : Fragment() {
                     )
                 }
                 binding.listContainer.addView(workloadCard)
+            }
+            1 -> {
+                val cohortCard = HodUiHelpers.createGlassCard(ctx)
+                cohortCard.addView(HodUiHelpers.titleText(ctx, "Cohort Attendance & Completion", 15f))
+                cohortCard.addView(HodUiHelpers.subtitleText(ctx, "Live cohort progress across all 4 years", 3))
+                cohorts.forEach { c ->
+                    addBar(
+                        ctx,
+                        cohortCard,
+                        c.yearLabel,
+                        "${c.attendancePercent}% attend · ${c.completionPercent}% pass",
+                        c.attendancePercent,
+                        if (c.attendancePercent >= 90) DesignR.color.stage_3_color else DesignR.color.edusync_accent
+                    )
+                }
+                binding.listContainer.addView(cohortCard)
             }
             2 -> {
                 val totalCourses = courses.size.coerceAtLeast(1)
@@ -224,59 +297,79 @@ class HodAnalyticsFragment : Fragment() {
                 }
                 binding.listContainer.addView(resourceCard)
             }
+            else -> {
+                val maxPubs = (research.maxOfOrNull { it.publications } ?: 1).coerceAtLeast(1)
+                val researchCard = HodUiHelpers.createGlassCard(ctx)
+                researchCard.addView(HodUiHelpers.titleText(ctx, "Research Output & Grants", 15f))
+                researchCard.addView(
+                    HodUiHelpers.subtitleText(
+                        ctx,
+                        "Publications: ${research.sumOf { it.publications }} · Citations: ${research.sumOf { it.citations }}",
+                        3
+                    )
+                )
+                research.sortedByDescending { it.publications }.forEach { r ->
+                    addBar(
+                        ctx,
+                        researchCard,
+                        r.facultyName,
+                        "${r.publications} pubs · ${r.citations} cites",
+                        (r.publications * 100) / maxPubs,
+                        DesignR.color.stage_2_color
+                    )
+                }
+                binding.listContainer.addView(researchCard)
+            }
         }
 
         val rows = when (selectedTab) {
             0 -> faculty.map { f ->
                 val rating = String.format(Locale.US, "%.1f", f.rating)
                 f.name to "${f.classesCount} Courses • Rating $rating • ${f.studentsCount} Students • Workload ${f.workloadPercent}%"
+            }.filter { (t, s) ->
+                searchQuery.isEmpty() || t.contains(searchQuery, ignoreCase = true) || s.contains(searchQuery, ignoreCase = true)
             }
-            1 -> {
-                val totalStudents = faculty.sumOf { it.studentsCount }.coerceAtLeast(1)
-                val yearGroups = (1..4).map { yr ->
-                    val yrCourses = courses.filter { it.year == yr }
-                    val estStudents = ((totalStudents / 4) + (yrCourses.size * 6)).coerceAtLeast(45)
-                    val activePct = if (yrCourses.isEmpty()) 94 else (yrCourses.count { it.status == "Active" } * 100 / yrCourses.size).coerceAtLeast(85)
-                    val avgGpa = String.format(Locale.US, "%.1f", (7.4 + (yr * 0.15) + ((avg - 4.0) * 0.2)).coerceIn(7.0, 9.2))
-                    "${yr}st/Year (Cohorts · $estStudents Students)"
-                        .replace("1st/Year", "1st Year")
-                        .replace("2st/Year", "2nd Year")
-                        .replace("3st/Year", "3rd Year")
-                        .replace("4st/Year", "4th Year") to
-                        "Courses: ${yrCourses.size} • Avg GPA $avgGpa • Completion $activePct%"
-                }
-                yearGroups
-            }
+            1 -> HodUiLogic.filterCohorts(cohorts, searchQuery)
             2 -> courses.map { c ->
                 "${c.code} ${c.title}" to "${c.type} • ${c.faculty} • ${c.status} • Year ${c.year} Sem ${c.sem}"
+            }.filter { (t, s) ->
+                searchQuery.isEmpty() || t.contains(searchQuery, ignoreCase = true) || s.contains(searchQuery, ignoreCase = true)
             }
             3 -> resources.map { r ->
                 r.name to "${r.category} • ${r.location} • ${r.status} • ${r.serial}"
+            }.filter { (t, s) ->
+                searchQuery.isEmpty() || t.contains(searchQuery, ignoreCase = true) || s.contains(searchQuery, ignoreCase = true)
             }
-            else -> faculty
-                .sortedByDescending { it.rating }
-                .map { f ->
-                    val pubs = (f.assignmentsCount / 2).coerceAtLeast(2)
-                    val citations = (f.studentsCount * 0.85).toInt().coerceAtLeast(20)
-                    val projects = f.classesCount.coerceAtLeast(1)
-                    val ratingStr = String.format(Locale.US, "%.1f", f.rating)
-                    f.name to "$pubs Publications • $citations Citations • $projects Active Projects • Rating $ratingStr"
-                }
-        }.filter { (title, sub) ->
-            searchQuery.isEmpty() ||
-                title.contains(searchQuery, ignoreCase = true) ||
-                sub.contains(searchQuery, ignoreCase = true)
+            else -> HodUiLogic.filterResearch(research, searchQuery)
+        }
+
+        HodUiHelpers.updateEmptyState(
+            emptyView = binding.emptyAnalyticsState,
+            isEmpty = rows.isEmpty(),
+            badge = "ANALYTICS",
+            title = "No Matching Metrics",
+            subtitle = "No analytics entries match \"$searchQuery\".",
+            actionLabel = if (searchQuery.isNotEmpty()) "Clear Search" else "Refresh"
+        ) {
+            if (searchQuery.isNotEmpty()) {
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderContent()
+            } else {
+                HodRepository.refreshFromSync()
+            }
         }
 
         if (rows.isEmpty()) {
-            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No analytics entries match \"$searchQuery\"."))
-        } else {
-            rows.forEach { (title, sub) ->
-                val card = HodUiHelpers.createGlassCard(ctx)
-                card.addView(HodUiHelpers.titleText(ctx, title, 14f))
-                card.addView(HodUiHelpers.subtitleText(ctx, sub, 4))
-                binding.listContainer.addView(card)
-            }
+            binding.listContainer.removeAllViews()
+            return
+        }
+
+        rows.forEach { (title, sub) ->
+            val card = HodUiHelpers.createGlassCard(ctx)
+            card.addView(HodUiHelpers.titleText(ctx, title, 14f))
+            card.addView(HodUiHelpers.subtitleText(ctx, sub, 4))
+            binding.listContainer.addView(card)
         }
         HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
     }

@@ -35,9 +35,23 @@ object LowRamBitmapDecoder {
         }, "EduSync-BitmapDecode").apply { isDaemon = true }
     }
 
-    private val cache = object : LruCache<String, Bitmap>(8 * 1024) { // 8 MB max cap in KB
+    private val cache = object : LruCache<String, Bitmap>(8 * 1024) { // Dynamically resized per tier
         override fun sizeOf(key: String, value: Bitmap): Int =
             (value.allocationByteCount / 1024).coerceAtLeast(1)
+    }
+
+    fun calibrateForTier(tier: PerformanceTier) {
+        val targetKb = when (tier) {
+            PerformanceTier.ULTRA_LITE -> 2 * 1024
+            PerformanceTier.LITE -> 3 * 1024
+            PerformanceTier.BALANCED -> 6 * 1024
+            PerformanceTier.ULTRA -> 8 * 1024
+        }
+        cache.resize(targetKb)
+    }
+
+    fun trimToSize(maxKb: Int) {
+        cache.trimToSize(maxKb.coerceAtLeast(0))
     }
 
     /**
@@ -53,6 +67,7 @@ object LowRamBitmapDecoder {
     ) {
         val ctx = imageView.context.applicationContext
         val tier = AdaptiveUiEngine.getActiveTier(ctx)
+        calibrateForTier(tier)
         val useRgb565 = opaque && (tier == PerformanceTier.ULTRA_LITE || tier == PerformanceTier.LITE)
 
         val density = ctx.resources.displayMetrics.density

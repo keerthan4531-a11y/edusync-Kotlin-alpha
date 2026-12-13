@@ -10,13 +10,19 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
+import com.edusync.core.model.HodApprovalItem
 import com.edusync.feature.hod.common.HodUiHelpers
+import com.edusync.feature.hod.common.HodUiLogic
 import com.edusync.feature.hod.databinding.FragmentHodApprovalsBinding
+import kotlinx.coroutines.launch
 
 class HodApprovalsFragment : Fragment() {
 
@@ -43,7 +49,6 @@ class HodApprovalsFragment : Fragment() {
         binding.btnAction.text = "Approve All"
         binding.btnAction.setOnClickListener {
             val count = HodRepository.quickApproveAllPending()
-            renderList()
             GlassToast.show(requireContext(), "Approved $count pending requests")
         }
 
@@ -53,17 +58,26 @@ class HodApprovalsFragment : Fragment() {
             hint = "Search request title or requester..."
         ) { query ->
             searchQuery = query
-            renderList()
+            renderList(HodRepository.approvals())
         }
 
         binding.btnBack.visibility = View.GONE
 
+        HodUiHelpers.bindPullToRefresh(binding.ptrApprovals) {
+            HodRepository.refreshFromSync()
+        }
+
         renderFilters()
-        renderList()
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                HodRepository.approvalsState.collect { approvals ->
+                    renderList(approvals)
+                }
+            }
+        }
     }
 
-    private fun renderSummary() {
-        val all = HodRepository.approvals()
+    private fun renderSummary(all: List<HodApprovalItem> = HodRepository.approvals()) {
         binding.tvPendingCount.text = all.count { it.status == ApprovalStatus.PENDING }.toString()
         binding.tvUrgentCount.text = all.count {
             it.priority == ApprovalPriority.URGENT && it.status == ApprovalStatus.PENDING
@@ -108,35 +122,39 @@ class HodApprovalsFragment : Fragment() {
                 HodUiHelpers.createPill(ctx, tab, selected = tab == filterStatus) {
                     filterStatus = tab
                     renderFilters()
-                    renderList()
+                    renderList(HodRepository.approvals())
                 }
             )
         }
     }
 
-    private fun renderList() {
+    private fun renderList(allApprovals: List<HodApprovalItem> = HodRepository.approvals()) {
+        if (_binding == null) return
         val ctx = requireContext()
-        renderSummary()
+        renderSummary(allApprovals)
         binding.listContainer.removeAllViews()
 
-        val list = HodRepository.approvals().filter { item ->
-            val matchStatus = when (filterStatus) {
-                "Pending" -> item.status == ApprovalStatus.PENDING
-                "Urgent" -> item.priority == ApprovalPriority.URGENT && item.status == ApprovalStatus.PENDING
-                "Approved" -> item.status == ApprovalStatus.APPROVED
-                "Rejected" -> item.status == ApprovalStatus.REJECTED
-                else -> true
-            }
-            val matchQuery = searchQuery.isEmpty() ||
-                item.title.contains(searchQuery, ignoreCase = true) ||
-                item.requester.contains(searchQuery, ignoreCase = true)
-            matchStatus && matchQuery
-        }
+        val list = HodUiLogic.filterApprovals(allApprovals, filterStatus, searchQuery)
 
-        if (list.isEmpty()) {
-            binding.listContainer.addView(HodUiHelpers.subtitleText(ctx, "No approvals match this filter."))
-            return
+        HodUiHelpers.updateEmptyState(
+            emptyView = binding.emptyApprovalsState,
+            isEmpty = list.isEmpty(),
+            badge = "APPROVALS",
+            title = "No Requests Found",
+            subtitle = "No approvals match the \"$filterStatus\" filter or search query.",
+            actionLabel = if (filterStatus != "All" || searchQuery.isNotEmpty()) "Show All" else "Refresh"
+        ) {
+            if (filterStatus != "All" || searchQuery.isNotEmpty()) {
+                filterStatus = "All"
+                searchQuery = ""
+                binding.etSearch.setText("")
+                renderFilters()
+                renderList()
+            } else {
+                HodRepository.refreshFromSync()
+            }
         }
+        if (list.isEmpty()) return
 
         list.forEach { item ->
             val card = HodUiHelpers.createGlassCard(ctx)
