@@ -109,13 +109,28 @@ internal object GeminiNoAuthClient {
             userPrompt
         }
 
+        val bl = getBuildLabel()
+        val reqId = (System.currentTimeMillis() % 1_000_000L).toString()
+        val primaryUrl = "$ENDPOINT_BASE?bl=${URLEncoder.encode(bl, "UTF-8")}&hl=en&_reqid=$reqId&rt=c"
+        val backupUrl = "$ENDPOINT_BASE?rt=c"
+        val body = buildFormBody(combinedPrompt)
+
+        val primary = executeStreamGenerate(primaryUrl, body, timeoutMs, start, onUpdate)
+        if (primary.success) return primary
+
+        val backup = executeStreamGenerate(backupUrl, body, timeoutMs, start, onUpdate)
+        return if (backup.success) backup else primary
+    }
+
+    private fun executeStreamGenerate(
+        urlStr: String,
+        body: String,
+        timeoutMs: Int,
+        start: Long,
+        onUpdate: ((String) -> Unit)?
+    ): OpenAiHttpClient.HttpCallResult {
         var conn: HttpURLConnection? = null
         return try {
-            val bl = getBuildLabel()
-            val reqId = (System.currentTimeMillis() % 1_000_000L).toString()
-            val urlStr = "$ENDPOINT_BASE?bl=${URLEncoder.encode(bl, "UTF-8")}&hl=en&_reqid=$reqId&rt=c"
-            val body = buildFormBody(combinedPrompt)
-
             conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = timeoutMs

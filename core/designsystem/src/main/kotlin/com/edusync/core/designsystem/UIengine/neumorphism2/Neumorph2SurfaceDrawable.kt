@@ -141,7 +141,7 @@ class Neumorph2SurfaceDrawable(
         color = Neumorph2Tokens.INNER_SHADOW_DARK
         this.style = Paint.Style.STROKE
         strokeWidth = 5.6f * density
-        if (initialCaps.enableConcaveInnerBlur) {
+        if (initialCaps.enableConcaveInnerBlur && darkBlurPx > 0f) {
             maskFilter = BlurMaskFilter(darkBlurPx, BlurMaskFilter.Blur.NORMAL)
         }
     }
@@ -150,7 +150,7 @@ class Neumorph2SurfaceDrawable(
         color = Neumorph2Tokens.INNER_SHADOW_LIGHT
         this.style = Paint.Style.STROKE
         strokeWidth = 4.6f * density
-        if (initialCaps.enableConcaveInnerBlur) {
+        if (initialCaps.enableConcaveInnerBlur && lightBlurPx > 0f) {
             maskFilter = BlurMaskFilter(lightBlurPx, BlurMaskFilter.Blur.NORMAL)
         }
     }
@@ -411,10 +411,10 @@ class Neumorph2SurfaceDrawable(
         AdaptiveShadowPainter.configureBlurPaint(lightShadowPaint, lightBlurPx, liveCaps)
         AdaptiveShadowPainter.configureBlurPaint(darkShadowPaint, darkBlurPx, liveCaps)
         AdaptiveShadowPainter.configureGlowPaint(glowPaint, lightBlurPx, liveCaps)
-        innerDarkStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+        innerDarkStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur && darkBlurPx > 0f) {
             BlurMaskFilter(darkBlurPx, BlurMaskFilter.Blur.NORMAL)
         } else null
-        innerLightStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur) {
+        innerLightStrokePaint.maskFilter = if (liveCaps.enableConcaveInnerBlur && lightBlurPx > 0f) {
             BlurMaskFilter(lightBlurPx, BlurMaskFilter.Blur.NORMAL)
         } else null
 
