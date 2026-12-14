@@ -41,7 +41,8 @@ enum class AiFeature(val key: String, val label: String) {
     RESUME_SCORER("resume-scorer", "Resume Scorer"),
     IDEA_GEN("idea-gen", "Project Idea Generator"),
     FACULTY_COMMAND("faculty-command", "Faculty AI Assistant"),
-    HOD_COMMAND("hod-command", "HOD AI Assistant")
+    HOD_COMMAND("hod-command", "HOD AI Assistant"),
+    ADMIN_COMMAND("admin-command", "AI Admin Control")
 }
 
 data class AiRequest(

@@ -4,12 +4,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.MarkdownFormatter
+import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -38,32 +45,63 @@ class LearningPathFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackStages.setOnClickListener {
-            parentFragmentManager.popBackStack()
+        if (parentFragmentManager.backStackEntryCount > 0) {
+            binding.btnBackStages.visibility = View.GONE
+        } else {
+            binding.btnBackStages.setOnClickListener {
+                parentFragmentManager.popBackStack()
+            }
         }
+
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
 
         binding.rvLearningTasks.apply {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = taskAdapter
         }
 
+        val accentColor = ContextCompat.getColor(requireContext(), DesignR.color.edusync_accent)
+        var isGenerating = false
         binding.btnGeneratePath.setOnClickListener {
+            if (isGenerating) return@setOnClickListener
             val goals = binding.etPathGoals.text?.toString()?.trim().orEmpty().ifEmpty { "General career growth" }
+            isGenerating = true
+            binding.btnGeneratePath.isEnabled = false
+            binding.btnGeneratePath.text = "Generating Roadmap..."
+            binding.tvAiPathResult.text = "AI Status: Building personalized weekly roadmap..."
             viewLifecycleOwner.lifecycleScope.launch {
-                val response = AiServiceLocator.gateway.generate(
-                    AiRequest(
-                        stage = "general",
-                        feature = AiFeature.CHAT,
-                        role = UserRole.STUDENT,
-                        prompt = "Generate custom learning path for: $goals"
+                val result = runCatching {
+                    AiServiceLocator.gateway.generate(
+                        AiRequest(
+                            stage = "general",
+                            feature = AiFeature.CHAT,
+                            role = UserRole.STUDENT,
+                            prompt = "Generate custom learning path for: $goals"
+                        )
                     )
-                )
-                binding.tvAiPathResult.text = "AI Status: ${response.message}"
+                }
+                if (_binding == null || !isAdded) return@launch
+                isGenerating = false
+                binding.btnGeneratePath.isEnabled = true
+                binding.btnGeneratePath.text = "Generate AI Path"
+                result.onSuccess { response ->
+                    binding.tvAiPathResult.text = MarkdownFormatter.format(response.message, accentColor)
+                }.onFailure { err ->
+                    binding.tvAiPathResult.text = "AI Status: Unable to generate path (${err.message ?: "try again"})"
+                }
             }
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.learningTasks.collect { taskAdapter.submitList(it) }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                StudentRepository.learningTasks.collect { taskAdapter.submitList(it) }
+            }
         }
     }
 

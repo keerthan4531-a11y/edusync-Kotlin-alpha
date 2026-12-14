@@ -63,6 +63,17 @@ object ClassroomRepository {
     )
     val assignments: StateFlow<List<AssignmentItem>> = _assignments.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun respondInvite(requestId: String, accept: Boolean) {
         val invite = _pendingInvites.value.find { it.requestId == requestId } ?: return
         _pendingInvites.value = _pendingInvites.value.filterNot { it.requestId == requestId }
@@ -76,6 +87,7 @@ object ClassroomRepository {
                 studentCount = 36
             )
         }
+        persist()
     }
 
     fun joinByCode(code: String): Boolean {
@@ -102,6 +114,7 @@ object ClassroomRepository {
                 studentCount = 28
             )
         }
+        persist()
         return true
     }
 
@@ -122,6 +135,7 @@ object ClassroomRepository {
         } else {
             _classrooms.value + item
         }
+        persist()
     }
 
     fun addAnnouncementFromFaculty(classroomId: String, message: String, timestamp: String) {
@@ -132,6 +146,7 @@ object ClassroomRepository {
             createdAt = timestamp
         )
         _announcements.value = listOf(item) + _announcements.value
+        persist()
     }
 
     fun addAssignmentFromFaculty(
@@ -155,6 +170,7 @@ object ClassroomRepository {
                 submission = null
             )
         ) + _assignments.value
+        persist()
     }
 
     fun applyGradeFromFaculty(
@@ -178,6 +194,7 @@ object ClassroomRepository {
                 asg
             }
         }
+        persist()
     }
 
     fun submitAssignment(assignmentId: String, code: String) {
@@ -205,5 +222,81 @@ object ClassroomRepository {
             studentEmail = session?.email ?: "student@edusync.edu"
         )
         SessionRepository.awardXpAndCoins(target.xpReward, target.coinReward)
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        _classrooms.value.forEach { c ->
+            appendLine(PersistenceCodec.joinFields("CR", c.id, c.name, c.code, c.facultyName, c.facultyEmail, c.studentCount))
+        }
+        _pendingInvites.value.forEach { inv ->
+            appendLine(PersistenceCodec.joinFields("IV", inv.requestId, inv.classroomId, inv.classroomName, inv.classroomCode, inv.facultyName, inv.facultyEmail, inv.createdAt))
+        }
+        _announcements.value.forEach { a ->
+            appendLine(PersistenceCodec.joinFields("AN", a.id, a.classroomId, a.content, a.createdAt))
+        }
+        _assignments.value.forEach { asg ->
+            val sub = asg.submission
+            appendLine(
+                PersistenceCodec.joinFields(
+                    "AS", asg.id, asg.classroomId, asg.title, asg.description, asg.dueDate,
+                    asg.xpReward, asg.coinReward, asg.maxPoints,
+                    sub != null,
+                    sub?.id ?: "", sub?.code ?: "", sub?.grade?.toString() ?: "",
+                    sub?.feedback ?: "", sub?.status ?: "", sub?.createdAt ?: ""
+                )
+            )
+        }
+    }
+
+    internal fun restoreState(raw: String) {
+        val rooms = mutableListOf<ClassroomItem>()
+        val invites = mutableListOf<PendingClassroomInvite>()
+        var hasInvitesMarker = false
+        val anns = mutableListOf<AnnouncementItem>()
+        val asgs = mutableListOf<AssignmentItem>()
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "CR" -> if (p.size >= 7) {
+                        rooms += ClassroomItem(p[1], p[2], p[3], p[4], p[5], p[6].toInt())
+                    }
+                    "IV" -> if (p.size >= 8) {
+                        hasInvitesMarker = true
+                        invites += PendingClassroomInvite(p[1], p[2], p[3], p[4], p[5], p[6], p[7])
+                    }
+                    "AN" -> if (p.size >= 5) {
+                        anns += AnnouncementItem(p[1], p[2], p[3], p[4])
+                    }
+                    "AS" -> if (p.size >= 16) {
+                        val hasSub = p[9].toBoolean()
+                        val sub = if (hasSub) {
+                            AssignmentSubmissionItem(
+                                id = p[10],
+                                code = p[11],
+                                grade = p[12].toIntOrNull(),
+                                feedback = p[13].ifEmpty { null },
+                                status = p[14],
+                                createdAt = p[15]
+                            )
+                        } else null
+                        asgs += AssignmentItem(
+                            id = p[1], classroomId = p[2], title = p[3], description = p[4],
+                            dueDate = p[5], xpReward = p[6].toInt(), coinReward = p[7].toInt(),
+                            maxPoints = p[8].toInt(), submission = sub
+                        )
+                    }
+                }
+            }
+        }
+        if (rooms.isNotEmpty()) _classrooms.value = rooms
+        if (hasInvitesMarker || rooms.size > 2) _pendingInvites.value = invites
+        if (anns.isNotEmpty()) _announcements.value = anns
+        if (asgs.isNotEmpty()) _assignments.value = asgs
     }
 }

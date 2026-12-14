@@ -70,6 +70,17 @@ object MailAndNotifRepository {
     )
     val notifications: StateFlow<List<NotificationItem>> = _notifications.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun mailsInFolder(folder: MailFolder, query: String = ""): List<MailItem> {
         val q = query.trim().lowercase()
         return _mails.value.filter { mail ->
@@ -89,14 +100,17 @@ object MailAndNotifRepository {
 
     fun markRead(mailId: String) {
         _mails.value = _mails.value.map { if (it.id == mailId) it.copy(isRead = true) else it }
+        persist()
     }
 
     fun toggleStar(mailId: String) {
         _mails.value = _mails.value.map { if (it.id == mailId) it.copy(isStarred = !it.isStarred) else it }
+        persist()
     }
 
     fun toggleTrash(mailId: String) {
         _mails.value = _mails.value.map { if (it.id == mailId) it.copy(isTrash = !it.isTrash) else it }
+        persist()
     }
 
     fun sendMail(recipientEmail: String, subject: String, body: String) {
@@ -115,9 +129,74 @@ object MailAndNotifRepository {
             createdAt = "Just now"
         )
         _mails.value = listOf(newMail) + _mails.value
+        persist()
+    }
+
+    fun markNotificationRead(notifId: String) {
+        var changed = false
+        _notifications.value = _notifications.value.map {
+            if (it.id == notifId && it.isNew) {
+                changed = true
+                it.copy(isNew = false)
+            } else it
+        }
+        if (changed) persist()
     }
 
     fun markAllNotificationsRead() {
         _notifications.value = _notifications.value.map { it.copy(isNew = false) }
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        _mails.value.forEach { m ->
+            appendLine(
+                PersistenceCodec.joinFields(
+                    "ML", m.id,
+                    m.sender.id, m.sender.name, m.sender.email,
+                    m.recipient.id, m.recipient.name, m.recipient.email,
+                    m.subject, m.body,
+                    m.isRead, m.isStarred, m.isTrash, m.isSentByMe, m.createdAt
+                )
+            )
+        }
+        _notifications.value.forEach { n ->
+            appendLine(PersistenceCodec.joinFields("NF", n.id, n.title, n.message, n.timeLabel, n.category, n.isNew))
+        }
+    }
+
+    internal fun restoreState(raw: String) {
+        val parsedMails = mutableListOf<MailItem>()
+        val parsedNotifs = mutableListOf<NotificationItem>()
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "ML" -> if (p.size >= 15) {
+                        parsedMails += MailItem(
+                            id = p[1],
+                            sender = MailUser(p[2], p[3], p[4]),
+                            recipient = MailUser(p[5], p[6], p[7]),
+                            subject = p[8],
+                            body = p[9],
+                            isRead = p[10].toBoolean(),
+                            isStarred = p[11].toBoolean(),
+                            isTrash = p[12].toBoolean(),
+                            isSentByMe = p[13].toBoolean(),
+                            createdAt = p[14]
+                        )
+                    }
+                    "NF" -> if (p.size >= 7) {
+                        parsedNotifs += NotificationItem(p[1], p[2], p[3], p[4], p[5], p[6].toBoolean())
+                    }
+                }
+            }
+        }
+        if (parsedMails.isNotEmpty()) _mails.value = parsedMails
+        if (parsedNotifs.isNotEmpty()) _notifications.value = parsedNotifs
     }
 }

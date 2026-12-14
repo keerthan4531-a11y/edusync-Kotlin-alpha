@@ -39,6 +39,10 @@ import com.edusync.core.designsystem.glass.Motion
 import com.edusync.core.designsystem.glass.NavLens
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
+import com.edusync.feature.aiadmin.models.AiAdminModelsFragment
+import com.edusync.feature.aiadmin.routing.AiAdminRoutingFragment
+import com.edusync.feature.aiadmin.studio.AiAdminStudioFragment
+import com.edusync.feature.aiadmin.telemetry.AiAdminTelemetryFragment
 import com.edusync.feature.faculty.classrooms.FacultyClassroomsFragment
 import com.edusync.feature.faculty.dashboard.FacultyDashboardFragment
 import com.edusync.feature.faculty.schedule.FacultyScheduleFragment
@@ -714,9 +718,11 @@ class MainActivity : AppCompatActivity() {
                 2 -> HodCurriculumFragment()
                 else -> HodApprovalsFragment()
             }
-            else -> {
-                val tabName = tabsForRole(session.role).getOrNull(index)?.label ?: "Models"
-                DashboardShellFragment.newInstance(tabName)
+            UserRole.AI_ADMIN -> when (index) {
+                0 -> AiAdminModelsFragment()
+                1 -> AiAdminRoutingFragment()
+                2 -> AiAdminTelemetryFragment()
+                else -> AiAdminStudioFragment()
             }
         }
         supportFragmentManager.beginTransaction()

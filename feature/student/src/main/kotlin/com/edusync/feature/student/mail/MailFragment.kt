@@ -14,7 +14,9 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.MailFolder
 import com.edusync.feature.student.databinding.FragmentMailBinding
 import kotlinx.coroutines.launch
@@ -48,6 +50,14 @@ class MailFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (116 * density).toInt()
+        )
 
         binding.rvMails.apply {
             layoutManager = LinearLayoutManager(requireContext())

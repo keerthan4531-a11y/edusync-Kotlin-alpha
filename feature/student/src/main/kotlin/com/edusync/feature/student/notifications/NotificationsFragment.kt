@@ -11,6 +11,8 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.student.databinding.FragmentNotificationsBinding
 import kotlinx.coroutines.launch
 
@@ -19,7 +21,11 @@ class NotificationsFragment : Fragment() {
     private var _binding: FragmentNotificationsBinding? = null
     private val binding get() = _binding!!
 
-    private val adapter = NotificationAdapter()
+    private val adapter = NotificationAdapter { item ->
+        if (item.isNew) {
+            MailAndNotifRepository.markNotificationRead(item.id)
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -32,6 +38,14 @@ class NotificationsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
 
         binding.rvNotifications.apply {
             layoutManager = LinearLayoutManager(requireContext())

@@ -8,12 +8,16 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.PendingClassroomInvite
@@ -43,6 +47,14 @@ class ClassroomsFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
 
         binding.rvClassrooms.apply {
             layoutManager = LinearLayoutManager(requireContext())
@@ -95,21 +107,24 @@ class ClassroomsFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            ClassroomRepository.classrooms.collect { list ->
-                adapter.submitList(list)
-                val inv = ClassroomRepository.pendingInvites.value.size
-                binding.tvClassroomsSummary.text = "${list.size} Enrolled  •  $inv Pending Invite"
-                syncEmptyState()
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            ClassroomRepository.pendingInvites.collect { invites ->
-                renderPendingInvites(invites)
-                val cls = ClassroomRepository.classrooms.value.size
-                binding.tvClassroomsSummary.text = "$cls Enrolled  •  ${invites.size} Pending Invite"
-                if (filterIndex == 2) binding.invitesSection.visibility = View.VISIBLE
-                syncEmptyState()
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    ClassroomRepository.classrooms.collect { list ->
+                        adapter.submitList(list)
+                        val inv = ClassroomRepository.pendingInvites.value.size
+                        binding.tvClassroomsSummary.text = "${list.size} Enrolled  •  $inv Pending Invite"
+                        syncEmptyState()
+                    }
+                }
+                launch {
+                    ClassroomRepository.pendingInvites.collect { invites ->
+                        renderPendingInvites(invites)
+                        val cls = ClassroomRepository.classrooms.value.size
+                        binding.tvClassroomsSummary.text = "$cls Enrolled  •  ${invites.size} Pending Invite"
+                        if (filterIndex == 2) binding.invitesSection.visibility = View.VISIBLE
+                        syncEmptyState()
+                    }
+                }
             }
         }
     }

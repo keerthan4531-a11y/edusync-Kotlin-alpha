@@ -17,7 +17,9 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
@@ -25,6 +27,7 @@ import com.edusync.core.designsystem.UIengine.LowRamBitmapDecoder
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningStage
@@ -49,6 +52,14 @@ class StagesFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
+
         binding.btnOpenLearningPath.setOnClickListener {
             Haptics.nav(it, dragging = false)
             UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
@@ -58,8 +69,10 @@ class StagesFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            SessionRepository.session.collect { session ->
-                renderStages(session?.xp ?: 0)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                SessionRepository.session.collect { session ->
+                    renderStages(session?.xp ?: 0)
+                }
             }
         }
     }

@@ -85,6 +85,7 @@ dependencies {
     implementation(project(":feature:stage4"))
     implementation(project(":feature:faculty"))
     implementation(project(":feature:hod"))
+    implementation(project(":feature:aiadmin"))
 
     implementation("androidx.core:core-splashscreen:1.0.1")
     implementation("androidx.activity:activity-ktx:1.10.1")

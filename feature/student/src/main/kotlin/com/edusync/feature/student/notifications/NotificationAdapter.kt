@@ -11,7 +11,8 @@ import com.edusync.core.model.NotificationItem
 import com.edusync.feature.student.databinding.ItemNotificationBinding
 
 class NotificationAdapter(
-    private var items: List<NotificationItem> = emptyList()
+    private var items: List<NotificationItem> = emptyList(),
+    private val onItemClick: (NotificationItem) -> Unit = {}
 ) : RecyclerView.Adapter<NotificationAdapter.Holder>() {
 
     class Holder(val binding: ItemNotificationBinding) : RecyclerView.ViewHolder(binding.root)
@@ -35,6 +36,7 @@ class NotificationAdapter(
         holder.binding.tvNotifTime.text = item.timeLabel
         holder.binding.tvNotifBadge.visibility = if (item.isNew) View.VISIBLE else View.GONE
         PageMotionBlueprint.attachUnreadDotPulse(holder.binding.tvNotifBadge, item.isNew)
+        holder.itemView.setOnClickListener { onItemClick(item) }
     }
 
     override fun getItemCount(): Int = items.size

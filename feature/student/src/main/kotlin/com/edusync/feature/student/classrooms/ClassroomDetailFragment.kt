@@ -10,14 +10,21 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.MarkdownFormatter
+import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
 import com.edusync.feature.student.databinding.FragmentClassroomDetailBinding
+import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
 
 class ClassroomDetailFragment : Fragment() {
@@ -41,13 +48,49 @@ class ClassroomDetailFragment : Fragment() {
         val classroomName = arguments?.getString(ARG_NAME).orEmpty()
 
         binding.tvDetailTitle.text = classroomName
-        binding.btnBackClassrooms.setOnClickListener { parentFragmentManager.popBackStack() }
+        if (parentFragmentManager.backStackEntryCount > 0) {
+            binding.btnBackClassrooms.visibility = View.GONE
+        } else {
+            binding.btnBackClassrooms.setOnClickListener { parentFragmentManager.popBackStack() }
+        }
+
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.scrollClassroomDetail,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
+        binding.ptrClassroomDetail.setOnRefreshListener {
+            selectTab(activeTab, classroomId)
+            binding.ptrClassroomDetail.finishRefreshing()
+        }
 
         binding.tabStream.setOnClickListener { selectTab("stream", classroomId) }
         binding.tabClasswork.setOnClickListener { selectTab("classwork", classroomId) }
         binding.tabPeople.setOnClickListener { selectTab("people", classroomId) }
 
         selectTab("stream", classroomId)
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    ClassroomRepository.announcements.drop(1).collect {
+                        if (activeTab == "stream") renderStream(classroomId)
+                    }
+                }
+                launch {
+                    ClassroomRepository.assignments.drop(1).collect {
+                        if (activeTab == "classwork") renderClasswork(classroomId)
+                    }
+                }
+                launch {
+                    ClassroomRepository.classrooms.drop(1).collect {
+                        if (activeTab == "people") renderPeople(classroomId)
+                    }
+                }
+            }
+        }
     }
 
     private fun selectTab(tab: String, classroomId: String) {
@@ -85,12 +128,15 @@ class ClassroomDetailFragment : Fragment() {
         binding.detailTabContent.removeAllViews()
         val items = ClassroomRepository.announcements.value.filter { it.classroomId == classroomId }
         if (items.isEmpty()) {
-            binding.detailTabContent.addView(TextView(ctx).apply {
-                text = "No announcements yet."
-                setTextColor(secondary)
-            })
+            binding.emptyStateClassroomDetail.configure(
+                badge = "STREAM",
+                title = "No Announcements Yet",
+                subtitle = "Announcements shared by your faculty instructor will appear here."
+            )
+            binding.emptyStateClassroomDetail.setEmptyVisible(true)
             return
         }
+        binding.emptyStateClassroomDetail.setEmptyVisible(false)
         items.forEach { item ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -125,6 +171,17 @@ class ClassroomDetailFragment : Fragment() {
 
         binding.detailTabContent.removeAllViews()
         val items = ClassroomRepository.assignments.value.filter { it.classroomId == classroomId }
+        if (items.isEmpty()) {
+            binding.emptyStateClassroomDetail.configure(
+                badge = "CLASSWORK",
+                title = "No Assignments Yet",
+                subtitle = "Published coursework and coding tasks for this classroom will show up here."
+            )
+            binding.emptyStateClassroomDetail.setEmptyVisible(true)
+            return
+        }
+        binding.emptyStateClassroomDetail.setEmptyVisible(false)
+        val accentColor = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
         items.forEach { asg ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
@@ -148,13 +205,28 @@ class ClassroomDetailFragment : Fragment() {
                 setPadding(0, (4 * density).toInt(), 0, (8 * density).toInt())
             })
 
-            if (asg.submission != null) {
+            val submission = asg.submission
+            if (submission != null) {
                 card.addView(TextView(ctx).apply {
-                    val gradeText = asg.submission?.grade?.let { "Grade: $it/${asg.maxPoints}" } ?: "Submitted (Pending review)"
-                    text = "${asg.submission?.status} • $gradeText"
+                    val gradeText = submission.grade?.let { "Grade: $it/${asg.maxPoints}" } ?: "Submitted (Pending review)"
+                    text = "${submission.status} • $gradeText"
                     textSize = 12.5f
-                    setTextColor(ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.stage_3_color))
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(ContextCompat.getColor(ctx, DesignR.color.stage_3_color))
                 })
+                if (!submission.feedback.isNullOrBlank()) {
+                    card.addView(TextView(ctx).apply {
+                        text = "Faculty Feedback: ${submission.feedback}"
+                        textSize = 12.5f
+                        setTextColor(onSurface)
+                        setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                        setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = (8 * density).toInt() }
+                    })
+                }
             } else {
                 val etCode = EditText(ctx).apply {
                     hint = "Paste solution code..."
@@ -164,10 +236,23 @@ class ClassroomDetailFragment : Fragment() {
                     setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
                     setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
                 }
+                val tvAiHint = TextView(ctx).apply {
+                    textSize = 12.5f
+                    setTextColor(onSurface)
+                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                    setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+                    setLineSpacing(0f, 1.2f)
+                    visibility = View.GONE
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (10 * density).toInt() }
+                }
                 val btnRow = LinearLayout(ctx).apply {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, (10 * density).toInt(), 0, 0)
                 }
+                var isHintLoading = false
                 val btnHint = TextView(ctx).apply {
                     text = "AI Hint"
                     textSize = 12.5f
@@ -175,11 +260,32 @@ class ClassroomDetailFragment : Fragment() {
                     setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
                     setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
                     setOnClickListener {
+                        if (isHintLoading) return@setOnClickListener
+                        isHintLoading = true
+                        isEnabled = false
+                        text = "Thinking..."
+                        tvAiHint.visibility = View.VISIBLE
+                        tvAiHint.text = "Analyzing problem & drafting structured hint..."
                         viewLifecycleOwner.lifecycleScope.launch {
-                            val res = AiServiceLocator.gateway.generate(
-                                AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, asg.title)
-                            )
-                            GlassToast.show(ctx, res.message)
+                            val result = runCatching {
+                                AiServiceLocator.gateway.generate(
+                                    AiRequest(
+                                        stage = "stage-2",
+                                        feature = AiFeature.CODE_REVIEW,
+                                        role = UserRole.STUDENT,
+                                        prompt = "Give a concise, step-by-step conceptual hint (no full solution) for: ${asg.title} - ${asg.description}"
+                                    )
+                                )
+                            }
+                            if (_binding == null || !isAdded) return@launch
+                            isHintLoading = false
+                            isEnabled = true
+                            text = "AI Hint"
+                            result.onSuccess { res ->
+                                tvAiHint.text = MarkdownFormatter.format(res.message, accentColor)
+                            }.onFailure { err ->
+                                tvAiHint.text = "Unable to load AI hint: ${err.message ?: "please try again"}"
+                            }
                         }
                     }
                 }
@@ -203,6 +309,7 @@ class ClassroomDetailFragment : Fragment() {
                 btnRow.addView(btnSubmit)
                 card.addView(etCode)
                 card.addView(btnRow)
+                card.addView(tvAiHint)
             }
             binding.detailTabContent.addView(card)
         }
@@ -215,6 +322,7 @@ class ClassroomDetailFragment : Fragment() {
         val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
         val cls = ClassroomRepository.classrooms.value.find { it.id == classroomId }
 
+        binding.emptyStateClassroomDetail.setEmptyVisible(false)
         binding.detailTabContent.removeAllViews()
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL

@@ -81,7 +81,18 @@ object StudentRepository {
     )
     val learningTasks: StateFlow<List<LearningTask>> = _learningTasks.asStateFlow()
 
-    fun completeDailyChallenge(key: String) {
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
+    fun completeDailyChallenge(key: String): Boolean {
         val current = _dailyChallenges.value
         val updated = when (key) {
             "easy" -> if (!current.easy.isDone) current.copy(easy = current.easy.copy(isDone = true, score = 100)) else current
@@ -89,7 +100,7 @@ object StudentRepository {
             "hard" -> if (!current.hard.isDone) current.copy(hard = current.hard.copy(isDone = true, score = 85)) else current
             else -> current
         }
-        if (updated == current) return
+        if (updated == current) return false
 
         val points = when (key) {
             "easy" -> 10
@@ -104,6 +115,8 @@ object StudentRepository {
             xpAwarded = if (allDone) 75 else updated.xpAwarded
         )
         SessionRepository.awardXpAndCoins(bonusXp, points)
+        persist()
+        return true
     }
 
     fun toggleTaskCompleted(taskId: Int) {
@@ -115,6 +128,59 @@ object StudentRepository {
                 }
                 task.copy(completed = nowDone)
             } else task
+        }
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        val dc = _dailyChallenges.value
+        appendLine(
+            PersistenceCodec.joinFields(
+                "DC",
+                dc.easy.isDone, dc.easy.score,
+                dc.medium.isDone, dc.medium.score,
+                dc.hard.isDone, dc.hard.score,
+                dc.xpAwarded, dc.allComplete
+            )
+        )
+        _learningTasks.value.forEach { task ->
+            appendLine(PersistenceCodec.joinFields("LT", task.id, task.completed))
+        }
+    }
+
+    internal fun restoreState(raw: String) {
+        val doneMap = mutableMapOf<Int, Boolean>()
+        var parsedDc: DailyChallengeStatus? = null
+        val curDc = _dailyChallenges.value
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "DC" -> if (p.size >= 9) {
+                        parsedDc = curDc.copy(
+                            easy = curDc.easy.copy(isDone = p[1].toBoolean(), score = p[2].toInt()),
+                            medium = curDc.medium.copy(isDone = p[3].toBoolean(), score = p[4].toInt()),
+                            hard = curDc.hard.copy(isDone = p[5].toBoolean(), score = p[6].toInt()),
+                            xpAwarded = p[7].toInt(),
+                            allComplete = p[8].toBoolean()
+                        )
+                    }
+                    "LT" -> if (p.size >= 3) {
+                        doneMap[p[1].toInt()] = p[2].toBoolean()
+                    }
+                }
+            }
+        }
+        parsedDc?.let { _dailyChallenges.value = it }
+        if (doneMap.isNotEmpty()) {
+            _learningTasks.value = _learningTasks.value.map { t ->
+                val done = doneMap[t.id]
+                if (done != null) t.copy(completed = done) else t
+            }
         }
     }
 }

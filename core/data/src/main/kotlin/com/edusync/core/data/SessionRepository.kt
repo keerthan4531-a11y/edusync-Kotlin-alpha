@@ -14,19 +14,40 @@ object SessionRepository {
     private val _academicProfile = MutableStateFlow(StudentAcademicProfile())
     val academicProfile: StateFlow<StudentAcademicProfile> = _academicProfile.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+    private var savedStudentName: String? = null
+    private var savedStudentXp: Int? = null
+    private var savedStudentCoins: Int? = null
+    private var savedCurrentStreak: Int? = null
+    private var savedLongestStreak: Int? = null
+
+    fun levelForXp(xp: Int): Int = (xp.coerceAtLeast(0) / 500) + 1
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun signInAs(role: UserRole, email: String = "${role.name.lowercase()}@edusync.edu") {
         _session.value = when (role) {
-            UserRole.STUDENT -> UserSession(
-                id = "stu-1",
-                name = "Aarav Kumar",
-                email = email,
-                role = UserRole.STUDENT,
-                xp = 1450,
-                coins = 320,
-                level = 4,
-                currentStreak = 7,
-                longestStreak = 14
-            )
+            UserRole.STUDENT -> {
+                val xp = savedStudentXp ?: 1450
+                UserSession(
+                    id = "stu-1",
+                    name = savedStudentName ?: "Aarav Kumar",
+                    email = email,
+                    role = UserRole.STUDENT,
+                    xp = xp,
+                    coins = savedStudentCoins ?: 320,
+                    level = levelForXp(xp),
+                    currentStreak = savedCurrentStreak ?: 7,
+                    longestStreak = savedLongestStreak ?: 14
+                )
+            }
             UserRole.FACULTY -> UserSession(
                 id = "fac-1",
                 name = "Dr. Priya Nair",
@@ -50,19 +71,30 @@ object SessionRepository {
 
     fun awardXpAndCoins(xpDelta: Int, coinsDelta: Int) {
         val current = _session.value ?: return
-        val newXp = current.xp + xpDelta
-        val newLevel = (newXp / 400) + 1
+        val newXp = (current.xp + xpDelta).coerceAtLeast(0)
+        val newCoins = (current.coins + coinsDelta).coerceAtLeast(0)
+        val newLevel = levelForXp(newXp)
         _session.value = current.copy(
             xp = newXp,
-            coins = current.coins + coinsDelta,
+            coins = newCoins,
             level = newLevel
         )
+        if (current.role == UserRole.STUDENT) {
+            savedStudentXp = newXp
+            savedStudentCoins = newCoins
+            persist()
+        }
     }
 
     fun spendCoins(cost: Int): Boolean {
         val current = _session.value ?: return false
         if (current.coins < cost) return false
-        _session.value = current.copy(coins = current.coins - cost)
+        val newCoins = current.coins - cost
+        _session.value = current.copy(coins = newCoins)
+        if (current.role == UserRole.STUDENT) {
+            savedStudentCoins = newCoins
+            persist()
+        }
         return true
     }
 
@@ -74,7 +106,8 @@ object SessionRepository {
         linkedin: String,
         skills: String
     ) {
-        _session.value = _session.value?.copy(name = name)
+        val current = _session.value
+        _session.value = current?.copy(name = name)
         _academicProfile.value = _academicProfile.value.copy(
             phone = phone,
             bio = bio,
@@ -82,9 +115,80 @@ object SessionRepository {
             linkedin = linkedin,
             skills = skills
         )
+        if (current?.role == UserRole.STUDENT || current == null) {
+            savedStudentName = name
+            persist()
+        }
     }
 
     fun signOut() {
         _session.value = null
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        val cur = _session.value?.takeIf { it.role == UserRole.STUDENT }
+        val acad = _academicProfile.value
+        appendLine(
+            PersistenceCodec.joinFields(
+                "ST",
+                cur?.name ?: savedStudentName ?: "Aarav Kumar",
+                cur?.xp ?: savedStudentXp ?: 1450,
+                cur?.coins ?: savedStudentCoins ?: 320,
+                cur?.currentStreak ?: savedCurrentStreak ?: 7,
+                cur?.longestStreak ?: savedLongestStreak ?: 14
+            )
+        )
+        appendLine(
+            PersistenceCodec.joinFields(
+                "AP",
+                acad.studentId, acad.batch, acad.semester,
+                acad.phone, acad.bio, acad.github, acad.linkedin, acad.skills
+            )
+        )
+    }
+
+    internal fun restoreState(raw: String) {
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "ST" -> if (p.size >= 6) {
+                        savedStudentName = p[1]
+                        savedStudentXp = p[2].toInt()
+                        savedStudentCoins = p[3].toInt()
+                        savedCurrentStreak = p[4].toInt()
+                        savedLongestStreak = p[5].toInt()
+                    }
+                    "AP" -> if (p.size >= 9) {
+                        _academicProfile.value = StudentAcademicProfile(
+                            studentId = p[1],
+                            batch = p[2],
+                            semester = p[3].toInt(),
+                            phone = p[4],
+                            bio = p[5],
+                            github = p[6],
+                            linkedin = p[7],
+                            skills = p[8]
+                        )
+                    }
+                }
+            }
+        }
+        val active = _session.value
+        if (active != null && active.role == UserRole.STUDENT) {
+            val xp = savedStudentXp ?: active.xp
+            _session.value = active.copy(
+                name = savedStudentName ?: active.name,
+                xp = xp,
+                coins = savedStudentCoins ?: active.coins,
+                level = levelForXp(xp),
+                currentStreak = savedCurrentStreak ?: active.currentStreak,
+                longestStreak = savedLongestStreak ?: active.longestStreak
+            )
+        }
     }
 }

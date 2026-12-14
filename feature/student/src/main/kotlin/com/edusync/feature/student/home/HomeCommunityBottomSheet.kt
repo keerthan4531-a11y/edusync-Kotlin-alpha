@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
@@ -92,22 +94,24 @@ class HomeCommunityBottomSheet : BottomSheetDialogFragment() {
         PageMotionBlueprint.attachTactileScalePress(cb.btnSortLeaderboard)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.badges.collect { list ->
-                badgesAdapter.submitList(list)
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            StudentRepository.leaderboard.collect { list ->
-                latestLeaderboard = list
-                renderLeaderboard(list)
-            }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            SessionRepository.session.collect {
-                if (latestLeaderboard.isNotEmpty()) {
-                    renderLeaderboard(latestLeaderboard)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    StudentRepository.badges.collect { list ->
+                        badgesAdapter.submitList(list)
+                    }
+                }
+                launch {
+                    StudentRepository.leaderboard.collect { list ->
+                        latestLeaderboard = list
+                        renderLeaderboard(list)
+                    }
+                }
+                launch {
+                    SessionRepository.session.collect {
+                        if (latestLeaderboard.isNotEmpty()) {
+                            renderLeaderboard(latestLeaderboard)
+                        }
+                    }
                 }
             }
         }
@@ -120,7 +124,7 @@ class HomeCommunityBottomSheet : BottomSheetDialogFragment() {
         val syncedList = if (currentSession != null) {
             list.map { entry ->
                 if (entry.id == currentSession.id) {
-                    val liveLevel = (currentSession.xp / 500) + 1
+                    val liveLevel = SessionRepository.levelForXp(currentSession.xp)
                     entry.copy(xp = currentSession.xp, level = liveLevel)
                 } else {
                     entry

@@ -12,7 +12,9 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.EnginePreference
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.student.databinding.FragmentUiAppearanceBinding
 
 class UiAppearanceFragment : Fragment() {
@@ -31,7 +33,18 @@ class UiAppearanceFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.btnBackUi.setOnClickListener { parentFragmentManager.popBackStack() }
+        if (parentFragmentManager.backStackEntryCount > 0) {
+            binding.btnBackUi.visibility = View.GONE
+        } else {
+            binding.btnBackUi.setOnClickListener { parentFragmentManager.popBackStack() }
+        }
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
 
         binding.cardStyleLiquidGlass.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS) }
         binding.cardStyleLiquidGlassBlack.setOnClickListener { selectStyle(ThemeManager.UiStyle.LIQUID_GLASS_BLACK) }

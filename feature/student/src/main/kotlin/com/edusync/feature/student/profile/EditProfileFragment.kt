@@ -7,6 +7,9 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.feature.student.common.StudentUiLogic
 import com.edusync.feature.student.databinding.FragmentEditProfileBinding
 
 class EditProfileFragment : Fragment() {
@@ -36,19 +39,54 @@ class EditProfileFragment : Fragment() {
         binding.etLinkedin.setText(acad.linkedin)
         binding.etSkills.setText(acad.skills)
 
-        binding.btnBackProfile.setOnClickListener { parentFragmentManager.popBackStack() }
+        if (parentFragmentManager.backStackEntryCount > 0) {
+            binding.btnBackProfile.visibility = View.GONE
+        } else {
+            binding.btnBackProfile.setOnClickListener { parentFragmentManager.popBackStack() }
+        }
+
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
 
         binding.btnSaveProfile.setOnClickListener {
-            SessionRepository.updateProfile(
-                name = binding.etName.text?.toString()?.trim().orEmpty().ifEmpty { user?.name.orEmpty() },
-                phone = binding.etPhone.text?.toString()?.trim().orEmpty(),
-                bio = binding.etBio.text?.toString()?.trim().orEmpty(),
-                github = binding.etGithub.text?.toString()?.trim().orEmpty(),
-                linkedin = binding.etLinkedin.text?.toString()?.trim().orEmpty(),
-                skills = binding.etSkills.text?.toString()?.trim().orEmpty()
-            )
-            GlassToast.show(requireContext(), "Profile updated!")
-            parentFragmentManager.popBackStack()
+            val name = binding.etName.text?.toString()?.trim().orEmpty()
+            val phone = binding.etPhone.text?.toString()?.trim().orEmpty()
+            val bio = binding.etBio.text?.toString()?.trim().orEmpty()
+            val github = binding.etGithub.text?.toString()?.trim().orEmpty()
+            val linkedin = binding.etLinkedin.text?.toString()?.trim().orEmpty()
+            val skills = binding.etSkills.text?.toString()?.trim().orEmpty()
+
+            when {
+                !StudentUiLogic.isValidName(name) -> {
+                    GlassToast.show(requireContext(), "Enter your full name (at least 2 characters)")
+                }
+                !StudentUiLogic.isValidOptionalPhone(phone) -> {
+                    GlassToast.show(requireContext(), "Enter a valid phone number (7–15 digits)")
+                }
+                !StudentUiLogic.isValidOptionalHttpsUrl(github) -> {
+                    GlassToast.show(requireContext(), "GitHub URL must start with https://")
+                }
+                !StudentUiLogic.isValidOptionalHttpsUrl(linkedin) -> {
+                    GlassToast.show(requireContext(), "LinkedIn URL must start with https://")
+                }
+                else -> {
+                    SessionRepository.updateProfile(
+                        name = name,
+                        phone = phone,
+                        bio = bio,
+                        github = github,
+                        linkedin = linkedin,
+                        skills = skills
+                    )
+                    GlassToast.show(requireContext(), "Profile updated!")
+                    parentFragmentManager.popBackStack()
+                }
+            }
         }
     }
 

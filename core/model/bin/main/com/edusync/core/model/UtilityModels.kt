@@ -83,7 +83,7 @@ data class StudentAcademicProfile(
     val semester: Int = 5,
     val phone: String = "+91 98765 43210",
     val bio: String = "Building full-stack & mobile skills step by step.",
-    val github: String = "github.com/aarav-dev",
-    val linkedin: String = "linkedin.com/in/aarav-kumar",
+    val github: String = "https://github.com/aarav-dev",
+    val linkedin: String = "https://linkedin.com/in/aarav-kumar",
     val skills: String = "Kotlin, Python, Data Structures, SQL"
 )

@@ -24,16 +24,20 @@ import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.LazySectionInflator
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LeaderboardEntry
 import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.classrooms.ClassroomsFragment
+import com.edusync.feature.student.common.StudentUiLogic
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
+import com.edusync.feature.student.databinding.LayoutStudentHomeBelowFoldBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.stages.LearningPathFragment
 import com.edusync.feature.student.stages.StagesFragment
@@ -44,6 +48,7 @@ class StudentHomeFragment : Fragment() {
 
     private var _binding: FragmentStudentHomeBinding? = null
     private val binding get() = _binding!!
+    private var _belowFoldBinding: LayoutStudentHomeBelowFoldBinding? = null
 
     private val badgesAdapter = BadgesAdapter()
     private var latestBadgeCount = 0
@@ -102,6 +107,23 @@ class StudentHomeFragment : Fragment() {
             }
         }
 
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.scrollHome,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (116 * density).toInt()
+        )
+        binding.ptrHome.setOnRefreshListener {
+            binding.ptrHome.postDelayed({
+                if (_binding != null) {
+                    updateCommunityPreview()
+                    binding.ptrHome.finishRefreshing()
+                    GlassToast.show(ctx, "Home telemetry refreshed")
+                }
+            }, 340L)
+        }
+
         // Apple iOS 26 touch-reactive specular gloss + spring gel-press on Hero Glass Pedestal
         LiquidGlassShaderKit.attachGelPressAndSpecular(binding.heroGlassCard) { x, y, strength ->
             binding.heroGlassCard.setTouchSpecular(x, y, strength)
@@ -113,7 +135,6 @@ class StudentHomeFragment : Fragment() {
             binding.bentoLearningPath,
             binding.bentoAlerts,
             binding.focusTaskAssignment,
-            binding.cardCommunityTeaser,
             binding.challengeEasyRow,
             binding.challengeMediumRow,
             binding.challengeHardRow
@@ -132,27 +153,43 @@ class StudentHomeFragment : Fragment() {
             }
         }
 
-        // Recent Badges Horizontal Carousel
-        binding.rvHomeBadges.apply {
-            layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
-            adapter = badgesAdapter
-        }
+        // Deferred below-the-fold inflation after first frame (Campus Standings, Badges carousel, Spotlight)
+        LazySectionInflator.inflateAfterFirstFrame(binding.root, binding.stubHomeBelowFold) { inflated ->
+            if (_binding == null || !isAdded) return@inflateAfterFirstFrame
+            val below = LayoutStudentHomeBelowFoldBinding.bind(inflated)
+            _belowFoldBinding = below
 
-        // Compact Spotlight Horizontal Slider with smooth scale-focus
-        binding.rvPromoSlider.apply {
-            layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
-            adapter = PromoSliderAdapter(StudentRepository.promoSlides) {
-                Haptics.nav(this, dragging = false)
-                navigate(StagesFragment(), "stages")
+            PageMotionBlueprint.attachTactileScalePress(below.cardCommunityTeaser)
+            below.cardCommunityTeaser.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                openCommunitySheet()
             }
-            onFlingListener = null
-            PagerSnapHelper().attachToRecyclerView(this)
+            below.btnSeeAllBadges.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                openCommunitySheet()
+            }
+
+            below.rvHomeBadges.apply {
+                layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
+                adapter = badgesAdapter
+            }
+
+            below.rvPromoSlider.apply {
+                layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
+                adapter = PromoSliderAdapter(StudentRepository.promoSlides) {
+                    Haptics.nav(this, dragging = false)
+                    navigate(StagesFragment(), "stages")
+                }
+                onFlingListener = null
+                PagerSnapHelper().attachToRecyclerView(this)
+            }
+            below.promoPageIndicator.attachToRecyclerView(
+                below.rvPromoSlider,
+                StudentRepository.promoSlides.size
+            )
+            PageMotionBlueprint.attachPromoScaleFocus(below.rvPromoSlider)
+            updateCommunityPreview()
         }
-        binding.promoPageIndicator.attachToRecyclerView(
-            binding.rvPromoSlider,
-            StudentRepository.promoSlides.size
-        )
-        PageMotionBlueprint.attachPromoScaleFocus(binding.rvPromoSlider)
 
         // Interactive Daily Challenges (confetti burst + spring pop + XP/Coins reward)
         binding.challengeEasyRow.setOnClickListener {
@@ -202,14 +239,6 @@ class StudentHomeFragment : Fragment() {
             Haptics.nav(it, dragging = false)
             navigate(ClassroomsFragment(), "classes")
         }
-        binding.cardCommunityTeaser.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            openCommunitySheet()
-        }
-        binding.btnSeeAllBadges.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            openCommunitySheet()
-        }
 
         val dayPills = listOf(
             binding.dayPill0,
@@ -240,13 +269,11 @@ class StudentHomeFragment : Fragment() {
                             binding.tvHomeSubGreeting.text = "TODAY  •  ${session.departmentName.uppercase()}"
                             binding.tvHeaderStreakPill.text = "${session.currentStreak}d"
 
-                            val level = (session.xp / 500) + 1
-                            val intoLevel = session.xp % 500
-                            val ringPercent = ((intoLevel * 100) / 500).coerceIn(8, 100)
+                            val progress = StudentUiLogic.computeLevelProgress(session.xp, minPercent = 8)
 
-                            binding.tvRingLevel.text = "LV $level"
-                            binding.tvRingPercent.text = "$ringPercent% XP"
-                            binding.xpRingHome.setProgressPercent(ringPercent, animate = true)
+                            binding.tvRingLevel.text = "LV ${progress.level}"
+                            binding.tvRingPercent.text = "${progress.percent}% XP"
+                            binding.xpRingHome.setProgressPercent(progress.percent, animate = true)
 
                             val activeStage = LearningStage.entries.lastOrNull { session.xp >= it.unlockXp }
                                 ?: LearningStage.entries.first()
@@ -385,12 +412,12 @@ class StudentHomeFragment : Fragment() {
     }
 
     private fun updateCommunityPreview() {
-        val b = _binding ?: return
+        val b = _belowFoldBinding ?: return
         val session = SessionRepository.session.value
         val synced = if (session != null) {
             latestLeaderboard.map { entry ->
                 if (entry.id == session.id) {
-                    entry.copy(xp = session.xp, level = (session.xp / 500) + 1)
+                    entry.copy(xp = session.xp, level = SessionRepository.levelForXp(session.xp))
                 } else {
                     entry
                 }
@@ -451,6 +478,7 @@ class StudentHomeFragment : Fragment() {
     override fun onDestroyView() {
         renderedActiveDays = -1
         super.onDestroyView()
+        _belowFoldBinding = null
         _binding = null
     }
 }

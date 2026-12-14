@@ -21,7 +21,8 @@ internal object OpenAiHttpClient {
         systemPrompt: String,
         userPrompt: String,
         bearerToken: String = "",
-        timeoutMs: Int = 20000
+        timeoutMs: Int = 20000,
+        maxTokens: Int? = null
     ): HttpCallResult {
         val start = System.currentTimeMillis()
         var conn: HttpURLConnection? = null
@@ -44,6 +45,9 @@ internal object OpenAiHttpClient {
                 append("{")
                 append("\"model\":\"").append(escapeJson(model)).append("\",")
                 append("\"stream\":false,")
+                if (maxTokens != null && maxTokens > 0) {
+                    append("\"max_tokens\":").append(maxTokens).append(",")
+                }
                 append("\"messages\":[")
                 if (systemPrompt.isNotBlank()) {
                     append("{\"role\":\"system\",\"content\":\"").append(escapeJson(systemPrompt)).append("\"},")
@@ -90,6 +94,7 @@ internal object OpenAiHttpClient {
         userPrompt: String,
         bearerToken: String = "",
         timeoutMs: Int = 25000,
+        maxTokens: Int? = null,
         onDelta: (String) -> Unit
     ): HttpCallResult {
         val start = System.currentTimeMillis()
@@ -113,6 +118,9 @@ internal object OpenAiHttpClient {
                 append("{")
                 append("\"model\":\"").append(escapeJson(model)).append("\",")
                 append("\"stream\":true,")
+                if (maxTokens != null && maxTokens > 0) {
+                    append("\"max_tokens\":").append(maxTokens).append(",")
+                }
                 append("\"messages\":[")
                 if (systemPrompt.isNotBlank()) {
                     append("{\"role\":\"system\",\"content\":\"").append(escapeJson(systemPrompt)).append("\"},")

@@ -9,14 +9,19 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.feature.student.common.StudentUiLogic
 import com.edusync.feature.student.databinding.FragmentProfileBinding
 import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.settings.SettingsFragment
@@ -45,6 +50,13 @@ class ProfileFragment : Fragment() {
 
         binding.xpRingProfile.setStrokeWidthDp(5.5f)
         val ctx = requireContext()
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.root)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.root,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (108 * density).toInt()
+        )
         binding.tvCurrentEngineMeta.text =
             "${ThemeManager.getUiStyle(ctx).title}  •  ${AdaptiveUiEngine.getActiveTier(ctx).badgeLabel}"
 
@@ -95,35 +107,35 @@ class ProfileFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            combine(SessionRepository.session, SessionRepository.academicProfile) { user, acad ->
-                user to acad
-            }.collect { (user, acad) ->
-                if (user != null) {
-                    val nf = NumberFormat.getInstance()
-                    binding.tvAvatarInitial.text = user.name.firstOrNull()?.uppercase() ?: "S"
-                    binding.tvProfileName.text = user.name
-                    binding.tvProfileMeta.text = "${user.role.displayName}  •  ${user.departmentName}"
-                    binding.tvProfileBio.text = acad.bio.ifBlank { "Focused on continuous learning & projects" }
-                    UiMotionKit.animateNumberCountUp(binding.tvProfileXp, user.xp)
-                    UiMotionKit.animateNumberCountUp(binding.tvProfileCoins, user.coins)
-                    UiMotionKit.animateNumberCountUp(binding.tvProfileStreak, user.currentStreak, suffix = "d", useGrouping = false)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(SessionRepository.session, SessionRepository.academicProfile) { user, acad ->
+                    user to acad
+                }.collect { (user, acad) ->
+                    if (user != null) {
+                        val nf = NumberFormat.getInstance()
+                        binding.tvAvatarInitial.text = user.name.firstOrNull()?.uppercase() ?: "S"
+                        binding.tvProfileName.text = user.name
+                        binding.tvProfileMeta.text = "${user.role.displayName}  •  ${user.departmentName}"
+                        binding.tvProfileBio.text = acad.bio.ifBlank { "Focused on continuous learning & projects" }
+                        UiMotionKit.animateNumberCountUp(binding.tvProfileXp, user.xp)
+                        UiMotionKit.animateNumberCountUp(binding.tvProfileCoins, user.coins)
+                        UiMotionKit.animateNumberCountUp(binding.tvProfileStreak, user.currentStreak, suffix = "d", useGrouping = false)
 
-                    val level = (user.xp / 500) + 1
-                    val intoLevel = user.xp % 500
-                    val progressPct = ((intoLevel * 100) / 500).coerceIn(6, 100)
-                    binding.tvProfileLevelLabel.text = "Level $level"
-                    binding.tvProfileNextLevel.text = "$intoLevel / 500 XP to Lv ${level + 1}"
-                    PageMotionBlueprint.animateProgressFill(binding.pbProfileLevel, progressPct)
-                    binding.xpRingProfile.setProgressPercent(progressPct, animate = true)
+                        val progress = StudentUiLogic.computeLevelProgress(user.xp, minPercent = 6)
+                        binding.tvProfileLevelLabel.text = "Level ${progress.level}"
+                        binding.tvProfileNextLevel.text = "${progress.xpIntoLevel} / ${progress.xpPerLevel} XP to Lv ${progress.level + 1}"
+                        PageMotionBlueprint.animateProgressFill(binding.pbProfileLevel, progress.percent)
+                        binding.xpRingProfile.setProgressPercent(progress.percent, animate = true)
 
-                    binding.tvProfileStudentId.text = acad.studentId
-                    binding.tvProfileBatch.text = "${acad.batch}  •  Sem ${acad.semester}"
-                    binding.tvProfileEmail.text = user.email
-                    binding.tvProfilePhone.text = acad.phone
-                    binding.tvProfileSkills.text = acad.skills
-                    renderSkillChips(acad.skills)
-                    binding.tvProfileGithub.text = acad.github
-                    binding.tvProfileLinkedin.text = acad.linkedin
+                        binding.tvProfileStudentId.text = acad.studentId
+                        binding.tvProfileBatch.text = "${acad.batch}  •  Sem ${acad.semester}"
+                        binding.tvProfileEmail.text = user.email
+                        binding.tvProfilePhone.text = acad.phone
+                        binding.tvProfileSkills.text = acad.skills
+                        renderSkillChips(acad.skills)
+                        binding.tvProfileGithub.text = acad.github
+                        binding.tvProfileLinkedin.text = acad.linkedin
+                    }
                 }
             }
         }

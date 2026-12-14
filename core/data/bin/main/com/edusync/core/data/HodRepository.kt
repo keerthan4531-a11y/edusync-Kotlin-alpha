@@ -8,8 +8,11 @@ import com.edusync.core.model.HodCourse
 import com.edusync.core.model.HodDepartmentSettings
 import com.edusync.core.model.HodFacultyMember
 import com.edusync.core.model.HodReportItem
+import com.edusync.core.model.HodResearchMetric
 import com.edusync.core.model.HodResourceItem
+import com.edusync.core.model.HodStudentCohort
 import com.edusync.core.model.HodSyllabusTopic
+import com.edusync.core.model.LeaveStatus
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,6 +82,21 @@ object HodRepository {
         HodResourceItem("res5", "Epson EB-X41", "XGA Projector", "EP-PR-882", "Other", "Room 302", "Available", "May 20, 2025")
     )
 
+    private fun seedCohorts() = listOf(
+        HodStudentCohort(1, "1st Year (Sem 1-2)", 180, 7.9, 91, 96),
+        HodStudentCohort(2, "2nd Year (Sem 3-4)", 172, 8.2, 89, 93),
+        HodStudentCohort(3, "3rd Year (Sem 5-6)", 164, 8.4, 87, 90),
+        HodStudentCohort(4, "4th Year (Sem 7-8)", 156, 8.7, 85, 95)
+    )
+
+    private fun seedResearch() = listOf(
+        HodResearchMetric("hf3", "Dr. Meera Nair", 14, 248, 3, 28.5),
+        HodResearchMetric("hf1", "Dr. Priya Sharma", 11, 192, 3, 22.0),
+        HodResearchMetric("hf5", "Dr. Sunita Rao", 8, 134, 2, 14.5),
+        HodResearchMetric("hf2", "Dr. Arun Kumar", 6, 98, 2, 11.0),
+        HodResearchMetric("hf4", "Dr. Rajan Pillai", 5, 86, 1, 9.5)
+    )
+
     private val _faculty = seedFaculty().toMutableList()
     private val _approvals = seedApprovals().toMutableList()
     private val _courses = seedCourses().toMutableList()
@@ -86,6 +104,8 @@ object HodRepository {
     private val _calendar = seedCalendar().toMutableList()
     private val _reports = seedReports().toMutableList()
     private val _resources = seedResources().toMutableList()
+    private val _cohorts = seedCohorts().toMutableList()
+    private val _research = seedResearch().toMutableList()
 
     private val _facultyState = MutableStateFlow(_faculty.toList())
     val facultyState: StateFlow<List<HodFacultyMember>> = _facultyState.asStateFlow()
@@ -110,6 +130,12 @@ object HodRepository {
 
     private val _settingsState = MutableStateFlow(HodDepartmentSettings())
     val settingsState: StateFlow<HodDepartmentSettings> = _settingsState.asStateFlow()
+
+    private val _cohortsState = MutableStateFlow(_cohorts.toList())
+    val cohortsState: StateFlow<List<HodStudentCohort>> = _cohortsState.asStateFlow()
+
+    private val _researchState = MutableStateFlow(_research.toList())
+    val researchState: StateFlow<List<HodResearchMetric>> = _researchState.asStateFlow()
 
     val settings: HodDepartmentSettings get() = _settingsState.value
 
@@ -152,6 +178,8 @@ object HodRepository {
         _calendar.apply { clear(); addAll(seedCalendar()) }
         _reports.apply { clear(); addAll(seedReports()) }
         _resources.apply { clear(); addAll(seedResources()) }
+        _cohorts.apply { clear(); addAll(seedCohorts()) }
+        _research.apply { clear(); addAll(seedResearch()) }
         _settingsState.value = HodDepartmentSettings()
         emitAll()
         if (clearStore) saveStore = null else persist()
@@ -210,6 +238,7 @@ object HodRepository {
         val idx = _approvals.indexOfFirst { it.id == id }
         if (idx >= 0) {
             _approvals[idx] = _approvals[idx].copy(status = status)
+            syncApprovalDecisionToFaculty(id, status)
             _approvalsState.value = _approvals.toList()
             persist()
         }
@@ -221,6 +250,7 @@ object HodRepository {
         _approvals.forEachIndexed { idx, item ->
             if (item.status == ApprovalStatus.PENDING) {
                 _approvals[idx] = item.copy(status = ApprovalStatus.APPROVED)
+                syncApprovalDecisionToFaculty(item.id, ApprovalStatus.APPROVED)
                 count++
             }
         }
@@ -231,7 +261,27 @@ object HodRepository {
         return count
     }
 
+    private fun syncApprovalDecisionToFaculty(approvalId: String, status: ApprovalStatus) {
+        val leaveStatus = when (status) {
+            ApprovalStatus.APPROVED -> LeaveStatus.APPROVED
+            ApprovalStatus.REJECTED -> LeaveStatus.REJECTED
+            ApprovalStatus.PENDING -> LeaveStatus.PENDING
+        }
+        when {
+            approvalId.startsWith("hod_fl_") -> {
+                FacultyRepository.updateFacultyLeaveStatus(approvalId.removePrefix("hod_fl_"), leaveStatus)
+            }
+            approvalId.startsWith("hod_sl_") -> {
+                val remark = if (status == ApprovalStatus.APPROVED) "Approved by HOD" else "Reviewed by HOD"
+                FacultyRepository.updateStudentLeave(approvalId.removePrefix("hod_sl_"), leaveStatus, remark)
+            }
+        }
+    }
+
     fun courses(): List<HodCourse> = _coursesState.value
+
+    fun coursesGroupedByYear(): Map<Int, List<HodCourse>> =
+        courses().groupBy { it.year }.toSortedMap()
 
     @Synchronized
     fun addCourse(
@@ -247,22 +297,68 @@ object HodRepository {
         val cleanTitle = title.trim()
         if (cleanCode.isEmpty() || cleanTitle.isEmpty()) return false
         if (_courses.any { it.code.equals(cleanCode, ignoreCase = true) }) return false
-        _courses.add(
-            0,
-            HodCourse(
-                code = cleanCode,
-                title = cleanTitle,
-                credits = credits.coerceIn(1, 10),
-                year = year.coerceIn(1, 4),
-                sem = sem.coerceIn(1, 8),
-                type = type.trim().ifEmpty { "Core" },
-                faculty = faculty.trim().ifEmpty { "Unassigned" },
-                status = "Active"
-            )
+        val cleanFaculty = faculty.trim().ifEmpty { "Unassigned" }
+        val status = if (cleanFaculty.equals("Unassigned", ignoreCase = true)) "Pending" else "Active"
+        val created = HodCourse(
+            code = cleanCode,
+            title = cleanTitle,
+            credits = credits.coerceIn(1, 10),
+            year = year.coerceIn(1, 4),
+            sem = sem.coerceIn(1, 8),
+            type = type.trim().ifEmpty { "Core" },
+            faculty = cleanFaculty,
+            status = status
         )
+        _courses.add(0, created)
+        if (status == "Active") {
+            FacultyRepository.syncCourseFromHod(
+                code = created.code,
+                title = created.title,
+                facultyName = created.faculty,
+                sem = created.sem,
+                academicYear = _settingsState.value.academicYear
+            )
+        }
         _coursesState.value = _courses.toList()
         persist()
         return true
+    }
+
+    @Synchronized
+    fun assignCourseFacultyAndStatus(code: String, faculty: String, status: String): Boolean {
+        val idx = _courses.indexOfFirst { it.code.equals(code.trim(), ignoreCase = true) }
+        if (idx < 0) return false
+        val cleanFaculty = faculty.trim().ifEmpty { "Unassigned" }
+        val resolvedStatus = when {
+            status.equals("Active", ignoreCase = true) -> "Active"
+            status.equals("Pending", ignoreCase = true) -> "Pending"
+            else -> if (cleanFaculty.equals("Unassigned", ignoreCase = true)) "Pending" else "Active"
+        }
+        val updated = _courses[idx].copy(faculty = cleanFaculty, status = resolvedStatus)
+        _courses[idx] = updated
+        if (resolvedStatus == "Active" && !cleanFaculty.equals("Unassigned", ignoreCase = true)) {
+            FacultyRepository.syncCourseFromHod(
+                code = updated.code,
+                title = updated.title,
+                facultyName = updated.faculty,
+                sem = updated.sem,
+                academicYear = _settingsState.value.academicYear
+            )
+        }
+        _coursesState.value = _courses.toList()
+        persist()
+        return true
+    }
+
+    @Synchronized
+    fun toggleCourseStatus(code: String): String {
+        val idx = _courses.indexOfFirst { it.code.equals(code.trim(), ignoreCase = true) }
+        if (idx < 0) return ""
+        val next = if (_courses[idx].status.equals("Active", ignoreCase = true)) "Pending" else "Active"
+        _courses[idx] = _courses[idx].copy(status = next)
+        _coursesState.value = _courses.toList()
+        persist()
+        return next
     }
 
     fun syllabus(): List<HodSyllabusTopic> = _syllabusState.value
@@ -416,6 +512,74 @@ object HodRepository {
         persist()
     }
 
+    fun cohorts(): List<HodStudentCohort> = _cohortsState.value
+
+    fun researchMetrics(): List<HodResearchMetric> = _researchState.value
+
+    /** Synchronizes cross-portal leave requests & department metrics from sibling repositories. */
+    @Synchronized
+    fun refreshFromSync() {
+        var approvalsChanged = false
+        FacultyRepository.facultyLeaves().forEach { leave ->
+            val syncId = "hod_fl_${leave.id}"
+            val mappedStatus = mapLeaveStatus(leave.status)
+            val existingIdx = _approvals.indexOfFirst { it.id == syncId }
+            if (existingIdx < 0 && mappedStatus == ApprovalStatus.PENDING) {
+                _approvals.add(
+                    0,
+                    HodApprovalItem(
+                        id = syncId,
+                        title = "${leave.leaveType.name} Leave — ${leave.dateRange}",
+                        type = "Faculty Leave",
+                        requester = leave.substituteName.ifBlank { "Faculty Member" },
+                        priority = ApprovalPriority.HIGH,
+                        status = mappedStatus,
+                        submitted = "Today",
+                        due = leave.dateRange,
+                        description = "${leave.reason} · Slots: ${leave.affectedSlots}"
+                    )
+                )
+                approvalsChanged = true
+            } else if (existingIdx >= 0 && _approvals[existingIdx].status != mappedStatus) {
+                _approvals[existingIdx] = _approvals[existingIdx].copy(status = mappedStatus)
+                approvalsChanged = true
+            }
+        }
+        FacultyRepository.studentLeaves().forEach { req ->
+            val syncId = "hod_sl_${req.id}"
+            val mappedStatus = mapLeaveStatus(req.status)
+            val existingIdx = _approvals.indexOfFirst { it.id == syncId }
+            if (existingIdx < 0 && req.status == LeaveStatus.FORWARDED_TO_HOD) {
+                _approvals.add(
+                    0,
+                    HodApprovalItem(
+                        id = syncId,
+                        title = "Student Leave — ${req.studentName} (${req.rollNumber})",
+                        type = "Forwarded Student Leave",
+                        requester = req.classroomName,
+                        priority = ApprovalPriority.MEDIUM,
+                        status = ApprovalStatus.PENDING,
+                        submitted = "Today",
+                        due = req.dateRange,
+                        description = req.reason
+                    )
+                )
+                approvalsChanged = true
+            } else if (existingIdx >= 0 && _approvals[existingIdx].status != mappedStatus) {
+                _approvals[existingIdx] = _approvals[existingIdx].copy(status = mappedStatus)
+                approvalsChanged = true
+            }
+        }
+        emitAll()
+        if (approvalsChanged) persist()
+    }
+
+    private fun mapLeaveStatus(status: LeaveStatus): ApprovalStatus = when (status) {
+        LeaveStatus.PENDING, LeaveStatus.FORWARDED_TO_HOD -> ApprovalStatus.PENDING
+        LeaveStatus.APPROVED -> ApprovalStatus.APPROVED
+        LeaveStatus.REJECTED -> ApprovalStatus.REJECTED
+    }
+
     private fun emitAll() {
         _facultyState.value = _faculty.toList()
         _approvalsState.value = _approvals.toList()
@@ -424,6 +588,8 @@ object HodRepository {
         _calendarState.value = _calendar.toList()
         _reportsState.value = _reports.toList()
         _resourcesState.value = _resources.toList()
+        _cohortsState.value = _cohorts.toList()
+        _researchState.value = _research.toList()
     }
 
     private fun persist() {
@@ -454,6 +620,12 @@ object HodRepository {
         _resources.forEach { x ->
             appendLine(joinFields("X", x.id, x.name, x.model, x.serial, x.category, x.location, x.status, x.lastMaintenance))
         }
+        _cohorts.forEach { h ->
+            appendLine(joinFields("H", h.year, h.yearLabel, h.studentCount, h.avgGpa, h.attendancePercent, h.completionPercent))
+        }
+        _research.forEach { m ->
+            appendLine(joinFields("M", m.facultyId, m.facultyName, m.publications, m.citations, m.activeProjects, m.grantsLakhs))
+        }
         val s = _settingsState.value
         appendLine(joinFields("S", s.deptName, s.deptCode, s.email, s.building, s.room, s.campus, s.academicYear, s.semWeeks))
     }
@@ -466,6 +638,8 @@ object HodRepository {
         val cal = mutableListOf<HodCalendarEvent>()
         val rep = mutableListOf<HodReportItem>()
         val res = mutableListOf<HodResourceItem>()
+        val coh = mutableListOf<HodStudentCohort>()
+        val mtr = mutableListOf<HodResearchMetric>()
         var parsedSettings: HodDepartmentSettings? = null
 
         raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
@@ -479,6 +653,8 @@ object HodRepository {
                     "E" -> if (p.size >= 4) cal += HodCalendarEvent(p[1], p[2], p[3])
                     "R" -> if (p.size >= 9) rep += HodReportItem(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
                     "X" -> if (p.size >= 9) res += HodResourceItem(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8])
+                    "H" -> if (p.size >= 7) coh += HodStudentCohort(p[1].toInt(), p[2], p[3].toInt(), p[4].toDouble(), p[5].toInt(), p[6].toInt())
+                    "M" -> if (p.size >= 7) mtr += HodResearchMetric(p[1], p[2], p[3].toInt(), p[4].toInt(), p[5].toInt(), p[6].toDouble())
                     "S" -> if (p.size >= 9) parsedSettings = HodDepartmentSettings(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8].toInt())
                 }
             }
@@ -490,6 +666,8 @@ object HodRepository {
         if (cal.isNotEmpty()) _calendar.apply { clear(); addAll(cal) }
         if (rep.isNotEmpty()) _reports.apply { clear(); addAll(rep) }
         if (res.isNotEmpty()) _resources.apply { clear(); addAll(res) }
+        if (coh.isNotEmpty()) _cohorts.apply { clear(); addAll(coh) }
+        if (mtr.isNotEmpty()) _research.apply { clear(); addAll(mtr) }
         parsedSettings?.let { _settingsState.value = it }
         emitAll()
     }

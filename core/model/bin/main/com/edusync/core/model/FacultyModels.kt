@@ -126,6 +126,17 @@ data class AttendanceStat(
     val percentage: Int get() = if (total == 0) 0 else (present * 100) / total
 }
 
+data class AttendanceSession(
+    val id: String,
+    val classroomId: String,
+    val classroomName: String,
+    val date: String,
+    val slotLabel: String,
+    val presentCount: Int,
+    val totalCount: Int,
+    val timestamp: String
+)
+
 data class CoursePlan(
     val id: String,
     val subject: String,
@@ -133,7 +144,8 @@ data class CoursePlan(
     val semester: String,
     val academicYear: String,
     val fileName: String,
-    val uploadedAt: String
+    val uploadedAt: String,
+    val fileUri: String = ""
 )
 
 data class InternalMarkRecord(

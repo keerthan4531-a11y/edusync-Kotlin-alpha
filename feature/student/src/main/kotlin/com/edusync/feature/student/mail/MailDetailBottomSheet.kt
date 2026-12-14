@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.feature.student.common.StudentSheetHelper
 import com.edusync.feature.student.databinding.BottomSheetMailDetailBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
@@ -14,6 +15,11 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetMailDetailBinding? = null
     private val binding get() = _binding!!
+
+    override fun onStart() {
+        super.onStart()
+        StudentSheetHelper.applyWindowThemeAndIme(dialog)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -26,6 +32,7 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        StudentSheetHelper.styleSheetRoot(view) { _binding != null && isAdded }
         val mailId = arguments?.getString(ARG_MAIL_ID).orEmpty()
         val mail = MailAndNotifRepository.mails.value.find { it.id == mailId } ?: return
 

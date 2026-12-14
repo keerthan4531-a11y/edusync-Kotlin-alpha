@@ -25,6 +25,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
+import com.edusync.core.data.AiAdminRepository
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.HodRepository
 import com.edusync.core.data.SessionRepository
@@ -161,6 +162,15 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 binding.chipPrompt1.setOnClickListener { sendPrompt("Summarize my active classrooms, join codes, and student counts.") }
                 binding.chipPrompt2.setOnClickListener { sendPrompt("Prioritize pending assignment submissions to grade first.") }
                 binding.chipPrompt3.setOnClickListener { sendPrompt("Summarize pending student leaves, attendance sessions, and teaching workload.") }
+            }
+            UserRole.AI_ADMIN -> {
+                binding.tvAiSubtitle.text = "AI Admin Control • Live Gateway Telemetry"
+                binding.chipPrompt1.text = "Gateway Health"
+                binding.chipPrompt2.text = "Routing Audit"
+                binding.chipPrompt3.text = "Latency Report"
+                binding.chipPrompt1.setOnClickListener { sendPrompt("Give me a concise health summary of active tiers, failures, and guardrails.") }
+                binding.chipPrompt2.setOnClickListener { sendPrompt("Audit our Stage 1–4, Faculty, and HOD routing rules and failover priorities.") }
+                binding.chipPrompt3.setOnClickListener { sendPrompt("Analyze current P50 and P95 gateway latencies and error bottlenecks.") }
             }
             else -> {
                 binding.chipPrompt1.setOnClickListener { sendPrompt("Explain the Sliding Window technique with a clean example.") }
@@ -429,6 +439,10 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                     appendLine(FacultyRepository.buildAiSnapshotContext())
                     appendLine()
                 }
+                UserRole.AI_ADMIN -> {
+                    appendLine(AiAdminRepository.buildAiAdminSnapshotContext())
+                    appendLine()
+                }
                 else -> Unit
             }
             if (attachedCopy.isNotEmpty()) {
@@ -453,16 +467,19 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         val stage = when (role) {
             UserRole.HOD -> "HOD"
             UserRole.FACULTY -> "Faculty"
+            UserRole.AI_ADMIN -> "AI Admin"
             else -> "general"
         }
         val feature = when (role) {
             UserRole.HOD -> AiFeature.HOD_COMMAND
             UserRole.FACULTY -> AiFeature.FACULTY_COMMAND
+            UserRole.AI_ADMIN -> AiFeature.ADMIN_COMMAND
             else -> AiFeature.CHAT
         }
         val systemContext = when (role) {
             UserRole.HOD -> "You are INIXA HOD Intelligence, an executive academic assistant. Use concise Markdown headings and bulleted key-value lines. Never use Markdown pipe tables or emojis."
             UserRole.FACULTY -> "You are INIXA Faculty Intelligence, an academic teaching assistant with live classroom, submission, attendance, and leave context. Use concise Markdown headings and bulleted key-value lines. Never use Markdown pipe tables or emojis."
+            UserRole.AI_ADMIN -> "You are INIXA AI Admin Control Assistant with live gateway tier, routing, latency, and guardrail telemetry. Use concise Markdown headings and bulleted key-value lines. Never use Markdown pipe tables or emojis."
             else -> "You are INIXA Intelligence, EduSync's concise study & career co-pilot. Use clean Markdown headings and bulleted lists. Never use Markdown pipe tables or emojis."
         }
 
