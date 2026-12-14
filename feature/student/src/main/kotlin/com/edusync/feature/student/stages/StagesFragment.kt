@@ -21,6 +21,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.LowRamBitmapDecoder
@@ -32,6 +33,7 @@ import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.databinding.FragmentStagesBinding
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
@@ -70,9 +72,11 @@ class StagesFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                SessionRepository.session.collect { session ->
-                    renderStages(session?.xp ?: 0)
-                }
+                SessionRepository.session
+                    .distinctUntilChangedBy { it?.xp ?: 0 }
+                    .collect { session ->
+                        renderStages(session?.xp ?: 0)
+                    }
             }
         }
     }
@@ -228,6 +232,9 @@ class StagesFragment : Fragment() {
                 }
                 setOnClickListener {
                     Haptics.nav(it, dragging = false)
+                    if (!unlocked) {
+                        GlassToast.show(ctx, "Previewing Stage ${stage.number} (Unlocks at ${nf.format(stage.unlockXp)} XP)")
+                    }
                     when (stage) {
                         LearningStage.STAGE_1 -> openStage(com.edusync.feature.stage1.hub.Stage1HomeFragment(), "stage1")
                         LearningStage.STAGE_2 -> openStage(com.edusync.feature.stage2.hub.Stage2HomeFragment(), "stage2")

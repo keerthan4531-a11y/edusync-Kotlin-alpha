@@ -29,7 +29,7 @@ class MockInterviewFragment : Fragment() {
     private val micLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK && _binding != null) {
             val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (spoken.isNotEmpty()) binding.etInterviewAnswer.setText(spoken)
         }
@@ -48,7 +48,17 @@ class MockInterviewFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.btnBackInterview.setOnClickListener { parentFragmentManager.popBackStack() }
-        binding.tvInterviewQuestion.text = "Q${qIdx + 1}: ${Stage4Repository.mockInterviewQuestions[qIdx]}"
+        val bindQuestion = {
+            val total = Stage4Repository.mockInterviewQuestions.size
+            binding.tvInterviewQuestion.text =
+                "Q${qIdx + 1}/$total: ${Stage4Repository.mockInterviewQuestions[qIdx]}\n(Tap for next question)"
+        }
+        bindQuestion()
+        binding.tvInterviewQuestion.setOnClickListener {
+            qIdx = (qIdx + 1) % Stage4Repository.mockInterviewQuestions.size
+            binding.etInterviewAnswer.text?.clear()
+            bindQuestion()
+        }
 
         binding.btnInterviewMic.setOnClickListener {
             binding.interviewWaveform.setActive(true)
@@ -80,11 +90,14 @@ class MockInterviewFragment : Fragment() {
                 GlassToast.show(requireContext(), "Provide an answer first")
                 return@setOnClickListener
             }
+            binding.btnSubmitInterview.isEnabled = false
+            binding.tvInterviewFeedback.text = "AI Feedback: Evaluating your STAR response..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-4", AiFeature.MOCK_INTERVIEW, UserRole.STUDENT, answer)
                 )
                 if (_binding == null) return@launch
+                binding.btnSubmitInterview.isEnabled = true
                 binding.tvInterviewFeedback.text = "AI Feedback: ${res.message}"
                 PageMotionBlueprint.animateChatBubblePopIn(binding.tvInterviewFeedback)
             }

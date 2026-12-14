@@ -125,7 +125,7 @@ class HomeCommunityBottomSheet : BottomSheetDialogFragment() {
             list.map { entry ->
                 if (entry.id == currentSession.id) {
                     val liveLevel = SessionRepository.levelForXp(currentSession.xp)
-                    entry.copy(xp = currentSession.xp, level = liveLevel)
+                    entry.copy(name = currentSession.name, xp = currentSession.xp, level = liveLevel)
                 } else {
                     entry
                 }

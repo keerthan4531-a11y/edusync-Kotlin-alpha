@@ -34,20 +34,24 @@ class ProjectAiFragment : Fragment() {
 
         binding.btnAskProjectAi.setOnClickListener {
             val prompt = binding.etProjectAiPrompt.text?.toString()?.trim().orEmpty().ifEmpty { "Help with project" }
+            binding.tvProjectAiReply.text = "AI Assistant: Thinking..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-3", AiFeature.CHAT, UserRole.STUDENT, prompt)
                 )
+                if (_binding == null) return@launch
                 binding.tvProjectAiReply.text = "AI Assistant: ${res.message}"
             }
         }
 
         binding.btnGenIdeas.setOnClickListener {
             val topic = binding.etProjectAiPrompt.text?.toString()?.trim().orEmpty().ifEmpty { "Fullstack & Mobile" }
+            binding.tvProjectAiReply.text = "Idea Generator: Brainstorming..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-3", AiFeature.IDEA_GEN, UserRole.STUDENT, topic)
                 )
+                if (_binding == null) return@launch
                 binding.tvProjectAiReply.text = "Idea Generator: ${res.message}"
             }
         }

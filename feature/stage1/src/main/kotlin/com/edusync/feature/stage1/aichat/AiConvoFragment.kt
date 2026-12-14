@@ -12,7 +12,9 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
@@ -37,7 +39,7 @@ class AiConvoFragment : Fragment() {
     private val micLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK && _binding != null) {
             val text = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
             if (text.isNotEmpty()) {
                 binding.etChatMessage.setText(text)
@@ -98,10 +100,12 @@ class AiConvoFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage1Repository.chatMessages.collect { list ->
-                adapter.submitList(list)
-                if (list.isNotEmpty()) {
-                    binding.rvChatMessages.scrollToPosition(list.size - 1)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage1Repository.chatMessages.collect { list ->
+                    adapter.submitList(list)
+                    if (list.isNotEmpty()) {
+                        binding.rvChatMessages.scrollToPosition(list.size - 1)
+                    }
                 }
             }
         }

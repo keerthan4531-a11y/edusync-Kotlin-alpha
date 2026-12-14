@@ -17,6 +17,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -78,22 +79,13 @@ class ProjectWorkspaceFragment : Fragment() {
 
     private fun selectPane(pane: String) {
         activePane = pane
-        val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabPaneEditor to "editor",
             binding.tabPaneFiles to "files",
             binding.tabPaneAi to "ai",
             binding.tabPaneChat to "chat"
         ).forEach { (tab, key) ->
-            val selected = key == pane
-            tab.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-            )
-            tab.setTextColor(if (selected) onInverse else onSurface)
+            ThemeManager.applySelectableTab(tab, selected = key == pane)
         }
 
         when (pane) {
@@ -101,6 +93,11 @@ class ProjectWorkspaceFragment : Fragment() {
             "files" -> renderFilesPane()
             "ai" -> renderAiPane()
             "chat" -> renderChatPane()
+        }
+        binding.workspacePaneContainer.post {
+            if (_binding != null && isAdded) {
+                ThemeManager.reapplyAppearance(binding.workspacePaneContainer)
+            }
         }
     }
 
@@ -194,7 +191,9 @@ class ProjectWorkspaceFragment : Fragment() {
             setOnClickListener {
                 viewLifecycleOwner.lifecycleScope.launch {
                     val res = AiServiceLocator.gateway.executeCodeStub(file.language, etCode.text?.toString().orEmpty())
-                    GlassToast.show(ctx, res.statusText)
+                    if (_binding != null && isAdded) {
+                        GlassToast.show(requireContext(), res.statusText)
+                    }
                 }
             }
         }
@@ -289,10 +288,12 @@ class ProjectWorkspaceFragment : Fragment() {
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
                 layoutParams = LinearLayout.LayoutParams(0, (40 * density).toInt(), 1f).apply { marginEnd = (6 * density).toInt() }
                 setOnClickListener {
+                    tvReply.text = "$label: Analyzing..."
                     viewLifecycleOwner.lifecycleScope.launch {
                         val res = AiServiceLocator.gateway.generate(
                             AiRequest("stage-3", feat, UserRole.STUDENT, label)
                         )
+                        if (_binding == null || !isAdded) return@launch
                         tvReply.text = "$label: ${res.message}"
                     }
                 }

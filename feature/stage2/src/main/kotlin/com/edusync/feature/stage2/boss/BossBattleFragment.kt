@@ -30,8 +30,10 @@ class BossBattleFragment : Fragment() {
         binding.btnBackBoss.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.btnFightBoss.setOnClickListener {
             val code = binding.etBossCode.text?.toString().orEmpty()
+            binding.tvBossOutput.text = "Launching boss attack..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub("python", code)
+                if (_binding == null) return@launch
                 binding.tvBossOutput.text = "Boss Attack: ${res.statusText}"
             }
         }

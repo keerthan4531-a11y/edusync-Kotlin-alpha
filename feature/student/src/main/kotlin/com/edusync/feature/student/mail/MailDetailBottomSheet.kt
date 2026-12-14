@@ -34,7 +34,10 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         StudentSheetHelper.styleSheetRoot(view) { _binding != null && isAdded }
         val mailId = arguments?.getString(ARG_MAIL_ID).orEmpty()
-        val mail = MailAndNotifRepository.mails.value.find { it.id == mailId } ?: return
+        val mail = MailAndNotifRepository.mails.value.find { it.id == mailId } ?: run {
+            dismissAllowingStateLoss()
+            return
+        }
 
         binding.tvDetailSubject.text = mail.subject
         binding.tvDetailMeta.text = "From: ${mail.sender.name} (${mail.sender.email}) • ${mail.createdAt}"
@@ -48,11 +51,17 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
         }
 
         binding.btnDetailReply.setOnClickListener {
+            val fm = parentFragmentManager
+            val replySubject = if (mail.subject.startsWith("Re:", ignoreCase = true)) {
+                mail.subject
+            } else {
+                "Re: ${mail.subject}"
+            }
             dismiss()
             ComposeMailBottomSheet.newInstance(
                 to = mail.sender.email,
-                subject = "Re: ${mail.subject}"
-            ).show(parentFragmentManager, "compose_reply")
+                subject = replySubject
+            ).show(fm, "compose_reply")
         }
     }
 

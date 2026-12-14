@@ -60,7 +60,7 @@ class NotificationsFragment : Fragment() {
 
         binding.ptrNotifications.setOnRefreshListener {
             binding.ptrNotifications.postDelayed({
-                if (_binding != null) {
+                if (_binding != null && isAdded) {
                     binding.ptrNotifications.finishRefreshing()
                     GlassToast.show(requireContext(), "Notifications up to date")
                 }

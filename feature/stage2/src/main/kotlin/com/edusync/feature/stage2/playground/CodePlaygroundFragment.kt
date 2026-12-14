@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.feature.stage2.databinding.FragmentCodePlaygroundBinding
 import kotlinx.coroutines.launch
 
@@ -51,21 +52,17 @@ class CodePlaygroundFragment : Fragment() {
 
     private fun selectLang(nextLang: String) {
         lang = nextLang
-        val ctx = requireContext()
-        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabPgPython to "python",
             binding.tabPgJs to "javascript",
             binding.tabPgCpp to "cpp"
         ).forEach { (tab, key) ->
-            val selected = key == lang
-            tab.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else android.R.color.transparent
+            ThemeManager.applySelectableTab(
+                tab = tab,
+                selected = key == lang,
+                unselectedBgRes = android.R.color.transparent,
+                unselectedTextColorRes = com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary
             )
-            tab.setTextColor(if (selected) onInverse else secondary)
         }
 
         binding.etPlaygroundCode.setText(

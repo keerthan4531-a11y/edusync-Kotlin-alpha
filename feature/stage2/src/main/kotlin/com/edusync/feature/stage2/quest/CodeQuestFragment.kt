@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.QuestWorld
 import com.edusync.feature.stage2.databinding.FragmentCodeQuestBinding
@@ -74,11 +75,6 @@ class CodeQuestFragment : Fragment() {
             val pill = TextView(ctx).apply {
                 text = "Lv ${w.level}: ${w.name}"
                 textSize = 12f
-                setTextColor(if (selected) onInverse else onSurface)
-                setBackgroundResource(
-                    if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                    else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-                )
                 setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -91,6 +87,7 @@ class CodeQuestFragment : Fragment() {
                 }
             }
             binding.questWorldPills.addView(pill)
+            ThemeManager.applySelectableTab(pill, selected = selected)
         }
     }
 

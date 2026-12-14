@@ -84,7 +84,7 @@ class ClassroomsFragment : Fragment() {
 
         binding.ptrClassrooms.setOnRefreshListener {
             binding.ptrClassrooms.postDelayed({
-                if (_binding != null) {
+                if (_binding != null && isAdded) {
                     syncEmptyState()
                     binding.ptrClassrooms.finishRefreshing()
                     GlassToast.show(requireContext(), "Classrooms refreshed")

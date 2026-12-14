@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.feature.stage2.databinding.FragmentCodePuzzleBinding
 import kotlinx.coroutines.launch
 
@@ -35,8 +36,10 @@ class CodePuzzleFragment : Fragment() {
         binding.btnBackPuzzle.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.btnUnlockPuzzle.setOnClickListener {
             val code = binding.etPuzzleCode.text?.toString().orEmpty()
+            binding.tvPuzzleStatus.text = "Running unlock script..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub("python", code)
+                if (_binding == null) return@launch
                 binding.tvPuzzleStatus.text = "Execution: ${res.statusText}"
             }
         }
@@ -52,16 +55,11 @@ class CodePuzzleFragment : Fragment() {
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
         binding.puzzleDoorPills.removeAllViews()
-        Stage2Repository.puzzleItems.forEachIndexed { idx, p ->
+        Stage2Repository.puzzleItems.forEachIndexed { idx, _ ->
             val selected = idx == selectedIdx
             val pill = TextView(ctx).apply {
                 text = "Door #${idx + 1}"
                 textSize = 12f
-                setTextColor(if (selected) onInverse else onSurface)
-                setBackgroundResource(
-                    if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                    else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-                )
                 setPadding((14 * density).toInt(), (7 * density).toInt(), (14 * density).toInt(), (7 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -74,6 +72,7 @@ class CodePuzzleFragment : Fragment() {
                 }
             }
             binding.puzzleDoorPills.addView(pill)
+            ThemeManager.applySelectableTab(pill, selected = selected)
         }
     }
 

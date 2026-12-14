@@ -33,10 +33,12 @@ class AiCodeReviewFragment : Fragment() {
         binding.btnBackCodeReview.setOnClickListener { parentFragmentManager.popBackStack() }
         binding.btnRunAudit.setOnClickListener {
             val code = binding.etReviewCode.text?.toString()?.trim().orEmpty().ifEmpty { "// empty" }
+            binding.tvReviewOutput.text = "Audit Status: Reviewing code..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-3", AiFeature.CODE_REVIEW, UserRole.STUDENT, code)
                 )
+                if (_binding == null) return@launch
                 binding.tvReviewOutput.text = "Audit Status: ${res.message}"
             }
         }

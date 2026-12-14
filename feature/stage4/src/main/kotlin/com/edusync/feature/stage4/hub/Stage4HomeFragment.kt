@@ -7,7 +7,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage4Repository
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.feature.stage4.alumni.AlumniNetworkFragment
@@ -63,8 +65,10 @@ class Stage4HomeFragment : Fragment() {
         binding.cardResumeScorer.setOnClickListener { openModule(ResumeScorerFragment()) }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage4Repository.jobs.collect { list ->
-                binding.tvCareerAppsCount.text = list.count { it.applied }.toString()
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage4Repository.jobs.collect { list ->
+                    binding.tvCareerAppsCount.text = list.count { it.applied }.toString()
+                }
             }
         }
     }

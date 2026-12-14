@@ -14,7 +14,9 @@ import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
@@ -66,8 +68,10 @@ class VocabularyFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage1Repository.vocabWords.collect {
-                if (activeTab == "list" || activeTab == "daily") renderTab()
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage1Repository.vocabWords.collect {
+                    if (activeTab == "list" || activeTab == "daily") renderTab()
+                }
             }
         }
         selectTab("daily")
@@ -75,21 +79,17 @@ class VocabularyFragment : Fragment() {
 
     private fun selectTab(tab: String) {
         activeTab = tab
-        val ctx = requireContext()
-        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabDailyWord to "daily",
             binding.tabWordList to "list",
             binding.tabVocabQuiz to "quiz"
         ).forEach { (view, key) ->
-            val selected = key == tab
-            view.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else android.R.color.transparent
+            ThemeManager.applySelectableTab(
+                tab = view,
+                selected = key == tab,
+                unselectedBgRes = android.R.color.transparent,
+                unselectedTextColorRes = com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary
             )
-            view.setTextColor(if (selected) onInverse else secondary)
         }
         renderTab()
     }

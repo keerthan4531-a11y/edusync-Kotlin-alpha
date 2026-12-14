@@ -82,6 +82,7 @@ object StudentRepository {
     val learningTasks: StateFlow<List<LearningTask>> = _learningTasks.asStateFlow()
 
     private var saveStore: ((String) -> Unit)? = null
+    private val rewardedTaskIds = mutableSetOf(1) // Task 1 starts completed by default
 
     @Synchronized
     fun attachStore(load: () -> String?, save: (String) -> Unit) {
@@ -123,7 +124,7 @@ object StudentRepository {
         _learningTasks.value = _learningTasks.value.map { task ->
             if (task.id == taskId) {
                 val nowDone = !task.completed
-                if (nowDone) {
+                if (nowDone && rewardedTaskIds.add(taskId)) {
                     SessionRepository.awardXpAndCoins(task.xpReward, task.coinsReward)
                 }
                 task.copy(completed = nowDone)
@@ -177,6 +178,9 @@ object StudentRepository {
         }
         parsedDc?.let { _dailyChallenges.value = it }
         if (doneMap.isNotEmpty()) {
+            doneMap.forEach { (id, done) ->
+                if (done) rewardedTaskIds.add(id)
+            }
             _learningTasks.value = _learningTasks.value.map { t ->
                 val done = doneMap[t.id]
                 if (done != null) t.copy(completed = done) else t

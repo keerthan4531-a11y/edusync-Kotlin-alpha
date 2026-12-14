@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.core.model.WritingOutPrompt
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
@@ -63,21 +64,17 @@ class WritingFragment : Fragment() {
         mode = nextMode
         currentDifficulty = difficulty
         val gen = ++loadGeneration
-        val ctx = requireContext()
-        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabWriteIn to "in",
             binding.tabWriteAbout to "about",
             binding.tabWriteOut to "out"
         ).forEach { (tab, key) ->
-            val selected = key == mode
-            tab.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else android.R.color.transparent
+            ThemeManager.applySelectableTab(
+                tab = tab,
+                selected = key == mode,
+                unselectedBgRes = android.R.color.transparent,
+                unselectedTextColorRes = com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary
             )
-            tab.setTextColor(if (selected) onInverse else secondary)
         }
 
         binding.etWritingInput.text?.clear()
@@ -208,7 +205,7 @@ class WritingFragment : Fragment() {
         val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
         viewLifecycleOwner.lifecycleScope.launch {
             val feedback = Stage1AiHarness.evaluateWriting(promptText, text)
-            if (_binding == null) return@launch
+            if (_binding == null || !isAdded) return@launch
             Stage1Repository.recordStage1Completion(currentDifficulty, 35, 15)
             binding.tvWritingFeedback.text = com.edusync.core.designsystem.MarkdownFormatter.format(
                 "$feedback\n\n(+35 XP & +15 Coins earned!)",

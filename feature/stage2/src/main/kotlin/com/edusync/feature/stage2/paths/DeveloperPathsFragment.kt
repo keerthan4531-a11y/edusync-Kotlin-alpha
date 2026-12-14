@@ -13,6 +13,7 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.feature.stage2.databinding.FragmentDeveloperPathsBinding
 import kotlinx.coroutines.launch
 
@@ -52,11 +53,6 @@ class DeveloperPathsFragment : Fragment() {
             val pill = TextView(ctx).apply {
                 text = path.title.substringBefore(" ")
                 textSize = 12.5f
-                setTextColor(if (selected) onInverse else onSurface)
-                setBackgroundResource(
-                    if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                    else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-                )
                 setPadding((16 * density).toInt(), (8 * density).toInt(), (16 * density).toInt(), (8 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -69,6 +65,7 @@ class DeveloperPathsFragment : Fragment() {
                 }
             }
             binding.devPathPills.addView(pill)
+            ThemeManager.applySelectableTab(pill, selected = selected)
         }
     }
 
@@ -111,11 +108,18 @@ class DeveloperPathsFragment : Fragment() {
                 setOnClickListener {
                     viewLifecycleOwner.lifecycleScope.launch {
                         val res = AiServiceLocator.gateway.executeCodeStub(lesson.language, lesson.initialCode)
-                        GlassToast.show(ctx, res.statusText)
+                        if (_binding != null && isAdded) {
+                            GlassToast.show(requireContext(), res.statusText)
+                        }
                     }
                 }
             })
             binding.devPathLessonsContainer.addView(card)
+        }
+        binding.devPathLessonsContainer.post {
+            if (_binding != null && isAdded) {
+                ThemeManager.reapplyAppearance(binding.devPathLessonsContainer)
+            }
         }
     }
 

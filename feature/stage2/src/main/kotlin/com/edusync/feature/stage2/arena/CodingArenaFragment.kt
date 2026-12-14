@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
@@ -97,11 +98,6 @@ class CodingArenaFragment : Fragment() {
             val pill = TextView(ctx).apply {
                 text = "${ch.title} (${ch.difficulty})"
                 textSize = 12f
-                setTextColor(if (selected) onInverse else onSurface)
-                setBackgroundResource(
-                    if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                    else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-                )
                 setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -114,6 +110,7 @@ class CodingArenaFragment : Fragment() {
                 }
             }
             binding.arenaProblemPills.addView(pill)
+            ThemeManager.applySelectableTab(pill, selected = selected)
         }
     }
 

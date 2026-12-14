@@ -14,6 +14,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
@@ -89,7 +90,7 @@ class MailFragment : Fragment() {
         binding.ptrMail.setOnRefreshListener {
             refreshList()
             binding.ptrMail.postDelayed({
-                if (_binding != null) {
+                if (_binding != null && isAdded) {
                     binding.ptrMail.finishRefreshing()
                     GlassToast.show(requireContext(), "Inbox synced")
                 }
@@ -123,22 +124,13 @@ class MailFragment : Fragment() {
 
     private fun selectFolder(folder: MailFolder) {
         activeFolder = folder
-        val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabInbox to MailFolder.INBOX,
             binding.tabSent to MailFolder.SENT,
             binding.tabStarred to MailFolder.STARRED,
             binding.tabTrash to MailFolder.TRASH
         ).forEach { (tabView, f) ->
-            val selected = f == folder
-            tabView.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-            )
-            tabView.setTextColor(if (selected) onInverse else onSurface)
+            ThemeManager.applySelectableTab(tabView, selected = f == folder)
         }
         refreshList()
     }

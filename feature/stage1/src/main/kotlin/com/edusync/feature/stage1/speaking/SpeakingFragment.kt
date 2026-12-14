@@ -13,6 +13,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
@@ -36,7 +37,7 @@ class SpeakingFragment : Fragment() {
     private val speechLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK) {
+        if (result.resultCode == Activity.RESULT_OK && _binding != null) {
             val matches = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
             val spoken = matches?.firstOrNull().orEmpty()
             if (spoken.isNotEmpty()) {
@@ -112,21 +113,17 @@ class SpeakingFragment : Fragment() {
         mode = nextMode
         currentDifficulty = difficulty
         isRevealing = false
-        val ctx = requireContext()
-        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabSpeakIt to "speak_it",
             binding.tabListenSpeak to "shadowing",
             binding.tabPracticeSpeak to "practice"
         ).forEach { (tab, key) ->
-            val selected = key == mode
-            tab.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else android.R.color.transparent
+            ThemeManager.applySelectableTab(
+                tab = tab,
+                selected = key == mode,
+                unselectedBgRes = android.R.color.transparent,
+                unselectedTextColorRes = com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary
             )
-            tab.setTextColor(if (selected) onInverse else secondary)
         }
 
         binding.tvSpeakTarget.text = "[${difficulty.label}] Generating AI speaking prompt..."
@@ -174,7 +171,7 @@ class SpeakingFragment : Fragment() {
         val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
         viewLifecycleOwner.lifecycleScope.launch {
             val evaluation = Stage1AiHarness.evaluateSpeaking(mode, targetSentence, spoken)
-            if (_binding == null) return@launch
+            if (_binding == null || !isAdded) return@launch
             Stage1Repository.recordStage1Completion(currentDifficulty, 30, 10)
             binding.tvSpeakingResult.text = com.edusync.core.designsystem.MarkdownFormatter.format(
                 "$evaluation\n\n(+30 XP & +10 Coins earned!)",

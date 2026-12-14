@@ -11,6 +11,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
@@ -81,20 +82,24 @@ class BugHunterFragment : Fragment() {
         }
 
         binding.btnBugAiNext.setOnClickListener {
+            binding.tvBugStatus.text = "Generating AI bug challenge..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Generate ${difficulties[diffIdx]} bug challenge")
                 )
+                if (_binding == null) return@launch
                 binding.tvBugStatus.text = "AI Next Bug: ${res.message}"
             }
         }
 
         binding.btnBugEfficiency.setOnClickListener {
             val code = binding.etBugCode.text?.toString().orEmpty()
+            binding.tvBugStatus.text = "Analyzing code efficiency..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.generate(
                     AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Analyze efficiency:\n$code")
                 )
+                if (_binding == null) return@launch
                 binding.tvBugStatus.text = "Efficiency Report: ${res.message}"
             }
         }
@@ -115,11 +120,6 @@ class BugHunterFragment : Fragment() {
             val pill = TextView(ctx).apply {
                 text = bug.title
                 textSize = 12f
-                setTextColor(if (selected) onInverse else onSurface)
-                setBackgroundResource(
-                    if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                    else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-                )
                 setPadding((14 * density).toInt(), (7 * density).toInt(), (14 * density).toInt(), (7 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -132,6 +132,7 @@ class BugHunterFragment : Fragment() {
                 }
             }
             binding.bugChallengePills.addView(pill)
+            ThemeManager.applySelectableTab(pill, selected = selected)
         }
     }
 

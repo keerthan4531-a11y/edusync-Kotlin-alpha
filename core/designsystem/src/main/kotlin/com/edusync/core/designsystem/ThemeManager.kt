@@ -280,6 +280,58 @@ object ThemeManager {
     }
 
     /**
+     * Clears cached Neumorphism surface tags on [root] (and optionally its children) before
+     * re-applying the active theme engine. Use whenever a view's background resource changes
+     * dynamically at runtime (e.g. tab switches or rebuilt dynamic rows).
+     */
+    fun reapplyAppearance(root: View, recursive: Boolean = true) {
+        clearAppliedTags(root, recursive)
+        applyAppearanceToTree(root)
+        com.edusync.core.designsystem.glass.GlassRimHelper.applyToTree(root)
+    }
+
+    private fun clearAppliedTags(view: View, recursive: Boolean) {
+        view.setTag(R.id.tag_neu_dark_applied, null)
+        view.setTag(R.id.tag_neu_light_applied, null)
+        view.setTag(R.id.tag_neu2_dark_applied, null)
+        if (recursive && view is ViewGroup) {
+            for (i in 0 until view.childCount) {
+                clearAppliedTags(view.getChildAt(i), true)
+            }
+        }
+    }
+
+    /**
+     * Styles a selectable pill/tab across all 5 visual themes (Liquid Glass, Pure Black,
+     * Dark Neumorphism 2.0, Obsidian Dark, and Ceramic Light) without losing 3D surfaces
+     * or text contrast.
+     */
+    fun applySelectableTab(
+        tab: TextView,
+        selected: Boolean,
+        unselectedBgRes: Int = R.drawable.bg_glass_pill,
+        unselectedTextColorRes: Int = R.color.mobile_color_on_surface
+    ) {
+        val ctx = tab.context
+        clearAppliedTags(tab, recursive = false)
+        tab.setBackgroundResource(if (selected) R.drawable.bg_primary_pill else unselectedBgRes)
+        val textColor = if (selected) {
+            if (isNeumorphism2Dark(ctx)) {
+                android.graphics.Color.WHITE
+            } else {
+                androidx.core.content.ContextCompat.getColor(ctx, R.color.mobile_color_on_inverse_surface)
+            }
+        } else {
+            androidx.core.content.ContextCompat.getColor(ctx, unselectedTextColorRes)
+        }
+        tab.setTextColor(textColor)
+        applyAppearanceToTree(tab)
+        if (selected || unselectedBgRes != android.R.color.transparent) {
+            com.edusync.core.designsystem.glass.GlassRimHelper.applyToTree(tab)
+        }
+    }
+
+    /**
      * Guarantees outer Neumorphism dual-shadows have at least 20dp horizontal breathing room
      * on top-level scrollable pages so extruded cards never clip against viewport edges.
      */

@@ -35,6 +35,7 @@ class ProfileFragment : Fragment() {
 
     private var _binding: FragmentProfileBinding? = null
     private val binding get() = _binding!!
+    private var renderedSkills: String? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -142,6 +143,8 @@ class ProfileFragment : Fragment() {
     }
 
     private fun renderSkillChips(rawSkills: String) {
+        if (renderedSkills == rawSkills) return
+        renderedSkills = rawSkills
         val container = binding.skillChipsContainer
         container.removeAllViews()
         val chips = rawSkills.split(",", "•", "|")
@@ -184,6 +187,7 @@ class ProfileFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        renderedSkills = null
         super.onDestroyView()
         _binding = null
     }

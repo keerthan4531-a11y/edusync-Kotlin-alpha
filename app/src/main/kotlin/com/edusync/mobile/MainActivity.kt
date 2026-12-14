@@ -181,6 +181,15 @@ class MainActivity : AppCompatActivity() {
         binding.introOverlay.post {
             lifecycleScope.launch {
                 SessionRepository.session
+                    .distinctUntilChangedBy { it?.name }
+                    .collect { session ->
+                        if (session != null) {
+                            binding.tvControlInitials.text = initialsFor(session.name)
+                        }
+                    }
+            }
+            lifecycleScope.launch {
+                SessionRepository.session
                     .distinctUntilChangedBy { it?.id to it?.role }
                     .collect { session ->
                         if (session == null) {

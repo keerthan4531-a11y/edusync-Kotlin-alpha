@@ -18,6 +18,7 @@ import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.MarkdownFormatter
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.AiFeature
@@ -95,27 +96,27 @@ class ClassroomDetailFragment : Fragment() {
 
     private fun selectTab(tab: String, classroomId: String) {
         activeTab = tab
-        val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabStream to "stream",
             binding.tabClasswork to "classwork",
             binding.tabPeople to "people"
         ).forEach { (view, key) ->
-            val selected = key == tab
-            view.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-            )
-            view.setTextColor(if (selected) onInverse else onSurface)
+            ThemeManager.applySelectableTab(view, selected = key == tab)
         }
 
         when (tab) {
             "stream" -> renderStream(classroomId)
             "classwork" -> renderClasswork(classroomId)
             "people" -> renderPeople(classroomId)
+        }
+    }
+
+    private fun styleDynamicContent() {
+        val b = _binding ?: return
+        b.detailTabContent.post {
+            if (_binding != null && isAdded) {
+                ThemeManager.reapplyAppearance(b.detailTabContent)
+            }
         }
     }
 
@@ -160,6 +161,7 @@ class ClassroomDetailFragment : Fragment() {
             })
             binding.detailTabContent.addView(card)
         }
+        styleDynamicContent()
     }
 
     private fun renderClasswork(classroomId: String) {
@@ -300,9 +302,13 @@ class ClassroomDetailFragment : Fragment() {
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { marginStart = (8 * density).toInt() }
                     setOnClickListener {
-                        ClassroomRepository.submitAssignment(asg.id, etCode.text?.toString().orEmpty().ifEmpty { "// submitted" })
+                        val code = etCode.text?.toString()?.trim().orEmpty()
+                        if (code.isEmpty()) {
+                            GlassToast.show(ctx, "Paste or type your solution code before submitting")
+                            return@setOnClickListener
+                        }
+                        ClassroomRepository.submitAssignment(asg.id, code)
                         GlassToast.show(ctx, "Assignment submitted! +${asg.xpReward} XP")
-                        renderClasswork(classroomId)
                     }
                 }
                 btnRow.addView(btnHint)
@@ -313,6 +319,7 @@ class ClassroomDetailFragment : Fragment() {
             }
             binding.detailTabContent.addView(card)
         }
+        styleDynamicContent()
     }
 
     private fun renderPeople(classroomId: String) {
@@ -342,6 +349,7 @@ class ClassroomDetailFragment : Fragment() {
             setPadding(0, (6 * density).toInt(), 0, 0)
         })
         binding.detailTabContent.addView(card)
+        styleDynamicContent()
     }
 
     override fun onDestroyView() {

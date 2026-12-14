@@ -78,27 +78,13 @@ class ListeningFragment : Fragment() {
         currentMode = mode
         currentDifficulty = difficulty
         val gen = ++loadGeneration
-        val ctx = requireContext()
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
-
         listOf(
             binding.tabListenMcq to "mcq",
             binding.tabListenFill to "fill",
             binding.tabListenDir to "directions",
             binding.tabListenTone to "tone"
         ).forEach { (tab, key) ->
-            val selected = key == mode
-            tab.setTag(com.edusync.core.designsystem.R.id.tag_neu_dark_applied, null)
-            tab.setTag(com.edusync.core.designsystem.R.id.tag_neu_light_applied, null)
-            tab.setBackgroundResource(
-                if (selected) com.edusync.core.designsystem.R.drawable.bg_primary_pill
-                else com.edusync.core.designsystem.R.drawable.bg_glass_pill
-            )
-            tab.setTextColor(if (selected) onInverse else onSurface)
-            if (!selected) {
-                ThemeManager.applyAppearanceToTree(tab)
-            }
+            ThemeManager.applySelectableTab(tab, selected = key == mode)
         }
 
         binding.listeningDynamicContent.removeAllViews()

@@ -93,4 +93,24 @@ class StudentCoreRepositoriesTest {
         assertNotNull(asg1?.submission)
         assertEquals("fun solve() { return | ok }", asg1!!.submission!!.code)
     }
+
+    @Test
+    fun toggleTaskDoesNotFarmDuplicateXp() {
+        SessionRepository.signInAs(UserRole.STUDENT, "stu@edusync.edu")
+        StudentRepository.attachStore(load = { null }, save = {})
+        val task = StudentRepository.learningTasks.value.find { it.id == 3 }!!
+        val xpBefore = SessionRepository.session.value!!.xp
+        val coinsBefore = SessionRepository.session.value!!.coins
+
+        StudentRepository.toggleTaskCompleted(3) // mark done -> awards once
+        val xpAfterFirst = SessionRepository.session.value!!.xp
+        val coinsAfterFirst = SessionRepository.session.value!!.coins
+        assertEquals(xpBefore + task.xpReward, xpAfterFirst)
+        assertEquals(coinsBefore + task.coinsReward, coinsAfterFirst)
+
+        StudentRepository.toggleTaskCompleted(3) // uncheck
+        StudentRepository.toggleTaskCompleted(3) // re-check -> must NOT award again
+        assertEquals(xpAfterFirst, SessionRepository.session.value!!.xp)
+        assertEquals(coinsAfterFirst, SessionRepository.session.value!!.coins)
+    }
 }

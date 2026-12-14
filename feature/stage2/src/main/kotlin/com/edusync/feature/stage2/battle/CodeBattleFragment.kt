@@ -41,9 +41,19 @@ class CodeBattleFragment : Fragment() {
         }
 
         binding.btnSubmitBattle.setOnClickListener {
-            val code = binding.etBattleCode.text?.toString().orEmpty()
+            val code = binding.etBattleCode.text?.toString()?.trim().orEmpty()
+            if (code.isEmpty()) {
+                binding.tvBattleResult.visibility = View.VISIBLE
+                binding.tvBattleResult.text = "Write your solution before submitting."
+                return@setOnClickListener
+            }
+            binding.btnSubmitBattle.isEnabled = false
+            binding.tvBattleResult.visibility = View.VISIBLE
+            binding.tvBattleResult.text = "Running battle solution..."
             viewLifecycleOwner.lifecycleScope.launch {
                 val res = AiServiceLocator.gateway.executeCodeStub("python", code)
+                if (_binding == null) return@launch
+                binding.btnSubmitBattle.isEnabled = true
                 binding.tvBattleResult.visibility = View.VISIBLE
                 binding.tvBattleResult.text = "Battle Execution: ${res.statusText}"
             }

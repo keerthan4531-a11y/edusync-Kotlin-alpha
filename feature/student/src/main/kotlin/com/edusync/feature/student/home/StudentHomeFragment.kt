@@ -116,7 +116,7 @@ class StudentHomeFragment : Fragment() {
         )
         binding.ptrHome.setOnRefreshListener {
             binding.ptrHome.postDelayed({
-                if (_binding != null) {
+                if (_binding != null && isAdded) {
                     updateCommunityPreview()
                     binding.ptrHome.finishRefreshing()
                     GlassToast.show(ctx, "Home telemetry refreshed")
