@@ -288,11 +288,23 @@ object Stage2Repository {
     private val _chestClaimed = MutableStateFlow(false)
     val chestClaimed: StateFlow<Boolean> = _chestClaimed.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun purchaseShopItem(itemId: String): String {
         val item = _shopItems.value.find { it.id == itemId } ?: return "Item not found"
         if (item.owned) return "Already owned"
         if (!SessionRepository.spendCoins(item.cost)) return "Not enough coins (need ${item.cost})"
         _shopItems.value = _shopItems.value.map { if (it.id == itemId) it.copy(owned = true) else it }
+        persist()
         return "Purchased ${item.name}!"
     }
 
@@ -302,6 +314,7 @@ object Stage2Repository {
         if (streak < 7) return "Reach a 7-day streak to unlock (Current: ${streak}d)"
         _chestClaimed.value = true
         SessionRepository.awardXpAndCoins(100, 50)
+        persist()
         return "Weekly Streak Chest Claimed! +100 XP & +50 Coins!"
     }
 
@@ -318,6 +331,44 @@ object Stage2Repository {
                     }
                 )
             } else course
+        }
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        appendLine(PersistenceCodec.joinFields("CH", _chestClaimed.value))
+        _shopItems.value.filter { it.owned }.forEach { item ->
+            appendLine(PersistenceCodec.joinFields("SO", item.id))
+        }
+        _courses.value.forEach { c ->
+            c.modules.filter { it.completed }.forEach { mod ->
+                appendLine(PersistenceCodec.joinFields("CM", c.id, mod.id))
+            }
+        }
+    }
+
+    internal fun restoreState(raw: String) {
+        var claimed = false
+        val ownedIds = mutableSetOf<String>()
+        val completedModules = mutableSetOf<Pair<String, String>>()
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "CH" -> if (p.size >= 2) claimed = p[1].toBoolean()
+                    "SO" -> if (p.size >= 2) ownedIds += p[1]
+                    "CM" -> if (p.size >= 3) completedModules += (p[1] to p[2])
+                }
+            }
+        }
+        _chestClaimed.value = claimed
+        _shopItems.value = _shopItems.value.map { it.copy(owned = it.id in ownedIds) }
+        _courses.value = _courses.value.map { c ->
+            c.copy(modules = c.modules.map { m -> m.copy(completed = (c.id to m.id) in completedModules) })
         }
     }
 }

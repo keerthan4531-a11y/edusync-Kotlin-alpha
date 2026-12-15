@@ -6,6 +6,10 @@
 /build/
 */build/
 */*/build/
+bin/
+*/bin/
+*/*/bin/
+.kotlin/
 /captures/
 .externalNativeBuild/
 .cxx/

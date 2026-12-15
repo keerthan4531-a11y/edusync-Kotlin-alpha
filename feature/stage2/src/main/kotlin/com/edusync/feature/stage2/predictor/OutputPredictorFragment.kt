@@ -21,6 +21,7 @@ class OutputPredictorFragment : Fragment() {
     private var currentIdx = 0
     private var streak = 0
     private var answered = false
+    private val rewardedQuestionIds = mutableSetOf<String>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -34,7 +35,7 @@ class OutputPredictorFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackPredictor.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackPredictor)
         binding.btnNextPredict.setOnClickListener {
             currentIdx = (currentIdx + 1) % Stage2Repository.outputQuestions.size
             renderQuestion()
@@ -69,8 +70,12 @@ class OutputPredictorFragment : Fragment() {
                     answered = true
                     if (idx == q.correctIndex) {
                         streak++
-                        SessionRepository.awardXpAndCoins(25, 10)
-                        GlassToast.show(ctx, "Correct! +25 XP")
+                        if (rewardedQuestionIds.add(q.id)) {
+                            SessionRepository.awardXpAndCoins(25, 10)
+                            GlassToast.show(ctx, "Correct! +25 XP")
+                        } else {
+                            GlassToast.show(ctx, "Correct!")
+                        }
                     } else {
                         streak = 0
                         GlassToast.show(ctx, "Incorrect!")

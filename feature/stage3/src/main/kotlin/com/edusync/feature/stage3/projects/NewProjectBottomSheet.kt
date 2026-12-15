@@ -7,6 +7,7 @@ import android.view.ViewGroup
 import androidx.core.os.bundleOf
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.GlassBottomSheetStyler
 import com.edusync.feature.stage3.databinding.BottomSheetNewProjectBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
 
@@ -14,6 +15,11 @@ class NewProjectBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetNewProjectBinding? = null
     private val binding get() = _binding!!
+
+    override fun onStart() {
+        super.onStart()
+        GlassBottomSheetStyler.applyWindowThemeAndIme(dialog)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -26,6 +32,7 @@ class NewProjectBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        GlassBottomSheetStyler.styleSheetRoot(view) { _binding != null && isAdded }
         val problemId = arguments?.getString(ARG_PROBLEM_ID)
         arguments?.getString(ARG_PROBLEM_TITLE)?.let { binding.etProjectName.setText(it) }
 

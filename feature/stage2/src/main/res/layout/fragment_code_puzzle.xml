@@ -176,8 +176,8 @@
                 android:minLines="6"
                 android:padding="15dp"
                 android:tag="ide_editor"
-                android:textColor="#F1F5F9"
-                android:textColorHint="#64748B"
+                android:textColor="@color/ide_text_primary"
+                android:textColorHint="@color/ide_text_hint"
                 android:textSize="12.5sp" />
 
             <Button
@@ -224,7 +224,7 @@
                 android:lineSpacingExtra="4dp"
                 android:padding="14dp"
                 android:text="$ Locked — submit your solution to open the door."
-                android:textColor="#34D399"
+                android:textColor="@color/ide_text_output"
                 android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>

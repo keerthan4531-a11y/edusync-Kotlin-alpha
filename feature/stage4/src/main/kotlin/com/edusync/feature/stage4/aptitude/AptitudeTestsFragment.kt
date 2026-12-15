@@ -23,6 +23,7 @@ class AptitudeTestsFragment : Fragment() {
 
     private var qIdx = 0
     private var correctCount = 0
+    private var rewardedThisSession = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -36,7 +37,7 @@ class AptitudeTestsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackAptitude.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackAptitude)
         renderQuestion()
     }
 
@@ -52,7 +53,11 @@ class AptitudeTestsFragment : Fragment() {
         if (qIdx >= list.size) {
             binding.tvAptitudeScore.text = "Done"
             val xp = correctCount * 25
-            SessionRepository.awardXpAndCoins(xp, 15)
+            val coins = if (correctCount > 0) 15 else 0
+            if (!rewardedThisSession && xp > 0) {
+                rewardedThisSession = true
+                SessionRepository.awardXpAndCoins(xp, coins)
+            }
             binding.aptitudeCard.addView(TextView(ctx).apply {
                 text = "Aptitude Complete!\nScore: $correctCount / ${list.size} (+$xp XP)"
                 textSize = 16.5f
@@ -67,6 +72,7 @@ class AptitudeTestsFragment : Fragment() {
                 setOnClickListener {
                     qIdx = 0
                     correctCount = 0
+                    rewardedThisSession = false
                     renderQuestion()
                 }
             })

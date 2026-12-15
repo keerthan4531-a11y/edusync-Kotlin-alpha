@@ -10,6 +10,10 @@ import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.HodRepository
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.Stage1Repository
+import com.edusync.core.data.Stage2Repository
+import com.edusync.core.data.Stage3Repository
+import com.edusync.core.data.Stage4Repository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
@@ -23,40 +27,27 @@ class EduSyncApp : Application() {
         AppCacheCleaner.pruneDiskCachesAsync(this)
         ThemeManager.applySavedTheme(this)
         AiServiceLocator.gateway = MultiTierAiGateway()
-        val aiAdminPrefs = getSharedPreferences("edusync_ai_admin_store", MODE_PRIVATE)
-        AiAdminRepository.attachStore(
-            load = { aiAdminPrefs.getString("snapshot", null) },
-            save = { snapshot -> aiAdminPrefs.edit().putString("snapshot", snapshot).apply() }
-        )
-        val facultyPrefs = getSharedPreferences("edusync_faculty_store", MODE_PRIVATE)
-        FacultyRepository.attachStore(
-            load = { facultyPrefs.getString("snapshot", null) },
-            save = { snapshot -> facultyPrefs.edit().putString("snapshot", snapshot).apply() }
-        )
-        val hodPrefs = getSharedPreferences("edusync_hod_store", MODE_PRIVATE)
-        HodRepository.attachStore(
-            load = { hodPrefs.getString("snapshot", null) },
-            save = { snapshot -> hodPrefs.edit().putString("snapshot", snapshot).apply() }
-        )
-        val sessionPrefs = getSharedPreferences("edusync_session_store", MODE_PRIVATE)
-        SessionRepository.attachStore(
-            load = { sessionPrefs.getString("snapshot", null) },
-            save = { snapshot -> sessionPrefs.edit().putString("snapshot", snapshot).apply() }
-        )
-        val studentPrefs = getSharedPreferences("edusync_student_store", MODE_PRIVATE)
-        StudentRepository.attachStore(
-            load = { studentPrefs.getString("snapshot", null) },
-            save = { snapshot -> studentPrefs.edit().putString("snapshot", snapshot).apply() }
-        )
-        val classroomPrefs = getSharedPreferences("edusync_classroom_store", MODE_PRIVATE)
-        ClassroomRepository.attachStore(
-            load = { classroomPrefs.getString("snapshot", null) },
-            save = { snapshot -> classroomPrefs.edit().putString("snapshot", snapshot).apply() }
-        )
-        val mailPrefs = getSharedPreferences("edusync_mail_store", MODE_PRIVATE)
-        MailAndNotifRepository.attachStore(
-            load = { mailPrefs.getString("snapshot", null) },
-            save = { snapshot -> mailPrefs.edit().putString("snapshot", snapshot).apply() }
+        bindStore("edusync_ai_admin_store", AiAdminRepository::attachStore)
+        bindStore("edusync_faculty_store", FacultyRepository::attachStore)
+        bindStore("edusync_hod_store", HodRepository::attachStore)
+        bindStore("edusync_session_store", SessionRepository::attachStore)
+        bindStore("edusync_student_store", StudentRepository::attachStore)
+        bindStore("edusync_classroom_store", ClassroomRepository::attachStore)
+        bindStore("edusync_mail_store", MailAndNotifRepository::attachStore)
+        bindStore("edusync_stage1_store", Stage1Repository::attachStore)
+        bindStore("edusync_stage2_store", Stage2Repository::attachStore)
+        bindStore("edusync_stage3_store", Stage3Repository::attachStore)
+        bindStore("edusync_stage4_store", Stage4Repository::attachStore)
+    }
+
+    private fun bindStore(
+        prefsName: String,
+        attach: (load: () -> String?, save: (String) -> Unit) -> Unit
+    ) {
+        val prefs = getSharedPreferences(prefsName, MODE_PRIVATE)
+        attach(
+            { prefs.getString("snapshot", null) },
+            { snapshot -> prefs.edit().putString("snapshot", snapshot).apply() }
         )
     }
 

@@ -48,7 +48,7 @@ class ReadingFragment : Fragment() {
         val difficulty = runCatching { Stage1Difficulty.valueOf(diffName) }.getOrDefault(Stage1Difficulty.MEDIUM)
         challenge = Stage1Repository.readingChallengeFor(difficulty)
 
-        binding.btnBackReading.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackReading)
         binding.tvPassageTitle.text = "Generating AI Passage (${difficulty.label})..."
         binding.tvPassageBody.text = "Creating a fresh comprehension exercise with AI..."
         binding.btnReadyQuestions.isEnabled = false

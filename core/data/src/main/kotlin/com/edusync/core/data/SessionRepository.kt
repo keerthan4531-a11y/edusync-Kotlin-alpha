@@ -21,6 +21,13 @@ object SessionRepository {
     private var savedCurrentStreak: Int? = null
     private var savedLongestStreak: Int? = null
 
+    private val LOGIN_EMAIL_REGEX = Regex("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")
+
+    fun isValidLoginEmail(raw: String): Boolean {
+        val clean = raw.trim()
+        return clean.isNotEmpty() && LOGIN_EMAIL_REGEX.matches(clean)
+    }
+
     fun levelForXp(xp: Int): Int = (xp.coerceAtLeast(0) / 500) + 1
 
     @Synchronized

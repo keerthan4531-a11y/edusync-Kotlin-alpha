@@ -47,7 +47,7 @@ class MockInterviewFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackInterview.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackInterview)
         val bindQuestion = {
             val total = Stage4Repository.mockInterviewQuestions.size
             binding.tvInterviewQuestion.text =
@@ -83,23 +83,37 @@ class MockInterviewFragment : Fragment() {
             }
         }
 
+        val accentColor = androidx.core.content.ContextCompat.getColor(
+            requireContext(),
+            com.edusync.core.designsystem.R.color.edusync_accent
+        )
+        var isEvaluating = false
         binding.btnSubmitInterview.setOnClickListener {
+            if (isEvaluating) return@setOnClickListener
             val answer = binding.etInterviewAnswer.text?.toString()?.trim().orEmpty()
             if (answer.isEmpty()) {
                 PageMotionBlueprint.animateWrongShake(binding.etInterviewAnswer)
                 GlassToast.show(requireContext(), "Provide an answer first")
                 return@setOnClickListener
             }
+            isEvaluating = true
             binding.btnSubmitInterview.isEnabled = false
             binding.tvInterviewFeedback.text = "AI Feedback: Evaluating your STAR response..."
             viewLifecycleOwner.lifecycleScope.launch {
-                val res = AiServiceLocator.gateway.generate(
-                    AiRequest("stage-4", AiFeature.MOCK_INTERVIEW, UserRole.STUDENT, answer)
-                )
-                if (_binding == null) return@launch
+                val result = runCatching {
+                    AiServiceLocator.gateway.generate(
+                        AiRequest("stage-4", AiFeature.MOCK_INTERVIEW, UserRole.STUDENT, answer)
+                    )
+                }
+                if (_binding == null || !isAdded) return@launch
+                isEvaluating = false
                 binding.btnSubmitInterview.isEnabled = true
-                binding.tvInterviewFeedback.text = "AI Feedback: ${res.message}"
-                PageMotionBlueprint.animateChatBubblePopIn(binding.tvInterviewFeedback)
+                result.onSuccess { res ->
+                    binding.tvInterviewFeedback.text = com.edusync.core.designsystem.MarkdownFormatter.format(res.message, accentColor)
+                    PageMotionBlueprint.animateChatBubblePopIn(binding.tvInterviewFeedback)
+                }.onFailure { err ->
+                    binding.tvInterviewFeedback.text = "Evaluation unavailable: ${err.message ?: "try again"}"
+                }
             }
         }
     }

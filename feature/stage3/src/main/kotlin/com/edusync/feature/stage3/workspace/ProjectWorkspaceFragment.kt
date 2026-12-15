@@ -1,6 +1,5 @@
 package com.edusync.feature.stage3.workspace
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -17,7 +16,10 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.MarkdownFormatter
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -53,7 +55,7 @@ class ProjectWorkspaceFragment : Fragment() {
         activeFileId = Stage3Repository.files.value.firstOrNull { it.projectId == projectId }?.id
         activeFileId?.let { if (it !in openFileIds) openFileIds.add(it) }
 
-        binding.btnBackWorkspace.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackWorkspace)
         binding.btnSubmitVerify.setOnClickListener { showFacultyAdvisorPicker() }
 
         binding.tabPaneEditor.setOnClickListener { selectPane("editor") }
@@ -65,16 +67,19 @@ class ProjectWorkspaceFragment : Fragment() {
     }
 
     private fun showFacultyAdvisorPicker() {
-        val advisors = Stage3Repository.facultyAdvisors.toTypedArray()
-        AlertDialog.Builder(requireContext())
-            .setTitle("Select Faculty Advisor")
-            .setItems(advisors) { _, which ->
-                val advisor = advisors[which]
-                Stage3Repository.submitForVerification(projectId, advisor)
-                GlassToast.show(requireContext(), "Submitted to $advisor! +100 XP")
+        val advisors = Stage3Repository.facultyAdvisors
+        GlassOptionPickerBottomSheet.newInstance(
+            title = "Select Faculty Advisor",
+            subtitle = "Submit workspace files for verification (+100 XP)",
+            options = advisors
+        ).apply {
+            onOptionSelected = { idx, advisor ->
+                Stage3Repository.submitForVerification(projectId, advisors.getOrElse(idx) { advisor })
+                if (isAdded) {
+                    GlassToast.show(requireContext(), "Submitted to $advisor! +100 XP")
+                }
             }
-            .setNegativeButton("Cancel", null)
-            .show()
+        }.show(parentFragmentManager, "advisor_picker")
     }
 
     private fun selectPane(pane: String) {
@@ -277,6 +282,8 @@ class ProjectWorkspaceFragment : Fragment() {
             orientation = LinearLayout.HORIZONTAL
             setPadding(0, (10 * density).toInt(), 0, 0)
         }
+        var isAiLoading = false
+        val accentColor = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.edusync_accent)
         listOf(
             "Review" to AiFeature.CODE_REVIEW,
             "Arch" to AiFeature.CHAT,
@@ -288,13 +295,22 @@ class ProjectWorkspaceFragment : Fragment() {
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
                 layoutParams = LinearLayout.LayoutParams(0, (40 * density).toInt(), 1f).apply { marginEnd = (6 * density).toInt() }
                 setOnClickListener {
+                    if (isAiLoading) return@setOnClickListener
+                    isAiLoading = true
                     tvReply.text = "$label: Analyzing..."
                     viewLifecycleOwner.lifecycleScope.launch {
-                        val res = AiServiceLocator.gateway.generate(
-                            AiRequest("stage-3", feat, UserRole.STUDENT, label)
-                        )
+                        val result = runCatching {
+                            AiServiceLocator.gateway.generate(
+                                AiRequest("stage-3", feat, UserRole.STUDENT, label)
+                            )
+                        }
                         if (_binding == null || !isAdded) return@launch
-                        tvReply.text = "$label: ${res.message}"
+                        isAiLoading = false
+                        result.onSuccess { res ->
+                            tvReply.text = MarkdownFormatter.format("**$label:**\n${res.message}", accentColor)
+                        }.onFailure { err ->
+                            tvReply.text = "$label error: ${err.message ?: "try again"}"
+                        }
                     }
                 }
             }

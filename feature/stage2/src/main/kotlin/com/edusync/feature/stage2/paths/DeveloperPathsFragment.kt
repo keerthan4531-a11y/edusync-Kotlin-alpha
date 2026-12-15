@@ -36,7 +36,7 @@ class DeveloperPathsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackDevPaths.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackDevPaths)
         renderPathPills()
         renderLessons()
     }

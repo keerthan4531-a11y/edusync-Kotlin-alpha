@@ -32,7 +32,7 @@ class Stage3HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackFromStage3.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackFromStage3)
         binding.cardMyProjects.setOnClickListener { openModule(ProjectsFragment()) }
         binding.cardReposExplorer.setOnClickListener { openModule(RepoExplorerFragment()) }
         binding.cardTeams.setOnClickListener { openModule(TeamsFragment()) }

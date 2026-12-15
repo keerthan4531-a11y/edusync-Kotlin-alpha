@@ -87,6 +87,17 @@ object Stage3Repository {
     )
     val discoverTeams: StateFlow<List<DiscoverTeamItem>> = _discoverTeams.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun createProject(name: String, description: String, problemId: String? = null) {
         val id = "proj-${System.currentTimeMillis()}"
         val owner = SessionRepository.session.value?.name ?: "Aarav Kumar"
@@ -109,6 +120,7 @@ object Stage3Repository {
             content = "# ${name.trim()}\nprint('Initialized')",
             language = "python"
         )
+        persist()
     }
 
     val facultyAdvisors = listOf(
@@ -122,12 +134,14 @@ object Stage3Repository {
             if (it.id == projectId) it.copy(status = "SUBMITTED ($facultyName)") else it
         }
         SessionRepository.awardXpAndCoins(100, 50)
+        persist()
     }
 
     fun linkProblemToProject(projectId: String, problemId: String) {
         _projects.value = _projects.value.map {
             if (it.id == projectId) it.copy(problemStatementId = problemId, updatedAt = "Just now") else it
         }
+        persist()
     }
 
     fun createFile(projectId: String, path: String) {
@@ -144,6 +158,7 @@ object Stage3Repository {
             content = "// $path\n",
             language = lang
         )
+        persist()
     }
 
     fun saveFileContent(fileId: String, newContent: String) {
@@ -155,6 +170,7 @@ object Stage3Repository {
         _versions.value = listOf(
             FileVersionItem("v-${System.currentTimeMillis()}", fileId, file.path, user, "Just now")
         ) + _versions.value
+        persist()
     }
 
     fun sendTeamMessage(projectId: String, content: String) {
@@ -167,6 +183,7 @@ object Stage3Repository {
             content = content.trim(),
             timeLabel = "Just now"
         )
+        persist()
     }
 
     fun addTeamMember(projectId: String, memberName: String) {
@@ -175,11 +192,93 @@ object Stage3Repository {
                 proj.copy(members = proj.members + TeamMemberItem("u-${System.currentTimeMillis()}", memberName.trim(), "MEMBER"))
             } else proj
         }
+        persist()
     }
 
     fun joinDiscoverTeam(teamId: String) {
         _discoverTeams.value = _discoverTeams.value.map {
             if (it.id == teamId) it.copy(joined = true, memberCount = it.memberCount + 1) else it
+        }
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        _projects.value.forEach { p ->
+            appendLine(
+                PersistenceCodec.joinFields(
+                    "PR", p.id, p.name, p.description, p.ownerName, p.status,
+                    p.problemStatementId ?: "", p.updatedAt, p.teamName
+                )
+            )
+            p.members.forEach { m ->
+                appendLine(PersistenceCodec.joinFields("PM", p.id, m.userId, m.name, m.roleInTeam))
+            }
+        }
+        _files.value.forEach { f ->
+            appendLine(PersistenceCodec.joinFields("FL", f.id, f.projectId, f.path, f.content, f.language))
+        }
+        _versions.value.forEach { v ->
+            appendLine(PersistenceCodec.joinFields("VR", v.id, v.fileId, v.filePath, v.updatedBy, v.timestamp))
+        }
+        _teamMessages.value.forEach { tm ->
+            appendLine(PersistenceCodec.joinFields("TM", tm.id, tm.projectId, tm.senderName, tm.isMe, tm.content, tm.timeLabel))
+        }
+        _discoverTeams.value.filter { it.joined }.forEach { dt ->
+            appendLine(PersistenceCodec.joinFields("DT", dt.id))
+        }
+    }
+
+    internal fun restoreState(raw: String) {
+        val projs = mutableListOf<ProjectItem>()
+        val membersByProj = mutableMapOf<String, MutableList<TeamMemberItem>>()
+        val files = mutableListOf<ProjectFileItem>()
+        val versions = mutableListOf<FileVersionItem>()
+        val msgs = mutableListOf<TeamMessageItem>()
+        val joinedTeamIds = mutableSetOf<String>()
+
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "PR" -> if (p.size >= 9) {
+                        projs += ProjectItem(
+                            id = p[1], name = p[2], description = p[3], ownerName = p[4],
+                            status = p[5], problemStatementId = p[6].ifEmpty { null },
+                            updatedAt = p[7], teamName = p[8], members = emptyList()
+                        )
+                    }
+                    "PM" -> if (p.size >= 5) {
+                        membersByProj.getOrPut(p[1]) { mutableListOf() } += TeamMemberItem(p[2], p[3], p[4])
+                    }
+                    "FL" -> if (p.size >= 6) {
+                        files += ProjectFileItem(p[1], p[2], p[3], p[4], p[5])
+                    }
+                    "VR" -> if (p.size >= 6) {
+                        versions += FileVersionItem(p[1], p[2], p[3], p[4], p[5])
+                    }
+                    "TM" -> if (p.size >= 7) {
+                        msgs += TeamMessageItem(p[1], p[2], p[3], p[4].toBoolean(), p[5], p[6])
+                    }
+                    "DT" -> if (p.size >= 2) {
+                        joinedTeamIds += p[1]
+                    }
+                }
+            }
+        }
+        if (projs.isNotEmpty()) {
+            _projects.value = projs.map { it.copy(members = membersByProj[it.id].orEmpty()) }
+        }
+        if (files.isNotEmpty()) _files.value = files
+        if (versions.isNotEmpty()) _versions.value = versions
+        if (msgs.isNotEmpty()) _teamMessages.value = msgs
+        if (joinedTeamIds.isNotEmpty()) {
+            _discoverTeams.value = _discoverTeams.value.map {
+                if (it.id in joinedTeamIds && !it.joined) it.copy(joined = true, memberCount = it.memberCount + 1) else it
+            }
         }
     }
 }

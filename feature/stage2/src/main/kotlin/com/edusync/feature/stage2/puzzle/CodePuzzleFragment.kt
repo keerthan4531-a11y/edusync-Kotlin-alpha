@@ -33,7 +33,7 @@ class CodePuzzleFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackPuzzle.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackPuzzle)
         binding.btnUnlockPuzzle.setOnClickListener {
             val code = binding.etPuzzleCode.text?.toString().orEmpty()
             binding.tvPuzzleStatus.text = "Running unlock script..."

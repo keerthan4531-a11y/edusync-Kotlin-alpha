@@ -59,8 +59,12 @@ class LoginFragment : Fragment() {
         bindSelectedRoleCopy(selectedRole)
 
         binding.btnSignIn.setOnClickListener {
-            val email = binding.etEmail.text?.toString()?.trim().orEmpty()
-                .ifEmpty { defaultEmailFor(selectedRole) }
+            val typedEmail = binding.etEmail.text?.toString()?.trim().orEmpty()
+            if (typedEmail.isNotEmpty() && !SessionRepository.isValidLoginEmail(typedEmail)) {
+                GlassToast.show(requireContext(), "Enter a valid institutional email address")
+                return@setOnClickListener
+            }
+            val email = typedEmail.ifEmpty { defaultEmailFor(selectedRole) }
             SessionRepository.signInAs(selectedRole, email)
             GlassToast.show(requireContext(), "Welcome to ${selectedRole.displayName} Portal")
         }

@@ -1,6 +1,5 @@
 package com.edusync.feature.stage3.problems
 
-import android.app.AlertDialog
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -12,6 +11,8 @@ import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.feature.stage3.databinding.FragmentProblemStatementsBinding
 import com.edusync.feature.stage3.projects.NewProjectBottomSheet
 
@@ -32,7 +33,7 @@ class ProblemStatementsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackProblems.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackProblems)
 
         val ctx = requireContext()
         val density = resources.displayMetrics.density
@@ -88,15 +89,23 @@ class ProblemStatementsFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(0, (38 * density).toInt(), 1f)
                 setOnClickListener {
                     val projects = Stage3Repository.projects.value
-                    val names = projects.map { it.name }.toTypedArray()
-                    AlertDialog.Builder(ctx)
-                        .setTitle("Link to Project")
-                        .setItems(names) { _, idx ->
-                            Stage3Repository.linkProblemToProject(projects[idx].id, ps.id)
-                            GlassToast.show(ctx, "Linked to ${projects[idx].name}")
+                    if (projects.isEmpty()) {
+                        GlassToast.show(ctx, "Create a project first")
+                        return@setOnClickListener
+                    }
+                    GlassOptionPickerBottomSheet.newInstance(
+                        title = "Link to Project",
+                        subtitle = ps.title,
+                        options = projects.map { it.name }
+                    ).apply {
+                        onOptionSelected = { idx, _ ->
+                            val target = projects.getOrNull(idx)
+                            if (target != null) {
+                                Stage3Repository.linkProblemToProject(target.id, ps.id)
+                                GlassToast.show(ctx, "Linked to ${target.name}")
+                            }
                         }
-                        .setNegativeButton("Cancel", null)
-                        .show()
+                    }.show(parentFragmentManager, "link_project_picker")
                 }
             })
             card.addView(btnRow)

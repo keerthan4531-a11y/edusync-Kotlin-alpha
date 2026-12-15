@@ -2,6 +2,8 @@ package com.edusync.core.designsystem.UIengine
 
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.os.Process
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SoftBlurEngine
@@ -13,14 +15,15 @@ import java.util.concurrent.Executors
 /**
  * Centralized Memory & Disk Cache Cleaner for 2GB–4GB RAM Android 10/11 devices.
  *
- * Prunes stale temporary/export files from `cacheDir` off the main thread on startup,
+ * Prunes stale temporary/export files from `cacheDir` and `codeCacheDir` off the main thread,
  * trims bitmap/shadow caches dynamically based on [PerformanceTier] and OS `onTrimMemory`,
  * and purges unused theme bitmaps whenever the user switches rendering engines.
  */
 object AppCacheCleaner {
 
-    private const val STALE_CACHE_TTL_MS = 12L * 60L * 60L * 1000L
-    private const val MAX_EXPORT_CACHE_FILES = 5
+    private const val STALE_CACHE_TTL_MS = 6L * 60L * 60L * 1000L
+    private const val MAX_EXPORT_CACHE_FILES = 3
+    private val mainHandler = Handler(Looper.getMainLooper())
 
     private val diskExecutor = Executors.newSingleThreadExecutor { runnable ->
         Thread({
@@ -34,17 +37,40 @@ object AppCacheCleaner {
         diskExecutor.execute {
             runCatching {
                 val now = System.currentTimeMillis()
-                val cacheRoot = appCtx.cacheDir ?: return@execute
-                pruneDirectory(File(cacheRoot, "exports"), now, MAX_EXPORT_CACHE_FILES)
-                pruneDirectory(File(cacheRoot, "image_cache"), now, 8)
-                cacheRoot.listFiles()?.forEach { entry ->
-                    if (entry.isFile &&
-                        (entry.name.endsWith(".tmp", ignoreCase = true) ||
-                            now - entry.lastModified() > STALE_CACHE_TTL_MS)
-                    ) {
-                        entry.delete()
-                    }
+                appCtx.cacheDir?.let { cacheRoot ->
+                    pruneDirectory(File(cacheRoot, "exports"), now, MAX_EXPORT_CACHE_FILES)
+                    pruneDirectory(File(cacheRoot, "image_cache"), now, 6)
+                    pruneStaleRecursively(cacheRoot, now, deleteEmptySubdirs = true)
                 }
+                appCtx.codeCacheDir?.let { codeCache ->
+                    pruneStaleRecursively(codeCache, now, deleteEmptySubdirs = true)
+                }
+            }
+        }
+    }
+
+    fun measureTemporaryCacheBytes(context: Context): Long {
+        val appCtx = context.applicationContext
+        return directoryBytes(appCtx.cacheDir) + directoryBytes(appCtx.codeCacheDir)
+    }
+
+    fun clearTemporaryCachesNow(context: Context, onComplete: (freedBytes: Long) -> Unit) {
+        val appCtx = context.applicationContext
+        diskExecutor.execute {
+            val freed = runCatching {
+                val before = measureTemporaryCacheBytes(appCtx)
+                clearDirContents(appCtx.cacheDir)
+                clearDirContents(appCtx.codeCacheDir)
+                val after = measureTemporaryCacheBytes(appCtx)
+                (before - after).coerceAtLeast(0L)
+            }.getOrDefault(0L)
+            mainHandler.post {
+                LowRamBitmapDecoder.clearCache()
+                Neumorph2SoftBlurEngine.clearCache()
+                GlassView.releaseNoiseCache()
+                ThemeManager.clearDrawableStateCache()
+                Neumorph2TreeApplier.clearStateCache()
+                onComplete(freed)
             }
         }
     }
@@ -54,6 +80,8 @@ object AppCacheCleaner {
         if (tier == PerformanceTier.LITE || tier == PerformanceTier.ULTRA_LITE) {
             Neumorph2SoftBlurEngine.clearCache()
             GlassView.releaseNoiseCache()
+            ThemeManager.clearDrawableStateCache()
+            Neumorph2TreeApplier.clearStateCache()
         }
     }
 
@@ -104,6 +132,42 @@ object AppCacheCleaner {
         val remaining = dir.listFiles()?.filter { it.isFile }?.sortedByDescending { it.lastModified() }.orEmpty()
         if (remaining.size > maxFiles) {
             remaining.drop(maxFiles).forEach { it.delete() }
+        }
+    }
+
+    private fun pruneStaleRecursively(dir: File, nowMs: Long, deleteEmptySubdirs: Boolean) {
+        dir.listFiles()?.forEach { entry ->
+            if (entry.isDirectory) {
+                pruneStaleRecursively(entry, nowMs, deleteEmptySubdirs)
+                if (deleteEmptySubdirs && entry.list()?.isEmpty() == true) {
+                    entry.delete()
+                }
+            } else if (entry.name.endsWith(".tmp", ignoreCase = true) ||
+                nowMs - entry.lastModified() > STALE_CACHE_TTL_MS
+            ) {
+                entry.delete()
+            }
+        }
+    }
+
+    private fun directoryBytes(dir: File?): Long {
+        if (dir == null || !dir.exists()) return 0L
+        var total = 0L
+        dir.listFiles()?.forEach { entry ->
+            total += if (entry.isDirectory) directoryBytes(entry) else entry.length()
+        }
+        return total
+    }
+
+    private fun clearDirContents(dir: File?) {
+        if (dir == null || !dir.exists()) return
+        dir.listFiles()?.forEach { entry ->
+            if (entry.isDirectory) {
+                clearDirContents(entry)
+                entry.delete()
+            } else {
+                entry.delete()
+            }
         }
     }
 }

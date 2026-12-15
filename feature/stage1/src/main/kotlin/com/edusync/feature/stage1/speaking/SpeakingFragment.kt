@@ -59,7 +59,7 @@ class SpeakingFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         speech = Stage1SpeechHelper(requireContext())
 
-        binding.btnBackSpeaking.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackSpeaking)
         binding.tabSpeakIt.setOnClickListener { pickDifficulty("speak_it", "Speak It") }
         binding.tabListenSpeak.setOnClickListener { pickDifficulty("shadowing", "Listen & Speak") }
         binding.tabPracticeSpeak.setOnClickListener { pickDifficulty("practice", "Practice Speaking") }

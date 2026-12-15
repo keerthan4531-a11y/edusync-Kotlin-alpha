@@ -9,9 +9,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.feature.stage3.databinding.FragmentTeamChatBinding
 import kotlinx.coroutines.launch
 
@@ -33,7 +36,7 @@ class TeamChatFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackTeamChat.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackTeamChat)
         selectedProjectId = Stage3Repository.projects.value.firstOrNull()?.id ?: "proj-1"
 
         binding.btnSendTeamChat.setOnClickListener {
@@ -45,7 +48,9 @@ class TeamChatFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage3Repository.teamMessages.collect { renderMessages() }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage3Repository.teamMessages.collect { renderMessages() }
+            }
         }
     }
 

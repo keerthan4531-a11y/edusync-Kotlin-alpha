@@ -173,6 +173,17 @@ object Stage1Repository {
     )
     val chatMessages: StateFlow<List<Stage1ChatMessage>> = _chatMessages.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun addWord(word: String, meaning: String, tamil: String, example: String, notes: String = "") {
         val newWord = VocabWord(
             id = "v-${System.currentTimeMillis()}",
@@ -183,6 +194,7 @@ object Stage1Repository {
             notes = notes.trim()
         )
         _vocabWords.value = listOf(newWord) + _vocabWords.value
+        persist()
     }
 
     fun editWord(id: String, word: String, meaning: String, tamil: String, example: String, notes: String) {
@@ -197,6 +209,7 @@ object Stage1Repository {
                 )
             } else w
         }
+        persist()
     }
 
     fun recordStage1Completion(difficulty: Stage1Difficulty, xp: Int, coins: Int) {
@@ -211,6 +224,7 @@ object Stage1Repository {
 
     fun deleteWord(id: String) {
         _vocabWords.value = _vocabWords.value.filterNot { it.id == id }
+        persist()
     }
 
     fun updateWordMastery(id: String, flagged: Boolean? = null, correctIncrement: Boolean? = null) {
@@ -223,6 +237,7 @@ object Stage1Repository {
                 )
             } else w
         }
+        persist()
     }
 
     fun appendChatMessage(isUser: Boolean, content: String): String {
@@ -233,6 +248,7 @@ object Stage1Repository {
             content = content,
             timeLabel = "Just now"
         )
+        persist()
         return msgId
     }
 
@@ -240,6 +256,7 @@ object Stage1Repository {
         _chatMessages.value = _chatMessages.value.map { msg ->
             if (msg.id == id) msg.copy(content = newContent) else msg
         }
+        persist()
     }
 
     fun clearChat() {
@@ -251,5 +268,48 @@ object Stage1Repository {
                 timeLabel = "Now"
             )
         )
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        _vocabWords.value.forEach { w ->
+            appendLine(
+                PersistenceCodec.joinFields(
+                    "VW", w.id, w.word, w.meaning, w.tamil, w.example, w.notes,
+                    w.category, w.seen, w.correct, w.flagged
+                )
+            )
+        }
+        _chatMessages.value.forEach { m ->
+            appendLine(PersistenceCodec.joinFields("CM", m.id, m.isUser, m.content, m.timeLabel))
+        }
+    }
+
+    internal fun restoreState(raw: String) {
+        val words = mutableListOf<VocabWord>()
+        val msgs = mutableListOf<Stage1ChatMessage>()
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "VW" -> if (p.size >= 11) {
+                        words += VocabWord(
+                            id = p[1], word = p[2], meaning = p[3], tamil = p[4],
+                            example = p[5], notes = p[6], category = p[7],
+                            seen = p[8].toInt(), correct = p[9].toInt(), flagged = p[10].toBoolean()
+                        )
+                    }
+                    "CM" -> if (p.size >= 5) {
+                        msgs += Stage1ChatMessage(p[1], p[2].toBoolean(), p[3], p[4])
+                    }
+                }
+            }
+        }
+        if (words.isNotEmpty()) _vocabWords.value = words
+        if (msgs.isNotEmpty()) _chatMessages.value = msgs
     }
 }

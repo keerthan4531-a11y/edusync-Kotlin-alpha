@@ -35,9 +35,7 @@ class Stage1HomeFragment : Fragment() {
         binding.stage1FluencyRing.setStrokeWidthDp(6.5f)
         binding.stage1FluencyRing.setProgressPercent(76, animate = true)
 
-        binding.btnBackFromStage1.setOnClickListener {
-            parentFragmentManager.popBackStack()
-        }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackFromStage1)
         binding.btnHeroAiConvo.setOnClickListener { openModule(AiConvoFragment()) }
 
         binding.cardListening.setOnClickListener { openModule(ListeningFragment()) }

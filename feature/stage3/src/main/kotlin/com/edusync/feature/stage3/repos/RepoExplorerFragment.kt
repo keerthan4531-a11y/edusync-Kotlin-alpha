@@ -38,7 +38,7 @@ class RepoExplorerFragment : Fragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
-        binding.btnBackRepos.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackRepos)
         selectedProjectId = Stage3Repository.projects.value.firstOrNull()?.id
         selectedFileId = Stage3Repository.files.value.firstOrNull { it.projectId == selectedProjectId }?.id
         renderRepo()

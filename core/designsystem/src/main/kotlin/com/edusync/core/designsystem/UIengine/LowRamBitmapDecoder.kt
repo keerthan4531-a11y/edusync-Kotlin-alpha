@@ -42,8 +42,8 @@ object LowRamBitmapDecoder {
 
     fun calibrateForTier(tier: PerformanceTier) {
         val targetKb = when (tier) {
-            PerformanceTier.ULTRA_LITE -> 2 * 1024
-            PerformanceTier.LITE -> 3 * 1024
+            PerformanceTier.ULTRA_LITE -> 1024
+            PerformanceTier.LITE -> 2 * 1024
             PerformanceTier.BALANCED -> 6 * 1024
             PerformanceTier.ULTRA -> 8 * 1024
         }

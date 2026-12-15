@@ -8,10 +8,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.Stage2Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.core.model.CodingShopItem
 import com.edusync.feature.stage2.databinding.FragmentCodingShopBinding
 import kotlinx.coroutines.launch
@@ -33,20 +36,23 @@ class CodingShopFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackShop.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackShop)
         binding.btnClaimChest.setOnClickListener {
             val msg = Stage2Repository.claimWeeklyChest()
             GlassToast.show(requireContext(), msg)
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            SessionRepository.session.collect { user ->
-                binding.tvShopCoins.text = "${user?.coins ?: 0} Coins"
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    SessionRepository.session.collect { user ->
+                        binding.tvShopCoins.text = "${user?.coins ?: 0} Coins"
+                    }
+                }
+                launch {
+                    Stage2Repository.shopItems.collect { renderShopItems(it) }
+                }
             }
-        }
-
-        viewLifecycleOwner.lifecycleScope.launch {
-            Stage2Repository.shopItems.collect { renderShopItems(it) }
         }
     }
 

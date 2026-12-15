@@ -5,10 +5,13 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage1Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.GlassBottomSheetStyler
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.VocabWord
@@ -28,6 +31,11 @@ class FlashcardsBottomSheet : BottomSheetDialogFragment() {
     private var isFlipped = false
     private var filteredWords: List<VocabWord> = emptyList()
 
+    override fun onStart() {
+        super.onStart()
+        GlassBottomSheetStyler.applyWindowThemeAndIme(dialog)
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -39,6 +47,7 @@ class FlashcardsBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        GlassBottomSheetStyler.styleSheetRoot(view) { _binding != null && isAdded }
         speech = Stage1SpeechHelper(requireContext())
 
         binding.filterAll.setOnClickListener { setFilter("all") }
@@ -114,8 +123,10 @@ class FlashcardsBottomSheet : BottomSheetDialogFragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage1Repository.vocabWords.collect { allWords ->
-                applyFilter(allWords)
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage1Repository.vocabWords.collect { allWords ->
+                    applyFilter(allWords)
+                }
             }
         }
     }

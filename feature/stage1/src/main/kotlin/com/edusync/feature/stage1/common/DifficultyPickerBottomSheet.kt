@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
+import com.edusync.core.designsystem.UIengine.GlassBottomSheetStyler
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.databinding.BottomSheetDifficultyBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
@@ -15,6 +16,11 @@ class DifficultyPickerBottomSheet : BottomSheetDialogFragment() {
     private val binding get() = _binding!!
 
     var onSelect: ((Stage1Difficulty) -> Unit)? = null
+
+    override fun onStart() {
+        super.onStart()
+        GlassBottomSheetStyler.applyWindowThemeAndIme(dialog)
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -27,6 +33,7 @@ class DifficultyPickerBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        GlassBottomSheetStyler.styleSheetRoot(view) { _binding != null && isAdded }
         binding.tvPickerTitle.text = arguments?.getString(ARG_TITLE) ?: "Select Difficulty"
 
         binding.btnDiffEasy.setOnClickListener {

@@ -13,6 +13,7 @@ import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.UserRole
@@ -40,7 +41,7 @@ class BugHunterFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackBug.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackBug)
         binding.btnBugDifficulty.setOnClickListener {
             diffIdx = (diffIdx + 1) % difficulties.size
             binding.btnBugDifficulty.text = difficulties[diffIdx]
@@ -81,26 +82,54 @@ class BugHunterFragment : Fragment() {
             }
         }
 
+        val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
+        var isAiGenerating = false
         binding.btnBugAiNext.setOnClickListener {
+            if (isAiGenerating) return@setOnClickListener
+            isAiGenerating = true
+            binding.btnBugAiNext.isEnabled = false
+            binding.btnBugEfficiency.isEnabled = false
             binding.tvBugStatus.text = "Generating AI bug challenge..."
             viewLifecycleOwner.lifecycleScope.launch {
-                val res = AiServiceLocator.gateway.generate(
-                    AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Generate ${difficulties[diffIdx]} bug challenge")
-                )
-                if (_binding == null) return@launch
-                binding.tvBugStatus.text = "AI Next Bug: ${res.message}"
+                val result = runCatching {
+                    AiServiceLocator.gateway.generate(
+                        AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Generate ${difficulties[diffIdx]} bug challenge")
+                    )
+                }
+                if (_binding == null || !isAdded) return@launch
+                isAiGenerating = false
+                binding.btnBugAiNext.isEnabled = true
+                binding.btnBugEfficiency.isEnabled = true
+                result.onSuccess { res ->
+                    binding.tvBugStatus.text = com.edusync.core.designsystem.MarkdownFormatter.format(res.message, accentColor)
+                }.onFailure { err ->
+                    binding.tvBugStatus.text = "AI Bug generator error: ${err.message ?: "try again"}"
+                }
             }
         }
 
         binding.btnBugEfficiency.setOnClickListener {
+            if (isAiGenerating) return@setOnClickListener
             val code = binding.etBugCode.text?.toString().orEmpty()
+            isAiGenerating = true
+            binding.btnBugAiNext.isEnabled = false
+            binding.btnBugEfficiency.isEnabled = false
             binding.tvBugStatus.text = "Analyzing code efficiency..."
             viewLifecycleOwner.lifecycleScope.launch {
-                val res = AiServiceLocator.gateway.generate(
-                    AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Analyze efficiency:\n$code")
-                )
-                if (_binding == null) return@launch
-                binding.tvBugStatus.text = "Efficiency Report: ${res.message}"
+                val result = runCatching {
+                    AiServiceLocator.gateway.generate(
+                        AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, "Analyze efficiency:\n$code")
+                    )
+                }
+                if (_binding == null || !isAdded) return@launch
+                isAiGenerating = false
+                binding.btnBugAiNext.isEnabled = true
+                binding.btnBugEfficiency.isEnabled = true
+                result.onSuccess { res ->
+                    binding.tvBugStatus.text = com.edusync.core.designsystem.MarkdownFormatter.format(res.message, accentColor)
+                }.onFailure { err ->
+                    binding.tvBugStatus.text = "Efficiency analysis failed: ${err.message ?: "try again"}"
+                }
             }
         }
 

@@ -8,9 +8,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage4Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.feature.stage4.databinding.FragmentStage4ListBinding
 import kotlinx.coroutines.launch
 
@@ -32,10 +35,11 @@ class AlumniNetworkFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.tvStage4ListTitle.text = "Alumni Network"
-        binding.btnBackStage4List.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackStage4List)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage4Repository.alumni.collect { list ->
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage4Repository.alumni.collect { list ->
                 val ctx = requireContext()
                 val density = resources.displayMetrics.density
                 val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
@@ -85,6 +89,7 @@ class AlumniNetworkFragment : Fragment() {
                     card.addView(btnConnect)
                     binding.stage4ListContainer.addView(card)
                 }
+            }
             }
         }
     }

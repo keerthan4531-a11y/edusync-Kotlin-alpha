@@ -59,7 +59,7 @@ class AiConvoFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackAiConvo.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackAiConvo)
         binding.btnClearChat.setOnClickListener {
             if (!isSending) {
                 Stage1Repository.clearChat()

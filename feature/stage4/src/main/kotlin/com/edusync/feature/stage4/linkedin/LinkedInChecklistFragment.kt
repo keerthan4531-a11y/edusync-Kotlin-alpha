@@ -8,8 +8,11 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage4Repository
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.feature.stage4.databinding.FragmentStage4ListBinding
 import kotlinx.coroutines.launch
 
@@ -31,10 +34,11 @@ class LinkedInChecklistFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.tvStage4ListTitle.text = "LinkedIn Optimization"
-        binding.btnBackStage4List.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackStage4List)
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage4Repository.linkedInItems.collect { items ->
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage4Repository.linkedInItems.collect { items ->
                 val ctx = requireContext()
                 val density = resources.displayMetrics.density
                 val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
@@ -42,7 +46,7 @@ class LinkedInChecklistFragment : Fragment() {
                 val green = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.stage_3_color)
 
                 binding.stage4ListContainer.removeAllViews()
-                val pct = (items.count { it.checked } * 100) / items.size
+                val pct = if (items.isEmpty()) 0 else (items.count { it.checked } * 100) / items.size
                 binding.stage4ListContainer.addView(TextView(ctx).apply {
                     text = "Profile Completeness: $pct%"
                     textSize = 14.5f
@@ -75,6 +79,7 @@ class LinkedInChecklistFragment : Fragment() {
                     })
                     binding.stage4ListContainer.addView(card)
                 }
+            }
             }
         }
     }

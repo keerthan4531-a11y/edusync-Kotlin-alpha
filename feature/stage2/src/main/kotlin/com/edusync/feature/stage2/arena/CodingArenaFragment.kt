@@ -11,8 +11,11 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage2Repository
+import com.edusync.core.designsystem.MarkdownFormatter
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.AiFeature
@@ -29,6 +32,7 @@ class CodingArenaFragment : Fragment() {
 
     private var selectedChallenge: CodingChallenge = Stage2Repository.codingChallenges.first()
     private var selectedLanguage = "python"
+    private var isArenaBusy = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -42,42 +46,67 @@ class CodingArenaFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackArena.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackArena)
         binding.btnToggleLang.setOnClickListener {
             selectedLanguage = if (selectedLanguage == "python") "javascript" else "python"
             binding.btnToggleLang.text = if (selectedLanguage == "python") "Python" else "JavaScript"
             binding.etArenaCode.setText(selectedChallenge.initialCode[selectedLanguage].orEmpty())
         }
 
+        val accentColor = ContextCompat.getColor(requireContext(), DesignR.color.edusync_accent)
         binding.btnArenaRun.setOnClickListener { btn ->
+            if (isArenaBusy) return@setOnClickListener
             val code = binding.etArenaCode.text?.toString().orEmpty()
+            isArenaBusy = true
+            binding.btnArenaRun.isEnabled = false
+            binding.btnArenaReview.isEnabled = false
             binding.shimmerArenaOutput.visibility = View.VISIBLE
             binding.tvArenaOutput.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
-                val res = AiServiceLocator.gateway.executeCodeStub(selectedLanguage, code)
-                if (_binding == null) return@launch
+                val result = runCatching { AiServiceLocator.gateway.executeCodeStub(selectedLanguage, code) }
+                if (_binding == null || !isAdded) return@launch
+                isArenaBusy = false
+                binding.btnArenaRun.isEnabled = true
+                binding.btnArenaReview.isEnabled = true
                 binding.shimmerArenaOutput.visibility = View.GONE
                 binding.tvArenaOutput.visibility = View.VISIBLE
-                binding.tvArenaOutput.text = "Execution: ${res.statusText}"
-                Haptics.confirm(btn)
-                ConfettiBurstView.trigger(btn)
+                result.onSuccess { res ->
+                    binding.tvArenaOutput.text = "Execution: ${res.statusText}"
+                    Haptics.confirm(btn)
+                    ConfettiBurstView.trigger(btn)
+                }.onFailure { err ->
+                    binding.tvArenaOutput.text = "Execution error: ${err.message ?: "try again"}"
+                }
                 UiMotionKit.animateBadgePop(binding.tvArenaOutput)
             }
         }
 
         binding.btnArenaReview.setOnClickListener { btn ->
+            if (isArenaBusy) return@setOnClickListener
             val code = binding.etArenaCode.text?.toString().orEmpty()
+            isArenaBusy = true
+            binding.btnArenaRun.isEnabled = false
+            binding.btnArenaReview.isEnabled = false
             binding.shimmerArenaOutput.visibility = View.VISIBLE
             binding.tvArenaOutput.visibility = View.GONE
             viewLifecycleOwner.lifecycleScope.launch {
-                val res = AiServiceLocator.gateway.generate(
-                    AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, code)
-                )
-                if (_binding == null) return@launch
+                val result = runCatching {
+                    AiServiceLocator.gateway.generate(
+                        AiRequest("stage-2", AiFeature.CODE_REVIEW, UserRole.STUDENT, code)
+                    )
+                }
+                if (_binding == null || !isAdded) return@launch
+                isArenaBusy = false
+                binding.btnArenaRun.isEnabled = true
+                binding.btnArenaReview.isEnabled = true
                 binding.shimmerArenaOutput.visibility = View.GONE
                 binding.tvArenaOutput.visibility = View.VISIBLE
-                binding.tvArenaOutput.text = "AI Review: ${res.message}"
-                Haptics.nav(btn, dragging = false)
+                result.onSuccess { res ->
+                    binding.tvArenaOutput.text = MarkdownFormatter.format(res.message, accentColor)
+                    Haptics.nav(btn, dragging = false)
+                }.onFailure { err ->
+                    binding.tvArenaOutput.text = "AI Review unavailable: ${err.message ?: "try again"}"
+                }
                 UiMotionKit.animateBadgePop(binding.tvArenaOutput)
             }
         }

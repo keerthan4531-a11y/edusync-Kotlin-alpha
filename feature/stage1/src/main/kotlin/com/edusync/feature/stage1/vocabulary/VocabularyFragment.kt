@@ -55,7 +55,7 @@ class VocabularyFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         speech = Stage1SpeechHelper(requireContext())
 
-        binding.btnBackVocab.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackVocab)
         binding.btnOpenFlashcards.setOnClickListener {
             FlashcardsBottomSheet().show(parentFragmentManager, "flashcards")
         }

@@ -49,7 +49,7 @@ class ListeningFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         speech = Stage1SpeechHelper(requireContext())
 
-        binding.btnBackListening.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackListening)
         binding.btnPlayAudio.setOnClickListener {
             binding.listeningWaveform.setActive(true)
             viewLifecycleOwner.lifecycleScope.launch {

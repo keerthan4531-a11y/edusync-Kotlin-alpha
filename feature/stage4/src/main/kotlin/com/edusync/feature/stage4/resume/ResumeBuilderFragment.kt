@@ -27,7 +27,7 @@ class ResumeBuilderFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackResume.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackResume)
 
         val draft = Stage4Repository.resumeDraft.value
         binding.etResName.setText(draft.fullName)

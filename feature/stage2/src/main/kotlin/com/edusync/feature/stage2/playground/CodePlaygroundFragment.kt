@@ -32,7 +32,7 @@ class CodePlaygroundFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackPlayground.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackPlayground)
         binding.tabPgPython.setOnClickListener { selectLang("python") }
         binding.tabPgJs.setOnClickListener { selectLang("javascript") }
         binding.tabPgCpp.setOnClickListener { selectLang("cpp") }

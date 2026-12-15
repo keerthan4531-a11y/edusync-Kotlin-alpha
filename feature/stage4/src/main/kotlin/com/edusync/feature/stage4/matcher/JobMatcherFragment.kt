@@ -29,7 +29,7 @@ class JobMatcherFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.tvStage4ListTitle.text = "Smart Job Matcher"
-        binding.btnBackStage4List.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackStage4List)
 
         val ctx = requireContext()
         val density = resources.displayMetrics.density

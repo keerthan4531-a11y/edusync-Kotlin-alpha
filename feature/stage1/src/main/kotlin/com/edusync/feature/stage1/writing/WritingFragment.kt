@@ -22,6 +22,7 @@ import com.edusync.feature.stage1.databinding.FragmentWritingBinding
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.net.HttpURLConnection
 import java.net.URL
 
 class WritingFragment : Fragment() {
@@ -45,7 +46,7 @@ class WritingFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackWriting.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackWriting)
         binding.tabWriteIn.setOnClickListener { pickDifficulty("in", "Write In") }
         binding.tabWriteAbout.setOnClickListener { pickDifficulty("about", "Write About") }
         binding.tabWriteOut.setOnClickListener { pickDifficulty("out", "Write Out") }
@@ -152,16 +153,54 @@ class WritingFragment : Fragment() {
     private suspend fun decodeImageBitmap(raw: String): Bitmap? = withContext(Dispatchers.IO) {
         try {
             val trimmed = raw.trim()
-            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-                URL(trimmed).openStream().use { BitmapFactory.decodeStream(it) }
-            } else if (trimmed.contains("base64,")) {
-                val b64 = trimmed.substringAfter("base64,")
-                val bytes = Base64.decode(b64, Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
-            } else {
-                val bytes = Base64.decode(trimmed, Base64.DEFAULT)
-                BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+            val bytes: ByteArray? = when {
+                trimmed.startsWith("https://", ignoreCase = true) -> {
+                    val conn = (URL(trimmed).openConnection() as HttpURLConnection).apply {
+                        connectTimeout = 12_000
+                        readTimeout = 12_000
+                        instanceFollowRedirects = true
+                    }
+                    try {
+                        if (conn.responseCode in 200..299) {
+                            conn.inputStream.use { input ->
+                                val out = java.io.ByteArrayOutputStream()
+                                val buf = ByteArray(8192)
+                                var total = 0
+                                while (true) {
+                                    val read = input.read(buf)
+                                    if (read <= 0) break
+                                    total += read
+                                    if (total > 6 * 1024 * 1024) return@withContext null
+                                    out.write(buf, 0, read)
+                                }
+                                out.toByteArray()
+                            }
+                        } else null
+                    } finally {
+                        conn.disconnect()
+                    }
+                }
+                trimmed.contains("base64,") -> {
+                    Base64.decode(trimmed.substringAfter("base64,"), Base64.DEFAULT)
+                }
+                !trimmed.startsWith("http://", ignoreCase = true) -> {
+                    Base64.decode(trimmed, Base64.DEFAULT)
+                }
+                else -> null
             }
+            if (bytes == null || bytes.isEmpty()) return@withContext null
+
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
+            var sampleSize = 1
+            while (bounds.outWidth / sampleSize > 1024 || bounds.outHeight / sampleSize > 1024) {
+                sampleSize *= 2
+            }
+            val opts = BitmapFactory.Options().apply {
+                inSampleSize = sampleSize
+                inPreferredConfig = Bitmap.Config.RGB_565
+            }
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size, opts)
         } catch (_: Exception) {
             null
         }

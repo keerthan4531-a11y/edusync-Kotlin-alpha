@@ -8,9 +8,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.model.ProjectItem
 import com.edusync.feature.stage3.databinding.FragmentProjectsBinding
@@ -34,13 +37,15 @@ class ProjectsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackProjects.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackProjects)
         binding.btnNewProject.setOnClickListener {
             NewProjectBottomSheet.newInstance().show(parentFragmentManager, "new_project")
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            Stage3Repository.projects.collect { renderProjects(it) }
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                Stage3Repository.projects.collect { renderProjects(it) }
+            }
         }
     }
 

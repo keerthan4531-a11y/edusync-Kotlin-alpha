@@ -100,21 +100,21 @@
                         android:layout_width="8dp"
                         android:layout_height="8dp"
                         android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="#EF4444" />
+                        android:backgroundTint="@color/mac_dot_red" />
 
                     <View
                         android:layout_width="8dp"
                         android:layout_height="8dp"
                         android:layout_marginStart="5dp"
                         android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="#F59E0B" />
+                        android:backgroundTint="@color/mac_dot_amber" />
 
                     <View
                         android:layout_width="8dp"
                         android:layout_height="8dp"
                         android:layout_marginStart="5dp"
                         android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="#10B981" />
+                        android:backgroundTint="@color/mac_dot_green" />
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -141,8 +141,8 @@
                     android:minLines="9"
                     android:padding="15dp"
                     android:tag="ide_editor"
-                    android:textColor="#F1F5F9"
-                    android:textColorHint="#64748B"
+                    android:textColor="@color/ide_text_primary"
+                    android:textColorHint="@color/ide_text_hint"
                     android:textSize="12.5sp" />
 
                 <Button

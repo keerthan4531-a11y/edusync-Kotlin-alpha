@@ -8,9 +8,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.feature.stage3.databinding.FragmentTeamsBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -32,7 +35,7 @@ class TeamsFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackTeams.setOnClickListener { parentFragmentManager.popBackStack() }
+        StageScreenPolishHelper.apply(this, binding.root, binding.btnBackTeams)
         binding.btnInviteMember.setOnClickListener {
             val name = binding.etInviteMember.text?.toString()?.trim().orEmpty()
             val firstProj = Stage3Repository.projects.value.firstOrNull() ?: return@setOnClickListener
@@ -44,9 +47,10 @@ class TeamsFragment : Fragment() {
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
-            combine(Stage3Repository.projects, Stage3Repository.discoverTeams) { projs, discover ->
-                projs to discover
-            }.collect { (projs, discover) ->
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(Stage3Repository.projects, Stage3Repository.discoverTeams) { projs, discover ->
+                    projs to discover
+                }.collect { (projs, discover) ->
                 val ctx = requireContext()
                 val density = resources.displayMetrics.density
                 val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
@@ -122,6 +126,7 @@ class TeamsFragment : Fragment() {
                     card.addView(btnJoin)
                     binding.teamsContainer.addView(card)
                 }
+            }
             }
         }
     }

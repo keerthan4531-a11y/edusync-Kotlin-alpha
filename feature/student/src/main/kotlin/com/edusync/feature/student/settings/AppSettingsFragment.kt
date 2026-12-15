@@ -5,7 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.AppCacheCleaner
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
@@ -41,11 +43,22 @@ class AppSettingsFragment : Fragment() {
             minBottomPad = (108 * density).toInt()
         )
         PageMotionBlueprint.attachTactileScalePress(binding.rowOpenUi)
+        PageMotionBlueprint.attachTactileScalePress(binding.rowClearAppCache)
         binding.rowOpenUi.setOnClickListener {
             UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, UiAppearanceFragment())
                 .addToBackStack("ui_appearance")
                 .commit()
+        }
+        binding.rowClearAppCache.setOnClickListener {
+            val ctx = requireContext()
+            AppCacheCleaner.clearTemporaryCachesNow(ctx) { freedBytes ->
+                if (_binding != null && isAdded) {
+                    val kb = freedBytes / 1024
+                    GlassToast.show(ctx, "Cleared ${kb} KB disk & memory caches")
+                    updateSummary()
+                }
+            }
         }
         updateSummary()
     }
@@ -61,6 +74,8 @@ class AppSettingsFragment : Fragment() {
         val font = ThemeManager.getFontChoice(ctx).label
         val scale = ThemeManager.getFontScale(ctx).label
         binding.tvCurrentUiSummary.text = "$style • $font • $scale"
+        val cacheKb = AppCacheCleaner.measureTemporaryCacheBytes(ctx) / 1024
+        binding.tvCacheSizeMeta.text = "Temp disk cache: ${cacheKb} KB • Tap to purge RAM & disk caches"
     }
 
     override fun onDestroyView() {

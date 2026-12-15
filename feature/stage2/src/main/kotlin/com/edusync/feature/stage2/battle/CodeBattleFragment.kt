@@ -30,7 +30,7 @@ class CodeBattleFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackBattle.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackBattle)
 
         binding.btnStartBattle.setOnClickListener {
             binding.tvBattleOpponent.text = "Matched vs AlgoNinja • Reverse Linked List"

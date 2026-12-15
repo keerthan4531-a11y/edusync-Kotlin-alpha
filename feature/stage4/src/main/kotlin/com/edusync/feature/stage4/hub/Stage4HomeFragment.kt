@@ -52,7 +52,7 @@ class Stage4HomeFragment : Fragment() {
         clipRounded(binding.ivStage4Portfolio, 14f)
         clipRounded(binding.ivStage4Resume, 10f)
 
-        binding.btnBackFromStage4.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackFromStage4)
         binding.cardJobPortal.setOnClickListener { openModule(JobPortalFragment()) }
         binding.cardMockInterview.setOnClickListener { openModule(MockInterviewFragment()) }
         binding.cardPortfolio.setOnClickListener { openModule(PortfolioFragment()) }

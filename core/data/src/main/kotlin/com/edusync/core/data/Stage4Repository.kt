@@ -63,6 +63,17 @@ object Stage4Repository {
     private val _resumeDraft = MutableStateFlow(ResumeDraft())
     val resumeDraft: StateFlow<ResumeDraft> = _resumeDraft.asStateFlow()
 
+    private var saveStore: ((String) -> Unit)? = null
+
+    @Synchronized
+    fun attachStore(load: () -> String?, save: (String) -> Unit) {
+        saveStore = save
+        val raw = runCatching { load() }.getOrNull()
+        if (!raw.isNullOrBlank()) {
+            restoreState(raw)
+        }
+    }
+
     fun applyJob(jobId: String) {
         _jobs.value = _jobs.value.map {
             if (it.id == jobId && !it.applied) {
@@ -70,22 +81,83 @@ object Stage4Repository {
                 it.copy(applied = true)
             } else it
         }
+        persist()
     }
 
     fun toggleLinkedInItem(id: String) {
         _linkedInItems.value = _linkedInItems.value.map {
             if (it.id == id) it.copy(checked = !it.checked) else it
         }
+        persist()
     }
 
     fun toggleAlumniConnect(id: String) {
         _alumni.value = _alumni.value.map {
             if (it.id == id) it.copy(connected = !it.connected) else it
         }
+        persist()
     }
 
     fun saveResume(draft: ResumeDraft) {
         _resumeDraft.value = draft
         SessionRepository.awardXpAndCoins(30, 15)
+        persist()
+    }
+
+    private fun persist() {
+        saveStore?.let { save -> runCatching { save(serializeState()) } }
+    }
+
+    internal fun serializeState(): String = buildString {
+        _jobs.value.filter { it.applied }.forEach { job ->
+            appendLine(PersistenceCodec.joinFields("JB", job.id))
+        }
+        _linkedInItems.value.forEach { item ->
+            appendLine(PersistenceCodec.joinFields("LI", item.id, item.checked))
+        }
+        _alumni.value.forEach { member ->
+            appendLine(PersistenceCodec.joinFields("AL", member.id, member.connected))
+        }
+        val d = _resumeDraft.value
+        appendLine(
+            PersistenceCodec.joinFields(
+                "RD", d.fullName, d.headline, d.summary, d.skills, d.projects, d.template
+            )
+        )
+    }
+
+    internal fun restoreState(raw: String) {
+        val appliedJobIds = mutableSetOf<String>()
+        val linkedInMap = mutableMapOf<String, Boolean>()
+        val alumniMap = mutableMapOf<String, Boolean>()
+        var parsedDraft: ResumeDraft? = null
+
+        raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
+            runCatching {
+                val p = PersistenceCodec.splitFields(line)
+                when (p.firstOrNull()) {
+                    "JB" -> if (p.size >= 2) appliedJobIds += p[1]
+                    "LI" -> if (p.size >= 3) linkedInMap[p[1]] = p[2].toBoolean()
+                    "AL" -> if (p.size >= 3) alumniMap[p[1]] = p[2].toBoolean()
+                    "RD" -> if (p.size >= 7) {
+                        parsedDraft = ResumeDraft(p[1], p[2], p[3], p[4], p[5], p[6])
+                    }
+                }
+            }
+        }
+        _jobs.value = _jobs.value.map { it.copy(applied = it.id in appliedJobIds) }
+        if (linkedInMap.isNotEmpty()) {
+            _linkedInItems.value = _linkedInItems.value.map { item ->
+                val checked = linkedInMap[item.id]
+                if (checked != null) item.copy(checked = checked) else item
+            }
+        }
+        if (alumniMap.isNotEmpty()) {
+            _alumni.value = _alumni.value.map { member ->
+                val connected = alumniMap[member.id]
+                if (connected != null) member.copy(connected = connected) else member
+            }
+        }
+        parsedDraft?.let { _resumeDraft.value = it }
     }
 }

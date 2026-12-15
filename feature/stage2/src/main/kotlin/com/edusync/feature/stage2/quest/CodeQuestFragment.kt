@@ -36,7 +36,7 @@ class CodeQuestFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackQuest.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackQuest)
         binding.btnRunQuest.setOnClickListener {
             val code = binding.etQuestCode.text?.toString().orEmpty()
             viewLifecycleOwner.lifecycleScope.launch {

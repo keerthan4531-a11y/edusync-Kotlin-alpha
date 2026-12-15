@@ -27,7 +27,7 @@ class BossBattleFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        binding.btnBackBoss.setOnClickListener { parentFragmentManager.popBackStack() }
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackBoss)
         binding.btnFightBoss.setOnClickListener {
             val code = binding.etBossCode.text?.toString().orEmpty()
             binding.tvBossOutput.text = "Launching boss attack..."
