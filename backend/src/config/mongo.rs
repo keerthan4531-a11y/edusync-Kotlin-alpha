@@ -1,7 +1,11 @@
 use mongodb::{bson::doc, options::{ClientOptions, IndexOptions}, Client, Database, IndexModel};
 use std::time::Duration;
 
-use crate::models::user::UserDoc;
+use crate::models::{
+    credits::XpTransactionDoc,
+    student::{DailyCompletionDoc, UserBadgeDoc},
+    user::UserDoc,
+};
 
 pub async fn connect_mongo(uri: &str, db_name: &str) -> Result<Database, mongodb::error::Error> {
     let mut options = ClientOptions::parse(uri).await?;
@@ -32,6 +36,26 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
     users
         .create_indexes([email_idx, role_idx, xp_idx])
         .await?;
+
+    let daily = db.collection::<DailyCompletionDoc>("daily_completions");
+    let daily_unique = IndexModel::builder()
+        .keys(doc! { "user_id": 1, "date_key": 1, "challenge_key": 1 })
+        .options(IndexOptions::builder().unique(true).build())
+        .build();
+    daily.create_index(daily_unique).await?;
+
+    let badges = db.collection::<UserBadgeDoc>("user_badges");
+    let badge_unique = IndexModel::builder()
+        .keys(doc! { "user_id": 1, "badge_id": 1 })
+        .options(IndexOptions::builder().unique(true).build())
+        .build();
+    badges.create_index(badge_unique).await?;
+
+    let tx = db.collection::<XpTransactionDoc>("xp_transactions");
+    let tx_idx = IndexModel::builder()
+        .keys(doc! { "user_id": 1, "created_at": -1 })
+        .build();
+    tx.create_index(tx_idx).await?;
 
     Ok(())
 }

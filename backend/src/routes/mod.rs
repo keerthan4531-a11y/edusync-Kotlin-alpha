@@ -1,5 +1,8 @@
 pub mod auth;
+pub mod credits;
 pub mod health;
+pub mod student;
+pub mod users;
 
 use axum::Router;
 
@@ -9,4 +12,7 @@ pub fn build_router() -> Router<AppState> {
     Router::new()
         .merge(health::router())
         .merge(auth::router())
+        .merge(users::router())
+        .merge(credits::router())
+        .merge(student::router())
 }

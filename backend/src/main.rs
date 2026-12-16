@@ -15,6 +15,9 @@ use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilte
 
 use crate::config::{cors::build_cors_layer, env::AppConfig, mongo::connect_mongo};
 use crate::jobs::seed_data::ensure_seed_users;
+use crate::middleware::rate_limiter::{
+    rate_limit_middleware, security_headers_middleware, RateLimiter,
+};
 use crate::routes::build_router;
 use crate::state::AppState;
 
@@ -49,9 +52,15 @@ async fn main() {
     let cors = build_cors_layer(&config.cors_origins);
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
     let state = AppState { config, db };
+    let limiter = RateLimiter::new(120, 60);
 
     let app = build_router()
         .with_state(state)
+        .layer(axum::middleware::from_fn(security_headers_middleware))
+        .layer(axum::middleware::from_fn_with_state(
+            limiter,
+            rate_limit_middleware,
+        ))
         .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
         .layer(TraceLayer::new_for_http())
         .layer(cors);

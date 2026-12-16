@@ -1,6 +1,10 @@
-use mongodb::{bson::doc, Collection, Database};
+use mongodb::{
+    bson::{doc, Bson},
+    options::FindOptions,
+    Collection, Database,
+};
 
-use crate::core::error::AppError;
+use crate::core::{error::AppError, time::now_utc};
 use crate::models::user::UserDoc;
 
 pub struct UserRepo;
@@ -32,4 +36,148 @@ impl UserRepo {
         let count = Self::collection(db).count_documents(doc! {}).await?;
         Ok(count)
     }
+
+    /// Atomic XP + coins increment (prevents lost updates under concurrent requests)
+    pub async fn atomic_add_xp_and_coins(
+        db: &Database,
+        user_id: &str,
+        xp_delta: i64,
+        coins_delta: i64,
+    ) -> Result<Option<UserDoc>, AppError> {
+        let updated = Self::collection(db)
+            .find_one_and_update(
+                doc! { "_id": user_id, "is_active": true },
+                doc! {
+                    "$inc": { "xp": xp_delta, "coins": coins_delta },
+                    "$set": { "updated_at": bson::DateTime::from_chrono(now_utc()) }
+                },
+            )
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
+    }
+
+    /// Atomic coin spend: succeeds ONLY if `coins >= cost` in MongoDB (anti-double-spend)
+    pub async fn atomic_spend_coins(
+        db: &Database,
+        user_id: &str,
+        cost: i64,
+    ) -> Result<Option<UserDoc>, AppError> {
+        let updated = Self::collection(db)
+            .find_one_and_update(
+                doc! { "_id": user_id, "is_active": true, "coins": { "$gte": cost } },
+                doc! {
+                    "$inc": { "coins": -cost },
+                    "$set": { "updated_at": bson::DateTime::from_chrono(now_utc()) }
+                },
+            )
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
+    }
+
+    pub async fn update_streak(
+        db: &Database,
+        user_id: &str,
+        current_streak: i64,
+        longest_streak: i64,
+    ) -> Result<(), AppError> {
+        Self::collection(db)
+            .update_one(
+                doc! { "_id": user_id },
+                doc! {
+                    "$set": {
+                        "current_streak": current_streak,
+                        "longest_streak": longest_streak,
+                        "updated_at": bson::DateTime::from_chrono(now_utc())
+                    }
+                },
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn update_profile(
+        db: &Database,
+        user_id: &str,
+        name: Option<&str>,
+        department_name: Option<&str>,
+    ) -> Result<Option<UserDoc>, AppError> {
+        let mut set_doc = doc! {
+            "updated_at": bson::DateTime::from_chrono(now_utc())
+        };
+        if let Some(n) = name {
+            set_doc.insert("name", n);
+        }
+        if let Some(d) = department_name {
+            set_doc.insert("department_name", d);
+        }
+        let updated = Self::collection(db)
+            .find_one_and_update(doc! { "_id": user_id }, doc! { "$set": set_doc })
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
+    }
+
+    /// Escapes regex metacharacters to prevent ReDoS / injection
+    pub async fn search_directory(
+        db: &Database,
+        query: &str,
+        limit: i64,
+    ) -> Result<Vec<UserDoc>, AppError> {
+        let escaped = escape_regex(query.trim());
+        let filter = if escaped.is_empty() {
+            doc! { "is_active": true }
+        } else {
+            let regex = Bson::RegularExpression(bson::Regex {
+                pattern: escaped,
+                options: "i".to_string(),
+            });
+            doc! {
+                "is_active": true,
+                "$or": [
+                    { "name": regex.clone() },
+                    { "email": regex }
+                ]
+            }
+        };
+
+        let opts = FindOptions::builder().limit(limit.clamp(1, 50)).build();
+        let mut cursor = Self::collection(db).find(filter).with_options(opts).await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
+
+    pub async fn top_students_by_xp(
+        db: &Database,
+        limit: i64,
+    ) -> Result<Vec<UserDoc>, AppError> {
+        let opts = FindOptions::builder()
+            .sort(doc! { "xp": -1 })
+            .limit(limit.clamp(1, 100))
+            .build();
+        let mut cursor = Self::collection(db)
+            .find(doc! { "role": "STUDENT", "is_active": true })
+            .with_options(opts)
+            .await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
+}
+
+fn escape_regex(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        if "\\.^$|?*+()[]{}".contains(ch) {
+            out.push('\\');
+        }
+        out.push(ch);
+    }
+    out
 }
