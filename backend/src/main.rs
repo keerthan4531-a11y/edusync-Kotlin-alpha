@@ -1,0 +1,99 @@
+mod config;
+mod core;
+mod jobs;
+mod middleware;
+mod models;
+mod repositories;
+mod routes;
+mod services;
+mod state;
+
+use std::net::SocketAddr;
+use tokio::net::TcpListener;
+use tower_http::{limit::RequestBodyLimitLayer, trace::TraceLayer};
+use tracing_subscriber::{layer::SubscriberExt, util::SubscriberInitExt, EnvFilter};
+
+use crate::config::{cors::build_cors_layer, env::AppConfig, mongo::connect_mongo};
+use crate::jobs::seed_data::ensure_seed_users;
+use crate::routes::build_router;
+use crate::state::AppState;
+
+#[tokio::main]
+async fn main() {
+    tracing_subscriber::registry()
+        .with(EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info")))
+        .with(tracing_subscriber::fmt::layer())
+        .init();
+
+    let config = match AppConfig::from_env() {
+        Ok(cfg) => cfg,
+        Err(err) => {
+            tracing::error!(error = %err, "Configuration error");
+            std::process::exit(1);
+        }
+    };
+
+    let db = match connect_mongo(&config.mongodb_uri, &config.mongodb_db).await {
+        Ok(db) => {
+            tracing::info!(db = %config.mongodb_db, "Connected to MongoDB");
+            db
+        }
+        Err(err) => {
+            tracing::error!(error = %err, "Failed to connect to MongoDB");
+            std::process::exit(1);
+        }
+    };
+
+    ensure_seed_users(&db).await;
+
+    let cors = build_cors_layer(&config.cors_origins);
+    let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
+    let state = AppState { config, db };
+
+    let app = build_router()
+        .with_state(state)
+        .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
+        .layer(TraceLayer::new_for_http())
+        .layer(cors);
+
+    tracing::info!(%addr, "EduSync Rust backend listening");
+    let listener = match TcpListener::bind(addr).await {
+        Ok(l) => l,
+        Err(err) => {
+            tracing::error!(%addr, error = %err, "Failed to bind TCP listener");
+            std::process::exit(1);
+        }
+    };
+
+    if let Err(err) = axum::serve(listener, app)
+        .with_graceful_shutdown(shutdown_signal())
+        .await
+    {
+        tracing::error!(error = %err, "Server error");
+        std::process::exit(1);
+    }
+}
+
+async fn shutdown_signal() {
+    let ctrl_c = async {
+        let _ = tokio::signal::ctrl_c().await;
+    };
+
+    #[cfg(unix)]
+    let terminate = async {
+        if let Ok(mut sig) =
+            tokio::signal::unix::signal(tokio::signal::unix::SignalKind::terminate())
+        {
+            sig.recv().await;
+        }
+    };
+
+    #[cfg(not(unix))]
+    let terminate = std::future::pending::<()>();
+
+    tokio::select! {
+        _ = ctrl_c => {},
+        _ = terminate => {},
+    }
+    tracing::info!("Shutdown signal received, draining connections");
+}
