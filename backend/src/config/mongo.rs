@@ -2,7 +2,9 @@ use mongodb::{bson::doc, options::{ClientOptions, IndexOptions}, Client, Databas
 use std::time::Duration;
 
 use crate::models::{
+    classroom::{AssignmentDoc, ClassroomDoc, SubmissionDoc},
     credits::XpTransactionDoc,
+    mail_notif::{MailDoc, NotificationDoc},
     student::{DailyCompletionDoc, UserBadgeDoc},
     user::UserDoc,
 };
@@ -56,6 +58,35 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         .keys(doc! { "user_id": 1, "created_at": -1 })
         .build();
     tx.create_index(tx_idx).await?;
+
+    let classrooms = db.collection::<ClassroomDoc>("classrooms");
+    let cls_code = IndexModel::builder()
+        .keys(doc! { "code": 1 })
+        .options(IndexOptions::builder().unique(true).build())
+        .build();
+    classrooms.create_index(cls_code).await?;
+
+    let assignments = db.collection::<AssignmentDoc>("assignments");
+    assignments
+        .create_index(IndexModel::builder().keys(doc! { "classroom_id": 1 }).build())
+        .await?;
+
+    let submissions = db.collection::<SubmissionDoc>("submissions");
+    let sub_unique = IndexModel::builder()
+        .keys(doc! { "assignment_id": 1, "student_id": 1 })
+        .options(IndexOptions::builder().unique(true).build())
+        .build();
+    submissions.create_index(sub_unique).await?;
+
+    let mails = db.collection::<MailDoc>("mails");
+    mails
+        .create_index(IndexModel::builder().keys(doc! { "recipient_id": 1, "created_at": -1 }).build())
+        .await?;
+
+    let notifs = db.collection::<NotificationDoc>("notifications");
+    notifs
+        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
+        .await?;
 
     Ok(())
 }

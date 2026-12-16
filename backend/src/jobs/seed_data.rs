@@ -75,6 +75,7 @@ pub async fn ensure_seed_users(db: &Database) {
             longest_streak: acc.longest_streak,
             department_name: acc.dept.to_string(),
             is_active: true,
+            e2ee_public_key: None,
             created_at: now,
             updated_at: now,
         };

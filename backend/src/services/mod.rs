@@ -1,5 +1,9 @@
 pub mod admin_service;
 pub mod auth_service;
+pub mod classroom_service;
+pub mod forum_service;
 pub mod gamification_service;
 pub mod leaderboard_service;
+pub mod mail_service;
+pub mod notif_service;
 pub mod user_service;

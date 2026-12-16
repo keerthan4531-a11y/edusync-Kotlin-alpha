@@ -7,6 +7,7 @@ mod repositories;
 mod routes;
 mod services;
 mod state;
+mod ws;
 
 use std::net::SocketAddr;
 use tokio::net::TcpListener;
@@ -51,10 +52,15 @@ async fn main() {
 
     let cors = build_cors_layer(&config.cors_origins);
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
-    let state = AppState { config, db };
+    let state = AppState {
+        config,
+        db,
+        ws_hub: ws::hub::WsHub::new(),
+    };
     let limiter = RateLimiter::new(120, 60);
 
     let app = build_router()
+        .merge(ws::notifications_ws::router())
         .with_state(state)
         .layer(axum::middleware::from_fn(security_headers_middleware))
         .layer(axum::middleware::from_fn_with_state(

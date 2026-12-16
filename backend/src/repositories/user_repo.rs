@@ -121,6 +121,25 @@ impl UserRepo {
         Ok(res.matched_count > 0)
     }
 
+    pub async fn set_e2ee_public_key(
+        db: &Database,
+        user_id: &str,
+        public_key: &str,
+    ) -> Result<(), AppError> {
+        Self::collection(db)
+            .update_one(
+                doc! { "_id": user_id },
+                doc! {
+                    "$set": {
+                        "e2ee_public_key": public_key,
+                        "updated_at": bson::DateTime::from_chrono(now_utc())
+                    }
+                },
+            )
+            .await?;
+        Ok(())
+    }
+
     /// Atomic XP + coins increment (prevents lost updates under concurrent requests)
     pub async fn atomic_add_xp_and_coins(
         db: &Database,

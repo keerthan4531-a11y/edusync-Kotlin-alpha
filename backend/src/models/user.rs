@@ -18,6 +18,8 @@ pub struct UserDoc {
     pub longest_streak: i64,
     pub department_name: String,
     pub is_active: bool,
+    #[serde(default)]
+    pub e2ee_public_key: Option<String>,
     pub created_at: DateTime<Utc>,
     pub updated_at: DateTime<Utc>,
 }

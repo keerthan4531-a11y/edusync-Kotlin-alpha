@@ -57,6 +57,7 @@ impl AuthService {
                 .filter(|d| !d.is_empty())
                 .unwrap_or_else(|| "Computer Science".to_string()),
             is_active: true,
+            e2ee_public_key: None,
             created_at: now,
             updated_at: now,
         };
