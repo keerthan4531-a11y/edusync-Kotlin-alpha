@@ -1,5 +1,5 @@
 # Multi-stage build for ultra-small (~25MB) production container
-FROM rust:1.83-slim-bookworm AS builder
+FROM rust:1.83-bookworm AS builder
 
 WORKDIR /app
 
