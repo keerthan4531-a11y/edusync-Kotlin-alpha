@@ -116,7 +116,11 @@ async fn reset_password(
 async fn public_app_config(
     State(state): State<AppState>,
 ) -> Result<ApiResponse<AppControlConfigDoc>, AppError> {
+    if let Some(cached) = state.app_config_cache.get("global").await {
+        return Ok(ApiResponse::ok(cached));
+    }
     let cfg = AdminService::get_app_config(&state.db).await?;
+    state.app_config_cache.set("global", cfg.clone()).await;
     Ok(ApiResponse::ok(cfg))
 }
 
@@ -126,5 +130,6 @@ async fn update_app_config(
     Json(req): Json<UpdateAppControlRequest>,
 ) -> Result<ApiResponse<AppControlConfigDoc>, AppError> {
     let cfg = AdminService::update_app_config(&state.db, req).await?;
+    state.app_config_cache.set("global", cfg.clone()).await;
     Ok(ApiResponse::ok(cfg))
 }

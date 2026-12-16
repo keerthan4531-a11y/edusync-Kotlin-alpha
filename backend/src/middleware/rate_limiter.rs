@@ -31,6 +31,10 @@ impl RateLimiter {
     }
 
     pub async fn check(&self, key: &str) -> bool {
+        self.check_with_limit(key, self.max_requests).await
+    }
+
+    pub async fn check_with_limit(&self, key: &str, max_req: usize) -> bool {
         let now = Instant::now();
         let mut map = self.buckets.lock().await;
         // Opportunistic cleanup to keep RAM bounded on 512MB tier
@@ -39,7 +43,7 @@ impl RateLimiter {
         }
         let entries = map.entry(key.to_string()).or_default();
         entries.retain(|t| now.duration_since(*t) < self.window);
-        if entries.len() >= self.max_requests {
+        if entries.len() >= max_req {
             return false;
         }
         entries.push(now);
@@ -80,13 +84,16 @@ pub async fn rate_limit_middleware(
         .unwrap_or_else(|| "unknown".to_string());
 
     let path = req.uri().path();
-    let bucket_key = if path.starts_with("/api/auth/") {
-        format!("auth:{client_ip}")
+    let (bucket_key, limit_override) = if path.starts_with("/api/auth/") {
+        (format!("auth:{client_ip}"), 45_usize)
+    } else if path == "/api/health" || path == "/api/ping" {
+        return next.run(req).await;
     } else {
-        format!("api:{client_ip}")
+        // High limit per IP so hundreds of students on the same College Wi-Fi NAT are never blocked
+        (format!("api:{client_ip}"), 2500_usize)
     };
 
-    if !limiter.check(&bucket_key).await {
+    if !limiter.check_with_limit(&bucket_key, limit_override).await {
         return (
             StatusCode::TOO_MANY_REQUESTS,
             Json(RateLimitBody {

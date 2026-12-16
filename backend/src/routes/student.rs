@@ -59,6 +59,12 @@ async fn leaderboard(
     _auth_user: AuthUser,
     Query(query): Query<LeaderboardQuery>,
 ) -> Result<ApiResponse<Vec<LeaderboardEntryDto>>, AppError> {
-    let items = LeaderboardService::top_students(&state.db, query.limit.unwrap_or(20)).await?;
+    let limit = query.limit.unwrap_or(20).clamp(1, 100);
+    let cache_key = format!("lb:{limit}");
+    if let Some(cached) = state.leaderboard_cache.get(&cache_key).await {
+        return Ok(ApiResponse::ok(cached));
+    }
+    let items = LeaderboardService::top_students(&state.db, limit).await?;
+    state.leaderboard_cache.set(cache_key, items.clone()).await;
     Ok(ApiResponse::ok(items))
 }

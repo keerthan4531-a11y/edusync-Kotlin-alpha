@@ -56,6 +56,8 @@ async fn main() {
         config,
         db,
         ws_hub: ws::hub::WsHub::new(),
+        app_config_cache: core::cache::TtlCache::new(15),
+        leaderboard_cache: core::cache::TtlCache::new(20),
     };
     let limiter = RateLimiter::new(120, 60);
 
