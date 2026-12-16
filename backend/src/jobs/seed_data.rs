@@ -4,95 +4,89 @@ use crate::core::{password::hash_password, rbac::UserRole, time::now_utc};
 use crate::models::user::UserDoc;
 use crate::repositories::user_repo::UserRepo;
 
-/// Seeds default demo accounts on an empty database so mobile & web clients can test Day-1.
+struct SeedAccount {
+    id: &'static str,
+    name: &'static str,
+    email: &'static str,
+    password: &'static str,
+    role: UserRole,
+    xp: i64,
+    coins: i64,
+    streak: i64,
+    longest_streak: i64,
+    dept: &'static str,
+}
+
+/// Idempotently seeds 5 Students, 5 Faculty, 5 HODs, and 1 Admin for testing.
 pub async fn ensure_seed_users(db: &Database) {
-    let count = match UserRepo::count_all(db).await {
-        Ok(c) => c,
-        Err(e) => {
-            tracing::warn!(error = %e, "Skipping user seed check");
-            return;
-        }
-    };
-    if count > 0 {
-        return;
-    }
-
-    let default_hash = match hash_password("EduSync@2026") {
-        Ok(h) => h,
-        Err(e) => {
-            tracing::error!(error = %e, "Failed to hash seed password");
-            return;
-        }
-    };
-
-    let now = now_utc();
-    let seeds = vec![
-        UserDoc {
-            id: "stu-1".to_string(),
-            name: "Aarav Kumar".to_string(),
-            email: "student@edusync.edu".to_string(),
-            password_hash: default_hash.clone(),
-            role: UserRole::Student,
-            xp: 1450,
-            coins: 320,
-            current_streak: 7,
-            longest_streak: 14,
-            department_name: "Computer Science".to_string(),
-            is_active: true,
-            created_at: now,
-            updated_at: now,
-        },
-        UserDoc {
-            id: "fac-1".to_string(),
-            name: "Dr. Priya Nair".to_string(),
-            email: "faculty@edusync.edu".to_string(),
-            password_hash: default_hash.clone(),
-            role: UserRole::Faculty,
-            xp: 0,
-            coins: 0,
-            current_streak: 0,
-            longest_streak: 0,
-            department_name: "Computer Science".to_string(),
-            is_active: true,
-            created_at: now,
-            updated_at: now,
-        },
-        UserDoc {
-            id: "hod-1".to_string(),
-            name: "Prof. Karthik Raj".to_string(),
-            email: "hod@edusync.edu".to_string(),
-            password_hash: default_hash.clone(),
-            role: UserRole::Hod,
-            xp: 0,
-            coins: 0,
-            current_streak: 0,
-            longest_streak: 0,
-            department_name: "Computer Science".to_string(),
-            is_active: true,
-            created_at: now,
-            updated_at: now,
-        },
-        UserDoc {
-            id: "adm-1".to_string(),
-            name: "INIXA Admin".to_string(),
-            email: "admin@edusync.edu".to_string(),
-            password_hash: default_hash,
-            role: UserRole::AiAdmin,
-            xp: 0,
-            coins: 0,
-            current_streak: 0,
-            longest_streak: 0,
-            department_name: "AI Platform".to_string(),
-            is_active: true,
-            created_at: now,
-            updated_at: now,
-        },
+    let accounts = [
+        // 5 Students
+        SeedAccount { id: "stu-1", name: "Aarav Kumar", email: "student1@edusync.edu", password: "Student@101", role: UserRole::Student, xp: 1450, coins: 320, streak: 7, longest_streak: 14, dept: "Computer Science" },
+        SeedAccount { id: "stu-2", name: "Divya Sharma", email: "student2@edusync.edu", password: "Student@102", role: UserRole::Student, xp: 2840, coins: 510, streak: 12, longest_streak: 18, dept: "Computer Science" },
+        SeedAccount { id: "stu-3", name: "Rohan Verma", email: "student3@edusync.edu", password: "Student@103", role: UserRole::Student, xp: 2390, coins: 410, streak: 5, longest_streak: 10, dept: "Information Technology" },
+        SeedAccount { id: "stu-4", name: "Sneha Iyer", email: "student4@edusync.edu", password: "Student@104", role: UserRole::Student, xp: 1920, coins: 290, streak: 4, longest_streak: 9, dept: "AI & Data Science" },
+        SeedAccount { id: "stu-5", name: "Vikram Patel", email: "student5@edusync.edu", password: "Student@105", role: UserRole::Student, xp: 1310, coins: 200, streak: 3, longest_streak: 7, dept: "Electronics" },
+        // 5 Faculty
+        SeedAccount { id: "fac-1", name: "Dr. Priya Nair", email: "faculty1@edusync.edu", password: "Faculty@201", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
+        SeedAccount { id: "fac-2", name: "Prof. Arvind Kumar", email: "faculty2@edusync.edu", password: "Faculty@202", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
+        SeedAccount { id: "fac-3", name: "Dr. Meera Krishnan", email: "faculty3@edusync.edu", password: "Faculty@203", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "AI & Data Science" },
+        SeedAccount { id: "fac-4", name: "Prof. Ananya Rao", email: "faculty4@edusync.edu", password: "Faculty@204", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Communication" },
+        SeedAccount { id: "fac-5", name: "Dr. Arun Prakash", email: "faculty5@edusync.edu", password: "Faculty@205", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Information Technology" },
+        // 5 HODs
+        SeedAccount { id: "hod-1", name: "Prof. Karthik Raj", email: "hod1@edusync.edu", password: "Hod@301", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
+        SeedAccount { id: "hod-2", name: "Dr. Sunita Rao", email: "hod2@edusync.edu", password: "Hod@302", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Information Technology" },
+        SeedAccount { id: "hod-3", name: "Dr. Rajan Pillai", email: "hod3@edusync.edu", password: "Hod@303", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "AI & Data Science" },
+        SeedAccount { id: "hod-4", name: "Dr. Kavitha Menon", email: "hod4@edusync.edu", password: "Hod@304", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Electronics" },
+        SeedAccount { id: "hod-5", name: "Prof. Suresh Babu", email: "hod5@edusync.edu", password: "Hod@305", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Communication" },
+        // Super Admin
+        SeedAccount { id: "adm-1", name: "EduSync Super Admin", email: "admin@edusync.edu", password: "EduSync@2026", role: UserRole::AiAdmin, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Platform Admin" },
     ];
 
-    for user in seeds {
+    let now = now_utc();
+    let mut created_count = 0_usize;
+
+    for acc in accounts {
+        match UserRepo::find_by_email(db, acc.email).await {
+            Ok(Some(_)) => continue,
+            Ok(None) => {}
+            Err(e) => {
+                tracing::warn!(email = %acc.email, error = %e, "Seed lookup failed");
+                continue;
+            }
+        }
+
+        let password_hash = match hash_password(acc.password) {
+            Ok(h) => h,
+            Err(e) => {
+                tracing::error!(email = %acc.email, error = %e, "Seed hash failed");
+                continue;
+            }
+        };
+
+        let user = UserDoc {
+            id: acc.id.to_string(),
+            name: acc.name.to_string(),
+            email: acc.email.to_string(),
+            password_hash,
+            role: acc.role,
+            xp: acc.xp,
+            coins: acc.coins,
+            current_streak: acc.streak,
+            longest_streak: acc.longest_streak,
+            department_name: acc.dept.to_string(),
+            is_active: true,
+            created_at: now,
+            updated_at: now,
+        };
+
         if let Err(e) = UserRepo::insert(db, &user).await {
-            tracing::warn!(email = %user.email, error = %e, "Seed insert skipped");
+            tracing::warn!(email = %acc.email, error = %e, "Seed insert skipped");
+        } else {
+            created_count += 1;
         }
     }
-    tracing::info!("Seeded initial demo accounts (password: EduSync@2026)");
+
+    if created_count > 0 {
+        tracing::info!(count = created_count, "Seeded test accounts");
+    }
 }
