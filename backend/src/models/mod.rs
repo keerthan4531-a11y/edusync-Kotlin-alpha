@@ -1,7 +1,9 @@
 pub mod admin;
 pub mod classroom;
 pub mod credits;
+pub mod faculty;
 pub mod forum;
+pub mod hod;
 pub mod mail_notif;
 pub mod student;
 pub mod user;

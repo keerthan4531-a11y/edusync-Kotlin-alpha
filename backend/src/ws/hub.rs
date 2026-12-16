@@ -10,7 +10,7 @@ pub struct WsEvent {
 }
 
 /// Real-time broadcast hub for per-user notifications/mail and global/classroom events
-#[derive(Clone, Default)]
+#[derive(Clone)]
 pub struct WsHub {
     user_channels: Arc<RwLock<HashMap<String, broadcast::Sender<String>>>>,
     global_tx: broadcast::Sender<String>,

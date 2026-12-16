@@ -1,7 +1,12 @@
 pub mod assignment_repo;
+pub mod attendance_repo;
 pub mod classroom_repo;
 pub mod credits_repo;
+pub mod faculty_repo;
 pub mod forum_repo;
+pub mod hod_approval_repo;
+pub mod hod_curriculum_repo;
+pub mod hod_resource_repo;
 pub mod mail_repo;
 pub mod notif_repo;
 pub mod student_repo;

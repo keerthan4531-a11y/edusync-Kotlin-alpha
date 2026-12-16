@@ -13,8 +13,9 @@ pub async fn connect_mongo(uri: &str, db_name: &str) -> Result<Database, mongodb
     let mut options = ClientOptions::parse(uri).await?;
     options.app_name = Some("edusync-backend".to_string());
     options.connect_timeout = Some(Duration::from_secs(10));
-    options.max_pool_size = Some(25);
-    options.min_pool_size = Some(2);
+    // Sized for 1000+ concurrent async requests within MongoDB Atlas M0 500-conn limit
+    options.max_pool_size = Some(100);
+    options.min_pool_size = Some(5);
 
     let client = Client::with_options(options)?;
     let db = client.database(db_name);
@@ -86,6 +87,26 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
     let notifs = db.collection::<NotificationDoc>("notifications");
     notifs
         .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
+        .await?;
+
+    let attendance = db.collection::<mongodb::bson::Document>("attendance_sessions");
+    attendance
+        .create_index(IndexModel::builder().keys(doc! { "classroom_id": 1, "created_at": -1 }).build())
+        .await?;
+
+    let approvals = db.collection::<mongodb::bson::Document>("hod_approvals");
+    approvals
+        .create_index(IndexModel::builder().keys(doc! { "status": 1, "created_at": -1 }).build())
+        .await?;
+
+    let courses = db.collection::<mongodb::bson::Document>("hod_courses");
+    courses
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "code": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
         .await?;
 
     Ok(())

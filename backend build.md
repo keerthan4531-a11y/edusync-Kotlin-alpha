@@ -314,7 +314,7 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 > 3. **Keep Files Lean**: 50–200 lines per file. Never merge multiple domains into one file.
 > 4. **Security**: Never trust client-sent `user_id`, `role`, or `xp_delta`. Always derive `user_id` from `AuthUser` JWT claims.
 
-### Progress Snapshot: **67 / 140+ Files Completed (Extensible Enterprise Architecture)**
+### Progress Snapshot: **83 / 140+ Files Completed (Extensible Enterprise Architecture)**
 
 > **EXTENSIBILITY RULE FOR FUTURE APP FEATURES:**
 > Whenever a new feature is added to `edusync-kotlin`, add a dedicated `models/<feature>.rs`, `repositories/<feature>_repo.rs`, `services/<feature>_service.rs`, `routes/<feature>.rs` quartet + register its toggle in `AppControlConfig` (`app_config`). Never bloat existing files.
@@ -366,8 +366,8 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/models/credits.rs`
 - [x] `backend/src/models/student.rs`
 - [x] `backend/src/models/classroom.rs` *(Classroom, Invite, Announcement, Assignment, Submission, Material)*
-- [ ] `backend/src/models/faculty.rs` *(AttendanceSession, ScheduleSlot, PeriodLog, InternalMark, LeaveRequest, Community)*
-- [ ] `backend/src/models/hod.rs` *(HodApproval, HodCourse, SyllabusTopic, CalendarEvent, Resource, Maintenance, License, Report)*
+- [x] `backend/src/models/faculty.rs` *(AttendanceSession, ScheduleSlot, PeriodLog, InternalMark, LeaveRequest, Community)*
+- [x] `backend/src/models/hod.rs` *(HodApproval, HodCourse, SyllabusTopic, CalendarEvent, Resource, Maintenance, License, Report)*
 - [ ] `backend/src/models/stage1.rs` *(ReadingChallenge, ListeningItem, WritingEval, SpeakingEval, VocabSRS)*
 - [ ] `backend/src/models/stage2.rs` *(CodingChallenge, TestCase, QuestWorld, BugChallenge, CodeRunReq/Res, PairSession)*
 - [ ] `backend/src/models/stage3.rs` *(ProblemStatement, Project, ProjectFile, FileVersion, Group, JoinRequest, TeamMessage)*
@@ -390,11 +390,11 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/repositories/student_repo.rs`
 - [x] `backend/src/repositories/classroom_repo.rs`
 - [x] `backend/src/repositories/assignment_repo.rs`
-- [ ] `backend/src/repositories/attendance_repo.rs`
-- [ ] `backend/src/repositories/faculty_repo.rs`
-- [ ] `backend/src/repositories/hod_approval_repo.rs`
-- [ ] `backend/src/repositories/hod_curriculum_repo.rs`
-- [ ] `backend/src/repositories/hod_resource_repo.rs`
+- [x] `backend/src/repositories/attendance_repo.rs`
+- [x] `backend/src/repositories/faculty_repo.rs`
+- [x] `backend/src/repositories/hod_approval_repo.rs`
+- [x] `backend/src/repositories/hod_curriculum_repo.rs`
+- [x] `backend/src/repositories/hod_resource_repo.rs`
 - [ ] `backend/src/repositories/stage1_repo.rs`
 - [ ] `backend/src/repositories/stage2_repo.rs`
 - [ ] `backend/src/repositories/stage3_repo.rs`
@@ -420,9 +420,9 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/services/leaderboard_service.rs`
 - [x] `backend/src/services/classroom_service.rs`
 - [ ] `backend/src/services/grading_service.rs`
-- [ ] `backend/src/services/attendance_service.rs`
-- [ ] `backend/src/services/hod_approval_service.rs`
-- [ ] `backend/src/services/hod_report_service.rs`
+- [x] `backend/src/services/attendance_service.rs`
+- [x] `backend/src/services/hod_approval_service.rs`
+- [x] `backend/src/services/hod_report_service.rs`
 - [ ] `backend/src/services/stage1_service.rs` *(Reading/Writing/Speaking + Vocab SRS)*
 - [ ] `backend/src/services/stage2_service.rs` *(Must use Piston API, never local shell)*
 - [ ] `backend/src/services/stage3_service.rs` *(Projects, file versions, group invites)*
@@ -453,12 +453,12 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/routes/forum.rs`
 - [ ] `backend/src/routes/faculty_classrooms.rs`
 - [ ] `backend/src/routes/faculty_grading.rs`
-- [ ] `backend/src/routes/faculty_academics.rs`
-- [ ] `backend/src/routes/hod_dashboard.rs`
-- [ ] `backend/src/routes/hod_approvals.rs`
-- [ ] `backend/src/routes/hod_curriculum.rs`
-- [ ] `backend/src/routes/hod_resources.rs`
-- [ ] `backend/src/routes/hod_reports.rs`
+- [x] `backend/src/routes/faculty_academics.rs`
+- [x] `backend/src/routes/hod_dashboard.rs`
+- [x] `backend/src/routes/hod_approvals.rs`
+- [x] `backend/src/routes/hod_curriculum.rs`
+- [x] `backend/src/routes/hod_resources.rs`
+- [x] `backend/src/routes/hod_reports.rs`
 - [ ] `backend/src/routes/stage1.rs`
 - [ ] `backend/src/routes/stage2.rs`
 - [ ] `backend/src/routes/stage3.rs`
