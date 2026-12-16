@@ -1,5 +1,6 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.model.BadgeItem
 import com.edusync.core.model.DailyChallengeItem
 import com.edusync.core.model.DailyChallengeStatus
@@ -131,6 +132,32 @@ object StudentRepository {
             } else task
         }
         persist()
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        EduSyncApiClient.fetchDailyStatus().onSuccess { status ->
+            _dailyChallenges.value = status
+            persist()
+        }
+        EduSyncApiClient.fetchBadges().onSuccess { remoteBadges ->
+            if (remoteBadges.isNotEmpty()) _badges.value = remoteBadges
+        }
+        EduSyncApiClient.fetchLeaderboard(20).onSuccess { remoteBoard ->
+            if (remoteBoard.isNotEmpty()) _leaderboard.value = remoteBoard
+        }
+    }
+
+    suspend fun completeDailyChallengeRemote(key: String): Result<Boolean> {
+        if (!EduSyncApiClient.hasToken()) {
+            return Result.success(completeDailyChallenge(key))
+        }
+        return EduSyncApiClient.completeDailyChallenge(key).map { updated ->
+            _dailyChallenges.value = updated
+            SessionRepository.restoreRemoteSessionIfPresent()
+            persist()
+            true
+        }
     }
 
     private fun persist() {

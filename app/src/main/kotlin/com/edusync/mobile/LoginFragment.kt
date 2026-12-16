@@ -5,11 +5,14 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.model.UserRole
 import com.edusync.mobile.databinding.FragmentLoginBinding
+import kotlinx.coroutines.launch
 
 class LoginFragment : Fragment() {
 
@@ -60,13 +63,39 @@ class LoginFragment : Fragment() {
 
         binding.btnSignIn.setOnClickListener {
             val typedEmail = binding.etEmail.text?.toString()?.trim().orEmpty()
+            val typedPassword = binding.etPassword.text?.toString().orEmpty()
             if (typedEmail.isNotEmpty() && !SessionRepository.isValidLoginEmail(typedEmail)) {
                 GlassToast.show(requireContext(), "Enter a valid institutional email address")
                 return@setOnClickListener
             }
-            val email = typedEmail.ifEmpty { defaultEmailFor(selectedRole) }
-            SessionRepository.signInAs(selectedRole, email)
-            GlassToast.show(requireContext(), "Welcome to ${selectedRole.displayName} Portal")
+
+            if (typedEmail.isNotEmpty() && typedPassword.isEmpty()) {
+                GlassToast.show(requireContext(), "Enter your password to sign in")
+                return@setOnClickListener
+            }
+
+            if (typedEmail.isNotEmpty() && typedPassword.isNotEmpty()) {
+                binding.btnSignIn.isEnabled = false
+                binding.btnSignIn.text = "Signing in..."
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val result = SessionRepository.signInWithBackend(typedEmail, typedPassword)
+                    if (!isAdded || _binding == null) return@launch
+                    binding.btnSignIn.isEnabled = true
+                    bindSelectedRoleCopy(selectedRole)
+                    result.onSuccess { user ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            StudentRepository.syncFromBackend()
+                        }
+                        GlassToast.show(requireContext(), "Welcome, ${user.name} (${user.role.displayName})")
+                    }.onFailure { err ->
+                        val msg = err.message?.substringAfter(": ")?.ifBlank { "Sign in failed" } ?: "Sign in failed"
+                        GlassToast.show(requireContext(), msg)
+                    }
+                }
+            } else {
+                SessionRepository.signInAs(selectedRole, defaultEmailFor(selectedRole))
+                GlassToast.show(requireContext(), "Welcome to ${selectedRole.displayName} Portal")
+            }
         }
 
         binding.btnInstantDemo.setOnClickListener {

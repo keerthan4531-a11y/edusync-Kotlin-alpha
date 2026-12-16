@@ -1,5 +1,6 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.model.StudentAcademicProfile
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
@@ -129,7 +130,43 @@ object SessionRepository {
     }
 
     fun signOut() {
+        EduSyncApiClient.clearTokens()
         _session.value = null
+    }
+
+    suspend fun signInWithBackend(email: String, password: String): Result<UserSession> {
+        val result = EduSyncApiClient.login(email, password)
+        result.onSuccess { payload ->
+            _session.value = payload.user
+            if (payload.user.role == UserRole.STUDENT) {
+                savedStudentName = payload.user.name
+                savedStudentXp = payload.user.xp
+                savedStudentCoins = payload.user.coins
+                savedCurrentStreak = payload.user.currentStreak
+                savedLongestStreak = payload.user.longestStreak
+                persist()
+            }
+        }
+        return result.map { it.user }
+    }
+
+    suspend fun restoreRemoteSessionIfPresent() {
+        if (!EduSyncApiClient.hasToken()) return
+        EduSyncApiClient.fetchMe().onSuccess { user ->
+            _session.value = user
+            if (user.role == UserRole.STUDENT) {
+                savedStudentName = user.name
+                savedStudentXp = user.xp
+                savedStudentCoins = user.coins
+                savedCurrentStreak = user.currentStreak
+                savedLongestStreak = user.longestStreak
+                persist()
+            }
+        }.onFailure { err ->
+            if (err.message?.contains("HTTP 401") == true) {
+                EduSyncApiClient.clearTokens()
+            }
+        }
     }
 
     private fun persist() {

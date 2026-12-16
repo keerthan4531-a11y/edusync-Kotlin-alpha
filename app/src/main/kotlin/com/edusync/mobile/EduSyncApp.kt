@@ -15,7 +15,14 @@ import com.edusync.core.data.Stage2Repository
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.data.Stage4Repository
 import com.edusync.core.data.StudentRepository
+import com.edusync.core.data.remote.AppConfigStore
+import com.edusync.core.data.remote.AuthTokens
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.designsystem.ThemeManager
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.AppCacheCleaner
 
@@ -38,6 +45,30 @@ class EduSyncApp : Application() {
         bindStore("edusync_stage2_store", Stage2Repository::attachStore)
         bindStore("edusync_stage3_store", Stage3Repository::attachStore)
         bindStore("edusync_stage4_store", Stage4Repository::attachStore)
+
+        attachAuthTokens()
+        AppConfigStore.refreshAsync()
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            SessionRepository.restoreRemoteSessionIfPresent()
+            StudentRepository.syncFromBackend()
+        }
+    }
+
+    private fun attachAuthTokens() {
+        val prefs = getSharedPreferences("edusync_auth_tokens", MODE_PRIVATE)
+        val access = prefs.getString("access_token", "").orEmpty()
+        val refresh = prefs.getString("refresh_token", "").orEmpty()
+        val initial = if (access.isNotBlank()) AuthTokens(access, refresh) else null
+        EduSyncApiClient.attachTokenCallbacks(initial) { tokens ->
+            if (tokens == null) {
+                prefs.edit().clear().apply()
+            } else {
+                prefs.edit()
+                    .putString("access_token", tokens.accessToken)
+                    .putString("refresh_token", tokens.refreshToken)
+                    .apply()
+            }
+        }
     }
 
     private fun bindStore(

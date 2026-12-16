@@ -22,6 +22,7 @@ import androidx.fragment.app.FragmentManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.remote.AppConfigStore
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.AppCacheCleaner
@@ -67,6 +68,7 @@ class MainActivity : AppCompatActivity() {
     private var selectedTabIndex = 0
     private var renderedRole: UserRole? = null
     private var isRestoringActivity = false
+    private var maintenanceDialog: androidx.appcompat.app.AlertDialog? = null
 
     data class NavTab(val label: String, val iconRes: Int)
 
@@ -171,6 +173,7 @@ class MainActivity : AppCompatActivity() {
 
         applyEdgeToEdgeInsets()
         setupTopBarAndOrbActions()
+        observeRemoteAppControl()
 
         supportFragmentManager.addOnBackStackChangedListener {
             syncTopBarBackVisibility()
@@ -229,12 +232,39 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         AdaptiveUiEngine.addListener(engineTierListener)
         AdaptiveUiEngine.attachWindow(window, this)
+        AppConfigStore.refreshAsync()
     }
 
     override fun onPause() {
         AdaptiveUiEngine.detachWindow()
         AdaptiveUiEngine.removeListener(engineTierListener)
         super.onPause()
+    }
+
+    private fun observeRemoteAppControl() {
+        lifecycleScope.launch {
+            AppConfigStore.config.collect { cfg ->
+                if (isFinishing || isDestroyed) return@collect
+                if (cfg.maintenanceMode) {
+                    val msg = cfg.maintenanceMessage.ifBlank {
+                        "EduSync is currently undergoing scheduled maintenance. Please check back shortly."
+                    }
+                    if (maintenanceDialog?.isShowing != true) {
+                        maintenanceDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this@MainActivity)
+                            .setTitle("Maintenance Mode")
+                            .setMessage(msg)
+                            .setCancelable(false)
+                            .setPositiveButton("Retry") { _, _ -> AppConfigStore.refreshAsync() }
+                            .show()
+                    } else {
+                        maintenanceDialog?.setMessage(msg)
+                    }
+                } else {
+                    maintenanceDialog?.dismiss()
+                    maintenanceDialog = null
+                }
+            }
+        }
     }
 
     private fun configureMaterialBackdrop() {
