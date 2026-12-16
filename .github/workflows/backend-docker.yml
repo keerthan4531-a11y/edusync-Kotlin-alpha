@@ -55,3 +55,8 @@ jobs:
           tags: |
             ghcr.io/${{ github.repository_owner }}/edusync-backend:latest
             ghcr.io/${{ github.repository_owner }}/edusync-backend:${{ github.sha }}
+
+      - name: Trigger Render Auto-Deploy
+        if: ${{ secrets.RENDER_DEPLOY_HOOK != '' }}
+        run: |
+          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
