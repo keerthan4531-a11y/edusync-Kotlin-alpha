@@ -231,11 +231,9 @@ Roles must match `:core:model` `UserRole`:
 - **Atomic Ledger**: Every XP/coin award or spend **MUST** atomically update `users` (`$inc`) and insert an immutable record in `xp_transactions`. Prevent negative coins (`coins >= cost` check before deduction).
 - **Idempotent Rewards**: Daily challenges (`easy`, `medium`, `hard`) and learning tasks **MUST** check completion state in DB so re-submitting the same task cannot farm infinite XP.
 
-### D. Centralized AI Gateway (`services/ai_gateway_service.rs`)
-- **Zero Client Keys**: All provider API keys and endpoints live in `ai_tiers` (MongoDB) + backend ENV—never shipped in the Android APK.
-- **Guardrails First**: Check `ai_guardrails` (blocked terms, max prompt length, per-role rate limit) BEFORE calling any external LLM.
-- **Multi-Tier Fallback**: Resolve active tiers by `AiRoutingRule` or priority order; try each enabled tier with timeout; log every attempt (`tier`, `model`, `success`, `latency_ms`, `detail`) to `ai_route_attempts`.
-- **Streaming**: `/api/ai/chat-stream` **MUST** stream tokens via **Server-Sent Events (`text/event-stream`)** so Android `MultiTierAiGateway` receives live chunks.
+### D. AI Inference & Admin Config Sync (`:core:ai` + `routes/ai_admin.rs`)
+- **Client-IP AI Inference (MANDATORY)**: Free/public AI inference calls (`MultiTierAiGateway` in `:core:ai`) **MUST remain on the Android client** so requests originate from each user's own IP rather than hitting Render's single shared server IP rate-limits.
+- **Backend AI Role**: The Rust backend **MUST NOT** proxy every student's free LLM inference request by default. Instead, the backend manages **AI Admin configuration sync** (`ai_tiers`, `ai_routing_rules`, `ai_guardrails`) and **telemetry logs** (`ai_route_attempts`), plus optional server-side AI endpoints only when a paid/server-only key is explicitly configured.
 
 ### E. Stage 2 Sandboxed Code Execution (`services/stage2_service.rs`)
 - **NEVER** run user-submitted code on the backend host.
@@ -273,3 +271,31 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [ ] **Security Check**: Protected routes use `AuthUser` + role guard; `user_id` comes from JWT, never from client body; no hardcoded secrets.
 - [ ] **Free-Tier Safe**: No heavy system dependencies added to `Dockerfile`; MongoDB Atlas 512 MB & Render 512 MB RAM respected.
 - [ ] **Compile & Test Verified**: `cargo check`, `cargo clippy`, and `cargo test` (or Docker build) pass with 0 errors before completing the task.
+
+---
+
+## 8. Live Infrastructure, CI/CD & Phase Handoff (Read Before Coding)
+
+### Live Deployment & Auto-Deploy Pipeline (Already Active)
+- **Live Public API**: `https://edusync-backend-latest.onrender.com`
+- **Health Endpoint**: `GET /api/health` (returns `{"status":"ok","service":"edusync-backend","version":"0.1.0"}`)
+- **Database**: MongoDB Atlas Free M0 (`edusync_v4`, `0.0.0.0/0` allowlist active). **NEVER** commit `MONGODB_URI`, `JWT_SECRET`, or `RENDER_DEPLOY_HOOK` to git.
+- **Auto CI/CD (`main` branch)**:
+  - `.github/workflows/backend-docker.yml` triggers on any change under `backend/**`: runs `cargo check --all-targets`, `cargo test`, builds `backend/Dockerfile` (`rust:1-bookworm` → `debian:bookworm-slim`), pushes `ghcr.io/keerthan4531-a11y/edusync-backend:latest`, and triggers `RENDER_DEPLOY_HOOK` so Render auto-deploys on every push.
+  - `.github/workflows/keep-alive.yml` pings `/api/health` every 12 minutes to keep Render Free Tier awake 24/7.
+- **Local PC Note**: Rust/Cargo may not be installed on contributors' local Windows machines; always ensure code is clean and monitor GitHub Actions after pushing.
+
+### Current Build Status
+- **Phase 1 (COMPLETED & LIVE)**:
+  - `backend/Cargo.toml`, `backend/Dockerfile`, `backend/render.yaml`, `backend/.env.example`
+  - `config/` (`env.rs`, `mongo.rs`, `cors.rs`, `constants.rs`)
+  - `core/` (`error.rs`, `response.rs`, `jwt.rs`, `password.rs`, `rbac.rs`, `pagination.rs`, `time.rs`)
+  - `middleware/` (`auth_extractor.rs`, `role_guard.rs`)
+  - `models/user.rs`, `repositories/user_repo.rs`, `services/auth_service.rs`
+  - `routes/health.rs` (`/api/health`, `/api/ping`) & `routes/auth.rs` (`/api/auth/register`, `login`, `refresh`, `me`)
+  - `jobs/seed_data.rs` (seeds `student@edusync.edu`, `faculty@edusync.edu`, `hod@edusync.edu`, `admin@edusync.edu` with password `EduSync@2026`)
+- **Next Phases (Follow Section 3 & 4 Strictly)**:
+  - **Phase 2**: Users, Server-Authoritative Gamification/XP/Coins/Streaks/Badges, Classrooms, Assignments, Mail, Notifications & Forum.
+  - **Phase 3**: Faculty & HOD Portals (Classrooms, Materials, Grading, Attendance, Approvals, Curriculum, Resources, Licenses, Reports).
+  - **Phase 4**: Stage 1–4 APIs (Piston code execution for Stage 2), AI Admin Config Sync, & WebSockets (`ws/`).
+  - **Phase 5**: Connect Android (`:core:data` & `:core:ai`) to `https://edusync-backend-latest.onrender.com` while preserving offline-first `StateFlow` + `PersistenceCodec` and `app build.md` rules.
