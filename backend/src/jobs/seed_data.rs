@@ -21,23 +21,23 @@ struct SeedAccount {
 pub async fn ensure_seed_users(db: &Database) {
     let accounts = [
         // 5 Students
-        SeedAccount { id: "stu-1", name: "Aarav Kumar", email: "student1@edusync.edu", password: "Student@101", role: UserRole::Student, xp: 1450, coins: 320, streak: 7, longest_streak: 14, dept: "Computer Science" },
-        SeedAccount { id: "stu-2", name: "Divya Sharma", email: "student2@edusync.edu", password: "Student@102", role: UserRole::Student, xp: 2840, coins: 510, streak: 12, longest_streak: 18, dept: "Computer Science" },
-        SeedAccount { id: "stu-3", name: "Rohan Verma", email: "student3@edusync.edu", password: "Student@103", role: UserRole::Student, xp: 2390, coins: 410, streak: 5, longest_streak: 10, dept: "Information Technology" },
-        SeedAccount { id: "stu-4", name: "Sneha Iyer", email: "student4@edusync.edu", password: "Student@104", role: UserRole::Student, xp: 1920, coins: 290, streak: 4, longest_streak: 9, dept: "AI & Data Science" },
-        SeedAccount { id: "stu-5", name: "Vikram Patel", email: "student5@edusync.edu", password: "Student@105", role: UserRole::Student, xp: 1310, coins: 200, streak: 3, longest_streak: 7, dept: "Electronics" },
+        SeedAccount { id: "test-stu-1", name: "Aarav Kumar", email: "student1@edusync.edu", password: "Student@101", role: UserRole::Student, xp: 1450, coins: 320, streak: 7, longest_streak: 14, dept: "Computer Science" },
+        SeedAccount { id: "test-stu-2", name: "Divya Sharma", email: "student2@edusync.edu", password: "Student@102", role: UserRole::Student, xp: 2840, coins: 510, streak: 12, longest_streak: 18, dept: "Computer Science" },
+        SeedAccount { id: "test-stu-3", name: "Rohan Verma", email: "student3@edusync.edu", password: "Student@103", role: UserRole::Student, xp: 2390, coins: 410, streak: 5, longest_streak: 10, dept: "Information Technology" },
+        SeedAccount { id: "test-stu-4", name: "Sneha Iyer", email: "student4@edusync.edu", password: "Student@104", role: UserRole::Student, xp: 1920, coins: 290, streak: 4, longest_streak: 9, dept: "AI & Data Science" },
+        SeedAccount { id: "test-stu-5", name: "Vikram Patel", email: "student5@edusync.edu", password: "Student@105", role: UserRole::Student, xp: 1310, coins: 200, streak: 3, longest_streak: 7, dept: "Electronics" },
         // 5 Faculty
-        SeedAccount { id: "fac-1", name: "Dr. Priya Nair", email: "faculty1@edusync.edu", password: "Faculty@201", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
-        SeedAccount { id: "fac-2", name: "Prof. Arvind Kumar", email: "faculty2@edusync.edu", password: "Faculty@202", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
-        SeedAccount { id: "fac-3", name: "Dr. Meera Krishnan", email: "faculty3@edusync.edu", password: "Faculty@203", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "AI & Data Science" },
-        SeedAccount { id: "fac-4", name: "Prof. Ananya Rao", email: "faculty4@edusync.edu", password: "Faculty@204", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Communication" },
-        SeedAccount { id: "fac-5", name: "Dr. Arun Prakash", email: "faculty5@edusync.edu", password: "Faculty@205", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Information Technology" },
+        SeedAccount { id: "test-fac-1", name: "Dr. Priya Nair", email: "faculty1@edusync.edu", password: "Faculty@201", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
+        SeedAccount { id: "test-fac-2", name: "Prof. Arvind Kumar", email: "faculty2@edusync.edu", password: "Faculty@202", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
+        SeedAccount { id: "test-fac-3", name: "Dr. Meera Krishnan", email: "faculty3@edusync.edu", password: "Faculty@203", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "AI & Data Science" },
+        SeedAccount { id: "test-fac-4", name: "Prof. Ananya Rao", email: "faculty4@edusync.edu", password: "Faculty@204", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Communication" },
+        SeedAccount { id: "test-fac-5", name: "Dr. Arun Prakash", email: "faculty5@edusync.edu", password: "Faculty@205", role: UserRole::Faculty, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Information Technology" },
         // 5 HODs
-        SeedAccount { id: "hod-1", name: "Prof. Karthik Raj", email: "hod1@edusync.edu", password: "Hod@301", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
-        SeedAccount { id: "hod-2", name: "Dr. Sunita Rao", email: "hod2@edusync.edu", password: "Hod@302", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Information Technology" },
-        SeedAccount { id: "hod-3", name: "Dr. Rajan Pillai", email: "hod3@edusync.edu", password: "Hod@303", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "AI & Data Science" },
-        SeedAccount { id: "hod-4", name: "Dr. Kavitha Menon", email: "hod4@edusync.edu", password: "Hod@304", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Electronics" },
-        SeedAccount { id: "hod-5", name: "Prof. Suresh Babu", email: "hod5@edusync.edu", password: "Hod@305", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Communication" },
+        SeedAccount { id: "test-hod-1", name: "Prof. Karthik Raj", email: "hod1@edusync.edu", password: "Hod@301", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Computer Science" },
+        SeedAccount { id: "test-hod-2", name: "Dr. Sunita Rao", email: "hod2@edusync.edu", password: "Hod@302", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Information Technology" },
+        SeedAccount { id: "test-hod-3", name: "Dr. Rajan Pillai", email: "hod3@edusync.edu", password: "Hod@303", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "AI & Data Science" },
+        SeedAccount { id: "test-hod-4", name: "Dr. Kavitha Menon", email: "hod4@edusync.edu", password: "Hod@304", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Electronics" },
+        SeedAccount { id: "test-hod-5", name: "Prof. Suresh Babu", email: "hod5@edusync.edu", password: "Hod@305", role: UserRole::Hod, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Communication" },
         // Super Admin
         SeedAccount { id: "adm-1", name: "EduSync Super Admin", email: "admin@edusync.edu", password: "EduSync@2026", role: UserRole::AiAdmin, xp: 0, coins: 0, streak: 0, longest_streak: 0, dept: "Platform Admin" },
     ];
