@@ -61,3 +61,28 @@ pub struct AdminStatsDto {
     pub hods: u64,
     pub admins: u64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct AppControlConfigDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub maintenance_mode: bool,
+    pub maintenance_message: String,
+    pub allow_student_registration: bool,
+    pub global_announcement: String,
+    pub stage2_enabled: bool,
+    pub stage3_enabled: bool,
+    pub stage4_enabled: bool,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateAppControlRequest {
+    pub maintenance_mode: bool,
+    pub maintenance_message: String,
+    pub allow_student_registration: bool,
+    pub global_announcement: String,
+    pub stage2_enabled: bool,
+    pub stage3_enabled: bool,
+    pub stage4_enabled: bool,
+}

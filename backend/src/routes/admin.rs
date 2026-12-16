@@ -1,7 +1,7 @@
 use axum::{
     extract::{Path, Query, State},
     response::Response,
-    routing::{get, post},
+    routing::{get, post, put},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -15,6 +15,7 @@ use crate::core::{
 use crate::middleware::role_guard::AiAdminOnly;
 use crate::models::admin::{
     AdminCreateUserRequest, AdminResetPasswordRequest, AdminStatsDto, AdminUserItemDto,
+    AppControlConfigDoc, UpdateAppControlRequest,
 };
 use crate::services::admin_service::AdminService;
 use crate::state::AppState;
@@ -42,6 +43,11 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/admin/users/:user_id/reset-password",
             post(reset_password),
+        )
+        .route("/api/app-config", get(public_app_config))
+        .route(
+            "/api/admin/app-config",
+            get(public_app_config).put(update_app_config),
         )
 }
 
@@ -105,4 +111,20 @@ async fn reset_password(
     Ok(ApiResponse::ok(MessageDto {
         message: "Password reset successfully",
     }))
+}
+
+async fn public_app_config(
+    State(state): State<AppState>,
+) -> Result<ApiResponse<AppControlConfigDoc>, AppError> {
+    let cfg = AdminService::get_app_config(&state.db).await?;
+    Ok(ApiResponse::ok(cfg))
+}
+
+async fn update_app_config(
+    State(state): State<AppState>,
+    AiAdminOnly(_admin): AiAdminOnly,
+    Json(req): Json<UpdateAppControlRequest>,
+) -> Result<ApiResponse<AppControlConfigDoc>, AppError> {
+    let cfg = AdminService::update_app_config(&state.db, req).await?;
+    Ok(ApiResponse::ok(cfg))
 }

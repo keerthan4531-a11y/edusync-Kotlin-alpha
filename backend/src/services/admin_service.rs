@@ -8,7 +8,10 @@ use crate::core::{
     rbac::UserRole,
     time::now_utc,
 };
-use crate::models::admin::{AdminCreateUserRequest, AdminStatsDto, AdminUserItemDto};
+use crate::models::admin::{
+    AdminCreateUserRequest, AdminStatsDto, AdminUserItemDto, AppControlConfigDoc,
+    UpdateAppControlRequest,
+};
 use crate::models::user::UserDoc;
 use crate::repositories::user_repo::UserRepo;
 
@@ -144,5 +147,48 @@ impl AdminService {
             hods,
             admins,
         })
+    }
+
+    pub async fn get_app_config(db: &Database) -> Result<AppControlConfigDoc, AppError> {
+        let col = db.collection::<AppControlConfigDoc>("app_config");
+        if let Some(cfg) = col.find_one(doc! { "_id": "global" }).await? {
+            return Ok(cfg);
+        }
+        Ok(AppControlConfigDoc {
+            id: "global".to_string(),
+            maintenance_mode: false,
+            maintenance_message: String::new(),
+            allow_student_registration: true,
+            global_announcement: "Welcome to EduSync!".to_string(),
+            stage2_enabled: true,
+            stage3_enabled: true,
+            stage4_enabled: true,
+            updated_at: now_utc(),
+        })
+    }
+
+    pub async fn update_app_config(
+        db: &Database,
+        req: UpdateAppControlRequest,
+    ) -> Result<AppControlConfigDoc, AppError> {
+        let col = db.collection::<AppControlConfigDoc>("app_config");
+        let cfg = AppControlConfigDoc {
+            id: "global".to_string(),
+            maintenance_mode: req.maintenance_mode,
+            maintenance_message: req.maintenance_message.trim().to_string(),
+            allow_student_registration: req.allow_student_registration,
+            global_announcement: req.global_announcement.trim().to_string(),
+            stage2_enabled: req.stage2_enabled,
+            stage3_enabled: req.stage3_enabled,
+            stage4_enabled: req.stage4_enabled,
+            updated_at: now_utc(),
+        };
+        let opts = mongodb::options::ReplaceOptions::builder()
+            .upsert(true)
+            .build();
+        col.replace_one(doc! { "_id": "global" }, &cfg)
+            .with_options(opts)
+            .await?;
+        Ok(cfg)
     }
 }
