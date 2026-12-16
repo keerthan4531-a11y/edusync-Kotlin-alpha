@@ -37,6 +37,90 @@ impl UserRepo {
         Ok(count)
     }
 
+    pub async fn count_by_filter(
+        db: &Database,
+        filter: mongodb::bson::Document,
+    ) -> Result<u64, AppError> {
+        let count = Self::collection(db).count_documents(filter).await?;
+        Ok(count)
+    }
+
+    pub async fn list_admin_users(
+        db: &Database,
+        role_filter: Option<&str>,
+        query: &str,
+        skip: u64,
+        limit: i64,
+    ) -> Result<(Vec<UserDoc>, u64), AppError> {
+        let mut filter = doc! {};
+        if let Some(role) = role_filter {
+            filter.insert("role", role);
+        }
+        let escaped = escape_regex(query.trim());
+        if !escaped.is_empty() {
+            let regex = Bson::RegularExpression(bson::Regex {
+                pattern: escaped,
+                options: "i".to_string(),
+            });
+            filter.insert(
+                "$or",
+                vec![doc! { "name": regex.clone() }, doc! { "email": regex }],
+            );
+        }
+
+        let total = Self::collection(db).count_documents(filter.clone()).await?;
+        let opts = FindOptions::builder()
+            .sort(doc! { "created_at": -1 })
+            .skip(skip)
+            .limit(limit.clamp(1, 100))
+            .build();
+        let mut cursor = Self::collection(db).find(filter).with_options(opts).await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok((items, total))
+    }
+
+    pub async fn set_active(
+        db: &Database,
+        user_id: &str,
+        is_active: bool,
+    ) -> Result<Option<UserDoc>, AppError> {
+        let updated = Self::collection(db)
+            .find_one_and_update(
+                doc! { "_id": user_id },
+                doc! {
+                    "$set": {
+                        "is_active": is_active,
+                        "updated_at": bson::DateTime::from_chrono(now_utc())
+                    }
+                },
+            )
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
+    }
+
+    pub async fn update_password_hash(
+        db: &Database,
+        user_id: &str,
+        password_hash: &str,
+    ) -> Result<bool, AppError> {
+        let res = Self::collection(db)
+            .update_one(
+                doc! { "_id": user_id },
+                doc! {
+                    "$set": {
+                        "password_hash": password_hash,
+                        "updated_at": bson::DateTime::from_chrono(now_utc())
+                    }
+                },
+            )
+            .await?;
+        Ok(res.matched_count > 0)
+    }
+
     /// Atomic XP + coins increment (prevents lost updates under concurrent requests)
     pub async fn atomic_add_xp_and_coins(
         db: &Database,

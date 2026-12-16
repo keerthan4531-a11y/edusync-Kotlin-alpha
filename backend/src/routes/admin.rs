@@ -1,0 +1,108 @@
+use axum::{
+    extract::{Path, Query, State},
+    response::Response,
+    routing::{get, post},
+    Json, Router,
+};
+use serde::{Deserialize, Serialize};
+
+use crate::core::{
+    error::AppError,
+    pagination::{PageQuery, Paginated},
+    rbac::UserRole,
+    response::{created, ApiResponse},
+};
+use crate::middleware::role_guard::AiAdminOnly;
+use crate::models::admin::{
+    AdminCreateUserRequest, AdminResetPasswordRequest, AdminStatsDto, AdminUserItemDto,
+};
+use crate::services::admin_service::AdminService;
+use crate::state::AppState;
+
+#[derive(Deserialize)]
+struct AdminUsersQuery {
+    role: Option<UserRole>,
+    q: Option<String>,
+    page: Option<u64>,
+    limit: Option<u64>,
+}
+
+#[derive(Serialize)]
+struct MessageDto {
+    message: &'static str,
+}
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/api/admin/stats", get(stats))
+        .route("/api/admin/users", get(list_users))
+        .route("/api/admin/users/create", post(create_user))
+        .route("/api/admin/users/:user_id/activate", post(activate_user))
+        .route("/api/admin/users/:user_id/deactivate", post(deactivate_user))
+        .route(
+            "/api/admin/users/:user_id/reset-password",
+            post(reset_password),
+        )
+}
+
+async fn stats(
+    State(state): State<AppState>,
+    AiAdminOnly(_admin): AiAdminOnly,
+) -> Result<ApiResponse<AdminStatsDto>, AppError> {
+    let data = AdminService::stats(&state.db).await?;
+    Ok(ApiResponse::ok(data))
+}
+
+async fn list_users(
+    State(state): State<AppState>,
+    AiAdminOnly(_admin): AiAdminOnly,
+    Query(query): Query<AdminUsersQuery>,
+) -> Result<ApiResponse<Paginated<AdminUserItemDto>>, AppError> {
+    let page = PageQuery {
+        page: query.page,
+        limit: query.limit,
+    };
+    let data =
+        AdminService::list_users(&state.db, query.role, query.q.as_deref().unwrap_or(""), page)
+            .await?;
+    Ok(ApiResponse::ok(data))
+}
+
+async fn create_user(
+    State(state): State<AppState>,
+    AiAdminOnly(_admin): AiAdminOnly,
+    Json(req): Json<AdminCreateUserRequest>,
+) -> Result<Response, AppError> {
+    let user = AdminService::create_user(&state.db, req).await?;
+    Ok(created(user))
+}
+
+async fn activate_user(
+    State(state): State<AppState>,
+    AiAdminOnly(admin): AiAdminOnly,
+    Path(user_id): Path<String>,
+) -> Result<ApiResponse<AdminUserItemDto>, AppError> {
+    let user = AdminService::set_active(&state.db, &admin.user_id, &user_id, true).await?;
+    Ok(ApiResponse::ok(user))
+}
+
+async fn deactivate_user(
+    State(state): State<AppState>,
+    AiAdminOnly(admin): AiAdminOnly,
+    Path(user_id): Path<String>,
+) -> Result<ApiResponse<AdminUserItemDto>, AppError> {
+    let user = AdminService::set_active(&state.db, &admin.user_id, &user_id, false).await?;
+    Ok(ApiResponse::ok(user))
+}
+
+async fn reset_password(
+    State(state): State<AppState>,
+    AiAdminOnly(_admin): AiAdminOnly,
+    Path(user_id): Path<String>,
+    Json(req): Json<AdminResetPasswordRequest>,
+) -> Result<ApiResponse<MessageDto>, AppError> {
+    AdminService::reset_password(&state.db, &user_id, &req.new_password).await?;
+    Ok(ApiResponse::ok(MessageDto {
+        message: "Password reset successfully",
+    }))
+}
