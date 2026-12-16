@@ -1,8 +1,10 @@
 # AGENTS.md — Mandatory Instructions for All AI Coding Agents
 
-> **CRITICAL DIRECTIVE — READ `app build.md` FIRST BEFORE MAKING ANY CHANGE.**
+> **CRITICAL DIRECTIVE — READ `app build.md` AND `backend build.md` FIRST BEFORE MAKING ANY CHANGE.**
 >
-> Any AI agent working in this repository **MUST** read `/app build.md` in full before creating, modifying, or deleting any file.
+> Any AI agent working in this repository **MUST**:
+> - Read `/app build.md` in full before creating, modifying, or deleting any Android file (`app/`, `core/`, `feature/`).
+> - Read `/backend build.md` in full before creating, modifying, or deleting any Backend file (`backend/`) or API integration.
 
 ## Non-Negotiable Hard Rules (Summary)
 
