@@ -1,14 +1,21 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.model.MailFolder
 import com.edusync.core.model.MailItem
 import com.edusync.core.model.MailUser
 import com.edusync.core.model.NotificationItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object MailAndNotifRepository {
+
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val me = MailUser("stu-1", "Aarav Kumar", "student@edusync.edu")
     val directory = listOf(
@@ -101,24 +108,49 @@ object MailAndNotifRepository {
     fun markRead(mailId: String) {
         _mails.value = _mails.value.map { if (it.id == mailId) it.copy(isRead = true) else it }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch { EduSyncApiClient.markMailRead(mailId) }
+        }
     }
 
     fun toggleStar(mailId: String) {
-        _mails.value = _mails.value.map { if (it.id == mailId) it.copy(isStarred = !it.isStarred) else it }
+        var newStar = false
+        _mails.value = _mails.value.map {
+            if (it.id == mailId) {
+                newStar = !it.isStarred
+                it.copy(isStarred = newStar)
+            } else it
+        }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch { EduSyncApiClient.setMailStar(mailId, newStar) }
+        }
     }
 
     fun toggleTrash(mailId: String) {
-        _mails.value = _mails.value.map { if (it.id == mailId) it.copy(isTrash = !it.isTrash) else it }
+        var newTrash = false
+        _mails.value = _mails.value.map {
+            if (it.id == mailId) {
+                newTrash = !it.isTrash
+                it.copy(isTrash = newTrash)
+            } else it
+        }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch { EduSyncApiClient.setMailTrash(mailId, newTrash) }
+        }
     }
 
     fun sendMail(recipientEmail: String, subject: String, body: String) {
+        val currentUser = SessionRepository.session.value
+        val senderUser = if (currentUser != null) {
+            MailUser(currentUser.id, currentUser.name, currentUser.email)
+        } else me
         val target = directory.find { it.email.equals(recipientEmail.trim(), ignoreCase = true) }
             ?: MailUser("ext", recipientEmail.substringBefore("@"), recipientEmail.trim())
         val newMail = MailItem(
             id = "m-${System.currentTimeMillis()}",
-            sender = me,
+            sender = senderUser,
             recipient = target,
             subject = subject.trim(),
             body = body.trim(),
@@ -130,6 +162,12 @@ object MailAndNotifRepository {
         )
         _mails.value = listOf(newMail) + _mails.value
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch {
+                EduSyncApiClient.sendMail(recipientEmail, subject, body)
+                syncFromBackend()
+            }
+        }
     }
 
     fun markNotificationRead(notifId: String) {
@@ -140,11 +178,34 @@ object MailAndNotifRepository {
                 it.copy(isNew = false)
             } else it
         }
-        if (changed) persist()
+        if (changed) {
+            persist()
+            if (EduSyncApiClient.hasToken()) {
+                syncScope.launch { EduSyncApiClient.markNotificationRead(notifId) }
+            }
+        }
     }
 
     fun markAllNotificationsRead() {
         _notifications.value = _notifications.value.map { it.copy(isNew = false) }
+        persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch { EduSyncApiClient.markAllNotificationsRead() }
+        }
+    }
+
+    fun clearMockDataForLiveSession() {
+        _mails.value = emptyList()
+        _notifications.value = emptyList()
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        val userId = SessionRepository.session.value?.id.orEmpty()
+        if (userId.isNotBlank()) {
+            EduSyncApiClient.fetchMails(userId).onSuccess { _mails.value = it }
+        }
+        EduSyncApiClient.fetchNotifications().onSuccess { _notifications.value = it }
         persist()
     }
 

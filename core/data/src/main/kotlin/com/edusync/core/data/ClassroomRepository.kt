@@ -1,15 +1,22 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.model.AnnouncementItem
 import com.edusync.core.model.AssignmentItem
 import com.edusync.core.model.AssignmentSubmissionItem
 import com.edusync.core.model.ClassroomItem
 import com.edusync.core.model.PendingClassroomInvite
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object ClassroomRepository {
+
+    private val syncScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private val _classrooms = MutableStateFlow(
         listOf(
@@ -88,6 +95,40 @@ object ClassroomRepository {
             )
         }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch {
+                EduSyncApiClient.respondClassroomInvite(requestId, accept)
+                syncFromBackend()
+            }
+        }
+    }
+
+    fun clearMockDataForLiveSession() {
+        _classrooms.value = emptyList()
+        _pendingInvites.value = emptyList()
+        _announcements.value = emptyList()
+        _assignments.value = emptyList()
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        EduSyncApiClient.fetchClassrooms().onSuccess { _classrooms.value = it }
+        EduSyncApiClient.fetchClassroomInvites().onSuccess { _pendingInvites.value = it }
+        EduSyncApiClient.fetchAnnouncements().onSuccess { _announcements.value = it }
+        EduSyncApiClient.fetchAssignments().onSuccess { _assignments.value = it }
+        persist()
+    }
+
+    fun joinByCodeRemote(code: String) {
+        if (!EduSyncApiClient.hasToken()) {
+            joinByCode(code)
+            return
+        }
+        syncScope.launch {
+            EduSyncApiClient.joinClassroom(code).onSuccess {
+                syncFromBackend()
+            }
+        }
     }
 
     fun joinByCode(code: String): Boolean {

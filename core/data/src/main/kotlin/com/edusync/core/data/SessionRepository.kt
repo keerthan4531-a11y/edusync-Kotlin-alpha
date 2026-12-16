@@ -1,6 +1,8 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.E2eeCrypto
 import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.model.StudentAcademicProfile
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
@@ -130,6 +132,7 @@ object SessionRepository {
     }
 
     fun signOut() {
+        EduSyncWsClient.stop()
         EduSyncApiClient.clearTokens()
         _session.value = null
     }
@@ -137,6 +140,8 @@ object SessionRepository {
     suspend fun signInWithBackend(email: String, password: String): Result<UserSession> {
         val result = EduSyncApiClient.login(email, password)
         result.onSuccess { payload ->
+            ClassroomRepository.clearMockDataForLiveSession()
+            MailAndNotifRepository.clearMockDataForLiveSession()
             _session.value = payload.user
             if (payload.user.role == UserRole.STUDENT) {
                 savedStudentName = payload.user.name
@@ -145,6 +150,9 @@ object SessionRepository {
                 savedCurrentStreak = payload.user.currentStreak
                 savedLongestStreak = payload.user.longestStreak
                 persist()
+            }
+            E2eeCrypto.publicKeyBase64()?.let { pub ->
+                EduSyncApiClient.registerPublicKey(pub)
             }
         }
         return result.map { it.user }

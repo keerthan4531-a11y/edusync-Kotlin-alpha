@@ -1,9 +1,17 @@
 package com.edusync.core.data.remote
 
+import com.edusync.core.model.AnnouncementItem
+import com.edusync.core.model.AssignmentItem
+import com.edusync.core.model.AssignmentSubmissionItem
 import com.edusync.core.model.BadgeItem
+import com.edusync.core.model.ClassroomItem
 import com.edusync.core.model.DailyChallengeItem
 import com.edusync.core.model.DailyChallengeStatus
 import com.edusync.core.model.LeaderboardEntry
+import com.edusync.core.model.MailItem
+import com.edusync.core.model.MailUser
+import com.edusync.core.model.NotificationItem
+import com.edusync.core.model.PendingClassroomInvite
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
 import kotlinx.coroutines.Dispatchers
@@ -50,6 +58,8 @@ object EduSyncApiClient {
     }
 
     fun hasToken(): Boolean = accessToken.isNotBlank()
+
+    fun currentAccessToken(): String = accessToken
 
     fun clearTokens() {
         accessToken = ""
@@ -161,6 +171,221 @@ object EduSyncApiClient {
                 }
             }
         }
+
+    suspend fun registerPublicKey(publicKeyB64: String): Result<Unit> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("public_key" to publicKeyB64)
+        executeAuthed("POST", "/api/users/public-key", body).map { }
+    }
+
+    suspend fun fetchPublicKey(email: String): Result<String?> = withContext(Dispatchers.IO) {
+        val enc = java.net.URLEncoder.encode(email.trim(), "UTF-8")
+        executeAuthed("GET", "/api/users/public-key?email=$enc", null).mapCatching { root ->
+            root.obj("data")?.get("public_key")?.toString()
+        }
+    }
+
+    suspend fun fetchClassrooms(): Result<List<ClassroomItem>> = withContext(Dispatchers.IO) {
+        executeAuthed("GET", "/api/classrooms", null).mapCatching { root ->
+            root.arr("data").map { parseClassroom(it) }
+        }
+    }
+
+    suspend fun joinClassroom(code: String): Result<ClassroomItem> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("code" to code.trim().uppercase())
+        executeAuthed("POST", "/api/classrooms/join", body).mapCatching { root ->
+            parseClassroom(root.obj("data") ?: error("Missing classroom"))
+        }
+    }
+
+    suspend fun fetchClassroomInvites(): Result<List<PendingClassroomInvite>> =
+        withContext(Dispatchers.IO) {
+            executeAuthed("GET", "/api/classrooms/invites", null).mapCatching { root ->
+                root.arr("data").map { m ->
+                    PendingClassroomInvite(
+                        requestId = m.str("_id"),
+                        classroomId = m.str("classroom_id"),
+                        classroomName = m.str("classroom_name"),
+                        classroomCode = m.str("classroom_code"),
+                        facultyName = m.str("faculty_name"),
+                        facultyEmail = m.str("faculty_email"),
+                        createdAt = m.str("created_at").take(10)
+                    )
+                }
+            }
+        }
+
+    suspend fun respondClassroomInvite(requestId: String, accept: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val body = MiniJson.obj("accept" to accept)
+            executeAuthed("POST", "/api/classrooms/invites/$requestId/respond", body).map { }
+        }
+
+    suspend fun fetchAnnouncements(): Result<List<AnnouncementItem>> = withContext(Dispatchers.IO) {
+        executeAuthed("GET", "/api/classrooms/announcements", null).mapCatching { root ->
+            root.arr("data").map { m ->
+                AnnouncementItem(
+                    id = m.str("_id"),
+                    classroomId = m.str("classroom_id"),
+                    content = m.str("message"),
+                    createdAt = m.str("created_at").take(16).replace('T', ' ')
+                )
+            }
+        }
+    }
+
+    suspend fun fetchAssignments(): Result<List<AssignmentItem>> = withContext(Dispatchers.IO) {
+        val asgRes = executeAuthed("GET", "/api/classrooms/assignments", null)
+        val subRes = executeAuthed("GET", "/api/classrooms/submissions", null)
+        asgRes.mapCatching { root ->
+            val subsByAsg = subRes.getOrNull()?.arr("data")?.associateBy { it.str("assignment_id") }.orEmpty()
+            root.arr("data").map { m ->
+                val id = m.str("_id")
+                val subMap = subsByAsg[id]
+                val sub = subMap?.let { s ->
+                    AssignmentSubmissionItem(
+                        id = s.str("_id"),
+                        code = s.str("content"),
+                        grade = (s["score"] as? Number)?.toInt(),
+                        feedback = s.str("feedback"),
+                        status = s.str("status"),
+                        createdAt = s.str("submitted_at").take(10)
+                    )
+                }
+                AssignmentItem(
+                    id = id,
+                    classroomId = m.str("classroom_id"),
+                    title = m.str("title"),
+                    description = m.str("description"),
+                    dueDate = m.str("due_date"),
+                    xpReward = m.intVal("xp_reward", 50),
+                    coinReward = m.intVal("coin_reward", 25),
+                    maxPoints = m.intVal("max_points", 100),
+                    submission = sub
+                )
+            }
+        }
+    }
+
+    suspend fun submitAssignment(assignmentId: String, content: String): Result<AssignmentSubmissionItem> =
+        withContext(Dispatchers.IO) {
+            val body = MiniJson.obj("content" to content)
+            executeAuthed("POST", "/api/assignments/$assignmentId/submit", body).mapCatching { root ->
+                val s = root.obj("data") ?: error("Missing submission")
+                AssignmentSubmissionItem(
+                    id = s.str("_id"),
+                    code = s.str("content"),
+                    grade = (s["score"] as? Number)?.toInt(),
+                    feedback = s.str("feedback"),
+                    status = s.str("status"),
+                    createdAt = s.str("submitted_at").take(10)
+                )
+            }
+        }
+
+    suspend fun fetchMails(currentUserId: String): Result<List<MailItem>> = withContext(Dispatchers.IO) {
+        executeAuthed("GET", "/api/mail", null).mapCatching { root ->
+            root.arr("data").map { m ->
+                val senderId = m.str("sender_id")
+                val isSentByMe = senderId == currentUserId
+                val encrypted = m.bool("encrypted")
+                val rawBody = m.str("body")
+                val iv = m["iv"]?.toString()
+                val senderPub = m["sender_pub_key"]?.toString()
+                val finalBody = if (encrypted && !iv.isNullOrBlank() && !senderPub.isNullOrBlank() && !isSentByMe) {
+                    E2eeCrypto.decryptFrom(senderPub, rawBody, iv) ?: "[Encrypted E2EE Message]"
+                } else if (encrypted && isSentByMe) {
+                    "[Encrypted E2EE Message Sent]"
+                } else {
+                    rawBody
+                }
+                val starredBy = (m["starred_by"] as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
+                val trashedBy = (m["trashed_by"] as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
+                MailItem(
+                    id = m.str("_id"),
+                    sender = MailUser(senderId, m.str("sender_name"), m.str("sender_email")),
+                    recipient = MailUser(m.str("recipient_id"), m.str("recipient_name"), m.str("recipient_email")),
+                    subject = m.str("subject"),
+                    body = finalBody,
+                    isRead = isSentByMe || m.bool("read_by_recipient"),
+                    isStarred = starredBy.contains(currentUserId),
+                    isTrash = trashedBy.contains(currentUserId),
+                    isSentByMe = isSentByMe,
+                    createdAt = m.str("created_at").take(16).replace('T', ' ')
+                )
+            }
+        }
+    }
+
+    suspend fun sendMail(recipientEmail: String, subject: String, body: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val recipientPub = fetchPublicKey(recipientEmail).getOrNull()
+            val envelope = if (!recipientPub.isNullOrBlank()) {
+                E2eeCrypto.encryptFor(recipientPub, body)
+            } else null
+
+            val payload = if (envelope != null) {
+                MiniJson.obj(
+                    "recipient_email" to recipientEmail.trim(),
+                    "subject" to subject.trim(),
+                    "body" to envelope.ciphertextB64,
+                    "encrypted" to true,
+                    "iv" to envelope.ivB64,
+                    "sender_pub_key" to envelope.senderPublicKeyB64
+                )
+            } else {
+                MiniJson.obj(
+                    "recipient_email" to recipientEmail.trim(),
+                    "subject" to subject.trim(),
+                    "body" to body.trim(),
+                    "encrypted" to false
+                )
+            }
+            executeAuthed("POST", "/api/mail/send", payload).map { }
+        }
+
+    suspend fun markMailRead(mailId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("POST", "/api/mail/$mailId/read", "{}").map { }
+    }
+
+    suspend fun setMailStar(mailId: String, value: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("POST", "/api/mail/$mailId/star", MiniJson.obj("value" to value)).map { }
+    }
+
+    suspend fun setMailTrash(mailId: String, value: Boolean): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("POST", "/api/mail/$mailId/trash", MiniJson.obj("value" to value)).map { }
+    }
+
+    suspend fun fetchNotifications(): Result<List<NotificationItem>> = withContext(Dispatchers.IO) {
+        executeAuthed("GET", "/api/notifications", null).mapCatching { root ->
+            root.arr("data").map { n ->
+                NotificationItem(
+                    id = n.str("_id"),
+                    title = n.str("title"),
+                    message = n.str("message"),
+                    timeLabel = n.str("created_at").take(16).replace('T', ' '),
+                    category = n.str("kind", "SYSTEM"),
+                    isNew = !n.bool("is_read")
+                )
+            }
+        }
+    }
+
+    suspend fun markNotificationRead(id: String): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("POST", "/api/notifications/$id/read", "{}").map { }
+    }
+
+    suspend fun markAllNotificationsRead(): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("POST", "/api/notifications/read-all", "{}").map { }
+    }
+
+    private fun parseClassroom(m: Map<String, Any?>): ClassroomItem = ClassroomItem(
+        id = m.str("_id").ifBlank { m.str("id") },
+        name = m.str("name"),
+        code = m.str("code"),
+        facultyName = m.str("faculty_name"),
+        facultyEmail = m.str("faculty_email"),
+        studentCount = m.intVal("student_count", 0)
+    )
 
     private fun parseUserSession(u: Map<String, Any?>): UserSession {
         val role = when (u.str("role")) {

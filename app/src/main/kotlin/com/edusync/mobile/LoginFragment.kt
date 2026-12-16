@@ -6,8 +6,11 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
+import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.model.UserRole
@@ -85,6 +88,19 @@ class LoginFragment : Fragment() {
                     result.onSuccess { user ->
                         viewLifecycleOwner.lifecycleScope.launch {
                             StudentRepository.syncFromBackend()
+                            ClassroomRepository.syncFromBackend()
+                            MailAndNotifRepository.syncFromBackend()
+                            EduSyncWsClient.start { eventType ->
+                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                    when (eventType) {
+                                        "MAIL_NEW" -> MailAndNotifRepository.syncFromBackend()
+                                        "ANNOUNCEMENT_NEW", "ASSIGNMENT_GRADED" -> {
+                                            ClassroomRepository.syncFromBackend()
+                                            SessionRepository.restoreRemoteSessionIfPresent()
+                                        }
+                                    }
+                                }
+                            }
                         }
                         GlassToast.show(requireContext(), "Welcome, ${user.name} (${user.role.displayName})")
                     }.onFailure { err ->

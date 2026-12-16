@@ -17,7 +17,10 @@ import com.edusync.core.data.Stage4Repository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.data.remote.AppConfigStore
 import com.edusync.core.data.remote.AuthTokens
+import com.edusync.core.data.remote.E2eeCrypto
+import com.edusync.core.data.remote.E2eeKeyPair
 import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.designsystem.ThemeManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -47,11 +50,48 @@ class EduSyncApp : Application() {
         bindStore("edusync_stage4_store", Stage4Repository::attachStore)
 
         attachAuthTokens()
+        attachE2eeKeys()
         AppConfigStore.refreshAsync()
-        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+        val liveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        liveScope.launch {
             SessionRepository.restoreRemoteSessionIfPresent()
-            StudentRepository.syncFromBackend()
+            if (EduSyncApiClient.hasToken()) {
+                ClassroomRepository.clearMockDataForLiveSession()
+                MailAndNotifRepository.clearMockDataForLiveSession()
+                E2eeCrypto.publicKeyBase64()?.let { EduSyncApiClient.registerPublicKey(it) }
+                StudentRepository.syncFromBackend()
+                ClassroomRepository.syncFromBackend()
+                MailAndNotifRepository.syncFromBackend()
+                EduSyncWsClient.start { eventType ->
+                    liveScope.launch {
+                        when (eventType) {
+                            "MAIL_NEW" -> MailAndNotifRepository.syncFromBackend()
+                            "ANNOUNCEMENT_NEW", "ASSIGNMENT_GRADED" -> {
+                                ClassroomRepository.syncFromBackend()
+                                SessionRepository.restoreRemoteSessionIfPresent()
+                            }
+                        }
+                    }
+                }
+            }
         }
+    }
+
+    private fun attachE2eeKeys() {
+        val prefs = getSharedPreferences("edusync_e2ee_keys", MODE_PRIVATE)
+        E2eeCrypto.attachOrGenerateKeys(
+            load = {
+                val pub = prefs.getString("pub", "").orEmpty()
+                val priv = prefs.getString("priv", "").orEmpty()
+                if (pub.isNotBlank() && priv.isNotBlank()) E2eeKeyPair(pub, priv) else null
+            },
+            save = { pair ->
+                prefs.edit()
+                    .putString("pub", pair.publicKeyB64)
+                    .putString("priv", pair.privateKeyB64)
+                    .apply()
+            }
+        )
     }
 
     private fun attachAuthTokens() {
