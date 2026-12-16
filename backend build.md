@@ -299,3 +299,150 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
   - **Phase 3**: Faculty & HOD Portals (Classrooms, Materials, Grading, Attendance, Approvals, Curriculum, Resources, Licenses, Reports).
   - **Phase 4**: Stage 1–4 APIs (Piston code execution for Stage 2), AI Admin Config Sync, & WebSockets (`ws/`).
   - **Phase 5**: Connect Android (`:core:data` & `:core:ai`) to `https://edusync-backend-latest.onrender.com` while preserving offline-first `StateFlow` + `PersistenceCodec` and `app build.md` rules.
+
+---
+
+## 9. Master 100+ File Backend Checklist (`[x]` Done / `[ ]` Remaining)
+
+> **MANDATORY AGENT INSTRUCTION — HOW TO FILL REMAINING FILES:**
+> 1. **Mark Progress**: Whenever you create and wire any `[ ]` file below, you **MUST** change its `[ ]` to `[x]` in this file in the same commit.
+> 2. **Follow the Exact Reference Pattern**:
+>    - `models/<domain>.rs` → Serde + BSON structs & Request/Response DTOs (see `models/admin.rs` & `models/credits.rs`).
+>    - `repositories/<domain>_repo.rs` → Pure MongoDB CRUD/indexes only, escaping any `$regex` input and using atomic `find_one_and_update` for balances/state (see `repositories/user_repo.rs`).
+>    - `services/<domain>_service.rs` → Business rules, ownership & RBAC checks, calling `GamificationService::award(...)` for XP/coins (see `services/admin_service.rs` & `services/gamification_service.rs`).
+>    - `routes/<domain>.rs` → Thin Axum handlers using `AuthUser` / `FacultyOnly` / `HodOnly` / `AiAdminOnly` + `ApiResponse::ok(...)`, registered in `routes/mod.rs` (see `routes/admin.rs`).
+> 3. **Keep Files Lean**: 50–200 lines per file. Never merge multiple domains into one file.
+> 4. **Security**: Never trust client-sent `user_id`, `role`, or `xp_delta`. Always derive `user_id` from `AuthUser` JWT claims.
+
+### Progress Snapshot: **48 / 105+ Files Completed**
+
+#### A. Root & Build (`5 / 5`)
+- [x] `backend/Cargo.toml`
+- [x] `backend/Dockerfile`
+- [x] `backend/render.yaml`
+- [x] `backend/.env.example`
+- [x] `backend/.gitignore`
+- [x] `backend/src/main.rs`
+- [x] `backend/src/state.rs`
+
+#### B. Config Layer (`5 / 6`)
+- [x] `backend/src/config/mod.rs`
+- [x] `backend/src/config/env.rs`
+- [x] `backend/src/config/mongo.rs`
+- [x] `backend/src/config/cors.rs`
+- [x] `backend/src/config/constants.rs`
+- [ ] `backend/src/config/redis.rs` *(Optional Upstash Redis client + fallback)*
+
+#### C. Core & Security Layer (`8 / 8`)
+- [x] `backend/src/core/mod.rs`
+- [x] `backend/src/core/error.rs`
+- [x] `backend/src/core/response.rs`
+- [x] `backend/src/core/jwt.rs`
+- [x] `backend/src/core/password.rs`
+- [x] `backend/src/core/rbac.rs`
+- [x] `backend/src/core/pagination.rs`
+- [x] `backend/src/core/time.rs`
+
+#### D. Middleware Layer (`4 / 5`)
+- [x] `backend/src/middleware/mod.rs`
+- [x] `backend/src/middleware/auth_extractor.rs`
+- [x] `backend/src/middleware/role_guard.rs`
+- [x] `backend/src/middleware/rate_limiter.rs`
+- [ ] `backend/src/middleware/request_logger.rs` *(Custom structured audit/latency logger)*
+
+#### E. Models / Schemas Layer (`5 / 14`)
+- [x] `backend/src/models/mod.rs`
+- [x] `backend/src/models/user.rs`
+- [x] `backend/src/models/admin.rs`
+- [x] `backend/src/models/credits.rs`
+- [x] `backend/src/models/student.rs`
+- [ ] `backend/src/models/classroom.rs` *(Classroom, Invite, Announcement, Assignment, Submission, Material)*
+- [ ] `backend/src/models/faculty.rs` *(AttendanceSession, ScheduleSlot, PeriodLog, InternalMark, LeaveRequest, Community)*
+- [ ] `backend/src/models/hod.rs` *(HodApproval, HodCourse, SyllabusTopic, CalendarEvent, Resource, Maintenance, License, Report)*
+- [ ] `backend/src/models/stage1.rs` *(ReadingChallenge, ListeningItem, WritingEval, SpeakingEval, VocabWord)*
+- [ ] `backend/src/models/stage2.rs` *(CodingChallenge, TestCase, QuestWorld, BugChallenge, CodeRunReq/Res, PairSession)*
+- [ ] `backend/src/models/stage3.rs` *(ProblemStatement, Project, ProjectFile, FileVersion, Group, JoinRequest, TeamMessage)*
+- [ ] `backend/src/models/stage4.rs` *(JobOpening, JobApplication, ResumeDraft, InterviewSession, Aptitude, Alumni, Portfolio)*
+- [ ] `backend/src/models/mail_notif.rs` *(MailItem, MailFolder, NotificationItem)*
+- [ ] `backend/src/models/forum.rs` *(ForumPost, ForumReply)*
+- [ ] `backend/src/models/ai_admin.rs` *(AiTierConfig, AiRoutingRule, AiGuardrailPolicy, AiRouteAttempt)*
+
+#### F. Repositories Layer (`4 / 19`)
+- [x] `backend/src/repositories/mod.rs`
+- [x] `backend/src/repositories/user_repo.rs`
+- [x] `backend/src/repositories/credits_repo.rs`
+- [x] `backend/src/repositories/student_repo.rs`
+- [ ] `backend/src/repositories/classroom_repo.rs`
+- [ ] `backend/src/repositories/assignment_repo.rs`
+- [ ] `backend/src/repositories/attendance_repo.rs`
+- [ ] `backend/src/repositories/faculty_repo.rs`
+- [ ] `backend/src/repositories/hod_approval_repo.rs`
+- [ ] `backend/src/repositories/hod_curriculum_repo.rs`
+- [ ] `backend/src/repositories/hod_resource_repo.rs`
+- [ ] `backend/src/repositories/stage1_repo.rs`
+- [ ] `backend/src/repositories/stage2_repo.rs`
+- [ ] `backend/src/repositories/stage3_repo.rs`
+- [ ] `backend/src/repositories/stage4_repo.rs`
+- [ ] `backend/src/repositories/mail_repo.rs`
+- [ ] `backend/src/repositories/notif_repo.rs`
+- [ ] `backend/src/repositories/forum_repo.rs`
+- [ ] `backend/src/repositories/ai_config_repo.rs`
+- [ ] `backend/src/repositories/telemetry_repo.rs`
+
+#### G. Services / Business Logic Layer (`6 / 18`)
+- [x] `backend/src/services/mod.rs`
+- [x] `backend/src/services/auth_service.rs`
+- [x] `backend/src/services/admin_service.rs`
+- [x] `backend/src/services/user_service.rs`
+- [x] `backend/src/services/gamification_service.rs`
+- [x] `backend/src/services/leaderboard_service.rs`
+- [ ] `backend/src/services/classroom_service.rs`
+- [ ] `backend/src/services/grading_service.rs`
+- [ ] `backend/src/services/attendance_service.rs`
+- [ ] `backend/src/services/hod_approval_service.rs`
+- [ ] `backend/src/services/hod_report_service.rs`
+- [ ] `backend/src/services/stage1_service.rs`
+- [ ] `backend/src/services/stage2_service.rs` *(Must use Piston API, never local shell)*
+- [ ] `backend/src/services/stage3_service.rs`
+- [ ] `backend/src/services/stage4_service.rs`
+- [ ] `backend/src/services/mail_service.rs`
+- [ ] `backend/src/services/notif_service.rs`
+- [ ] `backend/src/services/ai_admin_service.rs` *(AI Admin config sync + telemetry; inference stays on client IP)*
+
+#### H. Routes / Controllers Layer (`7 / 24`)
+- [x] `backend/src/routes/mod.rs`
+- [x] `backend/src/routes/health.rs`
+- [x] `backend/src/routes/auth.rs`
+- [x] `backend/src/routes/admin.rs`
+- [x] `backend/src/routes/users.rs`
+- [x] `backend/src/routes/credits.rs`
+- [x] `backend/src/routes/student.rs`
+- [ ] `backend/src/routes/classrooms.rs`
+- [ ] `backend/src/routes/mail.rs`
+- [ ] `backend/src/routes/notifications.rs`
+- [ ] `backend/src/routes/forum.rs`
+- [ ] `backend/src/routes/faculty_classrooms.rs`
+- [ ] `backend/src/routes/faculty_grading.rs`
+- [ ] `backend/src/routes/faculty_academics.rs`
+- [ ] `backend/src/routes/hod_dashboard.rs`
+- [ ] `backend/src/routes/hod_approvals.rs`
+- [ ] `backend/src/routes/hod_curriculum.rs`
+- [ ] `backend/src/routes/hod_resources.rs`
+- [ ] `backend/src/routes/hod_reports.rs`
+- [ ] `backend/src/routes/stage1.rs`
+- [ ] `backend/src/routes/stage2.rs`
+- [ ] `backend/src/routes/stage3.rs`
+- [ ] `backend/src/routes/stage4.rs`
+- [ ] `backend/src/routes/ai_admin.rs`
+
+#### I. Real-Time WebSockets Layer (`0 / 5`)
+- [ ] `backend/src/ws/mod.rs`
+- [ ] `backend/src/ws/hub.rs`
+- [ ] `backend/src/ws/project_chat.rs` *(`/ws/projects/{project_id}`)*
+- [ ] `backend/src/ws/challenges.rs` *(`/ws/challenges`)*
+- [ ] `backend/src/ws/notifications_ws.rs` *(`/ws/notifications`)*
+
+#### J. Background Jobs & Seeders (`2 / 3`)
+- [x] `backend/src/jobs/mod.rs`
+- [x] `backend/src/jobs/seed_data.rs`
+- [ ] `backend/src/jobs/daily_reset.rs` *(Daily streak & challenge rollover)*
