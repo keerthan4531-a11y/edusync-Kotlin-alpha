@@ -57,6 +57,9 @@ jobs:
             ghcr.io/${{ github.repository_owner }}/edusync-backend:${{ github.sha }}
 
       - name: Trigger Render Auto-Deploy
-        if: ${{ secrets.RENDER_DEPLOY_HOOK != '' }}
+        env:
+          RENDER_HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
         run: |
-          curl -fsS -X POST "${{ secrets.RENDER_DEPLOY_HOOK }}"
+          if [ -n "$RENDER_HOOK" ]; then
+            curl -fsS -X POST "$RENDER_HOOK"
+          fi
