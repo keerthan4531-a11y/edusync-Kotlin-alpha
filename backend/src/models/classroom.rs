@@ -134,3 +134,37 @@ pub struct GradeSubmissionRequest {
     pub score: i64,
     pub feedback: String,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ClassroomMaterialDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub classroom_id: String,
+    pub title: String,
+    pub kind: String,
+    pub url_or_content: String,
+    pub uploaded_by: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct InviteStudentRequest {
+    pub student_email: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CreateMaterialRequest {
+    pub title: String,
+    pub kind: String,
+    pub url_or_content: String,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct ClassroomStudentDto {
+    pub id: String,
+    pub name: String,
+    pub email: String,
+    pub department: String,
+    pub xp: i64,
+    pub level: i64,
+}

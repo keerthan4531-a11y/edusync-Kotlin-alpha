@@ -1,5 +1,9 @@
 pub mod admin;
+pub mod ai_admin;
+pub mod audit_log;
+pub mod certificates;
 pub mod classroom;
+pub mod coding_shop;
 pub mod credits;
 pub mod faculty;
 pub mod forum;

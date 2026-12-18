@@ -108,4 +108,39 @@ impl AssignmentRepo {
             .await?;
         Ok(updated)
     }
+
+    pub async fn find_submission(
+        db: &Database,
+        submission_id: &str,
+    ) -> Result<Option<SubmissionDoc>, AppError> {
+        let sub = Self::submissions(db)
+            .find_one(doc! { "_id": submission_id })
+            .await?;
+        Ok(sub)
+    }
+
+    pub async fn list_ungraded_for_classrooms(
+        db: &Database,
+        classroom_ids: &[String],
+    ) -> Result<Vec<SubmissionDoc>, AppError> {
+        if classroom_ids.is_empty() {
+            return Ok(Vec::new());
+        }
+        let opts = FindOptions::builder()
+            .sort(doc! { "submitted_at": 1 })
+            .limit(100)
+            .build();
+        let mut cursor = Self::submissions(db)
+            .find(doc! {
+                "classroom_id": { "$in": classroom_ids },
+                "status": { "$ne": "GRADED" }
+            })
+            .with_options(opts)
+            .await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
 }

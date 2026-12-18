@@ -1,7 +1,9 @@
 use mongodb::{bson::doc, options::FindOptions, Collection, Database};
 
 use crate::core::error::AppError;
-use crate::models::classroom::{AnnouncementDoc, ClassroomDoc, ClassroomInviteDoc};
+use crate::models::classroom::{
+    AnnouncementDoc, ClassroomDoc, ClassroomInviteDoc, ClassroomMaterialDoc,
+};
 
 pub struct ClassroomRepo;
 
@@ -120,6 +122,56 @@ impl ClassroomRepo {
             .build();
         let mut cursor = Self::announcements(db)
             .find(doc! { "classroom_id": { "$in": classroom_ids } })
+            .with_options(opts)
+            .await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
+
+    fn materials(db: &Database) -> Collection<ClassroomMaterialDoc> {
+        db.collection::<ClassroomMaterialDoc>("classroom_materials")
+    }
+
+    pub async fn insert_invite(db: &Database, invite: &ClassroomInviteDoc) -> Result<(), AppError> {
+        Self::invites(db).insert_one(invite).await?;
+        Ok(())
+    }
+
+    pub async fn remove_student(
+        db: &Database,
+        classroom_id: &str,
+        student_id: &str,
+    ) -> Result<(), AppError> {
+        Self::classrooms(db)
+            .update_one(
+                doc! { "_id": classroom_id },
+                doc! { "$pull": { "student_ids": student_id } },
+            )
+            .await?;
+        Ok(())
+    }
+
+    pub async fn insert_material(
+        db: &Database,
+        material: &ClassroomMaterialDoc,
+    ) -> Result<(), AppError> {
+        Self::materials(db).insert_one(material).await?;
+        Ok(())
+    }
+
+    pub async fn list_materials(
+        db: &Database,
+        classroom_id: &str,
+    ) -> Result<Vec<ClassroomMaterialDoc>, AppError> {
+        let opts = FindOptions::builder()
+            .sort(doc! { "created_at": -1 })
+            .limit(100)
+            .build();
+        let mut cursor = Self::materials(db)
+            .find(doc! { "classroom_id": classroom_id })
             .with_options(opts)
             .await?;
         let mut items = Vec::new();

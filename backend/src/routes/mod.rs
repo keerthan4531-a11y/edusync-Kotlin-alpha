@@ -1,8 +1,13 @@
 pub mod admin;
+pub mod ai_admin;
+pub mod audit;
 pub mod auth;
+pub mod certificates;
 pub mod classrooms;
 pub mod credits;
 pub mod faculty_academics;
+pub mod faculty_classrooms;
+pub mod faculty_grading;
 pub mod forum;
 pub mod health;
 pub mod hod_approvals;
@@ -12,6 +17,7 @@ pub mod hod_reports;
 pub mod hod_resources;
 pub mod mail;
 pub mod notifications;
+pub mod shop;
 pub mod stage1;
 pub mod stage2;
 pub mod stage3;
@@ -35,6 +41,8 @@ pub fn build_router() -> Router<AppState> {
         .merge(notifications::router())
         .merge(forum::router())
         .merge(faculty_academics::router())
+        .merge(faculty_classrooms::router())
+        .merge(faculty_grading::router())
         .merge(hod_dashboard::router())
         .merge(hod_approvals::router())
         .merge(hod_curriculum::router())
@@ -44,5 +52,9 @@ pub fn build_router() -> Router<AppState> {
         .merge(stage2::router())
         .merge(stage3::router())
         .merge(stage4::router())
+        .merge(shop::router())
+        .merge(certificates::router())
+        .merge(ai_admin::router())
+        .merge(audit::router())
         .merge(admin::router())
 }

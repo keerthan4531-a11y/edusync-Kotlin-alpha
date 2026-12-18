@@ -49,6 +49,8 @@ async fn main() {
     };
 
     ensure_seed_users(&db).await;
+    jobs::daily_reset::spawn_daily_reset_job(db.clone());
+    jobs::cleanup::spawn_cleanup_job(db.clone());
 
     let cors = build_cors_layer(&config.cors_origins);
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
