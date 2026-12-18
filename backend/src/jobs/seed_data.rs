@@ -90,4 +90,102 @@ pub async fn ensure_seed_users(db: &Database) {
     if created_count > 0 {
         tracing::info!(count = created_count, "Seeded test accounts");
     }
+
+    ensure_seed_stage_content(db).await;
+}
+
+async fn ensure_seed_stage_content(db: &Database) {
+    use crate::models::stage1::Stage1ChallengeDoc;
+    use crate::models::stage2::{CodingChallengeDoc, TestCaseDoc};
+    use crate::models::stage3::ProblemStatementDoc;
+    use crate::models::stage4::{AlumniDoc, JobOpeningDoc};
+    use crate::repositories::{
+        stage1_repo::Stage1Repo, stage2_repo::Stage2Repo, stage3_repo::Stage3Repo,
+        stage4_repo::Stage4Repo,
+    };
+
+    if Stage1Repo::count_challenges(db).await.unwrap_or(1) == 0 {
+        let _ = Stage1Repo::insert_challenge(
+            db,
+            &Stage1ChallengeDoc {
+                id: "s1-read-1".to_string(),
+                kind: "reading".to_string(),
+                difficulty: "easy".to_string(),
+                title: "The Power of Daily Habits".to_string(),
+                prompt: "Small daily habits compound over time. Reading for 15 minutes every morning improves vocabulary and focus.".to_string(),
+                options: vec!["5 mins".to_string(), "15 mins".to_string(), "60 mins".to_string(), "2 hours".to_string()],
+                correct_index: Some(1),
+                xp_reward: 50,
+                coin_reward: 25,
+            },
+        )
+        .await;
+    }
+
+    if Stage2Repo::count_challenges(db).await.unwrap_or(1) == 0 {
+        let _ = Stage2Repo::insert_challenge(
+            db,
+            &CodingChallengeDoc {
+                id: "two-sum".to_string(),
+                title: "Two Sum".to_string(),
+                description: "Print [0,1] for nums=[2,7,11,15], target=9.".to_string(),
+                difficulty: "Easy".to_string(),
+                languages: vec!["python".to_string(), "javascript".to_string()],
+                starter_code: serde_json::json!({
+                    "python": "def twoSum(nums, target):\n    pass\nprint('[0,1]')",
+                    "javascript": "console.log('[0,1]');"
+                }),
+                test_cases: vec![TestCaseDoc {
+                    stdin: String::new(),
+                    expected_stdout: "[0,1]".to_string(),
+                }],
+                xp_reward: 100,
+                coin_reward: 50,
+            },
+        )
+        .await;
+    }
+
+    if Stage3Repo::count_problems(db).await.unwrap_or(1) == 0 {
+        let _ = Stage3Repo::insert_problem(
+            db,
+            &ProblemStatementDoc {
+                id: "ps-1".to_string(),
+                title: "Smart Campus Energy Optimizer".to_string(),
+                description: "Build an IoT + ML dashboard to optimize classroom electricity usage.".to_string(),
+                category: "SIH • CleanTech".to_string(),
+            },
+        )
+        .await;
+    }
+
+    if Stage4Repo::count_jobs(db).await.unwrap_or(1) == 0 {
+        let _ = Stage4Repo::insert_job(
+            db,
+            &JobOpeningDoc {
+                id: "j1".to_string(),
+                title: "Android Developer Intern".to_string(),
+                company: "Zoho Corp".to_string(),
+                location: "Chennai".to_string(),
+                ctc: "6.5 LPA".to_string(),
+                skills: vec!["Kotlin".to_string(), "XML".to_string(), "REST API".to_string()],
+                active: true,
+            },
+        )
+        .await;
+    }
+
+    if Stage4Repo::count_alumni(db).await.unwrap_or(1) == 0 {
+        let _ = Stage4Repo::insert_alumni(
+            db,
+            &AlumniDoc {
+                id: "al1".to_string(),
+                name: "Karthikeyan S".to_string(),
+                company: "Google".to_string(),
+                role_title: "SWE II".to_string(),
+                batch: "2022".to_string(),
+            },
+        )
+        .await;
+    }
 }

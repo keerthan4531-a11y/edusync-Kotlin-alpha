@@ -1,0 +1,134 @@
+use axum::{
+    extract::{Path, State},
+    response::Response,
+    routing::{get, post},
+    Json, Router,
+};
+
+use crate::core::{
+    error::AppError,
+    response::{created, ApiResponse},
+};
+use crate::middleware::auth_extractor::AuthUser;
+use crate::models::stage3::{
+    CreateProjectRequest, FileVersionDoc, ProblemStatementDoc, ProjectDoc, ProjectFileDoc,
+    SendTeamMessageRequest, TeamMessageDoc, UpsertFileRequest, VerifyProjectRequest,
+};
+use crate::repositories::stage3_repo::Stage3Repo;
+use crate::services::stage3_service::Stage3Service;
+use crate::state::AppState;
+
+pub fn router() -> Router<AppState> {
+    Router::new()
+        .route("/api/problem-statements", get(list_problems))
+        .route("/api/projects", get(my_projects).post(create_project))
+        .route("/api/projects/:project_id/join", post(join_project))
+        .route(
+            "/api/projects/:project_id/files",
+            get(list_files).post(upsert_file),
+        )
+        .route("/api/projects/:project_id/versions", get(list_versions))
+        .route(
+            "/api/projects/:project_id/messages",
+            get(list_messages).post(send_message),
+        )
+        .route("/api/projects/:project_id/verify", post(verify_project))
+}
+
+async fn list_problems(
+    State(state): State<AppState>,
+    _auth_user: AuthUser,
+) -> Result<ApiResponse<Vec<ProblemStatementDoc>>, AppError> {
+    let list = Stage3Service::list_problems(&state.db).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn my_projects(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+) -> Result<ApiResponse<Vec<ProjectDoc>>, AppError> {
+    let list = Stage3Repo::list_projects_for_user(&state.db, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn create_project(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<CreateProjectRequest>,
+) -> Result<Response, AppError> {
+    let proj = Stage3Service::create_project(&state.db, &auth_user.user_id, req).await?;
+    Ok(created(proj))
+}
+
+async fn join_project(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(project_id): Path<String>,
+) -> Result<ApiResponse<ProjectDoc>, AppError> {
+    let proj = Stage3Repo::add_member(&state.db, &project_id, &auth_user.user_id)
+        .await?
+        .ok_or_else(|| AppError::NotFound("Project not found".to_string()))?;
+    Ok(ApiResponse::ok(proj))
+}
+
+async fn list_files(
+    State(state): State<AppState>,
+    _auth_user: AuthUser,
+    Path(project_id): Path<String>,
+) -> Result<ApiResponse<Vec<ProjectFileDoc>>, AppError> {
+    let list = Stage3Repo::list_files(&state.db, &project_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn upsert_file(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(project_id): Path<String>,
+    Json(req): Json<UpsertFileRequest>,
+) -> Result<ApiResponse<ProjectFileDoc>, AppError> {
+    let file =
+        Stage3Service::upsert_file(&state.db, &state.ws_hub, &auth_user.user_id, &project_id, req)
+            .await?;
+    Ok(ApiResponse::ok(file))
+}
+
+async fn list_versions(
+    State(state): State<AppState>,
+    _auth_user: AuthUser,
+    Path(project_id): Path<String>,
+) -> Result<ApiResponse<Vec<FileVersionDoc>>, AppError> {
+    let list = Stage3Repo::list_versions(&state.db, &project_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn list_messages(
+    State(state): State<AppState>,
+    _auth_user: AuthUser,
+    Path(project_id): Path<String>,
+) -> Result<ApiResponse<Vec<TeamMessageDoc>>, AppError> {
+    let list = Stage3Repo::list_messages(&state.db, &project_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn send_message(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(project_id): Path<String>,
+    Json(req): Json<SendTeamMessageRequest>,
+) -> Result<Response, AppError> {
+    let msg =
+        Stage3Service::send_message(&state.db, &state.ws_hub, &auth_user.user_id, &project_id, req)
+            .await?;
+    Ok(created(msg))
+}
+
+async fn verify_project(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(project_id): Path<String>,
+    Json(req): Json<VerifyProjectRequest>,
+) -> Result<ApiResponse<ProjectDoc>, AppError> {
+    let proj =
+        Stage3Service::verify_project(&state.db, &auth_user.user_id, &project_id, req).await?;
+    Ok(ApiResponse::ok(proj))
+}

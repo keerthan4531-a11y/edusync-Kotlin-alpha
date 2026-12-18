@@ -12,6 +12,10 @@ pub mod hod_reports;
 pub mod hod_resources;
 pub mod mail;
 pub mod notifications;
+pub mod stage1;
+pub mod stage2;
+pub mod stage3;
+pub mod stage4;
 pub mod student;
 pub mod users;
 
@@ -36,5 +40,9 @@ pub fn build_router() -> Router<AppState> {
         .merge(hod_curriculum::router())
         .merge(hod_resources::router())
         .merge(hod_reports::router())
+        .merge(stage1::router())
+        .merge(stage2::router())
+        .merge(stage3::router())
+        .merge(stage4::router())
         .merge(admin::router())
 }

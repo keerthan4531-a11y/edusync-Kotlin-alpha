@@ -109,5 +109,29 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         )
         .await?;
 
+    let solves = db.collection::<mongodb::bson::Document>("stage2_solves");
+    solves
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1, "challenge_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let apps = db.collection::<mongodb::bson::Document>("stage4_applications");
+    apps.create_index(
+        IndexModel::builder()
+            .keys(doc! { "user_id": 1, "job_id": 1 })
+            .options(IndexOptions::builder().unique(true).build())
+            .build(),
+    )
+    .await?;
+
+    let proj_msgs = db.collection::<mongodb::bson::Document>("stage3_messages");
+    proj_msgs
+        .create_index(IndexModel::builder().keys(doc! { "project_id": 1, "created_at": 1 }).build())
+        .await?;
+
     Ok(())
 }

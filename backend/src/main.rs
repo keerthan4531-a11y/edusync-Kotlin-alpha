@@ -52,10 +52,16 @@ async fn main() {
 
     let cors = build_cors_layer(&config.cors_origins);
     let addr = SocketAddr::from(([0, 0, 0, 0], config.port));
+    let http_client = reqwest::Client::builder()
+        .timeout(std::time::Duration::from_secs(15))
+        .build()
+        .unwrap_or_else(|_| reqwest::Client::new());
+
     let state = AppState {
         config,
         db,
         ws_hub: ws::hub::WsHub::new(),
+        http_client,
         app_config_cache: core::cache::TtlCache::new(15),
         leaderboard_cache: core::cache::TtlCache::new(20),
     };
@@ -63,6 +69,8 @@ async fn main() {
 
     let app = build_router()
         .merge(ws::notifications_ws::router())
+        .merge(ws::project_chat::router())
+        .merge(ws::challenges::router())
         .with_state(state)
         .layer(axum::middleware::from_fn(security_headers_middleware))
         .layer(axum::middleware::from_fn_with_state(

@@ -314,7 +314,7 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 > 3. **Keep Files Lean**: 50–200 lines per file. Never merge multiple domains into one file.
 > 4. **Security**: Never trust client-sent `user_id`, `role`, or `xp_delta`. Always derive `user_id` from `AuthUser` JWT claims.
 
-### Progress Snapshot: **83 / 140+ Files Completed (Extensible Enterprise Architecture)**
+### Progress Snapshot: **101 / 140+ Files Completed (Extensible Enterprise Architecture)**
 
 > **EXTENSIBILITY RULE FOR FUTURE APP FEATURES:**
 > Whenever a new feature is added to `edusync-kotlin`, add a dedicated `models/<feature>.rs`, `repositories/<feature>_repo.rs`, `services/<feature>_service.rs`, `routes/<feature>.rs` quartet + register its toggle in `AppControlConfig` (`app_config`). Never bloat existing files.
@@ -368,10 +368,10 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/models/classroom.rs` *(Classroom, Invite, Announcement, Assignment, Submission, Material)*
 - [x] `backend/src/models/faculty.rs` *(AttendanceSession, ScheduleSlot, PeriodLog, InternalMark, LeaveRequest, Community)*
 - [x] `backend/src/models/hod.rs` *(HodApproval, HodCourse, SyllabusTopic, CalendarEvent, Resource, Maintenance, License, Report)*
-- [ ] `backend/src/models/stage1.rs` *(ReadingChallenge, ListeningItem, WritingEval, SpeakingEval, VocabSRS)*
-- [ ] `backend/src/models/stage2.rs` *(CodingChallenge, TestCase, QuestWorld, BugChallenge, CodeRunReq/Res, PairSession)*
-- [ ] `backend/src/models/stage3.rs` *(ProblemStatement, Project, ProjectFile, FileVersion, Group, JoinRequest, TeamMessage)*
-- [ ] `backend/src/models/stage4.rs` *(JobOpening, JobApplication, ResumeDraft, InterviewSession, Aptitude, Alumni, Portfolio)*
+- [x] `backend/src/models/stage1.rs` *(ReadingChallenge, ListeningItem, WritingEval, SpeakingEval, VocabSRS)*
+- [x] `backend/src/models/stage2.rs` *(CodingChallenge, TestCase, QuestWorld, BugChallenge, CodeRunReq/Res, PairSession)*
+- [x] `backend/src/models/stage3.rs` *(ProblemStatement, Project, ProjectFile, FileVersion, Group, JoinRequest, TeamMessage)*
+- [x] `backend/src/models/stage4.rs` *(JobOpening, JobApplication, ResumeDraft, InterviewSession, Aptitude, Alumni, Portfolio)*
 - [x] `backend/src/models/mail_notif.rs` *(MailItem, MailFolder, NotificationItem)*
 - [x] `backend/src/models/forum.rs` *(ForumPost, ForumReply, Upvote)*
 - [ ] `backend/src/models/ai_admin.rs` *(AiTierConfig, AiRoutingRule, AiGuardrailPolicy, AiRouteAttempt)*
@@ -395,10 +395,10 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/repositories/hod_approval_repo.rs`
 - [x] `backend/src/repositories/hod_curriculum_repo.rs`
 - [x] `backend/src/repositories/hod_resource_repo.rs`
-- [ ] `backend/src/repositories/stage1_repo.rs`
-- [ ] `backend/src/repositories/stage2_repo.rs`
-- [ ] `backend/src/repositories/stage3_repo.rs`
-- [ ] `backend/src/repositories/stage4_repo.rs`
+- [x] `backend/src/repositories/stage1_repo.rs`
+- [x] `backend/src/repositories/stage2_repo.rs`
+- [x] `backend/src/repositories/stage3_repo.rs`
+- [x] `backend/src/repositories/stage4_repo.rs`
 - [x] `backend/src/repositories/mail_repo.rs`
 - [x] `backend/src/repositories/notif_repo.rs`
 - [x] `backend/src/repositories/forum_repo.rs`
@@ -423,10 +423,10 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/services/attendance_service.rs`
 - [x] `backend/src/services/hod_approval_service.rs`
 - [x] `backend/src/services/hod_report_service.rs`
-- [ ] `backend/src/services/stage1_service.rs` *(Reading/Writing/Speaking + Vocab SRS)*
-- [ ] `backend/src/services/stage2_service.rs` *(Must use Piston API, never local shell)*
-- [ ] `backend/src/services/stage3_service.rs` *(Projects, file versions, group invites)*
-- [ ] `backend/src/services/stage4_service.rs` *(Jobs, resume scorer, mock interview, alumni)*
+- [x] `backend/src/services/stage1_service.rs` *(Reading/Writing/Speaking + Vocab SRS)*
+- [x] `backend/src/services/stage2_service.rs` *(Must use Piston API, never local shell)*
+- [x] `backend/src/services/stage3_service.rs` *(Projects, file versions, group invites)*
+- [x] `backend/src/services/stage4_service.rs` *(Jobs, resume scorer, mock interview, alumni)*
 - [x] `backend/src/services/mail_service.rs`
 - [x] `backend/src/services/notif_service.rs`
 - [x] `backend/src/services/forum_service.rs`
@@ -459,10 +459,10 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/routes/hod_curriculum.rs`
 - [x] `backend/src/routes/hod_resources.rs`
 - [x] `backend/src/routes/hod_reports.rs`
-- [ ] `backend/src/routes/stage1.rs`
-- [ ] `backend/src/routes/stage2.rs`
-- [ ] `backend/src/routes/stage3.rs`
-- [ ] `backend/src/routes/stage4.rs`
+- [x] `backend/src/routes/stage1.rs`
+- [x] `backend/src/routes/stage2.rs`
+- [x] `backend/src/routes/stage3.rs`
+- [x] `backend/src/routes/stage4.rs`
 - [ ] `backend/src/routes/ai_admin.rs`
 - [ ] `backend/src/routes/shop.rs` *(`/api/shop/*`)*
 - [ ] `backend/src/routes/certificates.rs` *(`/api/certificates/*` + public verify endpoint)*
@@ -472,11 +472,11 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [ ] `backend/src/routes/events.rs` *(`/api/events/*`, `/api/hackathons/*`)*
 - [ ] `backend/src/routes/feedback.rs` *(`/api/feedback/*`, `/api/polls/*`)*
 
-#### I. Real-Time WebSockets Layer (`3 / 6`)
+#### I. Real-Time WebSockets Layer (`5 / 6`)
 - [x] `backend/src/ws/mod.rs`
 - [x] `backend/src/ws/hub.rs`
-- [ ] `backend/src/ws/project_chat.rs` *(`/ws/projects/{project_id}`)*
-- [ ] `backend/src/ws/challenges.rs` *(`/ws/challenges`)*
+- [x] `backend/src/ws/project_chat.rs` *(`/ws/projects/{project_id}`)*
+- [x] `backend/src/ws/challenges.rs` *(`/ws/challenges`)*
 - [x] `backend/src/ws/notifications_ws.rs` *(`/ws/notifications`)*
 - [ ] `backend/src/ws/presence.rs` *(`/ws/presence` — live online teammates & typing indicators)*
 

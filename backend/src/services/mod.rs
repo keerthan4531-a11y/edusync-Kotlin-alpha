@@ -9,4 +9,8 @@ pub mod hod_report_service;
 pub mod leaderboard_service;
 pub mod mail_service;
 pub mod notif_service;
+pub mod stage1_service;
+pub mod stage2_service;
+pub mod stage3_service;
+pub mod stage4_service;
 pub mod user_service;
