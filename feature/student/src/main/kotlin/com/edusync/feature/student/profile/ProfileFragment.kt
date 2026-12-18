@@ -83,6 +83,11 @@ class ProfileFragment : Fragment() {
             open(LearningPathFragment(), "learning_path")
         }
 
+        binding.btnOpenShopCerts.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            ShopAndCertBottomSheet().show(childFragmentManager, "shop_and_certs")
+        }
+
         binding.btnOpenAppearance.setOnClickListener {
             Haptics.nav(it, dragging = false)
             open(UiAppearanceFragment(), "ui_appearance")
@@ -97,6 +102,7 @@ class ProfileFragment : Fragment() {
             binding.btnEditProfile,
             binding.btnOpenNotifications,
             binding.btnOpenLearningPath,
+            binding.btnOpenShopCerts,
             binding.btnOpenAppearance,
             binding.btnOpenSettings
         ).forEach { PageMotionBlueprint.attachTactileScalePress(it) }

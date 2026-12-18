@@ -2,8 +2,10 @@ package com.edusync.mobile
 
 import android.app.Application
 import android.content.ComponentCallbacks2
+import com.edusync.core.ai.AiConfig
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.ai.MultiTierAiGateway
+import com.edusync.core.data.remote.AiAdminRemoteApi
 import com.edusync.core.data.AiAdminRepository
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.data.FacultyRepository
@@ -61,12 +63,33 @@ class EduSyncApp : Application() {
         FacultyRepository.clearMockDataForLiveSession()
         HodRepository.clearMockDataForLiveSession()
         val liveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        AiConfig.onTelemetryAttempt = { featureKey, tierName, providerLabel, modelId, latencyMs, success, errorCode ->
+            if (EduSyncApiClient.hasToken()) {
+                liveScope.launch {
+                    AiAdminRemoteApi.reportTelemetry(
+                        featureKey = featureKey,
+                        tierUsed = tierName,
+                        provider = providerLabel,
+                        modelId = modelId,
+                        latencyMs = latencyMs,
+                        success = success,
+                        errorCode = errorCode
+                    )
+                }
+            }
+        }
         liveScope.launch {
             SessionRepository.restoreRemoteSessionIfPresent()
             if (EduSyncApiClient.hasToken()) {
                 ClassroomRepository.clearMockDataForLiveSession()
                 MailAndNotifRepository.clearMockDataForLiveSession()
                 E2eeCrypto.publicKeyBase64()?.let { EduSyncApiClient.registerPublicKey(it) }
+                AiAdminRemoteApi.fetchClientBundle().onSuccess { bundle ->
+                    AiConfig.maxPromptChars = bundle.maxPromptChars
+                    AiConfig.updateGuardrails(
+                        AiConfig.guardrails.copy(blockUnsafePrompts = bundle.blockPii)
+                    )
+                }
                 StudentRepository.syncFromBackend()
                 ClassroomRepository.syncFromBackend()
                 MailAndNotifRepository.syncFromBackend()

@@ -58,6 +58,15 @@ class MultiTierAiGateway : AiGateway {
                     latencyMs = result.latencyMs
                 )
             )
+            AiConfig.onTelemetryAttempt?.invoke(
+                request.feature.name,
+                tier.name,
+                tier.providerLabel,
+                tier.modelId,
+                result.latencyMs,
+                result.success,
+                if (result.success) null else result.error.take(64)
+            )
             if (result.success) {
                 return@withContext AiResponse(
                     isConfigured = true,

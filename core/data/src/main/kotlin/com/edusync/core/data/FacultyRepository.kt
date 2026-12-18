@@ -2,6 +2,9 @@ package com.edusync.core.data
 
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.FacultyRemoteApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.edusync.core.model.AttendanceRecord
 import com.edusync.core.model.AttendanceSession
 import com.edusync.core.model.AttendanceStat
@@ -235,6 +238,12 @@ object FacultyRepository {
                 studentCount = 1
             )
         }
+        if (EduSyncApiClient.hasToken()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                FacultyRemoteApi.createClassroom(name, subject, description)
+                    .onSuccess { syncFromBackend() }
+            }
+        }
         return created
     }
 
@@ -258,6 +267,11 @@ object FacultyRepository {
         persist()
         runCatching {
             ClassroomRepository.addAnnouncementFromFaculty(classroomId, message, "Just now")
+        }
+        if (EduSyncApiClient.hasToken()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                FacultyRemoteApi.postAnnouncement(classroomId, message)
+            }
         }
     }
 
@@ -347,6 +361,12 @@ object FacultyRepository {
                     grade = clamped,
                     feedback = feedback
                 )
+            }
+            if (EduSyncApiClient.hasToken()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    FacultyRemoteApi.gradeSubmission(submissionId, clamped, feedback)
+                        .onSuccess { syncFromBackend() }
+                }
             }
         }
     }

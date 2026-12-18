@@ -168,6 +168,25 @@ object Stage3Repository {
         }
     }
 
+    fun connectLiveChat(projectId: String) {
+        if (!EduSyncApiClient.hasToken() || projectId.isBlank()) return
+        val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
+        scope.launch {
+            val uid = SessionRepository.session.value?.id.orEmpty()
+            StageRemoteApi.fetchProjectMessages(projectId, uid).onSuccess { _teamMessages.value = it }
+        }
+        com.edusync.core.data.remote.Stage3WsClient.connectProject(projectId) {
+            scope.launch {
+                val uid = SessionRepository.session.value?.id.orEmpty()
+                StageRemoteApi.fetchProjectMessages(projectId, uid).onSuccess { _teamMessages.value = it }
+            }
+        }
+    }
+
+    fun disconnectLiveChat() {
+        com.edusync.core.data.remote.Stage3WsClient.stop()
+    }
+
     fun linkProblemToProject(projectId: String, problemId: String) {
         _projects.value = _projects.value.map {
             if (it.id == projectId) it.copy(problemStatementId = problemId, updatedAt = "Just now") else it

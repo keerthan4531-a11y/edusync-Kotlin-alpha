@@ -33,6 +33,12 @@ object AiConfig {
     @Volatile
     var imageModel: String = "channel-snap"
 
+    @Volatile
+    var maxPromptChars: Int = 4000
+
+    @Volatile
+    var onTelemetryAttempt: ((featureKey: String, tierName: String, providerLabel: String, modelId: String, latencyMs: Long, success: Boolean, errorCode: String?) -> Unit)? = null
+
     const val MODEL_CHATGPT_FREE = "auto"
     const val MODEL_GEMINI_NEXUS = "gemini-3.7-flash"
     const val MODEL_GPT_LUNA = "gpt-5.6-luna-b"
@@ -190,7 +196,7 @@ object AiConfig {
 
     fun isPromptBlocked(prompt: String): Boolean {
         val clean = prompt.trim()
-        if (clean.isEmpty()) return true
+        if (clean.isEmpty() || clean.length > maxPromptChars) return true
         if (!guardrails.blockUnsafePrompts) return false
         val lower = clean.lowercase()
         val blockedPatterns = listOf(

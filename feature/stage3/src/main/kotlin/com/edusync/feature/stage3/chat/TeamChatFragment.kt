@@ -38,6 +38,7 @@ class TeamChatFragment : Fragment() {
 
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackTeamChat)
         selectedProjectId = Stage3Repository.projects.value.firstOrNull()?.id ?: "proj-1"
+        Stage3Repository.connectLiveChat(selectedProjectId)
 
         binding.btnSendTeamChat.setOnClickListener {
             val text = binding.etTeamChatInput.text?.toString()?.trim().orEmpty()
@@ -85,6 +86,7 @@ class TeamChatFragment : Fragment() {
                 }
                 setOnClickListener {
                     selectedProjectId = proj.id
+                    Stage3Repository.connectLiveChat(selectedProjectId)
                     renderMessages()
                 }
             })
@@ -120,6 +122,7 @@ class TeamChatFragment : Fragment() {
     }
 
     override fun onDestroyView() {
+        Stage3Repository.disconnectLiveChat()
         super.onDestroyView()
         _binding = null
     }

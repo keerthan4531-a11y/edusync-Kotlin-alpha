@@ -2,6 +2,9 @@ package com.edusync.core.data
 
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.HodRemoteApi
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
 import com.edusync.core.model.HodApprovalItem
@@ -243,22 +246,36 @@ object HodRepository {
             syncApprovalDecisionToFaculty(id, status)
             _approvalsState.value = _approvals.toList()
             persist()
+            if (EduSyncApiClient.hasToken() && status != ApprovalStatus.PENDING) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    HodRemoteApi.actOnApproval(id, status == ApprovalStatus.APPROVED)
+                        .onSuccess { syncFromBackend() }
+                }
+            }
         }
     }
 
     @Synchronized
     fun quickApproveAllPending(): Int {
         var count = 0
+        val approvedIds = mutableListOf<String>()
         _approvals.forEachIndexed { idx, item ->
             if (item.status == ApprovalStatus.PENDING) {
                 _approvals[idx] = item.copy(status = ApprovalStatus.APPROVED)
                 syncApprovalDecisionToFaculty(item.id, ApprovalStatus.APPROVED)
+                approvedIds.add(item.id)
                 count++
             }
         }
         if (count > 0) {
             _approvalsState.value = _approvals.toList()
             persist()
+            if (EduSyncApiClient.hasToken()) {
+                CoroutineScope(Dispatchers.IO).launch {
+                    approvedIds.forEach { HodRemoteApi.actOnApproval(it, approve = true) }
+                    syncFromBackend()
+                }
+            }
         }
         return count
     }
