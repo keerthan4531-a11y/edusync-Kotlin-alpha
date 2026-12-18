@@ -48,8 +48,9 @@ impl TelemetryRepo {
         db: &Database,
         cutoff: chrono::DateTime<chrono::Utc>,
     ) -> Result<u64, AppError> {
+        let cutoff_str = cutoff.to_rfc3339();
         let res = Self::attempts(db)
-            .delete_many(doc! { "created_at": { "$lt": cutoff } })
+            .delete_many(doc! { "created_at": { "$lt": cutoff_str } })
             .await?;
         Ok(res.deleted_count)
     }

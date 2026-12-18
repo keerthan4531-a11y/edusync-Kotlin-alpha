@@ -62,7 +62,7 @@ impl CertificateService {
             id: Uuid::new_v4().to_string(),
             user_id: user.id,
             user_name: user.name,
-            department: user.department,
+            department: user.department_name,
             stage,
             title: title.to_string(),
             verification_token: token,

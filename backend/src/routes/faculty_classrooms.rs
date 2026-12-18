@@ -65,7 +65,7 @@ async fn list_students(
                 id: u.id,
                 name: u.name,
                 email: u.email,
-                department: u.department,
+                department: u.department_name,
                 xp: u.xp,
                 level: level_for_xp(u.xp),
             });
