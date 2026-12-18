@@ -38,7 +38,7 @@ object FacultyRemoteApi {
                         assignmentTitle = s.str("assignment_id"),
                         classroomId = s.str("classroom_id"),
                         classroomName = s.str("classroom_id"),
-                        status = s.str("status").ifBlank { "Pending" },
+                        status = if (s.str("status").equals("GRADED", ignoreCase = true)) "Graded" else "Pending",
                         grade = if (s["score"] == null) null else s.intVal("score"),
                         feedback = s.str("feedback"),
                         submittedAt = s.str("submitted_at").take(16)

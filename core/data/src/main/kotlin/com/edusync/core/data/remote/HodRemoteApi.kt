@@ -51,13 +51,13 @@ object HodRemoteApi {
                     HodApprovalItem(
                         id = a.str("_id").ifBlank { a.str("id") },
                         title = a.str("title"),
-                        type = a.str("kind").ifBlank { a.str("type") },
-                        requester = a.str("requested_by_name").ifBlank { a.str("requested_by") },
+                        type = a.str("category").ifBlank { a.str("kind").ifBlank { a.str("type") } },
+                        requester = a.str("requester_name").ifBlank { a.str("requested_by_name") },
                         priority = priority,
                         status = status,
                         submitted = a.str("created_at").take(10),
                         due = a.str("deadline").ifBlank { "This Week" },
-                        description = a.str("description")
+                        description = a.str("details").ifBlank { a.str("description") }
                     )
                 }
             }
@@ -66,8 +66,8 @@ object HodRemoteApi {
     suspend fun actOnApproval(approvalId: String, approve: Boolean, note: String = ""): Result<Unit> =
         withContext(Dispatchers.IO) {
             val body = MiniJson.obj(
-                "action" to if (approve) "APPROVE" else "REJECT",
-                "note" to note.trim()
+                "approved" to approve,
+                "remarks" to note.trim()
             )
             EduSyncApiClient.executeAuthed(
                 "POST",
@@ -87,7 +87,7 @@ object HodRemoteApi {
                         year = c.intVal("year", 2),
                         sem = c.intVal("semester", 3),
                         type = c.str("course_type").ifBlank { "Core" },
-                        faculty = c.str("instructor").ifBlank { "Unassigned" },
+                        faculty = c.str("faculty_name").ifBlank { c.str("instructor").ifBlank { "Unassigned" } },
                         status = c.str("status").ifBlank { "Active" }
                     )
                 }
@@ -102,11 +102,11 @@ object HodRemoteApi {
                         id = r.str("_id").ifBlank { r.str("id") },
                         name = r.str("name"),
                         model = r.str("specs"),
-                        serial = r.str("serial_number"),
+                        serial = r.str("asset_tag").ifBlank { r.str("serial_number") },
                         category = r.str("category"),
                         location = r.str("location"),
                         status = r.str("status").ifBlank { "Available" },
-                        lastMaintenance = r.str("last_maintained").take(10)
+                        lastMaintenance = r.str("updated_at").ifBlank { r.str("last_maintained") }.take(10)
                     )
                 }
             }

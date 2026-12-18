@@ -136,6 +136,11 @@ object SessionRepository {
         EduSyncWsClient.stop()
         EduSyncApiClient.clearTokens()
         if (wasAuthed) {
+            savedStudentName = null
+            savedStudentXp = null
+            savedStudentCoins = null
+            savedCurrentStreak = null
+            savedLongestStreak = null
             StudentRepository.clearMockDataForLiveSession()
             ClassroomRepository.clearMockDataForLiveSession()
             MailAndNotifRepository.clearMockDataForLiveSession()
