@@ -1,7 +1,11 @@
 import type {
   AdminStats,
   AdminUserItem,
+  AiGuardrailPolicy,
+  AiTelemetrySummary,
+  AiTierItem,
   AppControlConfig,
+  AuditLogItem,
   PaginatedUsers,
   UserRole,
   UserSession,
@@ -144,4 +148,54 @@ export function updateAppConfig(cfg: AppControlConfig): Promise<AppControlConfig
     method: "PUT",
     body: JSON.stringify(cfg),
   });
+}
+
+export function fetchAiTiers(): Promise<AiTierItem[]> {
+  return request<AiTierItem[]>("/api/ai-admin/tiers");
+}
+
+export function upsertAiTier(payload: {
+  id?: string;
+  tier_name: string;
+  provider: string;
+  model_id: string;
+  priority: number;
+  enabled: boolean;
+  max_tokens?: number;
+  rate_limit_rpm?: number;
+}): Promise<AiTierItem> {
+  return request<AiTierItem>("/api/ai-admin/tiers", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function deleteAiTier(id: string): Promise<{ deleted: boolean }> {
+  return request<{ deleted: boolean }>(`/api/ai-admin/tiers/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export function fetchAiGuardrails(): Promise<AiGuardrailPolicy> {
+  return request<AiGuardrailPolicy>("/api/ai-admin/guardrails");
+}
+
+export function updateAiGuardrails(payload: {
+  max_prompt_chars: number;
+  block_pii: boolean;
+  require_academic_context: boolean;
+  blocked_keywords: string[];
+}): Promise<AiGuardrailPolicy> {
+  return request<AiGuardrailPolicy>("/api/ai-admin/guardrails", {
+    method: "PUT",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAiTelemetrySummary(): Promise<AiTelemetrySummary> {
+  return request<AiTelemetrySummary>("/api/ai-admin/telemetry/summary");
+}
+
+export function fetchAuditLogs(limit = 50): Promise<AuditLogItem[]> {
+  return request<AuditLogItem[]>(`/api/admin/audit-logs?limit=${limit}`);
 }

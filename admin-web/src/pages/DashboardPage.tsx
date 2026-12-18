@@ -10,6 +10,8 @@ import {
   setUserActive,
   updateAppConfig,
 } from "../api/client";
+import { AiAdminPanel } from "../components/AiAdminPanel";
+import { AuditLogsPanel } from "../components/AuditLogsPanel";
 import type {
   AdminStats,
   AdminUserItem,
@@ -24,7 +26,7 @@ interface Props {
 }
 
 export function DashboardPage({ admin, onLogout }: Props) {
-  const [tab, setTab] = useState<"users" | "app">("users");
+  const [tab, setTab] = useState<"users" | "app" | "ai" | "audit">("users");
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
@@ -253,6 +255,18 @@ export function DashboardPage({ admin, onLogout }: Props) {
         >
           Kotlin App Remote Control
         </button>
+        <button
+          className={`btn ${tab === "ai" ? "btn-primary" : ""}`}
+          onClick={() => setTab("ai")}
+        >
+          AI Tiers & Guardrails
+        </button>
+        <button
+          className={`btn ${tab === "audit" ? "btn-primary" : ""}`}
+          onClick={() => setTab("audit")}
+        >
+          Audit Logs
+        </button>
       </div>
 
       {/* Tab 1: Users */}
@@ -428,6 +442,10 @@ export function DashboardPage({ admin, onLogout }: Props) {
           </div>
         </form>
       )}
+
+      {tab === "ai" && <AiAdminPanel onNotify={notify} />}
+
+      {tab === "audit" && <AuditLogsPanel onNotify={notify} />}
 
       {/* Modal: Create User */}
       {showCreate && (
