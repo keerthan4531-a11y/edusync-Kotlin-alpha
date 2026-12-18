@@ -7,6 +7,8 @@ import android.view.ViewGroup
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.data.FacultyRepository
+import com.edusync.core.data.HodRepository
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.Stage3Repository
@@ -69,59 +71,58 @@ class LoginFragment : Fragment() {
         binding.btnSignIn.setOnClickListener {
             val typedEmail = binding.etEmail.text?.toString()?.trim().orEmpty()
             val typedPassword = binding.etPassword.text?.toString().orEmpty()
-            if (typedEmail.isNotEmpty() && !SessionRepository.isValidLoginEmail(typedEmail)) {
+            if (typedEmail.isEmpty()) {
+                GlassToast.show(requireContext(), "Enter your institutional email")
+                return@setOnClickListener
+            }
+            if (!SessionRepository.isValidLoginEmail(typedEmail)) {
                 GlassToast.show(requireContext(), "Enter a valid institutional email address")
                 return@setOnClickListener
             }
-
-            if (typedEmail.isNotEmpty() && typedPassword.isEmpty()) {
+            if (typedPassword.isEmpty()) {
                 GlassToast.show(requireContext(), "Enter your password to sign in")
                 return@setOnClickListener
             }
 
-            if (typedEmail.isNotEmpty() && typedPassword.isNotEmpty()) {
-                binding.btnSignIn.isEnabled = false
-                binding.btnSignIn.text = "Signing in..."
-                viewLifecycleOwner.lifecycleScope.launch {
-                    val result = SessionRepository.signInWithBackend(typedEmail, typedPassword)
-                    if (!isAdded || _binding == null) return@launch
-                    binding.btnSignIn.isEnabled = true
-                    bindSelectedRoleCopy(selectedRole)
-                    result.onSuccess { user ->
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            StudentRepository.syncFromBackend()
-                            ClassroomRepository.syncFromBackend()
-                            MailAndNotifRepository.syncFromBackend()
-                            Stage3Repository.syncFromBackend()
-                            Stage4Repository.syncFromBackend()
-                            EduSyncWsClient.start { eventType ->
-                                kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                                    when (eventType) {
-                                        "MAIL_NEW" -> MailAndNotifRepository.syncFromBackend()
-                                        "ANNOUNCEMENT_NEW", "ASSIGNMENT_GRADED" -> {
-                                            ClassroomRepository.syncFromBackend()
-                                            SessionRepository.restoreRemoteSessionIfPresent()
-                                        }
+            binding.btnSignIn.isEnabled = false
+            binding.btnSignIn.text = "Signing in..."
+            viewLifecycleOwner.lifecycleScope.launch {
+                val result = SessionRepository.signInWithBackend(typedEmail, typedPassword)
+                if (!isAdded || _binding == null) return@launch
+                binding.btnSignIn.isEnabled = true
+                bindSelectedRoleCopy(selectedRole)
+                result.onSuccess { user ->
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        StudentRepository.syncFromBackend()
+                        ClassroomRepository.syncFromBackend()
+                        MailAndNotifRepository.syncFromBackend()
+                        Stage3Repository.syncFromBackend()
+                        Stage4Repository.syncFromBackend()
+                        FacultyRepository.syncFromBackend()
+                        HodRepository.syncFromBackend()
+                        EduSyncWsClient.start { eventType ->
+                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                                when (eventType) {
+                                    "MAIL_NEW" -> MailAndNotifRepository.syncFromBackend()
+                                    "ANNOUNCEMENT_NEW", "ASSIGNMENT_GRADED" -> {
+                                        ClassroomRepository.syncFromBackend()
+                                        SessionRepository.restoreRemoteSessionIfPresent()
                                     }
                                 }
                             }
                         }
-                        GlassToast.show(requireContext(), "Welcome, ${user.name} (${user.role.displayName})")
-                    }.onFailure { err ->
-                        val msg = err.message?.substringAfter(": ")?.ifBlank { "Sign in failed" } ?: "Sign in failed"
-                        GlassToast.show(requireContext(), msg)
                     }
+                    GlassToast.show(requireContext(), "Welcome, ${user.name} (${user.role.displayName})")
+                }.onFailure { err ->
+                    val msg = err.message?.substringAfter(": ")?.ifBlank { "Sign in failed" } ?: "Sign in failed"
+                    GlassToast.show(requireContext(), msg)
                 }
-            } else {
-                SessionRepository.signInAs(selectedRole, defaultEmailFor(selectedRole))
-                GlassToast.show(requireContext(), "Welcome to ${selectedRole.displayName} Portal")
             }
         }
 
-        binding.btnInstantDemo.setOnClickListener {
-            SessionRepository.signInAs(selectedRole)
-            GlassToast.show(requireContext(), "Signed in as ${selectedRole.displayName}")
-        }
+        // Demo access disabled for live production authentication
+        binding.btnInstantDemo.visibility = View.GONE
+        binding.btnInstantDemo.setOnClickListener(null)
     }
 
     private fun bindSelectedRoleCopy(role: UserRole) {

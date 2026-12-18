@@ -4,6 +4,10 @@ use serde::{Deserialize, Serialize};
 use crate::config::constants::level_for_xp;
 use crate::core::rbac::UserRole;
 
+fn default_true() -> bool {
+    true
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct UserDoc {
     #[serde(rename = "_id")]
@@ -12,15 +16,29 @@ pub struct UserDoc {
     pub email: String,
     pub password_hash: String,
     pub role: UserRole,
+    #[serde(default)]
     pub xp: i64,
+    #[serde(default)]
     pub coins: i64,
+    #[serde(default)]
     pub current_streak: i64,
+    #[serde(default)]
     pub longest_streak: i64,
+    #[serde(default)]
     pub department_name: String,
+    #[serde(default = "default_true")]
     pub is_active: bool,
     #[serde(default)]
     pub e2ee_public_key: Option<String>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub created_at: DateTime<Utc>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub updated_at: DateTime<Utc>,
 }
 
