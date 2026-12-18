@@ -31,6 +31,16 @@ impl ShopRepo {
         Ok(out)
     }
 
+    pub async fn list_all(db: &Database) -> Result<Vec<ShopItemDoc>, AppError> {
+        let opts = FindOptions::builder().sort(doc! { "price_coins": 1 }).build();
+        let mut cursor = Self::items(db).find(doc! {}).with_options(opts).await?;
+        let mut out = Vec::new();
+        while cursor.advance().await? {
+            out.push(cursor.deserialize_current()?);
+        }
+        Ok(out)
+    }
+
     pub async fn find_item(db: &Database, item_id: &str) -> Result<Option<ShopItemDoc>, AppError> {
         Ok(Self::items(db)
             .find_one(doc! { "_id": item_id, "enabled": true })

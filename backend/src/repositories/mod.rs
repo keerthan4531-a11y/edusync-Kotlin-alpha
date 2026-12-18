@@ -1,4 +1,5 @@
 pub mod ai_config_repo;
+pub mod analytics_repo;
 pub mod assignment_repo;
 pub mod attendance_repo;
 pub mod audit_repo;

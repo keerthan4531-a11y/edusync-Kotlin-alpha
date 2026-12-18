@@ -102,3 +102,45 @@ export interface AuditLogItem {
   detail: string;
   created_at: string;
 }
+
+export interface BulkImportResult {
+  created_count: number;
+  skipped_count: number;
+  errors: string[];
+}
+
+export interface ShopItem {
+  _id: string;
+  name: string;
+  description: string;
+  category: string;
+  price_coins: number;
+  icon_key: string;
+  enabled: boolean;
+}
+
+export interface StageCertificateItem {
+  _id: string;
+  user_id: string;
+  user_name: string;
+  department: string;
+  stage: number;
+  title: string;
+  verification_token: string;
+  issued_at: string;
+}
+
+export interface CampusAnalyticsOverview {
+  total_users: number;
+  active_users: number;
+  total_classrooms: number;
+  total_submissions: number;
+  total_certificates: number;
+  total_ai_calls: number;
+  funnel: {
+    stage1_unlocked: number;
+    stage2_unlocked: number;
+    stage3_unlocked: number;
+    stage4_unlocked: number;
+  };
+}

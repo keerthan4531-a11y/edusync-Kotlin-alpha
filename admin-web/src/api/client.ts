@@ -6,7 +6,11 @@ import type {
   AiTierItem,
   AppControlConfig,
   AuditLogItem,
+  BulkImportResult,
+  CampusAnalyticsOverview,
   PaginatedUsers,
+  ShopItem,
+  StageCertificateItem,
   UserRole,
   UserSession,
 } from "../types/admin";
@@ -198,4 +202,53 @@ export function fetchAiTelemetrySummary(): Promise<AiTelemetrySummary> {
 
 export function fetchAuditLogs(limit = 50): Promise<AuditLogItem[]> {
   return request<AuditLogItem[]>(`/api/admin/audit-logs?limit=${limit}`);
+}
+
+export function bulkImportUsers(
+  users: Array<{
+    name: string;
+    email: string;
+    password: string;
+    role: UserRole;
+    department_name: string;
+  }>
+): Promise<BulkImportResult> {
+  return request<BulkImportResult>("/api/admin/users/bulk-import", {
+    method: "POST",
+    body: JSON.stringify({ users }),
+  });
+}
+
+export function fetchAdminShopItems(): Promise<ShopItem[]> {
+  return request<ShopItem[]>("/api/admin/shop/items");
+}
+
+export function upsertAdminShopItem(payload: {
+  id?: string;
+  name: string;
+  description: string;
+  category: string;
+  price_coins: number;
+  enabled: boolean;
+}): Promise<ShopItem> {
+  return request<ShopItem>("/api/admin/shop/items", {
+    method: "POST",
+    body: JSON.stringify(payload),
+  });
+}
+
+export function fetchAdminCertificates(): Promise<StageCertificateItem[]> {
+  return request<StageCertificateItem[]>("/api/admin/certificates");
+}
+
+export function verifyCertificateToken(
+  token: string
+): Promise<{ valid: boolean; certificate: StageCertificateItem | null }> {
+  return request<{ valid: boolean; certificate: StageCertificateItem | null }>(
+    `/api/certificates/verify/${encodeURIComponent(token)}`
+  );
+}
+
+export function fetchAnalyticsOverview(): Promise<CampusAnalyticsOverview> {
+  return request<CampusAnalyticsOverview>("/api/analytics/overview");
 }

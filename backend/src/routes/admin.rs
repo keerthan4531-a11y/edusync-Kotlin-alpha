@@ -17,7 +17,10 @@ use crate::models::admin::{
     AdminCreateUserRequest, AdminResetPasswordRequest, AdminStatsDto, AdminUserItemDto,
     AppControlConfigDoc, UpdateAppControlRequest,
 };
-use crate::services::admin_service::AdminService;
+use crate::services::admin_service::{
+    AdminService, BulkImportUsersRequest, BulkImportUsersResponse,
+};
+use crate::services::audit_service::AuditService;
 use crate::state::AppState;
 
 #[derive(Deserialize)]
@@ -38,6 +41,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/admin/stats", get(stats))
         .route("/api/admin/users", get(list_users))
         .route("/api/admin/users/create", post(create_user))
+        .route("/api/admin/users/bulk-import", post(bulk_import_users))
         .route("/api/admin/users/:user_id/activate", post(activate_user))
         .route("/api/admin/users/:user_id/deactivate", post(deactivate_user))
         .route(
@@ -76,11 +80,29 @@ async fn list_users(
 
 async fn create_user(
     State(state): State<AppState>,
-    AiAdminOnly(_admin): AiAdminOnly,
+    AiAdminOnly(admin): AiAdminOnly,
     Json(req): Json<AdminCreateUserRequest>,
 ) -> Result<Response, AppError> {
     let user = AdminService::create_user(&state.db, req).await?;
+    AuditService::record_action(
+        &state.db,
+        &admin.user_id,
+        "AI_ADMIN",
+        "CREATE_USER",
+        Some(user.id.clone()),
+        &format!("Created {} ({:?})", user.email, user.role),
+    )
+    .await;
     Ok(created(user))
+}
+
+async fn bulk_import_users(
+    State(state): State<AppState>,
+    AiAdminOnly(admin): AiAdminOnly,
+    Json(req): Json<BulkImportUsersRequest>,
+) -> Result<ApiResponse<BulkImportUsersResponse>, AppError> {
+    let res = AdminService::bulk_import_users(&state.db, &admin.user_id, req).await?;
+    Ok(ApiResponse::ok(res))
 }
 
 async fn activate_user(

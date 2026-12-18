@@ -11,7 +11,10 @@ import {
   updateAppConfig,
 } from "../api/client";
 import { AiAdminPanel } from "../components/AiAdminPanel";
+import { AnalyticsPanel } from "../components/AnalyticsPanel";
 import { AuditLogsPanel } from "../components/AuditLogsPanel";
+import { BulkImportModal } from "../components/BulkImportModal";
+import { ShopCertAdminPanel } from "../components/ShopCertAdminPanel";
 import type {
   AdminStats,
   AdminUserItem,
@@ -26,7 +29,8 @@ interface Props {
 }
 
 export function DashboardPage({ admin, onLogout }: Props) {
-  const [tab, setTab] = useState<"users" | "app" | "ai" | "audit">("users");
+  const [tab, setTab] = useState<"users" | "app" | "ai" | "shop" | "analytics" | "audit">("users");
+  const [showBulkImport, setShowBulkImport] = useState(false);
   const [stats, setStats] = useState<AdminStats | null>(null);
   const [users, setUsers] = useState<AdminUserItem[]>([]);
   const [roleFilter, setRoleFilter] = useState<UserRole | "">("");
@@ -187,6 +191,9 @@ export function DashboardPage({ admin, onLogout }: Props) {
           <h1 style={{ margin: "4px 0 0", fontSize: 24 }}>Welcome, {admin.name}</h1>
         </div>
         <div style={{ display: "flex", gap: 10 }}>
+          <button className="btn" onClick={() => setShowBulkImport(true)}>
+            Bulk CSV Import
+          </button>
           <button className="btn btn-primary" onClick={() => setShowCreate(true)}>
             + Create ID
           </button>
@@ -260,6 +267,18 @@ export function DashboardPage({ admin, onLogout }: Props) {
           onClick={() => setTab("ai")}
         >
           AI Tiers & Guardrails
+        </button>
+        <button
+          className={`btn ${tab === "shop" ? "btn-primary" : ""}`}
+          onClick={() => setTab("shop")}
+        >
+          Shop & Certificates
+        </button>
+        <button
+          className={`btn ${tab === "analytics" ? "btn-primary" : ""}`}
+          onClick={() => setTab("analytics")}
+        >
+          Campus Analytics
         </button>
         <button
           className={`btn ${tab === "audit" ? "btn-primary" : ""}`}
@@ -445,7 +464,21 @@ export function DashboardPage({ admin, onLogout }: Props) {
 
       {tab === "ai" && <AiAdminPanel onNotify={notify} />}
 
+      {tab === "shop" && <ShopCertAdminPanel onNotify={notify} />}
+
+      {tab === "analytics" && <AnalyticsPanel onNotify={notify} />}
+
       {tab === "audit" && <AuditLogsPanel onNotify={notify} />}
+
+      {showBulkImport && (
+        <BulkImportModal
+          onClose={() => setShowBulkImport(false)}
+          onSuccess={(msg) => {
+            notify(msg);
+            void loadAll();
+          }}
+        />
+      )}
 
       {/* Modal: Create User */}
       {showCreate && (

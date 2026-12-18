@@ -314,7 +314,7 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 > 3. **Keep Files Lean**: 50–200 lines per file. Never merge multiple domains into one file.
 > 4. **Security**: Never trust client-sent `user_id`, `role`, or `xp_delta`. Always derive `user_id` from `AuthUser` JWT claims.
 
-### Progress Snapshot: **125 / 140+ Files Completed (Extensible Enterprise Architecture)**
+### Progress Snapshot: **129 / 140+ Files Completed (Extensible Enterprise Architecture)**
 
 > **EXTENSIBILITY RULE FOR FUTURE APP FEATURES:**
 > Whenever a new feature is added to `edusync-kotlin`, add a dedicated `models/<feature>.rs`, `repositories/<feature>_repo.rs`, `services/<feature>_service.rs`, `routes/<feature>.rs` quartet + register its toggle in `AppControlConfig` (`app_config`). Never bloat existing files.
@@ -359,7 +359,7 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [ ] `backend/src/middleware/audit_trail.rs` *(Records Admin/HOD/Faculty mutations to `audit_logs`)*
 - [ ] `backend/src/middleware/maintenance_guard.rs` *(Blocks non-Admin writes during maintenance mode)*
 
-#### E. Models / Schemas Layer (`18 / 22`)
+#### E. Models / Schemas Layer (`19 / 22`)
 - [x] `backend/src/models/mod.rs`
 - [x] `backend/src/models/user.rs`
 - [x] `backend/src/models/admin.rs`
@@ -377,13 +377,13 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/models/ai_admin.rs` *(AiTierConfig, AiRoutingRule, AiGuardrailPolicy, AiRouteAttempt)*
 - [x] `backend/src/models/coding_shop.rs` *(ShopItem, UserInventory, StreakFreeze, PowerUp)*
 - [x] `backend/src/models/certificates.rs` *(StageCertificate, VerificationToken, QrPayload)*
-- [ ] `backend/src/models/analytics.rs` *(DailyMetric, CohortHeatmap, StageFunnel, EngagementStats)*
+- [x] `backend/src/models/analytics.rs` *(DailyMetric, CohortHeatmap, StageFunnel, EngagementStats)*
 - [x] `backend/src/models/audit_log.rs` *(AuditLogDoc, LoginHistoryDoc, SecurityAlertDoc)*
 - [ ] `backend/src/models/storage.rs` *(UploadedFileDoc, SignedUrlReq/Res)*
 - [ ] `backend/src/models/events.rs` *(CampusEvent, Hackathon, Registration, LeaderboardSnapshot)*
 - [ ] `backend/src/models/feedback.rs` *(CourseSurvey, Poll, PollVote)*
 
-#### F. Repositories Layer (`23 / 26`)
+#### F. Repositories Layer (`24 / 26`)
 - [x] `backend/src/repositories/mod.rs`
 - [x] `backend/src/repositories/user_repo.rs`
 - [x] `backend/src/repositories/credits_repo.rs`
@@ -406,12 +406,12 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/repositories/telemetry_repo.rs`
 - [x] `backend/src/repositories/shop_repo.rs`
 - [x] `backend/src/repositories/certificate_repo.rs`
-- [ ] `backend/src/repositories/analytics_repo.rs`
+- [x] `backend/src/repositories/analytics_repo.rs`
 - [x] `backend/src/repositories/audit_repo.rs`
 - [ ] `backend/src/repositories/storage_repo.rs`
 - [ ] `backend/src/repositories/events_repo.rs`
 
-#### G. Services / Business Logic Layer (`22 / 26`)
+#### G. Services / Business Logic Layer (`23 / 26`)
 - [x] `backend/src/services/mod.rs`
 - [x] `backend/src/services/auth_service.rs`
 - [x] `backend/src/services/admin_service.rs`
@@ -433,13 +433,13 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/services/ai_admin_service.rs` *(AI Admin config sync + telemetry; inference stays on client IP)*
 - [x] `backend/src/services/shop_service.rs` *(Atomic coin purchase + inventory + streak freeze)*
 - [x] `backend/src/services/certificate_service.rs` *(HMAC-signed verifiable stage certificates)*
-- [ ] `backend/src/services/analytics_service.rs` *(Department/Stage/Cohort aggregations)*
+- [x] `backend/src/services/analytics_service.rs` *(Department/Stage/Cohort aggregations)*
 - [x] `backend/src/services/audit_service.rs` *(Security & admin audit trail)*
 - [ ] `backend/src/services/storage_service.rs` *(Signed R2/S3 file uploads & MIME validation)*
 - [ ] `backend/src/services/events_service.rs` *(Hackathons, campus calendar, registrations)*
 - [ ] `backend/src/services/feedback_service.rs` *(Course polls & faculty feedback)*
 
-#### H. Routes / Controllers Layer (`27 / 31`)
+#### H. Routes / Controllers Layer (`28 / 31`)
 - [x] `backend/src/routes/mod.rs`
 - [x] `backend/src/routes/health.rs`
 - [x] `backend/src/routes/auth.rs`
@@ -466,7 +466,7 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/routes/ai_admin.rs`
 - [x] `backend/src/routes/shop.rs` *(`/api/shop/*`)*
 - [x] `backend/src/routes/certificates.rs` *(`/api/certificates/*` + public verify endpoint)*
-- [ ] `backend/src/routes/analytics.rs` *(`/api/analytics/*`)*
+- [x] `backend/src/routes/analytics.rs` *(`/api/analytics/*`)*
 - [x] `backend/src/routes/audit.rs` *(`/api/admin/audit-logs`, `/api/users/login-history`)*
 - [ ] `backend/src/routes/storage.rs` *(`/api/files/upload-url`, `/api/files/:id`)*
 - [ ] `backend/src/routes/events.rs` *(`/api/events/*`, `/api/hackathons/*`)*

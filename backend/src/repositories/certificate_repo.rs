@@ -49,4 +49,17 @@ impl CertificateRepo {
         Self::col(db).insert_one(cert).await?;
         Ok(())
     }
+
+    pub async fn list_all(db: &Database, limit: i64) -> Result<Vec<StageCertificateDoc>, AppError> {
+        let opts = FindOptions::builder()
+            .sort(doc! { "issued_at": -1 })
+            .limit(limit.clamp(1, 200))
+            .build();
+        let mut cursor = Self::col(db).find(doc! {}).with_options(opts).await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
 }

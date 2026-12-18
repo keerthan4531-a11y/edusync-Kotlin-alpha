@@ -5,7 +5,7 @@ use axum::{
 };
 
 use crate::core::{error::AppError, response::ApiResponse};
-use crate::middleware::auth_extractor::AuthUser;
+use crate::middleware::{auth_extractor::AuthUser, role_guard::AiAdminOnly};
 use crate::models::certificates::{
     CertificateVerifyResponse, IssueCertificateRequest, StageCertificateDoc,
 };
@@ -18,6 +18,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/certificates", get(my_certificates))
         .route("/api/certificates/issue", post(issue_certificate))
         .route("/api/certificates/verify/:token", get(verify_certificate))
+        .route("/api/admin/certificates", get(admin_list_certificates))
 }
 
 async fn my_certificates(
@@ -49,4 +50,12 @@ async fn verify_certificate(
 ) -> Result<ApiResponse<CertificateVerifyResponse>, AppError> {
     let res = CertificateService::verify(&state.db, &state.config.jwt_secret, &token).await?;
     Ok(ApiResponse::ok(res))
+}
+
+async fn admin_list_certificates(
+    State(state): State<AppState>,
+    _admin: AiAdminOnly,
+) -> Result<ApiResponse<Vec<StageCertificateDoc>>, AppError> {
+    let items = CertificateRepo::list_all(&state.db, 100).await?;
+    Ok(ApiResponse::ok(items))
 }

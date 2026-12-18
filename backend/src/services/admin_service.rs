@@ -14,6 +14,19 @@ use crate::models::admin::{
 };
 use crate::models::user::UserDoc;
 use crate::repositories::user_repo::UserRepo;
+use crate::services::audit_service::AuditService;
+
+#[derive(Debug, serde::Deserialize)]
+pub struct BulkImportUsersRequest {
+    pub users: Vec<AdminCreateUserRequest>,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct BulkImportUsersResponse {
+    pub created_count: usize,
+    pub skipped_count: usize,
+    pub errors: Vec<String>,
+}
 
 pub struct AdminService;
 
@@ -76,6 +89,51 @@ impl AdminService {
 
         UserRepo::insert(db, &user).await?;
         Ok(AdminUserItemDto::from(user))
+    }
+
+    pub async fn bulk_import_users(
+        db: &Database,
+        actor_id: &str,
+        req: BulkImportUsersRequest,
+    ) -> Result<BulkImportUsersResponse, AppError> {
+        if req.users.is_empty() || req.users.len() > 100 {
+            return Err(AppError::BadRequest(
+                "Provide between 1 and 100 users for bulk import".to_string(),
+            ));
+        }
+
+        let mut created_count = 0usize;
+        let mut skipped_count = 0usize;
+        let mut errors = Vec::new();
+
+        for (idx, item) in req.users.into_iter().enumerate() {
+            let email_hint = item.email.clone();
+            match Self::create_user(db, item).await {
+                Ok(_) => created_count += 1,
+                Err(err) => {
+                    skipped_count += 1;
+                    if errors.len() < 15 {
+                        errors.push(format!("Row {} ({}): {}", idx + 1, email_hint, err));
+                    }
+                }
+            }
+        }
+
+        AuditService::record_action(
+            db,
+            actor_id,
+            "AI_ADMIN",
+            "BULK_IMPORT_USERS",
+            None,
+            &format!("Created {}, skipped {}", created_count, skipped_count),
+        )
+        .await;
+
+        Ok(BulkImportUsersResponse {
+            created_count,
+            skipped_count,
+            errors,
+        })
     }
 
     pub async fn list_users(

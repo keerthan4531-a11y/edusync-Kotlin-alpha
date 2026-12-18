@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod ai_admin;
+pub mod analytics;
 pub mod audit_log;
 pub mod certificates;
 pub mod classroom;

@@ -1,5 +1,6 @@
 pub mod admin;
 pub mod ai_admin;
+pub mod analytics;
 pub mod audit;
 pub mod auth;
 pub mod certificates;
@@ -55,6 +56,7 @@ pub fn build_router() -> Router<AppState> {
         .merge(shop::router())
         .merge(certificates::router())
         .merge(ai_admin::router())
+        .merge(analytics::router())
         .merge(audit::router())
         .merge(admin::router())
 }
