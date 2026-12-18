@@ -378,6 +378,15 @@ object EduSyncApiClient {
         executeAuthed("POST", "/api/notifications/read-all", "{}").map { }
     }
 
+    internal fun authedGet(path: String): Result<Map<String, Any?>> =
+        executeAuthed("GET", path, null)
+
+    internal fun authedPost(path: String, body: String): Result<Map<String, Any?>> =
+        executeAuthed("POST", path, body)
+
+    internal fun authedPut(path: String, body: String): Result<Map<String, Any?>> =
+        executeAuthed("PUT", path, body)
+
     private fun parseClassroom(m: Map<String, Any?>): ClassroomItem = ClassroomItem(
         id = m.str("_id").ifBlank { m.str("id") },
         name = m.str("name"),

@@ -1,5 +1,7 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.StageRemoteApi
 import com.edusync.core.model.AlumniMember
 import com.edusync.core.model.AptitudeQuestion
 import com.edusync.core.model.HiringCandidate
@@ -9,6 +11,7 @@ import com.edusync.core.model.ResumeDraft
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object Stage4Repository {
 
@@ -82,6 +85,19 @@ object Stage4Repository {
             } else it
         }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                StageRemoteApi.applyJob(jobId)
+                syncFromBackend()
+            }
+        }
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        StageRemoteApi.fetchJobs().onSuccess { _jobs.value = it }
+        StageRemoteApi.fetchAlumni().onSuccess { _alumni.value = it }
+        persist()
     }
 
     fun toggleLinkedInItem(id: String) {
@@ -102,6 +118,12 @@ object Stage4Repository {
         _resumeDraft.value = draft
         SessionRepository.awardXpAndCoins(30, 15)
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                StageRemoteApi.saveResume(draft)
+                SessionRepository.restoreRemoteSessionIfPresent()
+            }
+        }
     }
 
     private fun persist() {

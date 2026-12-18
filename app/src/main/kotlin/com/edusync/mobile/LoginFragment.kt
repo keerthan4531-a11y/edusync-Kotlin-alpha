@@ -9,6 +9,8 @@ import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.Stage3Repository
+import com.edusync.core.data.Stage4Repository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.designsystem.GlassToast
@@ -90,6 +92,8 @@ class LoginFragment : Fragment() {
                             StudentRepository.syncFromBackend()
                             ClassroomRepository.syncFromBackend()
                             MailAndNotifRepository.syncFromBackend()
+                            Stage3Repository.syncFromBackend()
+                            Stage4Repository.syncFromBackend()
                             EduSyncWsClient.start { eventType ->
                                 kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
                                     when (eventType) {

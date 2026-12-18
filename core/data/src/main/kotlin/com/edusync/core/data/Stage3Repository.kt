@@ -1,5 +1,7 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.StageRemoteApi
 import com.edusync.core.model.DiscoverTeamItem
 import com.edusync.core.model.FileVersionItem
 import com.edusync.core.model.ProblemStatementItem
@@ -10,6 +12,7 @@ import com.edusync.core.model.TeamMessageItem
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object Stage3Repository {
 
@@ -135,6 +138,26 @@ object Stage3Repository {
         }
         SessionRepository.awardXpAndCoins(100, 50)
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                StageRemoteApi.verifyProject(projectId, facultyName)
+                syncFromBackend()
+            }
+        }
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        StageRemoteApi.fetchProjects().onSuccess { remote ->
+            _projects.value = remote
+            val firstId = remote.firstOrNull()?.id
+            if (firstId != null) {
+                StageRemoteApi.fetchProjectFiles(firstId).onSuccess { _files.value = it }
+                val uid = SessionRepository.session.value?.id.orEmpty()
+                StageRemoteApi.fetchProjectMessages(firstId, uid).onSuccess { _teamMessages.value = it }
+            }
+            persist()
+        }
     }
 
     fun linkProblemToProject(projectId: String, problemId: String) {

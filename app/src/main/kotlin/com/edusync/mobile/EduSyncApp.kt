@@ -62,6 +62,8 @@ class EduSyncApp : Application() {
                 StudentRepository.syncFromBackend()
                 ClassroomRepository.syncFromBackend()
                 MailAndNotifRepository.syncFromBackend()
+                Stage3Repository.syncFromBackend()
+                Stage4Repository.syncFromBackend()
                 EduSyncWsClient.start { eventType ->
                     liveScope.launch {
                         when (eventType) {
