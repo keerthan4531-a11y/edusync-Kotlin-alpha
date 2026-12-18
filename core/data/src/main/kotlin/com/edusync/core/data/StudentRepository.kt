@@ -134,6 +134,18 @@ object StudentRepository {
         persist()
     }
 
+    fun clearMockDataForLiveSession() {
+        _badges.value = emptyList()
+        _leaderboard.value = emptyList()
+        _dailyChallenges.value = DailyChallengeStatus(
+            easy = DailyChallengeItem("easy", "Easy Challenge", 10, isDone = false, score = 0),
+            medium = DailyChallengeItem("medium", "Medium Challenge", 30, isDone = false, score = 0),
+            hard = DailyChallengeItem("hard", "Hard Challenge", 50, isDone = false, score = 0),
+            xpAwarded = 0,
+            allComplete = false
+        )
+    }
+
     suspend fun syncFromBackend() {
         if (!EduSyncApiClient.hasToken()) return
         EduSyncApiClient.fetchDailyStatus().onSuccess { status ->

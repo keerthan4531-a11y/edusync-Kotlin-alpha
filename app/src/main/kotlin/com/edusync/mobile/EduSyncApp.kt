@@ -52,6 +52,12 @@ class EduSyncApp : Application() {
         attachAuthTokens()
         attachE2eeKeys()
         AppConfigStore.refreshAsync()
+        // Clear static prototype mock data at app startup so only real backend data is shown
+        StudentRepository.clearMockDataForLiveSession()
+        ClassroomRepository.clearMockDataForLiveSession()
+        MailAndNotifRepository.clearMockDataForLiveSession()
+        Stage3Repository.clearMockDataForLiveSession()
+        Stage4Repository.clearMockDataForLiveSession()
         val liveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         liveScope.launch {
             SessionRepository.restoreRemoteSessionIfPresent()

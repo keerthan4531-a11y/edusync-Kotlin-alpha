@@ -146,6 +146,14 @@ object Stage3Repository {
         }
     }
 
+    fun clearMockDataForLiveSession() {
+        _projects.value = emptyList()
+        _files.value = emptyList()
+        _versions.value = emptyList()
+        _teamMessages.value = emptyList()
+        _discoverTeams.value = emptyList()
+    }
+
     suspend fun syncFromBackend() {
         if (!EduSyncApiClient.hasToken()) return
         StageRemoteApi.fetchProjects().onSuccess { remote ->

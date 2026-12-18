@@ -93,6 +93,11 @@ object Stage4Repository {
         }
     }
 
+    fun clearMockDataForLiveSession() {
+        _jobs.value = emptyList()
+        _alumni.value = emptyList()
+    }
+
     suspend fun syncFromBackend() {
         if (!EduSyncApiClient.hasToken()) return
         StageRemoteApi.fetchJobs().onSuccess { _jobs.value = it }

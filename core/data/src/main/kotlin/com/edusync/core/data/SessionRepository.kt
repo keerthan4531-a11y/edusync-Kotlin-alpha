@@ -132,16 +132,27 @@ object SessionRepository {
     }
 
     fun signOut() {
+        val wasAuthed = EduSyncApiClient.hasToken()
         EduSyncWsClient.stop()
         EduSyncApiClient.clearTokens()
+        if (wasAuthed) {
+            StudentRepository.clearMockDataForLiveSession()
+            ClassroomRepository.clearMockDataForLiveSession()
+            MailAndNotifRepository.clearMockDataForLiveSession()
+            Stage3Repository.clearMockDataForLiveSession()
+            Stage4Repository.clearMockDataForLiveSession()
+        }
         _session.value = null
     }
 
     suspend fun signInWithBackend(email: String, password: String): Result<UserSession> {
         val result = EduSyncApiClient.login(email, password)
         result.onSuccess { payload ->
+            StudentRepository.clearMockDataForLiveSession()
             ClassroomRepository.clearMockDataForLiveSession()
             MailAndNotifRepository.clearMockDataForLiveSession()
+            Stage3Repository.clearMockDataForLiveSession()
+            Stage4Repository.clearMockDataForLiveSession()
             _session.value = payload.user
             if (payload.user.role == UserRole.STUDENT) {
                 savedStudentName = payload.user.name
