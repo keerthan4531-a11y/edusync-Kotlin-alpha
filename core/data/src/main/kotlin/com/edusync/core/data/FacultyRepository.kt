@@ -1,5 +1,7 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.FacultyRemoteApi
 import com.edusync.core.model.AttendanceRecord
 import com.edusync.core.model.AttendanceSession
 import com.edusync.core.model.AttendanceStat
@@ -890,6 +892,34 @@ object FacultyRepository {
         _internalMarks.apply { clear(); putAll(mk) }
         _attendanceState.apply { clear(); putAll(av) }
         emitAll()
+    }
+
+    fun clearMockDataForLiveSession() {
+        _classrooms.clear()
+        _announcements.clear()
+        _assignments.clear()
+        _students.clear()
+        _submissions.clear()
+        _studentLeaves.clear()
+        _facultyLeaves.clear()
+        _periodLogs.clear()
+        _attendanceSessions.clear()
+        emitAll()
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        FacultyRemoteApi.fetchFacultyClassrooms().onSuccess { items ->
+            _classrooms.clear()
+            _classrooms.addAll(items)
+            _classroomsState.value = _classrooms.toList()
+        }
+        FacultyRemoteApi.fetchGradingQueue().onSuccess { subs ->
+            _submissions.clear()
+            _submissions.addAll(subs)
+            _submissionsState.value = _submissions.toList()
+        }
+        persist()
     }
 
     private fun joinFields(vararg values: Any): String =

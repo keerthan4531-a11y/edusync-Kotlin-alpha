@@ -1,5 +1,7 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.HodRemoteApi
 import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
 import com.edusync.core.model.HodApprovalItem
@@ -670,6 +672,44 @@ object HodRepository {
         if (mtr.isNotEmpty()) _research.apply { clear(); addAll(mtr) }
         parsedSettings?.let { _settingsState.value = it }
         emitAll()
+    }
+
+    fun clearMockDataForLiveSession() {
+        _faculty.clear()
+        _approvals.clear()
+        _courses.clear()
+        _syllabus.clear()
+        _calendar.clear()
+        _reports.clear()
+        _resources.clear()
+        _cohorts.clear()
+        _research.clear()
+        emitAll()
+    }
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        HodRemoteApi.fetchFacultyDirectory().onSuccess { items ->
+            _faculty.clear()
+            _faculty.addAll(items)
+            _facultyState.value = _faculty.toList()
+        }
+        HodRemoteApi.fetchApprovals().onSuccess { items ->
+            _approvals.clear()
+            _approvals.addAll(items)
+            _approvalsState.value = _approvals.toList()
+        }
+        HodRemoteApi.fetchCourses().onSuccess { items ->
+            _courses.clear()
+            _courses.addAll(items)
+            _coursesState.value = _courses.toList()
+        }
+        HodRemoteApi.fetchResources().onSuccess { items ->
+            _resources.clear()
+            _resources.addAll(items)
+            _resourcesState.value = _resources.toList()
+        }
+        persist()
     }
 
     private fun joinFields(vararg values: Any): String =

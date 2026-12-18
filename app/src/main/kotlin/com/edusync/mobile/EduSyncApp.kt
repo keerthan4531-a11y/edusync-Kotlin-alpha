@@ -58,6 +58,8 @@ class EduSyncApp : Application() {
         MailAndNotifRepository.clearMockDataForLiveSession()
         Stage3Repository.clearMockDataForLiveSession()
         Stage4Repository.clearMockDataForLiveSession()
+        FacultyRepository.clearMockDataForLiveSession()
+        HodRepository.clearMockDataForLiveSession()
         val liveScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         liveScope.launch {
             SessionRepository.restoreRemoteSessionIfPresent()
@@ -70,6 +72,8 @@ class EduSyncApp : Application() {
                 MailAndNotifRepository.syncFromBackend()
                 Stage3Repository.syncFromBackend()
                 Stage4Repository.syncFromBackend()
+                FacultyRepository.syncFromBackend()
+                HodRepository.syncFromBackend()
                 EduSyncWsClient.start { eventType ->
                     liveScope.launch {
                         when (eventType) {

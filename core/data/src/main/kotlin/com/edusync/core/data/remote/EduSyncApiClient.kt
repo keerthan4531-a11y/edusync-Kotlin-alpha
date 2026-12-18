@@ -437,7 +437,7 @@ object EduSyncApiClient {
         )
     }
 
-    private fun executeAuthed(
+    internal fun executeAuthed(
         method: String,
         path: String,
         body: String?

@@ -141,6 +141,8 @@ object SessionRepository {
             MailAndNotifRepository.clearMockDataForLiveSession()
             Stage3Repository.clearMockDataForLiveSession()
             Stage4Repository.clearMockDataForLiveSession()
+            FacultyRepository.clearMockDataForLiveSession()
+            HodRepository.clearMockDataForLiveSession()
         }
         _session.value = null
     }
@@ -153,6 +155,8 @@ object SessionRepository {
             MailAndNotifRepository.clearMockDataForLiveSession()
             Stage3Repository.clearMockDataForLiveSession()
             Stage4Repository.clearMockDataForLiveSession()
+            FacultyRepository.clearMockDataForLiveSession()
+            HodRepository.clearMockDataForLiveSession()
             _session.value = payload.user
             if (payload.user.role == UserRole.STUDENT) {
                 savedStudentName = payload.user.name
