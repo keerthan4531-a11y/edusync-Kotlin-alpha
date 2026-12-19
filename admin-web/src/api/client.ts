@@ -252,3 +252,26 @@ export function verifyCertificateToken(
 export function fetchAnalyticsOverview(): Promise<CampusAnalyticsOverview> {
   return request<CampusAnalyticsOverview>("/api/analytics/overview");
 }
+
+export async function logoutAdmin(): Promise<void> {
+  try {
+    await request<{ message: string }>("/api/auth/logout", {
+      method: "POST",
+      body: JSON.stringify({}),
+    });
+  } catch {
+    // Always clear local credentials even if network fails
+  } finally {
+    clearSession();
+  }
+}
+
+export function changeAdminPassword(
+  current_password: string,
+  new_password: string
+): Promise<{ message: string }> {
+  return request<{ message: string }>("/api/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ current_password, new_password }),
+  });
+}

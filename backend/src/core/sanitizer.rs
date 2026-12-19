@@ -13,7 +13,12 @@ pub fn strip_html_tags(input: &str) -> String {
 }
 
 pub fn sanitize_filename(name: &str) -> String {
-    let cleaned: String = name
+    // Strip directory traversal components (both POSIX and Windows separators) first
+    let basename = name
+        .rsplit(['/', '\\'])
+        .next()
+        .unwrap_or(name);
+    let cleaned: String = basename
         .chars()
         .map(|c| {
             if c.is_ascii_alphanumeric() || c == '.' || c == '-' || c == '_' {

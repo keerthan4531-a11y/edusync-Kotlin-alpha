@@ -113,6 +113,43 @@ object EduSyncApiClient {
         }
     }
 
+    suspend fun logout(): Result<Unit> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("refresh_token" to refreshToken)
+        val result = executeAuthed("POST", "/api/auth/logout", body).map { }
+        clearTokens()
+        result
+    }
+
+    suspend fun changePassword(
+        currentPassword: String,
+        newPassword: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "current_password" to currentPassword,
+            "new_password" to newPassword
+        )
+        executeAuthed("POST", "/api/auth/change-password", body).mapCatching { root ->
+            root.obj("data")?.str("message").orEmpty().ifBlank { "Password updated" }
+        }
+    }
+
+    suspend fun forgotPassword(email: String): Result<String> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("email" to email.trim())
+        executeJson("POST", "/api/auth/forgot-password", body, auth = false).mapCatching { root ->
+            root.obj("data")?.str("message").orEmpty().ifBlank { "Reset request submitted" }
+        }
+    }
+
+    suspend fun resetPasswordWithToken(
+        token: String,
+        newPassword: String
+    ): Result<String> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("token" to token.trim(), "new_password" to newPassword)
+        executeJson("POST", "/api/auth/reset-password", body, auth = false).mapCatching { root ->
+            root.obj("data")?.str("message").orEmpty().ifBlank { "Password reset" }
+        }
+    }
+
     suspend fun fetchAppConfig(): Result<AppControlConfig> = withContext(Dispatchers.IO) {
         executeJson("GET", "/api/app-config", null, auth = false).mapCatching { root ->
             val data = root.obj("data") ?: error("Missing app config")
