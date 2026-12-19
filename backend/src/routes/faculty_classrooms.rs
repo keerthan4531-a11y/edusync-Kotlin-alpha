@@ -57,8 +57,14 @@ async fn invite_student(
     Path(classroom_id): Path<String>,
     Json(req): Json<InviteStudentRequest>,
 ) -> Result<Response, AppError> {
-    let invite =
-        ClassroomService::invite_student(&state.db, &user.user_id, &classroom_id, req).await?;
+    let invite = ClassroomService::invite_student(
+        &state.db,
+        &state.ws_hub,
+        &user.user_id,
+        &classroom_id,
+        req,
+    )
+    .await?;
     Ok(created(invite))
 }
 

@@ -120,9 +120,75 @@ class LoginFragment : Fragment() {
             }
         }
 
-        // Demo access disabled for live production authentication
-        binding.btnInstantDemo.visibility = View.GONE
-        binding.btnInstantDemo.setOnClickListener(null)
+        // Forgot Password / Reset Token flow
+        binding.btnInstantDemo.visibility = View.VISIBLE
+        binding.btnInstantDemo.text = "Forgot Password?"
+        binding.btnInstantDemo.setOnClickListener {
+            showForgotPasswordDialog()
+        }
+    }
+
+    private fun showForgotPasswordDialog() {
+        val ctx = requireContext()
+        val etEmail = android.widget.EditText(ctx).apply {
+            hint = "Enter your institutional email"
+            setText(binding.etEmail.text?.toString()?.trim().orEmpty())
+            inputType = android.text.InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS
+        }
+        androidx.appcompat.app.AlertDialog.Builder(ctx)
+            .setTitle("Forgot Password")
+            .setMessage("Request a password reset token or enter an existing reset token.")
+            .setView(etEmail)
+            .setPositiveButton("Send Reset Request") { _, _ ->
+                val email = etEmail.text?.toString()?.trim().orEmpty()
+                if (email.isBlank()) {
+                    GlassToast.show(ctx, "Enter your email")
+                    return@setPositiveButton
+                }
+                viewLifecycleOwner.lifecycleScope.launch {
+                    com.edusync.core.data.remote.EduSyncApiClient.forgotPassword(email)
+                        .onSuccess { msg -> GlassToast.show(ctx, msg) }
+                        .onFailure { GlassToast.show(ctx, it.message ?: "Request failed") }
+                }
+            }
+            .setNeutralButton("Have Reset Token?") { _, _ ->
+                showResetWithTokenDialog()
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
+    }
+
+    private fun showResetWithTokenDialog() {
+        val ctx = requireContext()
+        val container = android.widget.LinearLayout(ctx).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            setPadding(48, 24, 48, 8)
+        }
+        val etToken = android.widget.EditText(ctx).apply { hint = "Reset Token" }
+        val etNewPass = android.widget.EditText(ctx).apply {
+            hint = "New Password (min 6 chars)"
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD
+        }
+        container.addView(etToken)
+        container.addView(etNewPass)
+        androidx.appcompat.app.AlertDialog.Builder(ctx)
+            .setTitle("Reset Password")
+            .setView(container)
+            .setPositiveButton("Reset") { _, _ ->
+                val tok = etToken.text?.toString()?.trim().orEmpty()
+                val pwd = etNewPass.text?.toString().orEmpty()
+                if (tok.isBlank() || pwd.length < 6) {
+                    GlassToast.show(ctx, "Enter valid token and 6+ char password")
+                    return@setPositiveButton
+                }
+                viewLifecycleOwner.lifecycleScope.launch {
+                    com.edusync.core.data.remote.EduSyncApiClient.resetPasswordWithToken(tok, pwd)
+                        .onSuccess { msg -> GlassToast.show(ctx, msg) }
+                        .onFailure { GlassToast.show(ctx, it.message ?: "Reset failed") }
+                }
+            }
+            .setNegativeButton("Cancel", null)
+            .show()
     }
 
     private fun bindSelectedRoleCopy(role: UserRole) {

@@ -9,8 +9,12 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.FacultyRemoteApi
+import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
@@ -113,14 +117,59 @@ class FacultyClassroomDetailFragment : Fragment() {
         when (selectedTab) {
             0 -> {
                 val posts = FacultyRepository.announcementsFor(classroomId)
-                FacultyUiHelpers.updateEmptyState(
-                    binding.emptyStateView,
-                    posts.isEmpty(),
-                    badge = "STREAM",
-                    title = "No Announcements Yet",
-                    subtitle = "Post an announcement for students enrolled in this course.",
-                    actionLabel = "+ Post Announcement"
-                ) { showAnnouncementSheet() }
+                binding.emptyStateView.visibility = View.GONE
+
+                // Classroom Discussion (Faculty & Students)
+                val chatCard = FacultyUiHelpers.createGlassCard(ctx)
+                chatCard.addView(FacultyUiHelpers.titleText(ctx, "Classroom Discussion (Staff & Students)", 14f))
+                val chatList = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.VERTICAL
+                    setPadding(0, FacultyUiHelpers.dp(ctx, 8), 0, FacultyUiHelpers.dp(ctx, 8))
+                }
+                chatCard.addView(chatList)
+                val etChat = android.widget.EditText(ctx).apply {
+                    hint = "Reply to students in this classroom..."
+                    setHintTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+                    setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
+                    textSize = 13f
+                    setBackgroundResource(DesignR.drawable.bg_glass_pill)
+                    setPadding(FacultyUiHelpers.dp(ctx, 10), FacultyUiHelpers.dp(ctx, 8), FacultyUiHelpers.dp(ctx, 10), FacultyUiHelpers.dp(ctx, 8))
+                }
+                chatCard.addView(etChat)
+                val sendPill = FacultyUiHelpers.createPill(ctx, "Send Message", selected = true) {
+                    val txt = etChat.text?.toString()?.trim().orEmpty()
+                    if (txt.isEmpty()) return@createPill
+                    etChat.text?.clear()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        FacultyRemoteApi.sendClassroomMessage(classroomId, txt)
+                            .onSuccess { renderContent() }
+                            .onFailure { GlassToast.show(ctx, it.message ?: "Failed to send") }
+                    }
+                }
+                (sendPill.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 8)
+                chatCard.addView(sendPill)
+                binding.contentContainer.addView(chatCard)
+
+                if (EduSyncApiClient.hasToken()) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        FacultyRemoteApi.fetchClassroomMessages(classroomId).onSuccess { msgs ->
+                            if (_binding == null || !isAdded) return@onSuccess
+                            chatList.removeAllViews()
+                            if (msgs.isEmpty()) {
+                                chatList.addView(FacultyUiHelpers.subtitleText(ctx, "No messages yet. Say hello to your students!", 1))
+                            } else {
+                                msgs.takeLast(25).forEach { m ->
+                                    chatList.addView(TextView(ctx).apply {
+                                        text = "${m.senderName} (${m.senderRole}): ${m.content}"
+                                        textSize = 13f
+                                        setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
+                                        setPadding(0, FacultyUiHelpers.dp(ctx, 3), 0, FacultyUiHelpers.dp(ctx, 3))
+                                    })
+                                }
+                            }
+                        }
+                    }
+                }
 
                 posts.forEach { post ->
                     val card = FacultyUiHelpers.createGlassCard(ctx)

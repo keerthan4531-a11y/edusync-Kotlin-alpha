@@ -15,6 +15,8 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.FacultyRemoteApi
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.MarkdownFormatter
 import com.edusync.core.designsystem.R as DesignR
@@ -128,16 +130,93 @@ class ClassroomDetailFragment : Fragment() {
 
         binding.detailTabContent.removeAllViews()
         val items = ClassroomRepository.announcements.value.filter { it.classroomId == classroomId }
-        if (items.isEmpty()) {
-            binding.emptyStateClassroomDetail.configure(
-                badge = "STREAM",
-                title = "No Announcements Yet",
-                subtitle = "Announcements shared by your faculty instructor will appear here."
-            )
-            binding.emptyStateClassroomDetail.setEmptyVisible(true)
-            return
-        }
         binding.emptyStateClassroomDetail.setEmptyVisible(false)
+
+        // Classroom Discussion (Student & Faculty Chat)
+        val chatCard = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
+            setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (12 * density).toInt() }
+        }
+        chatCard.addView(TextView(ctx).apply {
+            text = "CLASSROOM DISCUSSION (STUDENT & STAFF)"
+            textSize = 11f
+            setTextColor(secondary)
+        })
+        val chatList = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, (8 * density).toInt(), 0, (8 * density).toInt())
+        }
+        chatCard.addView(chatList)
+
+        val inputRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val etChat = EditText(ctx).apply {
+            hint = "Ask doubts or discuss with staff & classmates..."
+            setHintTextColor(secondary)
+            setTextColor(onSurface)
+            textSize = 13.5f
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+            setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (8 * density).toInt()
+            }
+        }
+        val btnSend = TextView(ctx).apply {
+            text = "Send"
+            textSize = 12.5f
+            setTextColor(ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface))
+            setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
+            setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
+        }
+        inputRow.addView(etChat)
+        inputRow.addView(btnSend)
+        chatCard.addView(inputRow)
+        binding.detailTabContent.addView(chatCard)
+
+        fun loadChat() {
+            if (!EduSyncApiClient.hasToken()) return
+            viewLifecycleOwner.lifecycleScope.launch {
+                FacultyRemoteApi.fetchClassroomMessages(classroomId).onSuccess { msgs ->
+                    if (_binding == null || !isAdded) return@onSuccess
+                    chatList.removeAllViews()
+                    if (msgs.isEmpty()) {
+                        chatList.addView(TextView(ctx).apply {
+                            text = "No messages yet. Start the classroom discussion!"
+                            textSize = 12.5f
+                            setTextColor(secondary)
+                        })
+                    } else {
+                        msgs.takeLast(25).forEach { m ->
+                            chatList.addView(TextView(ctx).apply {
+                                text = "${m.senderName} (${m.senderRole}): ${m.content}"
+                                textSize = 13f
+                                setTextColor(onSurface)
+                                setPadding(0, (3 * density).toInt(), 0, (3 * density).toInt())
+                            })
+                        }
+                    }
+                }
+            }
+        }
+        loadChat()
+        btnSend.setOnClickListener {
+            val txt = etChat.text?.toString()?.trim().orEmpty()
+            if (txt.isEmpty()) return@setOnClickListener
+            etChat.text?.clear()
+            viewLifecycleOwner.lifecycleScope.launch {
+                FacultyRemoteApi.sendClassroomMessage(classroomId, txt)
+                    .onSuccess { loadChat() }
+                    .onFailure { GlassToast.show(ctx, it.message ?: "Failed to send") }
+            }
+        }
+
         items.forEach { item ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL

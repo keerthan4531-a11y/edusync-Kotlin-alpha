@@ -12,9 +12,10 @@ use crate::core::{
 };
 use crate::middleware::{auth_extractor::AuthUser, role_guard::FacultyOnly};
 use crate::models::classroom::{
-    AnnouncementDoc, AssignmentDoc, ClassroomDto, ClassroomInviteDoc, CreateAnnouncementRequest,
-    CreateAssignmentRequest, CreateClassroomRequest, GradeSubmissionRequest, JoinClassroomRequest,
-    SubmissionDoc, SubmitAssignmentRequest,
+    AnnouncementDoc, AssignmentDoc, ClassroomDto, ClassroomInviteDoc, ClassroomMessageDoc,
+    CreateAnnouncementRequest, CreateAssignmentRequest, CreateClassroomRequest,
+    GradeSubmissionRequest, JoinClassroomRequest, SendClassroomMessageRequest, SubmissionDoc,
+    SubmitAssignmentRequest,
 };
 use crate::services::classroom_service::ClassroomService;
 use crate::state::AppState;
@@ -35,6 +36,10 @@ pub fn router() -> Router<AppState> {
         .route("/api/classrooms/join", post(join_by_code))
         .route("/api/classrooms/invites", get(list_invites))
         .route("/api/classrooms/invites/:invite_id/respond", post(respond_invite))
+        .route(
+            "/api/classrooms/:classroom_id/messages",
+            get(list_messages).post(send_message),
+        )
         .route("/api/classrooms/announcements", get(student_announcements))
         .route("/api/classrooms/assignments", get(student_assignments))
         .route("/api/classrooms/submissions", get(student_submissions))
@@ -71,7 +76,13 @@ async fn join_by_code(
     auth_user: AuthUser,
     Json(req): Json<JoinClassroomRequest>,
 ) -> Result<ApiResponse<ClassroomDto>, AppError> {
-    let cls = ClassroomService::join_by_code(&state.db, &auth_user.user_id, &req.code).await?;
+    let cls = ClassroomService::join_by_code(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &req.code,
+    )
+    .await?;
     Ok(ApiResponse::ok(cls))
 }
 
@@ -89,10 +100,44 @@ async fn respond_invite(
     Path(invite_id): Path<String>,
     Json(req): Json<InviteRespondRequest>,
 ) -> Result<ApiResponse<OkMessage>, AppError> {
-    ClassroomService::respond_invite(&state.db, &auth_user.user_id, &invite_id, req.accept).await?;
+    ClassroomService::respond_invite(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &invite_id,
+        req.accept,
+    )
+    .await?;
     Ok(ApiResponse::ok(OkMessage {
         message: "Invite processed",
     }))
+}
+
+async fn list_messages(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<Vec<ClassroomMessageDoc>>, AppError> {
+    let items =
+        ClassroomService::list_messages(&state.db, &auth_user.user_id, &classroom_id).await?;
+    Ok(ApiResponse::ok(items))
+}
+
+async fn send_message(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(classroom_id): Path<String>,
+    Json(req): Json<SendClassroomMessageRequest>,
+) -> Result<Response, AppError> {
+    let msg = ClassroomService::send_message(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &classroom_id,
+        req,
+    )
+    .await?;
+    Ok(created(msg))
 }
 
 async fn student_announcements(

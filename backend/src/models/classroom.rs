@@ -168,3 +168,20 @@ pub struct ClassroomStudentDto {
     pub xp: i64,
     pub level: i64,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct ClassroomMessageDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub classroom_id: String,
+    pub sender_id: String,
+    pub sender_name: String,
+    pub sender_role: String,
+    pub content: String,
+    pub created_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct SendClassroomMessageRequest {
+    pub content: String,
+}

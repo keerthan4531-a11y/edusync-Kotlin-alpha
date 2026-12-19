@@ -332,6 +332,12 @@ object FacultyRepository {
         }
         emitAll()
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                FacultyRemoteApi.inviteStudent(classroomId, email)
+                    .onSuccess { syncFromBackend() }
+            }
+        }
     }
 
     @Synchronized

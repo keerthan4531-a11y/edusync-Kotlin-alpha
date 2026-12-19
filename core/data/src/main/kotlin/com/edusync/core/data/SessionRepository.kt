@@ -9,6 +9,7 @@ import com.edusync.core.model.UserSession
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object SessionRepository {
     private val _session = MutableStateFlow<UserSession?>(null)
@@ -134,7 +135,13 @@ object SessionRepository {
     fun signOut() {
         val wasAuthed = EduSyncApiClient.hasToken()
         EduSyncWsClient.stop()
-        EduSyncApiClient.clearTokens()
+        if (wasAuthed) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                EduSyncApiClient.logout()
+            }
+        } else {
+            EduSyncApiClient.clearTokens()
+        }
         if (wasAuthed) {
             savedStudentName = null
             savedStudentXp = null

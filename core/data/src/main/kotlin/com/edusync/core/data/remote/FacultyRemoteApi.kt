@@ -5,6 +5,16 @@ import com.edusync.core.model.FacultySubmission
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+data class RemoteClassroomMessage(
+    val id: String,
+    val classroomId: String,
+    val senderId: String,
+    val senderName: String,
+    val senderRole: String,
+    val content: String,
+    val createdAt: String
+)
+
 /**
  * Modular REST client for Faculty endpoints (`/api/faculty/...`).
  */
@@ -92,5 +102,59 @@ object FacultyRemoteApi {
             "/api/faculty/submissions/$submissionId/grade",
             body
         ).map { }
+    }
+
+    suspend fun inviteStudent(classroomId: String, studentEmail: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val body = MiniJson.obj("student_email" to studentEmail.trim())
+            EduSyncApiClient.executeAuthed(
+                "POST",
+                "/api/faculty/classrooms/$classroomId/invite",
+                body
+            ).map { }
+        }
+
+    suspend fun fetchClassroomMessages(classroomId: String): Result<List<RemoteClassroomMessage>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.executeAuthed(
+                "GET",
+                "/api/classrooms/$classroomId/messages",
+                null
+            ).mapCatching { root ->
+                root.arr("data").map { m ->
+                    RemoteClassroomMessage(
+                        id = m.str("_id").ifBlank { m.str("id") },
+                        classroomId = m.str("classroom_id"),
+                        senderId = m.str("sender_id"),
+                        senderName = m.str("sender_name"),
+                        senderRole = m.str("sender_role"),
+                        content = m.str("content"),
+                        createdAt = m.str("created_at").take(16).replace("T", " ")
+                    )
+                }
+            }
+        }
+
+    suspend fun sendClassroomMessage(
+        classroomId: String,
+        content: String
+    ): Result<RemoteClassroomMessage> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("content" to content.trim())
+        EduSyncApiClient.executeAuthed(
+            "POST",
+            "/api/classrooms/$classroomId/messages",
+            body
+        ).mapCatching { root ->
+            val m = root.obj("data") ?: error("Missing message data")
+            RemoteClassroomMessage(
+                id = m.str("_id").ifBlank { m.str("id") },
+                classroomId = m.str("classroom_id"),
+                senderId = m.str("sender_id"),
+                senderName = m.str("sender_name"),
+                senderRole = m.str("sender_role"),
+                content = m.str("content"),
+                createdAt = m.str("created_at").take(16).replace("T", " ")
+            )
+        }
     }
 }

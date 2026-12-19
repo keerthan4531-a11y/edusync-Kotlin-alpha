@@ -2,7 +2,7 @@ use mongodb::{bson::doc, options::FindOptions, Collection, Database};
 
 use crate::core::error::AppError;
 use crate::models::classroom::{
-    AnnouncementDoc, ClassroomDoc, ClassroomInviteDoc, ClassroomMaterialDoc,
+    AnnouncementDoc, ClassroomDoc, ClassroomInviteDoc, ClassroomMaterialDoc, ClassroomMessageDoc,
 };
 
 pub struct ClassroomRepo;
@@ -135,6 +135,10 @@ impl ClassroomRepo {
         db.collection::<ClassroomMaterialDoc>("classroom_materials")
     }
 
+    fn messages(db: &Database) -> Collection<ClassroomMessageDoc> {
+        db.collection::<ClassroomMessageDoc>("classroom_messages")
+    }
+
     pub async fn insert_invite(db: &Database, invite: &ClassroomInviteDoc) -> Result<(), AppError> {
         Self::invites(db).insert_one(invite).await?;
         Ok(())
@@ -171,6 +175,33 @@ impl ClassroomRepo {
             .limit(100)
             .build();
         let mut cursor = Self::materials(db)
+            .find(doc! { "classroom_id": classroom_id })
+            .with_options(opts)
+            .await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
+
+    pub async fn insert_message(
+        db: &Database,
+        msg: &ClassroomMessageDoc,
+    ) -> Result<(), AppError> {
+        Self::messages(db).insert_one(msg).await?;
+        Ok(())
+    }
+
+    pub async fn list_messages(
+        db: &Database,
+        classroom_id: &str,
+    ) -> Result<Vec<ClassroomMessageDoc>, AppError> {
+        let opts = FindOptions::builder()
+            .sort(doc! { "created_at": 1 })
+            .limit(150)
+            .build();
+        let mut cursor = Self::messages(db)
             .find(doc! { "classroom_id": classroom_id })
             .with_options(opts)
             .await?;
