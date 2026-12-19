@@ -65,12 +65,15 @@ impl AuditRepo {
         cutoff: chrono::DateTime<chrono::Utc>,
     ) -> Result<u64, AppError> {
         let cutoff_str = cutoff.to_rfc3339();
-        let a = Self::audit_col(db)
-            .delete_many(doc! { "created_at": { "$lt": &cutoff_str } })
-            .await?;
-        let l = Self::login_col(db)
-            .delete_many(doc! { "created_at": { "$lt": cutoff_str } })
-            .await?;
+        let cutoff_dt = bson::DateTime::from_chrono(cutoff);
+        let filter = doc! {
+            "$or": [
+                { "created_at": { "$type": "date", "$lt": cutoff_dt } },
+                { "created_at": { "$type": "string", "$lt": cutoff_str } }
+            ]
+        };
+        let a = Self::audit_col(db).delete_many(filter.clone()).await?;
+        let l = Self::login_col(db).delete_many(filter).await?;
         Ok(a.deleted_count + l.deleted_count)
     }
 }

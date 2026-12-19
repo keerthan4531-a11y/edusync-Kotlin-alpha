@@ -78,6 +78,9 @@ impl ForumService {
         if req.body.trim().is_empty() {
             return Err(AppError::BadRequest("Reply cannot be empty".to_string()));
         }
+        let _post = ForumRepo::find_post(db, post_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Forum post not found".to_string()))?;
         let user = UserRepo::find_by_id(db, author_id)
             .await?
             .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;

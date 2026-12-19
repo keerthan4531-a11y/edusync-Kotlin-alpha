@@ -31,30 +31,53 @@ impl MailRepo {
         Ok(items)
     }
 
-    pub async fn mark_read(db: &Database, mail_id: &str, user_id: &str) -> Result<(), AppError> {
-        Self::collection(db)
+    pub async fn mark_read(db: &Database, mail_id: &str, user_id: &str) -> Result<bool, AppError> {
+        let res = Self::collection(db)
             .update_one(
                 doc! { "_id": mail_id, "recipient_id": user_id },
                 doc! { "$set": { "read_by_recipient": true } },
             )
             .await?;
-        Ok(())
+        Ok(res.matched_count > 0)
     }
 
-    pub async fn toggle_array_flag(
+    pub async fn toggle_star(
         db: &Database,
         mail_id: &str,
-        field: &str,
         user_id: &str,
         add: bool,
-    ) -> Result<(), AppError> {
-        let op = if add { "$addToSet" } else { "$pull" };
-        Self::collection(db)
+    ) -> Result<bool, AppError> {
+        let update = if add {
+            doc! { "$addToSet": { "starred_by": user_id } }
+        } else {
+            doc! { "$pull": { "starred_by": user_id } }
+        };
+        let res = Self::collection(db)
             .update_one(
                 doc! { "_id": mail_id, "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }] },
-                doc! { op: { field: user_id } },
+                update,
             )
             .await?;
-        Ok(())
+        Ok(res.matched_count > 0)
+    }
+
+    pub async fn toggle_trash(
+        db: &Database,
+        mail_id: &str,
+        user_id: &str,
+        add: bool,
+    ) -> Result<bool, AppError> {
+        let update = if add {
+            doc! { "$addToSet": { "trashed_by": user_id } }
+        } else {
+            doc! { "$pull": { "trashed_by": user_id } }
+        };
+        let res = Self::collection(db)
+            .update_one(
+                doc! { "_id": mail_id, "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }] },
+                update,
+            )
+            .await?;
+        Ok(res.matched_count > 0)
     }
 }

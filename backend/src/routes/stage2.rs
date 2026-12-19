@@ -4,12 +4,11 @@ use axum::{
     Json, Router,
 };
 
-use crate::core::{error::AppError, response::ApiResponse};
+use crate::core::{error::AppError, feature_flags::require_stage_enabled, response::ApiResponse};
 use crate::middleware::auth_extractor::AuthUser;
 use crate::models::stage2::{
     CodeRunHistoryDoc, CodeRunRequest, CodeRunResponse, CodingChallengeDoc,
 };
-use crate::repositories::stage2_repo::Stage2Repo;
 use crate::services::stage2_service::Stage2Service;
 use crate::state::AppState;
 
@@ -33,6 +32,7 @@ async fn execute_code(
     auth_user: AuthUser,
     Json(req): Json<CodeRunRequest>,
 ) -> Result<ApiResponse<CodeRunResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
     let res = Stage2Service::execute_code(
         &state.db,
         &state.http_client,
@@ -48,6 +48,6 @@ async fn run_history(
     State(state): State<AppState>,
     auth_user: AuthUser,
 ) -> Result<ApiResponse<Vec<CodeRunHistoryDoc>>, AppError> {
-    let list = Stage2Repo::list_history(&state.db, &auth_user.user_id).await?;
+    let list = Stage2Service::list_history(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(list))
 }

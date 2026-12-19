@@ -30,6 +30,8 @@ pub struct UserDoc {
     pub is_active: bool,
     #[serde(default)]
     pub e2ee_public_key: Option<String>,
+    #[serde(default)]
+    pub token_version: i64,
     #[serde(
         default = "crate::core::time::now_utc",
         deserialize_with = "crate::core::time::deserialize_flexible_datetime"
@@ -91,6 +93,28 @@ pub struct LoginRequest {
 #[derive(Debug, Deserialize)]
 pub struct RefreshRequest {
     pub refresh_token: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct LogoutRequest {
+    pub refresh_token: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ChangePasswordRequest {
+    pub current_password: String,
+    pub new_password: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ForgotPasswordRequest {
+    pub email: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ResetPasswordWithTokenRequest {
+    pub token: String,
+    pub new_password: String,
 }
 
 #[derive(Debug, Serialize)]

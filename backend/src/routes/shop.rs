@@ -12,7 +12,6 @@ use crate::middleware::{auth_extractor::AuthUser, role_guard::AiAdminOnly};
 use crate::models::coding_shop::{
     PurchaseShopItemRequest, PurchaseShopItemResponse, ShopItemDoc, UserInventoryDoc,
 };
-use crate::repositories::shop_repo::ShopRepo;
 use crate::services::{audit_service::AuditService, shop_service::ShopService};
 use crate::state::AppState;
 
@@ -50,7 +49,7 @@ async fn my_inventory(
     State(state): State<AppState>,
     auth: AuthUser,
 ) -> Result<ApiResponse<Vec<UserInventoryDoc>>, AppError> {
-    let items = ShopRepo::list_inventory(&state.db, &auth.user_id).await?;
+    let items = ShopService::list_inventory(&state.db, &auth.user_id).await?;
     Ok(ApiResponse::ok(items))
 }
 
@@ -67,8 +66,7 @@ async fn admin_list_items(
     State(state): State<AppState>,
     _admin: AiAdminOnly,
 ) -> Result<ApiResponse<Vec<ShopItemDoc>>, AppError> {
-    let _ = ShopService::catalog(&state.db).await?;
-    let items = ShopRepo::list_all(&state.db).await?;
+    let items = ShopService::admin_list_all(&state.db).await?;
     Ok(ApiResponse::ok(items))
 }
 
@@ -94,7 +92,7 @@ async fn admin_upsert_item(
         icon_key: req.icon_key.unwrap_or_else(|| "ic_bolt".to_string()),
         enabled: req.enabled,
     };
-    ShopRepo::upsert_item(&state.db, &item).await?;
+    ShopService::admin_upsert_item(&state.db, &item).await?;
     AuditService::record_action(
         &state.db,
         &admin.user_id,

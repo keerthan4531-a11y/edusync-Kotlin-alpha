@@ -52,4 +52,27 @@ impl UserService {
             })
             .collect())
     }
+
+    pub async fn set_e2ee_public_key(
+        db: &Database,
+        user_id: &str,
+        public_key: &str,
+    ) -> Result<String, AppError> {
+        let clean = public_key.trim();
+        if clean.len() < 32 {
+            return Err(AppError::BadRequest("Invalid E2EE public key".to_string()));
+        }
+        UserRepo::set_e2ee_public_key(db, user_id, clean).await?;
+        Ok(clean.to_string())
+    }
+
+    pub async fn get_e2ee_public_key(
+        db: &Database,
+        email: &str,
+    ) -> Result<(String, Option<String>), AppError> {
+        let user = UserRepo::find_by_email(db, email)
+            .await?
+            .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
+        Ok((user.email, user.e2ee_public_key))
+    }
 }

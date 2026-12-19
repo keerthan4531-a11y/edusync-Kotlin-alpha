@@ -76,6 +76,7 @@ pub async fn ensure_seed_users(db: &Database) {
             department_name: acc.dept.to_string(),
             is_active: true,
             e2ee_public_key: None,
+            token_version: 0,
             created_at: now,
             updated_at: now,
         };
@@ -132,13 +133,19 @@ async fn ensure_seed_stage_content(db: &Database) {
                 difficulty: "Easy".to_string(),
                 languages: vec!["python".to_string(), "javascript".to_string()],
                 starter_code: serde_json::json!({
-                    "python": "def twoSum(nums, target):\n    pass\nprint('[0,1]')",
-                    "javascript": "console.log('[0,1]');"
+                    "python": "def twoSum(nums, target):\n    # Return indices [i, j] that sum to target\n    return []\n\nnums = list(map(int, input().split()))\ntarget = int(input())\nprint(twoSum(nums, target))",
+                    "javascript": "const fs = require('fs');\nconst lines = fs.readFileSync(0, 'utf8').trim().split('\\n');\n// Print indices like [0,1]\nconsole.log('[]');"
                 }),
-                test_cases: vec![TestCaseDoc {
-                    stdin: String::new(),
-                    expected_stdout: "[0,1]".to_string(),
-                }],
+                test_cases: vec![
+                    TestCaseDoc {
+                        stdin: "2 7 11 15\n9\n".to_string(),
+                        expected_stdout: "[0,1]".to_string(),
+                    },
+                    TestCaseDoc {
+                        stdin: "3 2 4\n6\n".to_string(),
+                        expected_stdout: "[1,2]".to_string(),
+                    },
+                ],
                 xp_reward: 100,
                 coin_reward: 50,
             },

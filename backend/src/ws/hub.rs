@@ -73,3 +73,34 @@ impl WsHub {
         }
     }
 }
+
+/// Validates a WebSocket query JWT against revocation and `token_version`.
+pub async fn verify_ws_access(
+    state: &crate::state::AppState,
+    token: &str,
+) -> Result<(String, crate::core::rbac::UserRole), crate::core::error::AppError> {
+    use crate::core::{error::AppError, jwt::decode_token};
+    use crate::repositories::{token_repo::TokenRepo, user_repo::UserRepo};
+
+    let claims = decode_token(token.trim(), &state.config.jwt_secret)?;
+    if claims.token_type != "access" {
+        return Err(AppError::Unauthorized("Access token required".to_string()));
+    }
+    if let Some(ref jti) = claims.jti {
+        if TokenRepo::is_revoked(&state.db, jti).await? {
+            return Err(AppError::Unauthorized("Token has been revoked".to_string()));
+        }
+    }
+    let user = UserRepo::find_by_id(&state.db, &claims.sub)
+        .await?
+        .ok_or_else(|| AppError::Unauthorized("User no longer exists".to_string()))?;
+    if !user.is_active {
+        return Err(AppError::Forbidden("Account is deactivated".to_string()));
+    }
+    if claims.token_version < user.token_version {
+        return Err(AppError::Unauthorized(
+            "Session invalidated due to security update".to_string(),
+        ));
+    }
+    Ok((user.id, user.role))
+}

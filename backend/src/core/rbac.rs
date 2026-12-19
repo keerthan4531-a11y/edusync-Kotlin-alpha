@@ -24,3 +24,17 @@ impl UserRole {
         matches!(self, UserRole::Faculty | UserRole::Hod | UserRole::AiAdmin)
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn role_helpers_match_rbac_matrix() {
+        assert!(!UserRole::Student.is_staff());
+        assert!(UserRole::Faculty.is_staff());
+        assert!(UserRole::Hod.is_staff());
+        assert!(UserRole::AiAdmin.is_staff());
+        assert_eq!(UserRole::AiAdmin.as_str(), "AI_ADMIN");
+    }
+}

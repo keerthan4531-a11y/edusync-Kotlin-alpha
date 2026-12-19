@@ -94,10 +94,13 @@ impl GradingService {
                 ));
             }
             let was_ungraded = existing.status != "GRADED";
+            let asg_opt = AssignmentRepo::find_assignment(db, &existing.assignment_id).await?;
+            let max_pts = asg_opt.as_ref().map(|a| a.max_points).unwrap_or(100);
+            let clamped_score = item.score.clamp(0, max_pts);
             let updated = AssignmentRepo::grade_submission(
                 db,
                 &item.submission_id,
-                item.score,
+                clamped_score,
                 item.feedback.trim(),
             )
             .await?;
@@ -105,8 +108,7 @@ impl GradingService {
             if let Some(sub) = updated {
                 graded_count += 1;
                 if was_ungraded {
-                    if let Some(asg) = AssignmentRepo::find_assignment(db, &sub.assignment_id).await?
-                    {
+                    if let Some(asg) = asg_opt {
                         let _ = GamificationService::award(
                             db,
                             &sub.student_id,

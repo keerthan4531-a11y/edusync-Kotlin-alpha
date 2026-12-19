@@ -7,6 +7,7 @@ use axum::{
 
 use crate::core::{
     error::AppError,
+    feature_flags::require_stage_enabled,
     response::{created, ApiResponse},
 };
 use crate::middleware::auth_extractor::AuthUser;
@@ -14,7 +15,6 @@ use crate::models::stage4::{
     AlumniDoc, InterviewSessionDoc, JobApplicationDoc, JobOpeningDoc, ResumeDraftDoc,
     SaveResumeRequest, SubmitInterviewRequest,
 };
-use crate::repositories::stage4_repo::Stage4Repo;
 use crate::services::stage4_service::Stage4Service;
 use crate::state::AppState;
 
@@ -44,6 +44,7 @@ async fn apply_job(
     auth_user: AuthUser,
     Path(job_id): Path<String>,
 ) -> Result<Response, AppError> {
+    require_stage_enabled(&state, 4, auth_user.role).await?;
     let app_doc = Stage4Service::apply_job(&state.db, &auth_user.user_id, &job_id).await?;
     Ok(created(app_doc))
 }
@@ -52,7 +53,7 @@ async fn my_applications(
     State(state): State<AppState>,
     auth_user: AuthUser,
 ) -> Result<ApiResponse<Vec<JobApplicationDoc>>, AppError> {
-    let list = Stage4Repo::list_applications(&state.db, &auth_user.user_id).await?;
+    let list = Stage4Service::list_applications(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(list))
 }
 
@@ -60,7 +61,7 @@ async fn get_resume(
     State(state): State<AppState>,
     auth_user: AuthUser,
 ) -> Result<ApiResponse<Option<ResumeDraftDoc>>, AppError> {
-    let draft = Stage4Repo::get_resume(&state.db, &auth_user.user_id).await?;
+    let draft = Stage4Service::get_resume(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(draft))
 }
 
@@ -77,7 +78,7 @@ async fn list_interviews(
     State(state): State<AppState>,
     auth_user: AuthUser,
 ) -> Result<ApiResponse<Vec<InterviewSessionDoc>>, AppError> {
-    let list = Stage4Repo::list_interviews(&state.db, &auth_user.user_id).await?;
+    let list = Stage4Service::list_interviews(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(list))
 }
 

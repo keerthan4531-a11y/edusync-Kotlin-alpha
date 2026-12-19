@@ -60,6 +60,11 @@ impl ShopService {
         let item = ShopRepo::find_item(db, item_id.trim())
             .await?
             .ok_or_else(|| AppError::NotFound("Shop item not found".to_string()))?;
+        if !item.enabled {
+            return Err(AppError::BadRequest(
+                "This shop item is currently unavailable".to_string(),
+            ));
+        }
         if item.price_coins <= 0 {
             return Err(AppError::BadRequest("Invalid item price".to_string()));
         }
@@ -96,5 +101,24 @@ impl ShopService {
             remaining_coins: updated_user.coins,
             inventory_item: saved,
         })
+    }
+
+    pub async fn list_inventory(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Vec<UserInventoryDoc>, AppError> {
+        ShopRepo::list_inventory(db, user_id).await
+    }
+
+    pub async fn admin_list_all(db: &Database) -> Result<Vec<ShopItemDoc>, AppError> {
+        let _ = Self::catalog(db).await?;
+        ShopRepo::list_all(db).await
+    }
+
+    pub async fn admin_upsert_item(
+        db: &Database,
+        item: &ShopItemDoc,
+    ) -> Result<(), AppError> {
+        ShopRepo::upsert_item(db, item).await
     }
 }

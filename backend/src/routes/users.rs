@@ -9,7 +9,6 @@ use crate::core::{error::AppError, response::ApiResponse};
 use crate::middleware::auth_extractor::AuthUser;
 use crate::models::student::{UpdateProfileRequest, UserDirectoryDto};
 use crate::models::user::UserSessionDto;
-use crate::repositories::user_repo::UserRepo;
 use crate::services::{auth_service::AuthService, user_service::UserService};
 use crate::state::AppState;
 
@@ -81,14 +80,11 @@ async fn set_public_key(
     auth_user: AuthUser,
     Json(req): Json<PublicKeyRequest>,
 ) -> Result<ApiResponse<PublicKeyDto>, AppError> {
-    let clean = req.public_key.trim();
-    if clean.len() < 32 {
-        return Err(AppError::BadRequest("Invalid E2EE public key".to_string()));
-    }
-    UserRepo::set_e2ee_public_key(&state.db, &auth_user.user_id, clean).await?;
+    let clean =
+        UserService::set_e2ee_public_key(&state.db, &auth_user.user_id, &req.public_key).await?;
     Ok(ApiResponse::ok(PublicKeyDto {
         email: auth_user.email,
-        public_key: Some(clean.to_string()),
+        public_key: Some(clean),
     }))
 }
 
@@ -97,11 +93,6 @@ async fn get_public_key(
     _auth_user: AuthUser,
     Query(query): Query<PublicKeyLookupQuery>,
 ) -> Result<ApiResponse<PublicKeyDto>, AppError> {
-    let user = UserRepo::find_by_email(&state.db, &query.email)
-        .await?
-        .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
-    Ok(ApiResponse::ok(PublicKeyDto {
-        email: user.email,
-        public_key: user.e2ee_public_key,
-    }))
+    let (email, public_key) = UserService::get_e2ee_public_key(&state.db, &query.email).await?;
+    Ok(ApiResponse::ok(PublicKeyDto { email, public_key }))
 }

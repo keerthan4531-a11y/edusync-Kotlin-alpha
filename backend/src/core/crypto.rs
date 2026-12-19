@@ -79,14 +79,22 @@ pub fn sha256(data: &[u8]) -> [u8; 32] {
     out
 }
 
-pub fn hmac_sha256_hex(secret: &str, message: &str) -> String {
+pub fn sha256_hex(data: &[u8]) -> String {
+    let digest = sha256(data);
+    let mut hex = String::with_capacity(64);
+    for b in digest {
+        hex.push_str(&format!("{:02x}", b));
+    }
+    hex
+}
+
+pub fn hmac_sha256_bytes(key_bytes: &[u8], message: &[u8]) -> [u8; 32] {
     let mut key = [0u8; 64];
-    let sb = secret.as_bytes();
-    if sb.len() > 64 {
-        let hashed = sha256(sb);
+    if key_bytes.len() > 64 {
+        let hashed = sha256(key_bytes);
         key[..32].copy_from_slice(&hashed);
     } else {
-        key[..sb.len()].copy_from_slice(sb);
+        key[..key_bytes.len()].copy_from_slice(key_bytes);
     }
     let mut o_pad = [0x5cu8; 64];
     let mut i_pad = [0x36u8; 64];
@@ -97,14 +105,17 @@ pub fn hmac_sha256_hex(secret: &str, message: &str) -> String {
 
     let mut inner = Vec::with_capacity(64 + message.len());
     inner.extend_from_slice(&i_pad);
-    inner.extend_from_slice(message.as_bytes());
+    inner.extend_from_slice(message);
     let inner_hash = sha256(&inner);
 
     let mut outer = Vec::with_capacity(64 + 32);
     outer.extend_from_slice(&o_pad);
     outer.extend_from_slice(&inner_hash);
-    let mac = sha256(&outer);
+    sha256(&outer)
+}
 
+pub fn hmac_sha256_hex(secret: &str, message: &str) -> String {
+    let mac = hmac_sha256_bytes(secret.as_bytes(), message.as_bytes());
     let mut hex = String::with_capacity(64);
     for b in mac {
         hex.push_str(&format!("{:02x}", b));
@@ -121,4 +132,20 @@ pub fn constant_time_eq(a: &str, b: &str) -> bool {
         diff |= x ^ y;
     }
     diff == 0
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hmac_is_deterministic_and_sensitive() {
+        let a = hmac_sha256_hex("secret-key-1", "token:user:2");
+        let b = hmac_sha256_hex("secret-key-1", "token:user:2");
+        let c = hmac_sha256_hex("secret-key-2", "token:user:2");
+        assert_eq!(a.len(), 64);
+        assert!(constant_time_eq(&a, &b));
+        assert!(!constant_time_eq(&a, &c));
+        assert!(!constant_time_eq("short", "longer"));
+    }
 }

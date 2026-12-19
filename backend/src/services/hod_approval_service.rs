@@ -63,11 +63,19 @@ impl HodApprovalService {
 
         let updated = HodApprovalRepo::update_status(db, approval_id, status, &remarks)
             .await?
-            .ok_or_else(|| AppError::NotFound("Approval item not found".to_string()))?;
+            .ok_or_else(|| {
+                AppError::Conflict("Approval item not found or already processed".to_string())
+            })?;
 
         if let Some(ref_id) = &updated.reference_id {
-            if updated.category == "Faculty Leave" {
-                let _ = FacultyRepo::update_leave_status(db, ref_id, status, &remarks).await;
+            match updated.category.as_str() {
+                "Faculty Leave" => {
+                    let _ = FacultyRepo::update_leave_status(db, ref_id, status, &remarks).await;
+                }
+                "Faculty Community" => {
+                    let _ = FacultyRepo::update_community_status(db, ref_id, status).await;
+                }
+                _ => {}
             }
         }
 

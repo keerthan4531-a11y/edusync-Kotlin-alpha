@@ -65,7 +65,11 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         .keys(doc! { "code": 1 })
         .options(IndexOptions::builder().unique(true).build())
         .build();
-    classrooms.create_index(cls_code).await?;
+    let cls_faculty = IndexModel::builder().keys(doc! { "faculty_id": 1 }).build();
+    let cls_students = IndexModel::builder().keys(doc! { "student_ids": 1 }).build();
+    classrooms
+        .create_indexes([cls_code, cls_faculty, cls_students])
+        .await?;
 
     let assignments = db.collection::<AssignmentDoc>("assignments");
     assignments
@@ -86,7 +90,11 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
 
     let notifs = db.collection::<NotificationDoc>("notifications");
     notifs
-        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1, "is_read": 1, "created_at": -1 })
+                .build(),
+        )
         .await?;
 
     let attendance = db.collection::<mongodb::bson::Document>("attendance_sessions");
@@ -131,6 +139,115 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
     let proj_msgs = db.collection::<mongodb::bson::Document>("stage3_messages");
     proj_msgs
         .create_index(IndexModel::builder().keys(doc! { "project_id": 1, "created_at": 1 }).build())
+        .await?;
+
+    let stage1_solves = db.collection::<mongodb::bson::Document>("stage1_solves");
+    stage1_solves
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1, "challenge_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let stage3_projects = db.collection::<mongodb::bson::Document>("stage3_projects");
+    stage3_projects
+        .create_index(IndexModel::builder().keys(doc! { "member_ids": 1, "updated_at": -1 }).build())
+        .await?;
+
+    let ai_attempts = db.collection::<mongodb::bson::Document>("ai_route_attempts");
+    ai_attempts
+        .create_index(IndexModel::builder().keys(doc! { "created_at": -1 }).build())
+        .await?;
+
+    let audit_logs = db.collection::<mongodb::bson::Document>("audit_logs");
+    audit_logs
+        .create_index(IndexModel::builder().keys(doc! { "created_at": -1 }).build())
+        .await?;
+
+    let login_history = db.collection::<mongodb::bson::Document>("login_history");
+    login_history
+        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
+        .await?;
+
+    let certificates = db.collection::<mongodb::bson::Document>("certificates");
+    certificates
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1, "stage": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let revoked_tokens = db.collection::<mongodb::bson::Document>("revoked_tokens");
+    let revoked_jti = IndexModel::builder()
+        .keys(doc! { "jti": 1 })
+        .options(IndexOptions::builder().unique(true).build())
+        .build();
+    let revoked_ttl = IndexModel::builder()
+        .keys(doc! { "expires_at": 1 })
+        .options(
+            IndexOptions::builder()
+                .expire_after(Duration::from_secs(0))
+                .build(),
+        )
+        .build();
+    revoked_tokens
+        .create_indexes([revoked_jti, revoked_ttl])
+        .await?;
+
+    let reset_tokens = db.collection::<mongodb::bson::Document>("password_reset_tokens");
+    let reset_hash_idx = IndexModel::builder()
+        .keys(doc! { "token_hash": 1 })
+        .options(IndexOptions::builder().unique(true).build())
+        .build();
+    let reset_ttl_idx = IndexModel::builder()
+        .keys(doc! { "expires_at": 1 })
+        .options(
+            IndexOptions::builder()
+                .expire_after(Duration::from_secs(0))
+                .build(),
+        )
+        .build();
+    reset_tokens
+        .create_indexes([reset_hash_idx, reset_ttl_idx])
+        .await?;
+
+    let events = db.collection::<mongodb::bson::Document>("campus_events");
+    events
+        .create_index(IndexModel::builder().keys(doc! { "starts_at": 1 }).build())
+        .await?;
+
+    let event_regs = db.collection::<mongodb::bson::Document>("event_registrations");
+    event_regs
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "event_id": 1, "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let poll_votes = db.collection::<mongodb::bson::Document>("feedback_votes");
+    poll_votes
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "poll_id": 1, "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let lb_snaps = db.collection::<mongodb::bson::Document>("leaderboard_snapshots");
+    lb_snaps
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "period": 1, "period_key": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
         .await?;
 
     Ok(())

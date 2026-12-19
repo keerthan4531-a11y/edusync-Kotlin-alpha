@@ -79,7 +79,11 @@ impl MailService {
     }
 
     pub async fn mark_read(db: &Database, mail_id: &str, user_id: &str) -> Result<(), AppError> {
-        MailRepo::mark_read(db, mail_id, user_id).await
+        let found = MailRepo::mark_read(db, mail_id, user_id).await?;
+        if !found {
+            return Err(AppError::NotFound("Mail item not found".to_string()));
+        }
+        Ok(())
     }
 
     pub async fn set_star(
@@ -88,7 +92,11 @@ impl MailService {
         user_id: &str,
         starred: bool,
     ) -> Result<(), AppError> {
-        MailRepo::toggle_array_flag(db, mail_id, "starred_by", user_id, starred).await
+        let found = MailRepo::toggle_star(db, mail_id, user_id, starred).await?;
+        if !found {
+            return Err(AppError::NotFound("Mail item not found".to_string()));
+        }
+        Ok(())
     }
 
     pub async fn set_trash(
@@ -97,6 +105,10 @@ impl MailService {
         user_id: &str,
         trashed: bool,
     ) -> Result<(), AppError> {
-        MailRepo::toggle_array_flag(db, mail_id, "trashed_by", user_id, trashed).await
+        let found = MailRepo::toggle_trash(db, mail_id, user_id, trashed).await?;
+        if !found {
+            return Err(AppError::NotFound("Mail item not found".to_string()));
+        }
+        Ok(())
     }
 }

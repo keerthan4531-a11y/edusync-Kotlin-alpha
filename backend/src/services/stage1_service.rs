@@ -38,18 +38,22 @@ impl Stage1Service {
             if word_count >= 10 { 85 } else if word_count >= 4 { 65 } else { 40 }
         };
 
-        let first_solve = !Stage1Repo::has_solved(db, user_id, &ch.id).await?;
-        let xp_awarded = if first_solve && score >= 60 {
-            let _ = GamificationService::award(
-                db,
-                user_id,
-                ch.xp_reward,
-                ch.coin_reward,
-                &format!("Stage 1 completed: {}", ch.title),
-                Some(ch.id.clone()),
-            )
-            .await;
-            ch.xp_reward
+        let xp_awarded = if score >= 60 {
+            let first_solve = Stage1Repo::record_solve_if_first(db, user_id, &ch.id).await?;
+            if first_solve {
+                let _ = GamificationService::award(
+                    db,
+                    user_id,
+                    ch.xp_reward,
+                    ch.coin_reward,
+                    &format!("Stage 1 completed: {}", ch.title),
+                    Some(ch.id.clone()),
+                )
+                .await;
+                ch.xp_reward
+            } else {
+                0
+            }
         } else {
             0
         };
@@ -66,6 +70,10 @@ impl Stage1Service {
         };
         Stage1Repo::insert_submission(db, &sub).await?;
         Ok(sub)
+    }
+
+    pub async fn list_vocab(db: &Database, user_id: &str) -> Result<Vec<VocabSrsDoc>, AppError> {
+        Stage1Repo::list_vocab(db, user_id).await
     }
 
     pub async fn update_vocab(

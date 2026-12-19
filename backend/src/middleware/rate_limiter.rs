@@ -17,24 +17,40 @@ use tokio::sync::Mutex;
 #[derive(Clone)]
 pub struct RateLimiter {
     buckets: Arc<Mutex<HashMap<String, Vec<Instant>>>>,
-    max_requests: usize,
+    redis: Option<crate::config::redis::RedisClient>,
+    auth_max_requests: usize,
+    api_max_requests: usize,
     window: Duration,
 }
 
 impl RateLimiter {
-    pub fn new(max_requests: usize, window_secs: u64) -> Self {
+    pub fn new(auth_max_requests: usize, api_max_requests: usize, window_secs: u64) -> Self {
         Self {
             buckets: Arc::new(Mutex::new(HashMap::new())),
-            max_requests,
+            redis: None,
+            auth_max_requests,
+            api_max_requests,
             window: Duration::from_secs(window_secs),
         }
     }
 
-    pub async fn check(&self, key: &str) -> bool {
-        self.check_with_limit(key, self.max_requests).await
+    pub fn with_redis(mut self, redis: crate::config::redis::RedisClient) -> Self {
+        if redis.is_enabled() {
+            self.redis = Some(redis);
+        }
+        self
     }
 
     pub async fn check_with_limit(&self, key: &str, max_req: usize) -> bool {
+        // Prefer distributed Upstash Redis counter when configured; fall back seamlessly
+        if let Some(ref redis) = self.redis {
+            if let Some(count) = redis
+                .incr_window(&format!("rl:{key}"), self.window.as_secs())
+                .await
+            {
+                return count <= (max_req as u64);
+            }
+        }
         let now = Instant::now();
         let mut map = self.buckets.lock().await;
         // Opportunistic cleanup to keep RAM bounded on 512MB tier
@@ -75,6 +91,7 @@ pub async fn rate_limit_middleware(
         .and_then(|v| v.to_str().ok())
         .and_then(|s| s.split(',').next())
         .map(str::trim)
+        .filter(|s| !s.is_empty())
         .map(str::to_string)
         .or_else(|| {
             req.extensions()
@@ -85,12 +102,12 @@ pub async fn rate_limit_middleware(
 
     let path = req.uri().path();
     let (bucket_key, limit_override) = if path.starts_with("/api/auth/") {
-        (format!("auth:{client_ip}"), 45_usize)
+        (format!("auth:{client_ip}"), limiter.auth_max_requests)
     } else if path == "/api/health" || path == "/api/ping" {
         return next.run(req).await;
     } else {
         // High limit per IP so hundreds of students on the same College Wi-Fi NAT are never blocked
-        (format!("api:{client_ip}"), 2500_usize)
+        (format!("api:{client_ip}"), limiter.api_max_requests)
     };
 
     if !limiter.check_with_limit(&bucket_key, limit_override).await {
@@ -124,4 +141,18 @@ pub async fn security_headers_middleware(req: Request, next: Next) -> Response {
         HeaderValue::from_static("no-referrer"),
     );
     res
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn enforces_per_bucket_request_limit() {
+        let limiter = RateLimiter::new(2, 10, 60);
+        assert!(limiter.check_with_limit("auth:1.2.3.4", 2).await);
+        assert!(limiter.check_with_limit("auth:1.2.3.4", 2).await);
+        assert!(!limiter.check_with_limit("auth:1.2.3.4", 2).await);
+        assert!(limiter.check_with_limit("auth:5.6.7.8", 2).await);
+    }
 }

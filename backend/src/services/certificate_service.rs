@@ -35,9 +35,20 @@ impl CertificateService {
         hmac_sha256_hex(secret, &msg)
     }
 
+    pub async fn list_for_user(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Vec<StageCertificateDoc>, AppError> {
+        CertificateRepo::list_for_user(db, user_id).await
+    }
+
+    pub async fn list_all(db: &Database, limit: i64) -> Result<Vec<StageCertificateDoc>, AppError> {
+        CertificateRepo::list_all(db, limit).await
+    }
+
     pub async fn issue(
         db: &Database,
-        jwt_secret: &str,
+        signing_secret: &str,
         user_id: &str,
         stage: i32,
     ) -> Result<StageCertificateDoc, AppError> {
@@ -57,7 +68,7 @@ impl CertificateService {
         }
 
         let token = format!("EDUSYNC-{}-{}", stage, Uuid::new_v4().simple());
-        let sig = Self::sign_payload(jwt_secret, &token, &user.id, stage);
+        let sig = Self::sign_payload(signing_secret, &token, &user.id, stage);
         let cert = StageCertificateDoc {
             id: Uuid::new_v4().to_string(),
             user_id: user.id,

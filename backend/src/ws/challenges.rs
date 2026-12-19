@@ -9,8 +9,9 @@ use axum::{
 };
 use serde::Deserialize;
 
-use crate::core::{error::AppError, jwt::decode_token};
+use crate::core::error::AppError;
 use crate::state::AppState;
+use crate::ws::hub::verify_ws_access;
 
 #[derive(Deserialize)]
 struct WsQuery {
@@ -26,10 +27,7 @@ async fn ws_handler(
     State(state): State<AppState>,
     Query(query): Query<WsQuery>,
 ) -> Result<Response, AppError> {
-    let claims = decode_token(query.token.trim(), &state.config.jwt_secret)?;
-    if claims.token_type != "access" {
-        return Err(AppError::Unauthorized("Access token required".to_string()));
-    }
+    let (_user_id, _role) = verify_ws_access(&state, &query.token).await?;
     Ok(ws.on_upgrade(move |socket| handle_socket(socket, state)))
 }
 
@@ -43,9 +41,17 @@ async fn handle_socket(mut socket: WebSocket, state: AppState) {
 
     loop {
         tokio::select! {
-            Ok(msg) = room_rx.recv() => {
-                if socket.send(Message::Text(msg)).await.is_err() {
-                    break;
+            res = room_rx.recv() => {
+                match res {
+                    Ok(msg) => {
+                        if socket.send(Message::Text(msg)).await.is_err() {
+                            break;
+                        }
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Lagged(skipped)) => {
+                        tracing::debug!(skipped, "Challenges WS client lagged");
+                    }
+                    Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                 }
             }
             incoming = socket.recv() => {

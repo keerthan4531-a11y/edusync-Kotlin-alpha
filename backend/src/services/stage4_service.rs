@@ -21,6 +21,10 @@ impl Stage4Service {
         user_id: &str,
         job_id: &str,
     ) -> Result<JobApplicationDoc, AppError> {
+        let _job = Stage4Repo::find_job(db, job_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Active job opening not found".to_string()))?;
+
         let app_doc = JobApplicationDoc {
             id: format!("ja-{}", Uuid::new_v4()),
             job_id: job_id.to_string(),
@@ -44,6 +48,20 @@ impl Stage4Service {
         .await;
 
         Ok(app_doc)
+    }
+
+    pub async fn list_applications(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Vec<JobApplicationDoc>, AppError> {
+        Stage4Repo::list_applications(db, user_id).await
+    }
+
+    pub async fn get_resume(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<ResumeDraftDoc>, AppError> {
+        Stage4Repo::get_resume(db, user_id).await
     }
 
     pub async fn save_resume(
@@ -75,19 +93,29 @@ impl Stage4Service {
             ats_score: score.min(100),
             updated_at: now_utc(),
         };
-        Stage4Repo::upsert_resume(db, &draft).await?;
+        // Only award resume XP/coins once on initial draft creation (prevents infinite XP farming)
+        let is_first_resume = Stage4Repo::upsert_resume_is_new(db, &draft).await?;
 
-        let _ = GamificationService::award(
-            db,
-            user_id,
-            30,
-            15,
-            "Saved Stage 4 resume draft",
-            None,
-        )
-        .await;
+        if is_first_resume {
+            let _ = GamificationService::award(
+                db,
+                user_id,
+                30,
+                15,
+                "Created Stage 4 resume draft",
+                Some(format!("resume:{user_id}")),
+            )
+            .await;
+        }
 
         Ok(draft)
+    }
+
+    pub async fn list_interviews(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Vec<InterviewSessionDoc>, AppError> {
+        Stage4Repo::list_interviews(db, user_id).await
     }
 
     pub async fn submit_interview(

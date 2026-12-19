@@ -40,7 +40,7 @@ impl HodApprovalRepo {
     ) -> Result<Option<HodApprovalDoc>, AppError> {
         let updated = Self::collection(db)
             .find_one_and_update(
-                doc! { "_id": approval_id },
+                doc! { "_id": approval_id, "status": "PENDING" },
                 doc! { "$set": { "status": status, "remarks": remarks } },
             )
             .return_document(mongodb::options::ReturnDocument::After)

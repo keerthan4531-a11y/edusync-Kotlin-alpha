@@ -139,4 +139,20 @@ impl AiAdminService {
             recent_attempts,
         })
     }
+
+    pub async fn list_tiers(db: &Database) -> Result<Vec<AiTierDoc>, AppError> {
+        AiConfigRepo::list_tiers(db).await
+    }
+
+    pub async fn delete_tier(db: &Database, id: &str) -> Result<bool, AppError> {
+        AiConfigRepo::delete_tier(db, id).await
+    }
+
+    pub async fn list_routing_rules(db: &Database) -> Result<Vec<AiRoutingRuleDoc>, AppError> {
+        AiConfigRepo::list_routing_rules(db).await
+    }
+
+    pub async fn get_guardrails(db: &Database) -> Result<AiGuardrailPolicyDoc, AppError> {
+        AiConfigRepo::get_guardrails(db).await
+    }
 }

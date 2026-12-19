@@ -1,6 +1,7 @@
 pub mod cache;
 pub mod crypto;
 pub mod error;
+pub mod feature_flags;
 pub mod jwt;
 pub mod pagination;
 pub mod password;

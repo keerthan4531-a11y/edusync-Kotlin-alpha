@@ -83,6 +83,7 @@ impl AdminService {
                 .unwrap_or_else(|| "Computer Science".to_string()),
             is_active: true,
             e2ee_public_key: None,
+            token_version: 0,
             created_at: now,
             updated_at: now,
         };

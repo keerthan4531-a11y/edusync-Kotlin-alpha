@@ -48,9 +48,25 @@ impl AttendanceService {
 
     pub async fn list_attendance(
         db: &Database,
+        faculty_id: &str,
         classroom_id: &str,
     ) -> Result<Vec<AttendanceSessionDoc>, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden(
+                "Only the classroom faculty can view attendance".to_string(),
+            ));
+        }
         AttendanceRepo::list_for_classroom(db, classroom_id).await
+    }
+
+    pub async fn list_schedule(
+        db: &Database,
+        faculty_id: &str,
+    ) -> Result<Vec<ScheduleSlotDoc>, AppError> {
+        FacultyRepo::list_schedule(db, faculty_id).await
     }
 
     pub async fn add_schedule_slot(
@@ -76,6 +92,14 @@ impl AttendanceService {
         faculty_id: &str,
         req: RecordMarkRequest,
     ) -> Result<InternalMarkDoc, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, &req.classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden(
+                "Only the classroom faculty can record marks".to_string(),
+            ));
+        }
         if req.max_marks <= 0 || req.marks < 0 || req.marks > req.max_marks {
             return Err(AppError::BadRequest("Invalid marks range".to_string()));
         }
@@ -92,6 +116,65 @@ impl AttendanceService {
         };
         FacultyRepo::upsert_mark(db, &mark).await?;
         Ok(mark)
+    }
+
+    pub async fn list_marks_for_viewer(
+        db: &Database,
+        viewer_id: &str,
+        viewer_is_hod_or_admin: bool,
+        classroom_id: &str,
+    ) -> Result<Vec<InternalMarkDoc>, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id == viewer_id || viewer_is_hod_or_admin {
+            return FacultyRepo::list_marks_for_classroom(db, classroom_id).await;
+        }
+        if cls.student_ids.iter().any(|sid| sid == viewer_id) {
+            let all = FacultyRepo::list_marks_for_classroom(db, classroom_id).await?;
+            return Ok(all
+                .into_iter()
+                .filter(|m| m.student_id == viewer_id)
+                .collect());
+        }
+        Err(AppError::Forbidden(
+            "You do not have access to marks for this classroom".to_string(),
+        ))
+    }
+
+    pub async fn list_leaves(
+        db: &Database,
+        requester_id: Option<&str>,
+    ) -> Result<Vec<LeaveRequestDoc>, AppError> {
+        FacultyRepo::list_leaves(db, requester_id).await
+    }
+
+    pub async fn review_leave(
+        db: &Database,
+        reviewer_is_hod_or_admin: bool,
+        leave_id: &str,
+        approved: bool,
+        remarks: &str,
+    ) -> Result<LeaveRequestDoc, AppError> {
+        let existing = FacultyRepo::find_leave(db, leave_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Leave request not found".to_string()))?;
+        if existing.requester_role != "STUDENT" && !reviewer_is_hod_or_admin {
+            return Err(AppError::Forbidden(
+                "Only HOD/Admin can review faculty leave requests".to_string(),
+            ));
+        }
+        if existing.status != "PENDING" {
+            return Err(AppError::Conflict("Leave request already reviewed".to_string()));
+        }
+        let status = if approved { "APPROVED" } else { "REJECTED" };
+        FacultyRepo::update_leave_status(db, leave_id, status, remarks.trim())
+            .await?
+            .ok_or_else(|| AppError::Conflict("Leave request already reviewed".to_string()))
+    }
+
+    pub async fn list_communities(db: &Database) -> Result<Vec<FacultyCommunityDoc>, AppError> {
+        FacultyRepo::list_communities(db).await
     }
 
     pub async fn submit_leave(

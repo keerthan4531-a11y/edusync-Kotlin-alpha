@@ -16,7 +16,6 @@ use crate::models::classroom::{
     CreateAssignmentRequest, CreateClassroomRequest, GradeSubmissionRequest, JoinClassroomRequest,
     SubmissionDoc, SubmitAssignmentRequest,
 };
-use crate::repositories::assignment_repo::AssignmentRepo;
 use crate::services::classroom_service::ClassroomService;
 use crate::state::AppState;
 
@@ -116,7 +115,7 @@ async fn student_submissions(
     State(state): State<AppState>,
     auth_user: AuthUser,
 ) -> Result<ApiResponse<Vec<SubmissionDoc>>, AppError> {
-    let list = AssignmentRepo::list_submissions_for_student(&state.db, &auth_user.user_id).await?;
+    let list = ClassroomService::list_submissions_for_student(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(list))
 }
 
@@ -180,20 +179,28 @@ async fn create_assignment(
 
 async fn assignment_submissions(
     State(state): State<AppState>,
-    FacultyOnly(_faculty): FacultyOnly,
+    FacultyOnly(faculty): FacultyOnly,
     Path(assignment_id): Path<String>,
 ) -> Result<ApiResponse<Vec<SubmissionDoc>>, AppError> {
-    let list = AssignmentRepo::list_submissions_for_assignment(&state.db, &assignment_id).await?;
+    let list =
+        ClassroomService::list_submissions_for_assignment(&state.db, &faculty.user_id, &assignment_id)
+            .await?;
     Ok(ApiResponse::ok(list))
 }
 
 async fn grade_submission(
     State(state): State<AppState>,
-    FacultyOnly(_faculty): FacultyOnly,
+    FacultyOnly(faculty): FacultyOnly,
     Path(submission_id): Path<String>,
     Json(req): Json<GradeSubmissionRequest>,
 ) -> Result<ApiResponse<SubmissionDoc>, AppError> {
-    let graded =
-        ClassroomService::grade_submission(&state.db, &state.ws_hub, &submission_id, req).await?;
+    let graded = ClassroomService::grade_submission(
+        &state.db,
+        &state.ws_hub,
+        &faculty.user_id,
+        &submission_id,
+        req,
+    )
+    .await?;
     Ok(ApiResponse::ok(graded))
 }

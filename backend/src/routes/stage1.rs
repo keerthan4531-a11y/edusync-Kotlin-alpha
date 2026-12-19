@@ -10,7 +10,6 @@ use crate::middleware::auth_extractor::AuthUser;
 use crate::models::stage1::{
     Stage1ChallengeDoc, Stage1SubmissionDoc, SubmitStage1Request, UpdateVocabRequest, VocabSrsDoc,
 };
-use crate::repositories::stage1_repo::Stage1Repo;
 use crate::services::stage1_service::Stage1Service;
 use crate::state::AppState;
 
@@ -48,7 +47,7 @@ async fn list_vocab(
     State(state): State<AppState>,
     auth_user: AuthUser,
 ) -> Result<ApiResponse<Vec<VocabSrsDoc>>, AppError> {
-    let list = Stage1Repo::list_vocab(&state.db, &auth_user.user_id).await?;
+    let list = Stage1Service::list_vocab(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(list))
 }
 

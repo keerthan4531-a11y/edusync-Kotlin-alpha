@@ -100,7 +100,7 @@ impl Stage3Repo {
     ) -> Result<Option<ProjectDoc>, AppError> {
         let updated = Self::projects(db)
             .find_one_and_update(
-                doc! { "_id": project_id },
+                doc! { "_id": project_id, "status": { "$ne": "VERIFIED" } },
                 doc! { "$set": { "status": "VERIFIED", "verified_by_faculty": advisor } },
             )
             .return_document(mongodb::options::ReturnDocument::After)

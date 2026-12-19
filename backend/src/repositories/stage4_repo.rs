@@ -50,6 +50,15 @@ impl Stage4Repo {
         Ok(items)
     }
 
+    pub async fn find_job(
+        db: &Database,
+        job_id: &str,
+    ) -> Result<Option<JobOpeningDoc>, AppError> {
+        Ok(Self::jobs(db)
+            .find_one(doc! { "_id": job_id, "active": true })
+            .await?)
+    }
+
     pub async fn apply_job_if_new(
         db: &Database,
         app_doc: &JobApplicationDoc,
@@ -75,15 +84,18 @@ impl Stage4Repo {
         Ok(items)
     }
 
-    pub async fn upsert_resume(db: &Database, resume: &ResumeDraftDoc) -> Result<(), AppError> {
+    pub async fn upsert_resume_is_new(
+        db: &Database,
+        resume: &ResumeDraftDoc,
+    ) -> Result<bool, AppError> {
         let opts = mongodb::options::ReplaceOptions::builder()
             .upsert(true)
             .build();
-        Self::resumes(db)
+        let res = Self::resumes(db)
             .replace_one(doc! { "_id": &resume.id }, resume)
             .with_options(opts)
             .await?;
-        Ok(())
+        Ok(res.upserted_id.is_some())
     }
 
     pub async fn get_resume(

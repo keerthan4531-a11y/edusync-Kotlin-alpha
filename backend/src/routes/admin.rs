@@ -125,11 +125,20 @@ async fn deactivate_user(
 
 async fn reset_password(
     State(state): State<AppState>,
-    AiAdminOnly(_admin): AiAdminOnly,
+    AiAdminOnly(admin): AiAdminOnly,
     Path(user_id): Path<String>,
     Json(req): Json<AdminResetPasswordRequest>,
 ) -> Result<ApiResponse<MessageDto>, AppError> {
     AdminService::reset_password(&state.db, &user_id, &req.new_password).await?;
+    AuditService::record_action(
+        &state.db,
+        &admin.user_id,
+        "AI_ADMIN",
+        "RESET_PASSWORD",
+        Some(user_id),
+        "Admin reset user password",
+    )
+    .await;
     Ok(ApiResponse::ok(MessageDto {
         message: "Password reset successfully",
     }))
@@ -148,10 +157,26 @@ async fn public_app_config(
 
 async fn update_app_config(
     State(state): State<AppState>,
-    AiAdminOnly(_admin): AiAdminOnly,
+    AiAdminOnly(admin): AiAdminOnly,
     Json(req): Json<UpdateAppControlRequest>,
 ) -> Result<ApiResponse<AppControlConfigDoc>, AppError> {
     let cfg = AdminService::update_app_config(&state.db, req).await?;
     state.app_config_cache.set("global", cfg.clone()).await;
+    AuditService::record_action(
+        &state.db,
+        &admin.user_id,
+        "AI_ADMIN",
+        "UPDATE_APP_CONFIG",
+        Some("global".to_string()),
+        &format!(
+            "maintenance={} reg={} s2={} s3={} s4={}",
+            cfg.maintenance_mode,
+            cfg.allow_student_registration,
+            cfg.stage2_enabled,
+            cfg.stage3_enabled,
+            cfg.stage4_enabled
+        ),
+    )
+    .await;
     Ok(ApiResponse::ok(cfg))
 }

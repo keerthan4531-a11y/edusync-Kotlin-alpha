@@ -52,3 +52,18 @@ impl<T: Clone> TtlCache<T> {
         self.inner.write().await.remove(key);
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn cache_sets_gets_and_invalidates() {
+        let cache = TtlCache::new(60);
+        assert!(cache.get("k").await.is_none());
+        cache.set("k", "val".to_string()).await;
+        assert_eq!(cache.get("k").await.as_deref(), Some("val"));
+        cache.invalidate("k").await;
+        assert!(cache.get("k").await.is_none());
+    }
+}

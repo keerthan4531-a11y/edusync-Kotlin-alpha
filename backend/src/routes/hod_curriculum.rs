@@ -4,7 +4,6 @@ use axum::{
     routing::get,
     Json, Router,
 };
-use uuid::Uuid;
 
 use crate::core::{
     error::AppError,
@@ -14,7 +13,7 @@ use crate::middleware::{auth_extractor::AuthUser, role_guard::HodOnly};
 use crate::models::hod::{
     AddSyllabusTopicRequest, CreateCourseRequest, HodCourseDoc, SyllabusTopicDoc,
 };
-use crate::repositories::hod_curriculum_repo::HodCurriculumRepo;
+use crate::services::hod_report_service::HodReportService;
 use crate::state::AppState;
 
 pub fn router() -> Router<AppState> {
@@ -30,7 +29,7 @@ async fn list_courses(
     State(state): State<AppState>,
     _auth_user: AuthUser,
 ) -> Result<ApiResponse<Vec<HodCourseDoc>>, AppError> {
-    let list = HodCurriculumRepo::list_courses(&state.db).await?;
+    let list = HodReportService::list_courses(&state.db).await?;
     Ok(ApiResponse::ok(list))
 }
 
@@ -39,21 +38,7 @@ async fn create_course(
     HodOnly(_hod): HodOnly,
     Json(req): Json<CreateCourseRequest>,
 ) -> Result<Response, AppError> {
-    let course = HodCourseDoc {
-        id: format!("crs-{}", Uuid::new_v4()),
-        code: req.code.trim().to_uppercase(),
-        title: req.title.trim().to_string(),
-        credits: req.credits.clamp(1, 10),
-        semester: req.semester.clamp(1, 8),
-        course_type: req.course_type.trim().to_string(),
-        faculty_name: req
-            .faculty_name
-            .unwrap_or_else(|| "Unassigned".to_string())
-            .trim()
-            .to_string(),
-        status: "Active".to_string(),
-    };
-    HodCurriculumRepo::insert_course(&state.db, &course).await?;
+    let course = HodReportService::create_course(&state.db, req).await?;
     Ok(created(course))
 }
 
@@ -62,7 +47,7 @@ async fn list_syllabus(
     _auth_user: AuthUser,
     Path(course_code): Path<String>,
 ) -> Result<ApiResponse<Vec<SyllabusTopicDoc>>, AppError> {
-    let list = HodCurriculumRepo::list_syllabus(&state.db, &course_code.to_uppercase()).await?;
+    let list = HodReportService::list_syllabus(&state.db, &course_code).await?;
     Ok(ApiResponse::ok(list))
 }
 
@@ -72,13 +57,6 @@ async fn add_syllabus_topic(
     Path(course_code): Path<String>,
     Json(req): Json<AddSyllabusTopicRequest>,
 ) -> Result<Response, AppError> {
-    let topic = SyllabusTopicDoc {
-        id: format!("syl-{}", Uuid::new_v4()),
-        course_code: course_code.trim().to_uppercase(),
-        unit_number: req.unit_number.max(1),
-        topic: req.topic.trim().to_string(),
-        status: req.status.unwrap_or_else(|| "Upcoming".to_string()),
-    };
-    HodCurriculumRepo::insert_syllabus_topic(&state.db, &topic).await?;
+    let topic = HodReportService::add_syllabus_topic(&state.db, &course_code, req).await?;
     Ok(created(topic))
 }

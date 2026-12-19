@@ -62,15 +62,25 @@ impl Stage1Repo {
         Ok(())
     }
 
-    pub async fn has_solved(
+    pub async fn record_solve_if_first(
         db: &Database,
         user_id: &str,
         challenge_id: &str,
     ) -> Result<bool, AppError> {
-        let c = Self::submissions(db)
-            .count_documents(doc! { "user_id": user_id, "challenge_id": challenge_id })
-            .await?;
-        Ok(c > 0)
+        let col = db.collection::<mongodb::bson::Document>("stage1_solves");
+        match col
+            .insert_one(doc! {
+                "_id": format!("{user_id}:{challenge_id}"),
+                "user_id": user_id,
+                "challenge_id": challenge_id,
+                "solved_at": mongodb::bson::DateTime::now(),
+            })
+            .await
+        {
+            Ok(_) => Ok(true),
+            Err(err) if err.to_string().contains("E11000") => Ok(false),
+            Err(err) => Err(AppError::Database(err)),
+        }
     }
 
     pub async fn upsert_vocab(db: &Database, doc_item: &VocabSrsDoc) -> Result<(), AppError> {

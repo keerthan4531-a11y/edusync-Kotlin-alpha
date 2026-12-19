@@ -100,6 +100,13 @@ impl FacultyRepo {
         Ok(items)
     }
 
+    pub async fn find_leave(
+        db: &Database,
+        leave_id: &str,
+    ) -> Result<Option<LeaveRequestDoc>, AppError> {
+        Ok(Self::leaves(db).find_one(doc! { "_id": leave_id }).await?)
+    }
+
     pub async fn update_leave_status(
         db: &Database,
         leave_id: &str,
@@ -108,7 +115,7 @@ impl FacultyRepo {
     ) -> Result<Option<LeaveRequestDoc>, AppError> {
         let updated = Self::leaves(db)
             .find_one_and_update(
-                doc! { "_id": leave_id },
+                doc! { "_id": leave_id, "status": "PENDING" },
                 doc! { "$set": { "status": status, "remarks": remarks } },
             )
             .return_document(mongodb::options::ReturnDocument::After)
@@ -122,6 +129,21 @@ impl FacultyRepo {
     ) -> Result<(), AppError> {
         Self::communities(db).insert_one(comm).await?;
         Ok(())
+    }
+
+    pub async fn update_community_status(
+        db: &Database,
+        comm_id: &str,
+        status: &str,
+    ) -> Result<Option<FacultyCommunityDoc>, AppError> {
+        let updated = Self::communities(db)
+            .find_one_and_update(
+                doc! { "_id": comm_id },
+                doc! { "$set": { "status": status } },
+            )
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
     }
 
     pub async fn list_communities(db: &Database) -> Result<Vec<FacultyCommunityDoc>, AppError> {

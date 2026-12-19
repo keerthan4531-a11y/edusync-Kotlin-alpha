@@ -17,6 +17,86 @@ impl Stage3Service {
         Stage3Repo::list_problems(db).await
     }
 
+    pub async fn require_access(
+        db: &Database,
+        user_id: &str,
+        is_staff: bool,
+        project_id: &str,
+    ) -> Result<ProjectDoc, AppError> {
+        let proj = Stage3Repo::find_project(db, project_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Project not found".to_string()))?;
+        if !is_staff && !proj.member_ids.iter().any(|m| m == user_id) {
+            return Err(AppError::Forbidden(
+                "Only project team members or staff can access this project".to_string(),
+            ));
+        }
+        Ok(proj)
+    }
+
+    pub async fn list_projects_for_user(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Vec<ProjectDoc>, AppError> {
+        Stage3Repo::list_projects_for_user(db, user_id).await
+    }
+
+    pub async fn join_project(
+        db: &Database,
+        user_id: &str,
+        project_id: &str,
+    ) -> Result<ProjectDoc, AppError> {
+        let proj = Stage3Repo::find_project(db, project_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Project not found".to_string()))?;
+        if proj.member_ids.iter().any(|m| m == user_id) {
+            return Ok(proj);
+        }
+        if proj.status != "ACTIVE" {
+            return Err(AppError::BadRequest(
+                "Cannot join a project that is no longer active".to_string(),
+            ));
+        }
+        if proj.member_ids.len() >= 8 {
+            return Err(AppError::BadRequest(
+                "Project team has reached maximum size (8 members)".to_string(),
+            ));
+        }
+        Stage3Repo::add_member(db, project_id, user_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Project not found".to_string()))
+    }
+
+    pub async fn list_files(
+        db: &Database,
+        user_id: &str,
+        is_staff: bool,
+        project_id: &str,
+    ) -> Result<Vec<ProjectFileDoc>, AppError> {
+        Self::require_access(db, user_id, is_staff, project_id).await?;
+        Stage3Repo::list_files(db, project_id).await
+    }
+
+    pub async fn list_versions(
+        db: &Database,
+        user_id: &str,
+        is_staff: bool,
+        project_id: &str,
+    ) -> Result<Vec<FileVersionDoc>, AppError> {
+        Self::require_access(db, user_id, is_staff, project_id).await?;
+        Stage3Repo::list_versions(db, project_id).await
+    }
+
+    pub async fn list_messages(
+        db: &Database,
+        user_id: &str,
+        is_staff: bool,
+        project_id: &str,
+    ) -> Result<Vec<TeamMessageDoc>, AppError> {
+        Self::require_access(db, user_id, is_staff, project_id).await?;
+        Stage3Repo::list_messages(db, project_id).await
+    }
+
     pub async fn create_project(
         db: &Database,
         owner_id: &str,
@@ -159,18 +239,17 @@ impl Stage3Service {
     pub async fn verify_project(
         db: &Database,
         user_id: &str,
+        is_staff: bool,
         project_id: &str,
         req: VerifyProjectRequest,
     ) -> Result<ProjectDoc, AppError> {
-        let proj = Stage3Repo::find_project(db, project_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Project not found".to_string()))?;
+        let proj = Self::require_access(db, user_id, is_staff, project_id).await?;
         if proj.status == "VERIFIED" {
             return Err(AppError::Conflict("Project already verified".to_string()));
         }
         let updated = Stage3Repo::verify_project(db, project_id, req.faculty_advisor.trim())
             .await?
-            .ok_or_else(|| AppError::NotFound("Project not found".to_string()))?;
+            .ok_or_else(|| AppError::Conflict("Project already verified".to_string()))?;
 
         let _ = GamificationService::award(
             db,

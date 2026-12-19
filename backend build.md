@@ -314,7 +314,7 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 > 3. **Keep Files Lean**: 50–200 lines per file. Never merge multiple domains into one file.
 > 4. **Security**: Never trust client-sent `user_id`, `role`, or `xp_delta`. Always derive `user_id` from `AuthUser` JWT claims.
 
-### Progress Snapshot: **129 / 140+ Files Completed (Extensible Enterprise Architecture)**
+### Progress Snapshot: **151 / 151 Files Completed (Extensible Enterprise Architecture)**
 
 > **EXTENSIBILITY RULE FOR FUTURE APP FEATURES:**
 > Whenever a new feature is added to `edusync-kotlin`, add a dedicated `models/<feature>.rs`, `repositories/<feature>_repo.rs`, `services/<feature>_service.rs`, `routes/<feature>.rs` quartet + register its toggle in `AppControlConfig` (`app_config`). Never bloat existing files.
@@ -328,38 +328,39 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/main.rs`
 - [x] `backend/src/state.rs`
 
-#### B. Config Layer (`5 / 7`)
+#### B. Config Layer (`7 / 7`)
 - [x] `backend/src/config/mod.rs`
 - [x] `backend/src/config/env.rs`
 - [x] `backend/src/config/mongo.rs`
 - [x] `backend/src/config/cors.rs`
 - [x] `backend/src/config/constants.rs`
-- [ ] `backend/src/config/redis.rs` *(Optional Upstash Redis client + fallback)*
-- [ ] `backend/src/config/storage.rs` *(Cloudflare R2 / S3-compatible signed upload config)*
+- [x] `backend/src/config/redis.rs` *(Upstash Redis REST `/pipeline` client with graceful in-memory fallback)*
+- [x] `backend/src/config/storage.rs` *(Cloudflare R2 / S3 SigV4 presigned URLs & MIME allowlist)*
 
-#### C. Core & Security Layer (`10 / 11`)
+#### C. Core & Security Layer (`12 / 12`)
 - [x] `backend/src/core/mod.rs`
+- [x] `backend/src/core/cache.rs` *(In-memory TTL cache for hot reads)*
 - [x] `backend/src/core/error.rs`
 - [x] `backend/src/core/response.rs`
-- [x] `backend/src/core/jwt.rs`
+- [x] `backend/src/core/jwt.rs` *(Includes unique `jti` + `token_version` for global session revocation)*
 - [x] `backend/src/core/password.rs`
 - [x] `backend/src/core/rbac.rs`
 - [x] `backend/src/core/pagination.rs`
 - [x] `backend/src/core/time.rs`
 - [x] `backend/src/core/sanitizer.rs` *(HTML/Markdown/XSS & filename sanitizer)*
-- [x] `backend/src/core/crypto.rs` *(HMAC signing for QR certificates & webhook signatures)*
-- [ ] `backend/src/core/feature_flags.rs` *(Dynamic per-role & per-department feature gating)*
+- [x] `backend/src/core/crypto.rs` *(HMAC signing for QR certificates & upload URLs)*
+- [x] `backend/src/core/feature_flags.rs` *(Dynamic per-role & per-stage feature gating)*
 
-#### D. Middleware Layer (`4 / 7`)
+#### D. Middleware Layer (`7 / 7`)
 - [x] `backend/src/middleware/mod.rs`
-- [x] `backend/src/middleware/auth_extractor.rs`
+- [x] `backend/src/middleware/auth_extractor.rs` *(Checks `revoked_tokens`, `is_active`, live role, and `token_version`)*
 - [x] `backend/src/middleware/role_guard.rs`
-- [x] `backend/src/middleware/rate_limiter.rs`
-- [ ] `backend/src/middleware/request_logger.rs` *(Structured latency & error tracing)*
-- [ ] `backend/src/middleware/audit_trail.rs` *(Records Admin/HOD/Faculty mutations to `audit_logs`)*
-- [ ] `backend/src/middleware/maintenance_guard.rs` *(Blocks non-Admin writes during maintenance mode)*
+- [x] `backend/src/middleware/rate_limiter.rs` *(Configurable per-IP Auth & API limits + `ConnectInfo`)*
+- [x] `backend/src/middleware/request_logger.rs` *(Correlation `x-request-id`, latency & error tracing)*
+- [x] `backend/src/middleware/audit_trail.rs` *(Async records Admin/HOD/Faculty mutations to `audit_logs`)*
+- [x] `backend/src/middleware/maintenance_guard.rs` *(Blocks non-Admin writes during maintenance mode)*
 
-#### E. Models / Schemas Layer (`19 / 22`)
+#### E. Models / Schemas Layer (`22 / 22`)
 - [x] `backend/src/models/mod.rs`
 - [x] `backend/src/models/user.rs`
 - [x] `backend/src/models/admin.rs`
@@ -379,11 +380,11 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/models/certificates.rs` *(StageCertificate, VerificationToken, QrPayload)*
 - [x] `backend/src/models/analytics.rs` *(DailyMetric, CohortHeatmap, StageFunnel, EngagementStats)*
 - [x] `backend/src/models/audit_log.rs` *(AuditLogDoc, LoginHistoryDoc, SecurityAlertDoc)*
-- [ ] `backend/src/models/storage.rs` *(UploadedFileDoc, SignedUrlReq/Res)*
-- [ ] `backend/src/models/events.rs` *(CampusEvent, Hackathon, Registration, LeaderboardSnapshot)*
-- [ ] `backend/src/models/feedback.rs` *(CourseSurvey, Poll, PollVote)*
+- [x] `backend/src/models/storage.rs` *(UploadedFileDoc, SignedUrlReq/Res)*
+- [x] `backend/src/models/events.rs` *(CampusEvent, Hackathon, Registration, LeaderboardSnapshot)*
+- [x] `backend/src/models/feedback.rs` *(CourseSurvey, Poll, PollVote)*
 
-#### F. Repositories Layer (`24 / 26`)
+#### F. Repositories Layer (`28 / 28`)
 - [x] `backend/src/repositories/mod.rs`
 - [x] `backend/src/repositories/user_repo.rs`
 - [x] `backend/src/repositories/credits_repo.rs`
@@ -408,10 +409,12 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/repositories/certificate_repo.rs`
 - [x] `backend/src/repositories/analytics_repo.rs`
 - [x] `backend/src/repositories/audit_repo.rs`
-- [ ] `backend/src/repositories/storage_repo.rs`
-- [ ] `backend/src/repositories/events_repo.rs`
+- [x] `backend/src/repositories/token_repo.rs` *(Revoked JWT `jti` & hashed password-reset token store with TTL expiry)*
+- [x] `backend/src/repositories/storage_repo.rs`
+- [x] `backend/src/repositories/events_repo.rs`
+- [x] `backend/src/repositories/feedback_repo.rs`
 
-#### G. Services / Business Logic Layer (`23 / 26`)
+#### G. Services / Business Logic Layer (`26 / 26`)
 - [x] `backend/src/services/mod.rs`
 - [x] `backend/src/services/auth_service.rs`
 - [x] `backend/src/services/admin_service.rs`
@@ -435,11 +438,11 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/services/certificate_service.rs` *(HMAC-signed verifiable stage certificates)*
 - [x] `backend/src/services/analytics_service.rs` *(Department/Stage/Cohort aggregations)*
 - [x] `backend/src/services/audit_service.rs` *(Security & admin audit trail)*
-- [ ] `backend/src/services/storage_service.rs` *(Signed R2/S3 file uploads & MIME validation)*
-- [ ] `backend/src/services/events_service.rs` *(Hackathons, campus calendar, registrations)*
-- [ ] `backend/src/services/feedback_service.rs` *(Course polls & faculty feedback)*
+- [x] `backend/src/services/storage_service.rs` *(SigV4 R2/S3 presigned PUT/GET URLs & MIME validation)*
+- [x] `backend/src/services/events_service.rs` *(Hackathons, campus calendar, registrations)*
+- [x] `backend/src/services/feedback_service.rs` *(Course polls & faculty feedback)*
 
-#### H. Routes / Controllers Layer (`28 / 31`)
+#### H. Routes / Controllers Layer (`31 / 31`)
 - [x] `backend/src/routes/mod.rs`
 - [x] `backend/src/routes/health.rs`
 - [x] `backend/src/routes/auth.rs`
@@ -468,21 +471,21 @@ Before finishing ANY task in `backend/`, every AI agent **MUST** verify:
 - [x] `backend/src/routes/certificates.rs` *(`/api/certificates/*` + public verify endpoint)*
 - [x] `backend/src/routes/analytics.rs` *(`/api/analytics/*`)*
 - [x] `backend/src/routes/audit.rs` *(`/api/admin/audit-logs`, `/api/users/login-history`)*
-- [ ] `backend/src/routes/storage.rs` *(`/api/files/upload-url`, `/api/files/:id`)*
-- [ ] `backend/src/routes/events.rs` *(`/api/events/*`, `/api/hackathons/*`)*
-- [ ] `backend/src/routes/feedback.rs` *(`/api/feedback/*`, `/api/polls/*`)*
+- [x] `backend/src/routes/storage.rs` *(`/api/files/upload-url`, `/api/files/:id`)*
+- [x] `backend/src/routes/events.rs` *(`/api/events/*`, `/api/hackathons/*`)*
+- [x] `backend/src/routes/feedback.rs` *(`/api/feedback/*`, `/api/polls/*`)*
 
-#### I. Real-Time WebSockets Layer (`5 / 6`)
+#### I. Real-Time WebSockets Layer (`6 / 6`)
 - [x] `backend/src/ws/mod.rs`
 - [x] `backend/src/ws/hub.rs`
-- [x] `backend/src/ws/project_chat.rs` *(`/ws/projects/{project_id}`)*
+- [x] `backend/src/ws/project_chat.rs` *(`/ws/projects/{project_id}` — member/staff gated, persists incoming chat frames)*
 - [x] `backend/src/ws/challenges.rs` *(`/ws/challenges`)*
 - [x] `backend/src/ws/notifications_ws.rs` *(`/ws/notifications`)*
-- [ ] `backend/src/ws/presence.rs` *(`/ws/presence` — live online teammates & typing indicators)*
+- [x] `backend/src/ws/presence.rs` *(`/ws/presence` — live online teammates & typing indicators)*
 
-#### J. Background Jobs & Seeders (`4 / 5`)
+#### J. Background Jobs & Seeders (`5 / 5`)
 - [x] `backend/src/jobs/mod.rs`
 - [x] `backend/src/jobs/seed_data.rs`
 - [x] `backend/src/jobs/daily_reset.rs` *(Daily streak & challenge rollover)*
-- [ ] `backend/src/jobs/leaderboard_snapshot.rs` *(Periodic weekly/monthly leaderboard archive)*
+- [x] `backend/src/jobs/leaderboard_snapshot.rs` *(Periodic weekly/monthly leaderboard archive)*
 - [x] `backend/src/jobs/cleanup.rs` *(Prune expired tokens & old telemetry to stay under 512MB)*

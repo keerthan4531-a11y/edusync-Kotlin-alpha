@@ -14,6 +14,10 @@ impl ForumRepo {
         db.collection::<ForumReplyDoc>("forum_replies")
     }
 
+    pub async fn find_post(db: &Database, post_id: &str) -> Result<Option<ForumPostDoc>, AppError> {
+        Ok(Self::posts(db).find_one(doc! { "_id": post_id }).await?)
+    }
+
     pub async fn insert_post(db: &Database, post: &ForumPostDoc) -> Result<(), AppError> {
         Self::posts(db).insert_one(post).await?;
         Ok(())
@@ -71,12 +75,13 @@ impl ForumRepo {
         user_id: &str,
         add: bool,
     ) -> Result<Option<ForumPostDoc>, AppError> {
-        let op = if add { "$addToSet" } else { "$pull" };
+        let update = if add {
+            doc! { "$addToSet": { "upvoted_by": user_id } }
+        } else {
+            doc! { "$pull": { "upvoted_by": user_id } }
+        };
         let updated = Self::posts(db)
-            .find_one_and_update(
-                doc! { "_id": post_id },
-                doc! { op: { "upvoted_by": user_id } },
-            )
+            .find_one_and_update(doc! { "_id": post_id }, update)
             .return_document(mongodb::options::ReturnDocument::After)
             .await?;
         Ok(updated)

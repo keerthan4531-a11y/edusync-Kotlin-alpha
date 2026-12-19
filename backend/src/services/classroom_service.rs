@@ -1,11 +1,13 @@
 use mongodb::Database;
 use uuid::Uuid;
 
+use crate::config::constants::level_for_xp;
 use crate::core::{error::AppError, time::now_utc};
 use crate::models::classroom::{
     AnnouncementDoc, AssignmentDoc, ClassroomDoc, ClassroomDto, ClassroomInviteDoc,
-    CreateAnnouncementRequest, CreateAssignmentRequest, CreateClassroomRequest,
-    GradeSubmissionRequest, SubmissionDoc, SubmitAssignmentRequest,
+    ClassroomMaterialDoc, ClassroomStudentDto, CreateAnnouncementRequest, CreateAssignmentRequest,
+    CreateClassroomRequest, CreateMaterialRequest, GradeSubmissionRequest, InviteStudentRequest,
+    SubmissionDoc, SubmitAssignmentRequest,
 };
 use crate::repositories::{
     assignment_repo::AssignmentRepo, classroom_repo::ClassroomRepo, user_repo::UserRepo,
@@ -33,23 +35,36 @@ impl ClassroomService {
             .await?
             .ok_or_else(|| AppError::NotFound("Faculty not found".to_string()))?;
 
-        let raw_code = Uuid::new_v4().to_string().replace('-', "");
-        let code = raw_code[..6].to_uppercase();
+        let mut created_cls = None;
+        for _ in 0..5 {
+            let raw_code = Uuid::new_v4().to_string().replace('-', "");
+            let code = raw_code[..6].to_uppercase();
 
-        let cls = ClassroomDoc {
-            id: format!("cls-{}", Uuid::new_v4()),
-            name: name.to_string(),
-            code,
-            subject: subject.to_string(),
-            description: req.description.unwrap_or_default().trim().to_string(),
-            faculty_id: faculty.id,
-            faculty_name: faculty.name,
-            faculty_email: faculty.email,
-            student_ids: Vec::new(),
-            created_at: now_utc(),
-        };
+            let cls = ClassroomDoc {
+                id: format!("cls-{}", Uuid::new_v4()),
+                name: name.to_string(),
+                code,
+                subject: subject.to_string(),
+                description: req.description.clone().unwrap_or_default().trim().to_string(),
+                faculty_id: faculty.id.clone(),
+                faculty_name: faculty.name.clone(),
+                faculty_email: faculty.email.clone(),
+                student_ids: Vec::new(),
+                created_at: now_utc(),
+            };
 
-        ClassroomRepo::insert_classroom(db, &cls).await?;
+            match ClassroomRepo::insert_classroom(db, &cls).await {
+                Ok(()) => {
+                    created_cls = Some(cls);
+                    break;
+                }
+                Err(AppError::Database(err)) if err.to_string().contains("E11000") => continue,
+                Err(err) => return Err(err),
+            }
+        }
+        let cls = created_cls.ok_or_else(|| {
+            AppError::Internal("Could not generate a unique classroom code".to_string())
+        })?;
         Ok(ClassroomDto::from(cls))
     }
 
@@ -220,6 +235,14 @@ impl ClassroomService {
         let asg = AssignmentRepo::find_assignment(db, assignment_id)
             .await?
             .ok_or_else(|| AppError::NotFound("Assignment not found".to_string()))?;
+        let cls = ClassroomRepo::find_by_id(db, &asg.classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if !cls.student_ids.iter().any(|sid| sid == student_id) {
+            return Err(AppError::Forbidden(
+                "You must be enrolled in this classroom to submit".to_string(),
+            ));
+        }
         let student = UserRepo::find_by_id(db, student_id)
             .await?
             .ok_or_else(|| AppError::NotFound("Student not found".to_string()))?;
@@ -240,31 +263,194 @@ impl ClassroomService {
         Ok(sub)
     }
 
+    pub async fn list_submissions_for_student(
+        db: &Database,
+        student_id: &str,
+    ) -> Result<Vec<SubmissionDoc>, AppError> {
+        AssignmentRepo::list_submissions_for_student(db, student_id).await
+    }
+
+    pub async fn list_submissions_for_assignment(
+        db: &Database,
+        faculty_id: &str,
+        assignment_id: &str,
+    ) -> Result<Vec<SubmissionDoc>, AppError> {
+        let asg = AssignmentRepo::find_assignment(db, assignment_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Assignment not found".to_string()))?;
+        let cls = ClassroomRepo::find_by_id(db, &asg.classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden(
+                "Only the classroom faculty can view submissions".to_string(),
+            ));
+        }
+        AssignmentRepo::list_submissions_for_assignment(db, assignment_id).await
+    }
+
+    pub async fn list_students(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+    ) -> Result<Vec<ClassroomStudentDto>, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden("Not your classroom".to_string()));
+        }
+        let mut students = Vec::new();
+        for sid in &cls.student_ids {
+            if let Some(u) = UserRepo::find_by_id(db, sid).await? {
+                students.push(ClassroomStudentDto {
+                    id: u.id,
+                    name: u.name,
+                    email: u.email,
+                    department: u.department_name,
+                    xp: u.xp,
+                    level: level_for_xp(u.xp),
+                });
+            }
+        }
+        Ok(students)
+    }
+
+    pub async fn invite_student(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+        req: InviteStudentRequest,
+    ) -> Result<ClassroomInviteDoc, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden("Not your classroom".to_string()));
+        }
+        let student = UserRepo::find_by_email(db, &req.student_email)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Student email not found".to_string()))?;
+        if cls.student_ids.contains(&student.id) {
+            return Err(AppError::Conflict("Student is already enrolled".to_string()));
+        }
+        let invite = ClassroomInviteDoc {
+            id: Uuid::new_v4().to_string(),
+            classroom_id: cls.id,
+            classroom_name: cls.name,
+            classroom_code: cls.code,
+            faculty_name: cls.faculty_name,
+            faculty_email: cls.faculty_email,
+            student_id: student.id,
+            created_at: now_utc(),
+        };
+        ClassroomRepo::insert_invite(db, &invite).await?;
+        Ok(invite)
+    }
+
+    pub async fn remove_student(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+        student_id: &str,
+    ) -> Result<(), AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden("Not your classroom".to_string()));
+        }
+        ClassroomRepo::remove_student(db, classroom_id, student_id).await
+    }
+
+    pub async fn list_materials(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+    ) -> Result<Vec<ClassroomMaterialDoc>, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden("Not your classroom".to_string()));
+        }
+        ClassroomRepo::list_materials(db, classroom_id).await
+    }
+
+    pub async fn add_material(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+        req: CreateMaterialRequest,
+    ) -> Result<ClassroomMaterialDoc, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden("Not your classroom".to_string()));
+        }
+        if req.title.trim().is_empty() || req.url_or_content.trim().is_empty() {
+            return Err(AppError::BadRequest(
+                "Title and URL/content are required".to_string(),
+            ));
+        }
+        let doc_item = ClassroomMaterialDoc {
+            id: Uuid::new_v4().to_string(),
+            classroom_id: classroom_id.to_string(),
+            title: req.title.trim().to_string(),
+            kind: req.kind.trim().to_string(),
+            url_or_content: req.url_or_content.trim().to_string(),
+            uploaded_by: faculty_id.to_string(),
+            created_at: now_utc(),
+        };
+        ClassroomRepo::insert_material(db, &doc_item).await?;
+        Ok(doc_item)
+    }
+
     pub async fn grade_submission(
         db: &Database,
         ws_hub: &WsHub,
+        faculty_id: &str,
         submission_id: &str,
         req: GradeSubmissionRequest,
     ) -> Result<SubmissionDoc, AppError> {
+        let existing = AssignmentRepo::find_submission(db, submission_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Submission not found".to_string()))?;
+        let cls = ClassroomRepo::find_by_id(db, &existing.classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden(
+                "Only the classroom faculty can grade this submission".to_string(),
+            ));
+        }
+        let asg_opt = AssignmentRepo::find_assignment(db, &existing.assignment_id).await?;
+        let max_pts = asg_opt.as_ref().map(|a| a.max_points).unwrap_or(100);
+        let was_graded = existing.status == "GRADED";
+
         let graded = AssignmentRepo::grade_submission(
             db,
             submission_id,
-            req.score.clamp(0, 500),
+            req.score.clamp(0, max_pts),
             req.feedback.trim(),
         )
         .await?
         .ok_or_else(|| AppError::NotFound("Submission not found".to_string()))?;
 
-        if let Ok(Some(asg)) = AssignmentRepo::find_assignment(db, &graded.assignment_id).await {
-            let _ = GamificationService::award(
-                db,
-                &graded.student_id,
-                asg.xp_reward,
-                asg.coin_reward,
-                &format!("Assignment graded: {}", asg.title),
-                Some(graded.id.clone()),
-            )
-            .await;
+        // Award XP/coins only on the first grade transition (prevents re-grade XP farming)
+        if !was_graded {
+            if let Some(asg) = asg_opt {
+                let _ = GamificationService::award(
+                    db,
+                    &graded.student_id,
+                    asg.xp_reward,
+                    asg.coin_reward,
+                    &format!("Assignment graded: {}", asg.title),
+                    Some(graded.id.clone()),
+                )
+                .await;
+            }
         }
 
         ws_hub

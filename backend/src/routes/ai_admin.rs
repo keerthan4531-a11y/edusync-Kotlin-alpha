@@ -12,7 +12,6 @@ use crate::models::ai_admin::{
     AiTelemetrySummaryDto, AiTierDoc, RecordAiTelemetryRequest, UpdateAiGuardrailsRequest,
     UpsertAiRoutingRuleRequest, UpsertAiTierRequest,
 };
-use crate::repositories::ai_config_repo::AiConfigRepo;
 use crate::services::ai_admin_service::AiAdminService;
 use crate::state::AppState;
 
@@ -59,7 +58,7 @@ async fn list_tiers(
     State(state): State<AppState>,
     _admin: AiAdminOnly,
 ) -> Result<ApiResponse<Vec<AiTierDoc>>, AppError> {
-    let items = AiConfigRepo::list_tiers(&state.db).await?;
+    let items = AiAdminService::list_tiers(&state.db).await?;
     Ok(ApiResponse::ok(items))
 }
 
@@ -77,7 +76,7 @@ async fn delete_tier(
     _admin: AiAdminOnly,
     Path(id): Path<String>,
 ) -> Result<ApiResponse<DeletedFlag>, AppError> {
-    let deleted = AiConfigRepo::delete_tier(&state.db, &id).await?;
+    let deleted = AiAdminService::delete_tier(&state.db, &id).await?;
     Ok(ApiResponse::ok(DeletedFlag { deleted }))
 }
 
@@ -85,7 +84,7 @@ async fn list_routing(
     State(state): State<AppState>,
     _admin: AiAdminOnly,
 ) -> Result<ApiResponse<Vec<AiRoutingRuleDoc>>, AppError> {
-    let items = AiConfigRepo::list_routing_rules(&state.db).await?;
+    let items = AiAdminService::list_routing_rules(&state.db).await?;
     Ok(ApiResponse::ok(items))
 }
 
@@ -102,7 +101,7 @@ async fn get_guardrails(
     State(state): State<AppState>,
     _admin: AiAdminOnly,
 ) -> Result<ApiResponse<AiGuardrailPolicyDoc>, AppError> {
-    let doc = AiConfigRepo::get_guardrails(&state.db).await?;
+    let doc = AiAdminService::get_guardrails(&state.db).await?;
     Ok(ApiResponse::ok(doc))
 }
 

@@ -6,9 +6,11 @@ pub mod auth;
 pub mod certificates;
 pub mod classrooms;
 pub mod credits;
+pub mod events;
 pub mod faculty_academics;
 pub mod faculty_classrooms;
 pub mod faculty_grading;
+pub mod feedback;
 pub mod forum;
 pub mod health;
 pub mod hod_approvals;
@@ -23,6 +25,7 @@ pub mod stage1;
 pub mod stage2;
 pub mod stage3;
 pub mod stage4;
+pub mod storage;
 pub mod student;
 pub mod users;
 
@@ -53,6 +56,9 @@ pub fn build_router() -> Router<AppState> {
         .merge(stage2::router())
         .merge(stage3::router())
         .merge(stage4::router())
+        .merge(storage::router())
+        .merge(events::router())
+        .merge(feedback::router())
         .merge(shop::router())
         .merge(certificates::router())
         .merge(ai_admin::router())

@@ -22,3 +22,22 @@ pub struct Paginated<T: Serialize> {
     pub limit: u64,
     pub total: u64,
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn normalizes_bounds_safely() {
+        let q = PageQuery {
+            page: Some(0),
+            limit: Some(500),
+        };
+        assert_eq!(q.normalized(), (1, 100, 0));
+        let q2 = PageQuery {
+            page: Some(3),
+            limit: Some(20),
+        };
+        assert_eq!(q2.normalized(), (3, 20, 40));
+    }
+}

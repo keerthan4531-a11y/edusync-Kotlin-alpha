@@ -87,16 +87,24 @@ impl UserRepo {
         user_id: &str,
         is_active: bool,
     ) -> Result<Option<UserDoc>, AppError> {
-        let updated = Self::collection(db)
-            .find_one_and_update(
-                doc! { "_id": user_id },
-                doc! {
-                    "$set": {
-                        "is_active": is_active,
-                        "updated_at": bson::DateTime::from_chrono(now_utc())
-                    }
+        let update = if is_active {
+            doc! {
+                "$set": {
+                    "is_active": true,
+                    "updated_at": bson::DateTime::from_chrono(now_utc())
+                }
+            }
+        } else {
+            doc! {
+                "$set": {
+                    "is_active": false,
+                    "updated_at": bson::DateTime::from_chrono(now_utc())
                 },
-            )
+                "$inc": { "token_version": 1_i64 }
+            }
+        };
+        let updated = Self::collection(db)
+            .find_one_and_update(doc! { "_id": user_id }, update)
             .return_document(mongodb::options::ReturnDocument::After)
             .await?;
         Ok(updated)
@@ -114,7 +122,8 @@ impl UserRepo {
                     "$set": {
                         "password_hash": password_hash,
                         "updated_at": bson::DateTime::from_chrono(now_utc())
-                    }
+                    },
+                    "$inc": { "token_version": 1_i64 }
                 },
             )
             .await?;
