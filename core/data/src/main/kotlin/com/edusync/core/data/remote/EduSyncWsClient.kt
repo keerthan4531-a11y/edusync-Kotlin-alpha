@@ -5,6 +5,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
@@ -28,6 +31,8 @@ object EduSyncWsClient {
     private var connectionJob: Job? = null
     private var activeSocket: Socket? = null
     private var eventListener: ((eventType: String) -> Unit)? = null
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 16)
+    val events: SharedFlow<String> = _events.asSharedFlow()
 
     fun start(onEvent: (eventType: String) -> Unit) {
         eventListener = onEvent
@@ -96,6 +101,7 @@ object EduSyncWsClient {
                 val parsedJson = MiniJson.parseObject(frame)
                 val eventType = parsedJson?.str("event_type").orEmpty()
                 if (eventType.isNotBlank() && eventType != "CONNECTED") {
+                    _events.tryEmit(eventType)
                     eventListener?.invoke(eventType)
                 }
             }

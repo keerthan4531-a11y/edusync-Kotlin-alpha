@@ -9,10 +9,13 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.data.remote.FacultyRemoteApi
 import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.GlassToast
@@ -62,6 +65,16 @@ class FacultyClassroomDetailFragment : Fragment() {
         refreshMeta()
         renderTabs()
         renderContent()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                EduSyncWsClient.events.collect { eventType ->
+                    if (eventType == "CLASSROOM_CHAT" && selectedTab == 0) {
+                        renderContent()
+                    }
+                }
+            }
+        }
     }
 
     override fun onResume() {

@@ -88,6 +88,11 @@ class ProfileFragment : Fragment() {
             ShopAndCertBottomSheet().show(childFragmentManager, "shop_and_certs")
         }
 
+        binding.btnOpenCampusExtras.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            CampusExtrasBottomSheet().show(childFragmentManager, "campus_extras")
+        }
+
         binding.btnChangePassword.setOnClickListener {
             Haptics.nav(it, dragging = false)
             showChangePasswordDialog()
@@ -108,6 +113,7 @@ class ProfileFragment : Fragment() {
             binding.btnOpenNotifications,
             binding.btnOpenLearningPath,
             binding.btnOpenShopCerts,
+            binding.btnOpenCampusExtras,
             binding.btnChangePassword,
             binding.btnOpenAppearance,
             binding.btnOpenSettings

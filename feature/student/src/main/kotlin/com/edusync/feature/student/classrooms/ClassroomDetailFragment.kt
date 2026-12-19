@@ -16,6 +16,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.data.remote.FacultyRemoteApi
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.MarkdownFormatter
@@ -77,6 +78,13 @@ class ClassroomDetailFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    EduSyncWsClient.events.collect { eventType ->
+                        if (eventType == "CLASSROOM_CHAT" && activeTab == "stream") {
+                            renderStream(classroomId)
+                        }
+                    }
+                }
                 launch {
                     ClassroomRepository.announcements.drop(1).collect {
                         if (activeTab == "stream") renderStream(classroomId)
