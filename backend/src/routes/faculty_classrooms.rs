@@ -73,7 +73,14 @@ async fn remove_student(
     FacultyOnly(user): FacultyOnly,
     Path((classroom_id, student_id)): Path<(String, String)>,
 ) -> Result<ApiResponse<ActionMessage>, AppError> {
-    ClassroomService::remove_student(&state.db, &user.user_id, &classroom_id, &student_id).await?;
+    ClassroomService::remove_student(
+        &state.db,
+        &state.ws_hub,
+        &user.user_id,
+        &classroom_id,
+        &student_id,
+    )
+    .await?;
     Ok(ApiResponse::ok(ActionMessage {
         message: "Student removed from classroom".to_string(),
     }))
@@ -94,6 +101,13 @@ async fn add_material(
     Path(classroom_id): Path<String>,
     Json(req): Json<CreateMaterialRequest>,
 ) -> Result<Response, AppError> {
-    let doc = ClassroomService::add_material(&state.db, &user.user_id, &classroom_id, req).await?;
+    let doc = ClassroomService::add_material(
+        &state.db,
+        &state.ws_hub,
+        &user.user_id,
+        &classroom_id,
+        req,
+    )
+    .await?;
     Ok(created(doc))
 }

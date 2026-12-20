@@ -3,12 +3,11 @@ use uuid::Uuid;
 
 use crate::core::{error::AppError, time::now_utc};
 use crate::models::hod::{ApprovalActionRequest, CreateApprovalRequest, HodApprovalDoc};
-use crate::models::mail_notif::NotificationDoc;
 use crate::repositories::{
-    faculty_repo::FacultyRepo, hod_approval_repo::HodApprovalRepo, notif_repo::NotifRepo,
-    user_repo::UserRepo,
+    faculty_repo::FacultyRepo, hod_approval_repo::HodApprovalRepo, user_repo::UserRepo,
 };
-use crate::ws::hub::{WsEvent, WsHub};
+use crate::services::notif_service::NotifService;
+use crate::ws::hub::WsHub;
 
 pub struct HodApprovalService;
 
@@ -79,29 +78,20 @@ impl HodApprovalService {
             }
         }
 
-        let notif = NotificationDoc {
-            id: format!("n-{}", Uuid::new_v4()),
-            user_id: updated.requester_id.clone(),
-            title: format!("HOD Request {status}"),
-            message: updated.title.clone(),
-            kind: "APPROVAL".to_string(),
-            is_read: false,
-            created_at: now_utc(),
-        };
-        let _ = NotifRepo::insert(db, &notif).await;
-
-        ws_hub
-            .send_to_user(
-                &updated.requester_id,
-                WsEvent {
-                    event_type: "APPROVAL_UPDATED".to_string(),
-                    payload: serde_json::json!({
-                        "approval_id": updated.id,
-                        "status": status
-                    }),
-                },
-            )
-            .await;
+        NotifService::notify_user(
+            db,
+            ws_hub,
+            &updated.requester_id,
+            format!("HOD Request {status}"),
+            updated.title.clone(),
+            "APPROVAL",
+            "APPROVAL_UPDATED",
+            serde_json::json!({
+                "approval_id": updated.id,
+                "status": status
+            }),
+        )
+        .await;
 
         Ok(updated)
     }

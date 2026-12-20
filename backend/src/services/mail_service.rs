@@ -2,9 +2,10 @@ use mongodb::Database;
 use uuid::Uuid;
 
 use crate::core::{error::AppError, time::now_utc};
-use crate::models::mail_notif::{MailDoc, NotificationDoc, SendMailRequest};
-use crate::repositories::{mail_repo::MailRepo, notif_repo::NotifRepo, user_repo::UserRepo};
-use crate::ws::hub::{WsEvent, WsHub};
+use crate::models::mail_notif::{MailDoc, SendMailRequest};
+use crate::repositories::{mail_repo::MailRepo, user_repo::UserRepo};
+use crate::services::notif_service::NotifService;
+use crate::ws::hub::WsHub;
 
 pub struct MailService;
 
@@ -54,26 +55,17 @@ impl MailService {
 
         MailRepo::insert(db, &mail).await?;
 
-        let notif = NotificationDoc {
-            id: format!("n-{}", Uuid::new_v4()),
-            user_id: recipient.id.clone(),
-            title: format!("New Mail from {}", sender.name),
-            message: mail.subject.clone(),
-            kind: "MAIL".to_string(),
-            is_read: false,
-            created_at: now,
-        };
-        let _ = NotifRepo::insert(db, &notif).await;
-
-        ws_hub
-            .send_to_user(
-                &recipient.id,
-                WsEvent {
-                    event_type: "MAIL_NEW".to_string(),
-                    payload: serde_json::json!({ "mail_id": mail.id, "subject": mail.subject }),
-                },
-            )
-            .await;
+        NotifService::notify_user(
+            db,
+            ws_hub,
+            &recipient.id,
+            format!("New Mail from {}", sender.name),
+            mail.subject.clone(),
+            "MAIL",
+            "MAIL_NEW",
+            serde_json::json!({ "mail_id": mail.id, "subject": mail.subject }),
+        )
+        .await;
 
         Ok(mail)
     }

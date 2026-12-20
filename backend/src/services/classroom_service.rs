@@ -13,7 +13,8 @@ use crate::repositories::{
 };
 use crate::services::classroom_social_service::{ClassroomEventNotice, ClassroomSocialService};
 use crate::services::gamification_service::GamificationService;
-use crate::ws::hub::{WsEvent, WsHub};
+use crate::services::notif_service::NotifService;
+use crate::ws::hub::WsHub;
 
 pub struct ClassroomService;
 
@@ -200,6 +201,7 @@ impl ClassroomService {
 
     pub async fn create_assignment(
         db: &Database,
+        ws_hub: &WsHub,
         faculty_id: &str,
         classroom_id: &str,
         req: CreateAssignmentRequest,
@@ -226,6 +228,19 @@ impl ClassroomService {
             created_at: now_utc(),
         };
         AssignmentRepo::insert_assignment(db, &asg).await?;
+
+        NotifService::notify_many(
+            db,
+            ws_hub,
+            &cls.student_ids,
+            Some(faculty_id),
+            format!("New Classwork: {}", asg.title),
+            format!("{} posted an assignment in {} (Due: {}).", cls.faculty_name, cls.name, asg.due_date),
+            "CLASSROOM",
+            "ASSIGNMENT_NEW",
+            serde_json::json!({ "classroom_id": classroom_id, "assignment_id": asg.id }),
+        )
+        .await;
         Ok(asg)
     }
 
@@ -240,6 +255,7 @@ impl ClassroomService {
 
     pub async fn submit_assignment(
         db: &Database,
+        ws_hub: &WsHub,
         student_id: &str,
         assignment_id: &str,
         req: SubmitAssignmentRequest,
@@ -268,7 +284,7 @@ impl ClassroomService {
             assignment_id: asg.id,
             classroom_id: asg.classroom_id,
             student_id: student.id,
-            student_name: student.name,
+            student_name: student.name.clone(),
             content: content.to_string(),
             status: "SUBMITTED".to_string(),
             score: None,
@@ -276,6 +292,22 @@ impl ClassroomService {
             submitted_at: now_utc(),
         };
         AssignmentRepo::upsert_submission(db, &sub).await?;
+
+        NotifService::notify_user(
+            db,
+            ws_hub,
+            &cls.faculty_id,
+            format!("New Submission: {}", asg.title),
+            format!("{} submitted classwork in {}.", student.name, cls.name),
+            "CLASSROOM",
+            "SUBMISSION_NEW",
+            serde_json::json!({
+                "classroom_id": cls.id,
+                "assignment_id": sub.assignment_id,
+                "submission_id": sub.id
+            }),
+        )
+        .await;
         Ok(sub)
     }
 
@@ -320,57 +352,7 @@ impl ClassroomService {
         classroom_id: &str,
         req: InviteStudentRequest,
     ) -> Result<ClassroomInviteDoc, AppError> {
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != faculty_id {
-            return Err(AppError::Forbidden("Not your classroom".to_string()));
-        }
-        let student = UserRepo::find_by_email(db, &req.student_email)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Student email not found".to_string()))?;
-        if cls.student_ids.contains(&student.id) {
-            return Err(AppError::Conflict("Student is already enrolled".to_string()));
-        }
-        let now = now_utc();
-        let invite = ClassroomInviteDoc {
-            id: Uuid::new_v4().to_string(),
-            classroom_id: cls.id.clone(),
-            classroom_name: cls.name.clone(),
-            classroom_code: cls.code.clone(),
-            faculty_name: cls.faculty_name.clone(),
-            faculty_email: cls.faculty_email.clone(),
-            student_id: student.id.clone(),
-            created_at: now,
-        };
-        ClassroomRepo::insert_invite(db, &invite).await?;
-
-        ClassroomSocialService::notify_event(
-            db,
-            ws_hub,
-            ClassroomEventNotice {
-                sender_id: &cls.faculty_id,
-                sender_name: &cls.faculty_name,
-                sender_email: &cls.faculty_email,
-                recipient_id: &student.id,
-                recipient_name: &student.name,
-                recipient_email: &student.email,
-                notif_title: format!("Classroom Invite: {}", cls.name),
-                notif_message: format!(
-                    "{} invited you to join {} (Code: {})",
-                    cls.faculty_name, cls.name, cls.code
-                ),
-                mail_subject: format!("Classroom Invitation: {}", cls.name),
-                mail_body: format!(
-                    "Hi {},\n\n{} invited you to join {} ({}).\nClassroom Code: {}\n\nOpen Classrooms to accept.",
-                    student.name, cls.faculty_name, cls.name, cls.subject, cls.code
-                ),
-                ws_payload: serde_json::json!({ "invite_id": invite.id, "classroom_id": cls.id }),
-            },
-        )
-        .await;
-
-        Ok(invite)
+        ClassroomSocialService::invite_student(db, ws_hub, faculty_id, classroom_id, req).await
     }
 
     pub async fn list_messages(
@@ -393,11 +375,13 @@ impl ClassroomService {
 
     pub async fn remove_student(
         db: &Database,
+        ws_hub: &WsHub,
         faculty_id: &str,
         classroom_id: &str,
         student_id: &str,
     ) -> Result<(), AppError> {
-        ClassroomSocialService::remove_student(db, faculty_id, classroom_id, student_id).await
+        ClassroomSocialService::remove_student(db, ws_hub, faculty_id, classroom_id, student_id)
+            .await
     }
 
     pub async fn list_materials(
@@ -410,11 +394,12 @@ impl ClassroomService {
 
     pub async fn add_material(
         db: &Database,
+        ws_hub: &WsHub,
         faculty_id: &str,
         classroom_id: &str,
         req: CreateMaterialRequest,
     ) -> Result<ClassroomMaterialDoc, AppError> {
-        ClassroomSocialService::add_material(db, faculty_id, classroom_id, req).await
+        ClassroomSocialService::add_material(db, ws_hub, faculty_id, classroom_id, req).await
     }
 
     pub async fn grade_submission(
@@ -448,6 +433,10 @@ impl ClassroomService {
         .await?
         .ok_or_else(|| AppError::NotFound("Submission not found".to_string()))?;
 
+        let asg_title = asg_opt
+            .as_ref()
+            .map(|a| a.title.clone())
+            .unwrap_or_else(|| "Assignment".to_string());
         // Award XP/coins only on the first grade transition (prevents re-grade XP farming)
         if !was_graded {
             if let Some(asg) = asg_opt {
@@ -463,18 +452,22 @@ impl ClassroomService {
             }
         }
 
-        ws_hub
-            .send_to_user(
-                &graded.student_id,
-                WsEvent {
-                    event_type: "ASSIGNMENT_GRADED".to_string(),
-                    payload: serde_json::json!({
-                        "assignment_id": graded.assignment_id,
-                        "score": graded.score
-                    }),
-                },
-            )
-            .await;
+        let score_val = graded.score.unwrap_or(0);
+        NotifService::notify_user(
+            db,
+            ws_hub,
+            &graded.student_id,
+            format!("Assignment Graded: {asg_title}"),
+            format!("You scored {score_val}/{max_pts} in {}.", cls.name),
+            "CLASSROOM",
+            "ASSIGNMENT_GRADED",
+            serde_json::json!({
+                "classroom_id": cls.id,
+                "assignment_id": graded.assignment_id,
+                "score": graded.score
+            }),
+        )
+        .await;
 
         Ok(graded)
     }

@@ -59,7 +59,7 @@ async fn create_event(
     StaffOnly(staff): StaffOnly,
     Json(req): Json<CreateEventRequest>,
 ) -> Result<Response, AppError> {
-    let evt = EventsService::create_event(&state.db, &staff.user_id, req).await?;
+    let evt = EventsService::create_event(&state.db, &state.ws_hub, &staff.user_id, req).await?;
     Ok(created(evt))
 }
 

@@ -1,7 +1,7 @@
 use mongodb::Database;
 use uuid::Uuid;
 
-use crate::core::{error::AppError, time::now_utc};
+use crate::core::{error::AppError, rbac::UserRole, time::now_utc};
 use crate::models::faculty::{
     AttendanceSessionDoc, CreateCommunityRequest, CreateLeaveRequest, CreateScheduleRequest,
     FacultyCommunityDoc, InternalMarkDoc, LeaveRequestDoc, MarkAttendanceRequest,
@@ -12,12 +12,15 @@ use crate::repositories::{
     attendance_repo::AttendanceRepo, classroom_repo::ClassroomRepo, faculty_repo::FacultyRepo,
     hod_approval_repo::HodApprovalRepo, user_repo::UserRepo,
 };
+use crate::services::notif_service::NotifService;
+use crate::ws::hub::WsHub;
 
 pub struct AttendanceService;
 
 impl AttendanceService {
     pub async fn mark_attendance(
         db: &Database,
+        ws_hub: &WsHub,
         faculty_id: &str,
         req: MarkAttendanceRequest,
     ) -> Result<AttendanceSessionDoc, AppError> {
@@ -43,6 +46,33 @@ impl AttendanceService {
             created_at: now_utc(),
         };
         AttendanceRepo::insert(db, &session).await?;
+
+        for entry in &session.entries {
+            let status_label = if entry.present { "Present" } else { "Absent" };
+            let topic_label = if session.topic.is_empty() {
+                cls.subject.as_str()
+            } else {
+                session.topic.as_str()
+            };
+            NotifService::notify_user(
+                db,
+                ws_hub,
+                &entry.student_id,
+                format!("Attendance Marked: {} ({status_label})", cls.name),
+                format!(
+                    "You were marked {status_label} for {topic_label} on {}.",
+                    session.date_key
+                ),
+                "ATTENDANCE",
+                "ATTENDANCE_MARKED",
+                serde_json::json!({
+                    "classroom_id": cls.id,
+                    "session_id": session.id,
+                    "present": entry.present
+                }),
+            )
+            .await;
+        }
         Ok(session)
     }
 
@@ -89,6 +119,7 @@ impl AttendanceService {
 
     pub async fn record_mark(
         db: &Database,
+        ws_hub: &WsHub,
         faculty_id: &str,
         req: RecordMarkRequest,
     ) -> Result<InternalMarkDoc, AppError> {
@@ -115,6 +146,26 @@ impl AttendanceService {
             updated_at: now_utc(),
         };
         FacultyRepo::upsert_mark(db, &mark).await?;
+
+        NotifService::notify_user(
+            db,
+            ws_hub,
+            &mark.student_id,
+            format!("Internal Marks Posted: {}", cls.name),
+            format!(
+                "{}: {}/{} marks recorded.",
+                mark.exam_type, mark.marks, mark.max_marks
+            ),
+            "MARKS",
+            "MARKS_UPDATED",
+            serde_json::json!({
+                "classroom_id": cls.id,
+                "exam_type": mark.exam_type,
+                "marks": mark.marks,
+                "max_marks": mark.max_marks
+            }),
+        )
+        .await;
         Ok(mark)
     }
 
@@ -151,6 +202,7 @@ impl AttendanceService {
 
     pub async fn review_leave(
         db: &Database,
+        ws_hub: &WsHub,
         reviewer_is_hod_or_admin: bool,
         leave_id: &str,
         approved: bool,
@@ -168,9 +220,30 @@ impl AttendanceService {
             return Err(AppError::Conflict("Leave request already reviewed".to_string()));
         }
         let status = if approved { "APPROVED" } else { "REJECTED" };
-        FacultyRepo::update_leave_status(db, leave_id, status, remarks.trim())
+        let updated = FacultyRepo::update_leave_status(db, leave_id, status, remarks.trim())
             .await?
-            .ok_or_else(|| AppError::Conflict("Leave request already reviewed".to_string()))
+            .ok_or_else(|| AppError::Conflict("Leave request already reviewed".to_string()))?;
+
+        let rem_suffix = if updated.remarks.is_empty() {
+            String::new()
+        } else {
+            format!(" Remarks: {}", updated.remarks)
+        };
+        NotifService::notify_user(
+            db,
+            ws_hub,
+            &updated.requester_id,
+            format!("Leave Request {status}"),
+            format!(
+                "Your {} request ({}) was {status}.{rem_suffix}",
+                updated.leave_type, updated.dates
+            ),
+            "LEAVE",
+            "LEAVE_UPDATED",
+            serde_json::json!({ "leave_id": updated.id, "status": status }),
+        )
+        .await;
+        Ok(updated)
     }
 
     pub async fn list_communities(db: &Database) -> Result<Vec<FacultyCommunityDoc>, AppError> {
@@ -179,6 +252,7 @@ impl AttendanceService {
 
     pub async fn submit_leave(
         db: &Database,
+        ws_hub: &WsHub,
         user_id: &str,
         req: CreateLeaveRequest,
     ) -> Result<LeaveRequestDoc, AppError> {
@@ -202,14 +276,15 @@ impl AttendanceService {
 
         // Escalate faculty leaves to HOD approvals automatically
         if user.role.as_str() == "FACULTY" {
+            let approval_title = format!("Faculty Leave ({}) — {}", leave.leave_type, leave.dates);
             let _ = HodApprovalRepo::insert(
                 db,
                 &HodApprovalDoc {
                     id: format!("ha-{}", Uuid::new_v4()),
-                    title: format!("Faculty Leave ({}) — {}", leave.leave_type, leave.dates),
+                    title: approval_title.clone(),
                     category: "Faculty Leave".to_string(),
-                    requester_id: user.id,
-                    requester_name: user.name,
+                    requester_id: user.id.clone(),
+                    requester_name: user.name.clone(),
                     priority: "HIGH".to_string(),
                     status: "PENDING".to_string(),
                     details: leave.reason.clone(),
@@ -219,12 +294,25 @@ impl AttendanceService {
                 },
             )
             .await;
+            NotifService::notify_role(
+                db,
+                ws_hub,
+                UserRole::Hod,
+                Some(&user.id),
+                "New Faculty Leave Request",
+                format!("{}: {approval_title}", user.name),
+                "APPROVAL",
+                "APPROVAL_UPDATED",
+                serde_json::json!({ "leave_id": leave.id }),
+            )
+            .await;
         }
         Ok(leave)
     }
 
     pub async fn create_community(
         db: &Database,
+        ws_hub: &WsHub,
         faculty_id: &str,
         req: CreateCommunityRequest,
     ) -> Result<FacultyCommunityDoc, AppError> {
@@ -243,14 +331,15 @@ impl AttendanceService {
         };
         FacultyRepo::insert_community(db, &comm).await?;
 
+        let approval_title = format!("Request to Create Community: {}", comm.name);
         let _ = HodApprovalRepo::insert(
             db,
             &HodApprovalDoc {
                 id: format!("ha-{}", Uuid::new_v4()),
-                title: format!("Request to Create Community: {}", comm.name),
+                title: approval_title.clone(),
                 category: "Faculty Community".to_string(),
-                requester_id: user.id,
-                requester_name: user.name,
+                requester_id: user.id.clone(),
+                requester_name: user.name.clone(),
                 priority: "MEDIUM".to_string(),
                 status: "PENDING".to_string(),
                 details: comm.description.clone(),
@@ -258,6 +347,18 @@ impl AttendanceService {
                 reference_id: Some(comm.id.clone()),
                 created_at: now_utc(),
             },
+        )
+        .await;
+        NotifService::notify_role(
+            db,
+            ws_hub,
+            UserRole::Hod,
+            Some(&user.id),
+            "New Community Approval Request",
+            format!("{} requested '{}'", user.name, comm.name),
+            "APPROVAL",
+            "APPROVAL_UPDATED",
+            serde_json::json!({ "community_id": comm.id }),
         )
         .await;
 

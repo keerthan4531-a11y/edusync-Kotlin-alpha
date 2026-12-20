@@ -10,6 +10,7 @@ use crate::models::forum::{
     CreateForumPostRequest, CreateForumReplyRequest, ForumPostDoc, ForumReplyDoc,
 };
 use crate::repositories::{forum_repo::ForumRepo, user_repo::UserRepo};
+use crate::services::notif_service::NotifService;
 use crate::ws::hub::{WsEvent, WsHub};
 
 pub struct ForumService;
@@ -71,6 +72,7 @@ impl ForumService {
 
     pub async fn add_reply(
         db: &Database,
+        ws_hub: &WsHub,
         author_id: &str,
         post_id: &str,
         req: CreateForumReplyRequest,
@@ -78,7 +80,7 @@ impl ForumService {
         if req.body.trim().is_empty() {
             return Err(AppError::BadRequest("Reply cannot be empty".to_string()));
         }
-        let _post = ForumRepo::find_post(db, post_id)
+        let post = ForumRepo::find_post(db, post_id)
             .await?
             .ok_or_else(|| AppError::NotFound("Forum post not found".to_string()))?;
         let user = UserRepo::find_by_id(db, author_id)
@@ -88,12 +90,26 @@ impl ForumService {
         let reply = ForumReplyDoc {
             id: format!("fr-{}", Uuid::new_v4()),
             post_id: post_id.to_string(),
-            author_id: user.id,
-            author_name: user.name,
+            author_id: user.id.clone(),
+            author_name: user.name.clone(),
             body: req.body.trim().to_string(),
             created_at: now_utc(),
         };
         ForumRepo::insert_reply(db, &reply).await?;
+
+        if post.author_id != user.id {
+            NotifService::notify_user(
+                db,
+                ws_hub,
+                &post.author_id,
+                format!("New reply on '{}'", post.title),
+                format!("{}: {}", user.name, reply.body.chars().take(120).collect::<String>()),
+                "FORUM",
+                "FORUM_REPLY",
+                serde_json::json!({ "post_id": post.id, "reply_id": reply.id }),
+            )
+            .await;
+        }
         Ok(reply)
     }
 

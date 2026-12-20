@@ -49,7 +49,13 @@ async fn mark_attendance(
     FacultyOnly(faculty): FacultyOnly,
     Json(req): Json<MarkAttendanceRequest>,
 ) -> Result<Response, AppError> {
-    let session = AttendanceService::mark_attendance(&state.db, &faculty.user_id, req).await?;
+    let session = AttendanceService::mark_attendance(
+        &state.db,
+        &state.ws_hub,
+        &faculty.user_id,
+        req,
+    )
+    .await?;
     Ok(created(session))
 }
 
@@ -85,7 +91,13 @@ async fn record_mark(
     FacultyOnly(faculty): FacultyOnly,
     Json(req): Json<RecordMarkRequest>,
 ) -> Result<ApiResponse<InternalMarkDoc>, AppError> {
-    let mark = AttendanceService::record_mark(&state.db, &faculty.user_id, req).await?;
+    let mark = AttendanceService::record_mark(
+        &state.db,
+        &state.ws_hub,
+        &faculty.user_id,
+        req,
+    )
+    .await?;
     Ok(ApiResponse::ok(mark))
 }
 
@@ -118,7 +130,13 @@ async fn submit_leave(
     auth_user: AuthUser,
     Json(req): Json<CreateLeaveRequest>,
 ) -> Result<Response, AppError> {
-    let leave = AttendanceService::submit_leave(&state.db, &auth_user.user_id, req).await?;
+    let leave = AttendanceService::submit_leave(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        req,
+    )
+    .await?;
     Ok(created(leave))
 }
 
@@ -139,6 +157,7 @@ async fn review_leave(
     let is_hod_or_admin = matches!(faculty.role, UserRole::Hod | UserRole::AiAdmin);
     let updated = AttendanceService::review_leave(
         &state.db,
+        &state.ws_hub,
         is_hod_or_admin,
         &leave_id,
         req.approved,
@@ -161,6 +180,12 @@ async fn create_community(
     FacultyOnly(faculty): FacultyOnly,
     Json(req): Json<CreateCommunityRequest>,
 ) -> Result<Response, AppError> {
-    let comm = AttendanceService::create_community(&state.db, &faculty.user_id, req).await?;
+    let comm = AttendanceService::create_community(
+        &state.db,
+        &state.ws_hub,
+        &faculty.user_id,
+        req,
+    )
+    .await?;
     Ok(created(comm))
 }

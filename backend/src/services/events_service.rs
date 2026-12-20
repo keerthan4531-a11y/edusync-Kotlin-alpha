@@ -1,13 +1,15 @@
 use mongodb::Database;
 use uuid::Uuid;
 
-use crate::core::{error::AppError, sanitizer::clamp_text, time::now_utc};
+use crate::core::{error::AppError, rbac::UserRole, sanitizer::clamp_text, time::now_utc};
 use crate::models::events::{
     CampusEventDoc, CreateEventRequest, EventRegistrationDoc, LeaderboardSnapshotDoc,
     RegisterEventRequest,
 };
 use crate::repositories::{events_repo::EventsRepo, user_repo::UserRepo};
 use crate::services::gamification_service::GamificationService;
+use crate::services::notif_service::NotifService;
+use crate::ws::hub::WsHub;
 
 pub struct EventsService;
 
@@ -21,6 +23,7 @@ impl EventsService {
 
     pub async fn create_event(
         db: &Database,
+        ws_hub: &WsHub,
         organizer_id: &str,
         req: CreateEventRequest,
     ) -> Result<CampusEventDoc, AppError> {
@@ -59,6 +62,18 @@ impl EventsService {
             created_at: now_utc(),
         };
         EventsRepo::insert_event(db, &event).await?;
+        NotifService::notify_role(
+            db,
+            ws_hub,
+            UserRole::Student,
+            Some(&event.organizer_id),
+            format!("New {}: {}", event.kind, event.title),
+            format!("{} hosted at {} by {}.", event.kind, event.location, event.organizer_name),
+            "EVENT",
+            "EVENT_NEW",
+            serde_json::json!({ "event_id": event.id, "kind": event.kind }),
+        )
+        .await;
         Ok(event)
     }
 

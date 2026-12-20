@@ -66,7 +66,14 @@ async fn add_reply(
     Path(post_id): Path<String>,
     Json(req): Json<CreateForumReplyRequest>,
 ) -> Result<Response, AppError> {
-    let reply = ForumService::add_reply(&state.db, &auth_user.user_id, &post_id, req).await?;
+    let reply = ForumService::add_reply(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &post_id,
+        req,
+    )
+    .await?;
     Ok(created(reply))
 }
 

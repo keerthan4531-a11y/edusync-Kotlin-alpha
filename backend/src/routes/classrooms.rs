@@ -170,9 +170,14 @@ async fn submit_assignment(
     Path(assignment_id): Path<String>,
     Json(req): Json<SubmitAssignmentRequest>,
 ) -> Result<Response, AppError> {
-    let sub =
-        ClassroomService::submit_assignment(&state.db, &auth_user.user_id, &assignment_id, req)
-            .await?;
+    let sub = ClassroomService::submit_assignment(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &assignment_id,
+        req,
+    )
+    .await?;
     Ok(created(sub))
 }
 
@@ -216,9 +221,14 @@ async fn create_assignment(
     Path(classroom_id): Path<String>,
     Json(req): Json<CreateAssignmentRequest>,
 ) -> Result<Response, AppError> {
-    let asg =
-        ClassroomService::create_assignment(&state.db, &faculty.user_id, &classroom_id, req)
-            .await?;
+    let asg = ClassroomService::create_assignment(
+        &state.db,
+        &state.ws_hub,
+        &faculty.user_id,
+        &classroom_id,
+        req,
+    )
+    .await?;
     Ok(created(asg))
 }
 

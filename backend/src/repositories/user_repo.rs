@@ -27,6 +27,27 @@ impl UserRepo {
         Ok(user)
     }
 
+    pub async fn list_ids_by_role(
+        db: &Database,
+        role: &str,
+        limit: i64,
+    ) -> Result<Vec<String>, AppError> {
+        let opts = FindOptions::builder()
+            .limit(limit.clamp(1, 1000))
+            .build();
+        let mut cursor = Self::collection(db)
+            .find(doc! { "role": role, "is_active": true })
+            .with_options(opts)
+            .await?;
+        let mut ids = Vec::new();
+        while cursor.advance().await? {
+            if let Ok(u) = cursor.deserialize_current() {
+                ids.push(u.id);
+            }
+        }
+        Ok(ids)
+    }
+
     pub async fn insert(db: &Database, user: &UserDoc) -> Result<(), AppError> {
         Self::collection(db).insert_one(user).await?;
         Ok(())

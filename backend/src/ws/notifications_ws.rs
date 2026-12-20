@@ -1,3 +1,5 @@
+use std::time::Duration;
+
 use axum::{
     extract::{
         ws::{Message, WebSocket, WebSocketUpgrade},
@@ -34,6 +36,9 @@ async fn ws_handler(
 async fn handle_socket(mut socket: WebSocket, state: AppState, user_id: String) {
     let mut user_rx = state.ws_hub.subscribe_user(&user_id).await;
     let mut global_rx = state.ws_hub.subscribe_global();
+    // Periodic server ping keeps Render/proxy idle WebSocket connections alive.
+    let mut heartbeat = tokio::time::interval(Duration::from_secs(25));
+    heartbeat.tick().await;
 
     let _ = socket
         .send(Message::Text(
@@ -43,6 +48,11 @@ async fn handle_socket(mut socket: WebSocket, state: AppState, user_id: String) 
 
     loop {
         tokio::select! {
+            _ = heartbeat.tick() => {
+                if socket.send(Message::Ping(Vec::new())).await.is_err() {
+                    break;
+                }
+            }
             res = user_rx.recv() => {
                 match res {
                     Ok(msg) => {
