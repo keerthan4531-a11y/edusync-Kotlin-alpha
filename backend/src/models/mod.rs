@@ -12,6 +12,7 @@ pub mod feedback;
 pub mod forum;
 pub mod hod;
 pub mod mail_notif;
+pub mod session;
 pub mod stage1;
 pub mod stage2;
 pub mod stage3;

@@ -1,21 +1,30 @@
 use axum::{
     body::Bytes,
     extract::State,
-    response::Response,
+    http::{header, HeaderMap},
+    response::{IntoResponse, Response},
     routing::{get, post},
     Json, Router,
 };
 use serde::Serialize;
+use uuid::Uuid;
 
 use crate::core::{
+    cookie::{
+        build_refresh_cookie, clear_refresh_cookie, device_label_from_headers,
+        extract_refresh_cookie,
+    },
     error::AppError,
     response::{created, ApiResponse},
+    time::now_utc,
 };
 use crate::middleware::auth_extractor::AuthUser;
+use crate::models::session::DeviceSessionDoc;
 use crate::models::user::{
-    AuthResponse, ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, LogoutRequest,
-    RefreshRequest, RegisterRequest, ResetPasswordWithTokenRequest, UserSessionDto,
+    ChangePasswordRequest, ForgotPasswordRequest, LoginRequest, LogoutRequest, RefreshRequest,
+    RegisterRequest, ResetPasswordWithTokenRequest, UserSessionDto,
 };
+use crate::repositories::session_repo::SessionRepo;
 use crate::services::auth_service::AuthService;
 use crate::state::AppState;
 
@@ -38,34 +47,96 @@ pub fn router() -> Router<AppState> {
 
 async fn register(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<RegisterRequest>,
 ) -> Result<Response, AppError> {
     let auth = AuthService::register(&state.db, &state.config, req).await?;
-    Ok(created(auth))
+    let (label, ua) = device_label_from_headers(&headers);
+    let now = now_utc();
+    let _ = SessionRepo::insert(
+        &state.db,
+        &DeviceSessionDoc {
+            id: format!("sess-{}", Uuid::new_v4()),
+            user_id: auth.user.id.clone(),
+            refresh_jti: Uuid::new_v4().to_string(),
+            device_label: label,
+            user_agent: ua,
+            created_at: now,
+            last_seen_at: now,
+            revoked: false,
+        },
+    )
+    .await;
+    let cookie = build_refresh_cookie(&auth.refresh_token, state.config.refresh_token_days * 86_400);
+    let mut resp = created(auth);
+    resp.headers_mut().insert(header::SET_COOKIE, cookie);
+    Ok(resp)
 }
 
 async fn login(
     State(state): State<AppState>,
+    headers: HeaderMap,
     Json(req): Json<LoginRequest>,
-) -> Result<ApiResponse<AuthResponse>, AppError> {
+) -> Result<Response, AppError> {
     let auth = AuthService::login(&state.db, &state.config, req).await?;
-    Ok(ApiResponse::ok(auth))
+    let (label, ua) = device_label_from_headers(&headers);
+    let now = now_utc();
+    let _ = SessionRepo::insert(
+        &state.db,
+        &DeviceSessionDoc {
+            id: format!("sess-{}", Uuid::new_v4()),
+            user_id: auth.user.id.clone(),
+            refresh_jti: Uuid::new_v4().to_string(),
+            device_label: label,
+            user_agent: ua,
+            created_at: now,
+            last_seen_at: now,
+            revoked: false,
+        },
+    )
+    .await;
+    let cookie = build_refresh_cookie(&auth.refresh_token, state.config.refresh_token_days * 86_400);
+    let mut resp = ApiResponse::ok(auth).into_response();
+    resp.headers_mut().insert(header::SET_COOKIE, cookie);
+    Ok(resp)
 }
 
 async fn refresh(
     State(state): State<AppState>,
-    Json(req): Json<RefreshRequest>,
-) -> Result<ApiResponse<AuthResponse>, AppError> {
-    let auth = AuthService::refresh(&state.db, &state.config, req).await?;
-    Ok(ApiResponse::ok(auth))
+    headers: HeaderMap,
+    body: Bytes,
+) -> Result<Response, AppError> {
+    let body_token = if body.is_empty() {
+        None
+    } else {
+        serde_json::from_slice::<RefreshRequest>(&body)
+            .ok()
+            .map(|r| r.refresh_token)
+            .filter(|t| !t.trim().is_empty())
+    };
+    let refresh_token = body_token
+        .or_else(|| extract_refresh_cookie(&headers))
+        .ok_or_else(|| AppError::Unauthorized("Missing refresh token or session cookie".to_string()))?;
+
+    let auth = AuthService::refresh(
+        &state.db,
+        &state.config,
+        RefreshRequest { refresh_token },
+    )
+    .await?;
+    let cookie = build_refresh_cookie(&auth.refresh_token, state.config.refresh_token_days * 86_400);
+    let mut resp = ApiResponse::ok(auth).into_response();
+    resp.headers_mut().insert(header::SET_COOKIE, cookie);
+    Ok(resp)
 }
 
 async fn logout(
     State(state): State<AppState>,
     auth_user: AuthUser,
+    headers: HeaderMap,
     body: Bytes,
-) -> Result<ApiResponse<OkMessage>, AppError> {
-    let req: LogoutRequest = if body.is_empty() {
+) -> Result<Response, AppError> {
+    let mut req: LogoutRequest = if body.is_empty() {
         LogoutRequest {
             refresh_token: None,
         }
@@ -75,6 +146,9 @@ async fn logout(
                 refresh_token: None,
             })
     };
+    if req.refresh_token.is_none() {
+        req.refresh_token = extract_refresh_cookie(&headers);
+    }
     AuthService::logout(
         &state.db,
         &state.config,
@@ -84,9 +158,13 @@ async fn logout(
         req,
     )
     .await?;
-    Ok(ApiResponse::ok(OkMessage {
+    let mut resp = ApiResponse::ok(OkMessage {
         message: "Logged out successfully",
-    }))
+    })
+    .into_response();
+    resp.headers_mut()
+        .insert(header::SET_COOKIE, clear_refresh_cookie());
+    Ok(resp)
 }
 
 async fn change_password(

@@ -137,19 +137,9 @@ class EduSyncApp : Application() {
     }
 
     private fun attachAuthTokens() {
-        val prefs = getSharedPreferences("edusync_auth_tokens", MODE_PRIVATE)
-        val access = prefs.getString("access_token", "").orEmpty()
-        val refresh = prefs.getString("refresh_token", "").orEmpty()
-        val initial = if (access.isNotBlank()) AuthTokens(access, refresh) else null
+        val initial = com.edusync.mobile.security.AndroidKeystoreSessionStore.loadTokens(this)
         EduSyncApiClient.attachTokenCallbacks(initial) { tokens ->
-            if (tokens == null) {
-                prefs.edit().clear().apply()
-            } else {
-                prefs.edit()
-                    .putString("access_token", tokens.accessToken)
-                    .putString("refresh_token", tokens.refreshToken)
-                    .apply()
-            }
+            com.edusync.mobile.security.AndroidKeystoreSessionStore.saveTokens(this, tokens)
         }
     }
 

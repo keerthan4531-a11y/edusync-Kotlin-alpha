@@ -15,6 +15,7 @@ pub mod hod_curriculum_repo;
 pub mod hod_resource_repo;
 pub mod mail_repo;
 pub mod notif_repo;
+pub mod session_repo;
 pub mod shop_repo;
 pub mod stage1_repo;
 pub mod stage2_repo;

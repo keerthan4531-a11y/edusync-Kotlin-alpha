@@ -1,4 +1,5 @@
 pub mod cache;
+pub mod cookie;
 pub mod crypto;
 pub mod error;
 pub mod feature_flags;

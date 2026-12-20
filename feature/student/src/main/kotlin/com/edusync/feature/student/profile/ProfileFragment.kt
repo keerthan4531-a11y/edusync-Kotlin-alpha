@@ -98,6 +98,11 @@ class ProfileFragment : Fragment() {
             showChangePasswordDialog()
         }
 
+        binding.btnActiveSessions.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            ActiveSessionsBottomSheet().show(childFragmentManager, "active_sessions")
+        }
+
         binding.btnOpenAppearance.setOnClickListener {
             Haptics.nav(it, dragging = false)
             open(UiAppearanceFragment(), "ui_appearance")
@@ -115,6 +120,7 @@ class ProfileFragment : Fragment() {
             binding.btnOpenShopCerts,
             binding.btnOpenCampusExtras,
             binding.btnChangePassword,
+            binding.btnActiveSessions,
             binding.btnOpenAppearance,
             binding.btnOpenSettings
         ).forEach { PageMotionBlueprint.attachTactileScalePress(it) }

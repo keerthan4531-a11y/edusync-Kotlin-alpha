@@ -20,6 +20,7 @@ pub mod hod_reports;
 pub mod hod_resources;
 pub mod mail;
 pub mod notifications;
+pub mod sessions;
 pub mod shop;
 pub mod stage1;
 pub mod stage2;
@@ -43,6 +44,7 @@ pub fn build_router() -> Router<AppState> {
         .merge(classrooms::router())
         .merge(mail::router())
         .merge(notifications::router())
+        .merge(sessions::router())
         .merge(forum::router())
         .merge(faculty_academics::router())
         .merge(faculty_classrooms::router())
