@@ -110,20 +110,18 @@ class ClassroomsFragment : Fragment() {
             JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
         }
 
-        binding.btnModeClasses.setOnClickListener {
-            if (!isDailyAcademicsMode) return@setOnClickListener
-            Haptics.nav(it, dragging = false)
-            isDailyAcademicsMode = false
-            syncVisibilityAndEmptyState()
-        }
-
-        binding.btnModeDailyAcademics.setOnClickListener {
-            if (isDailyAcademicsMode) return@setOnClickListener
+        binding.cardDailyAcademics.setOnClickListener {
             Haptics.nav(it, dragging = false)
             isDailyAcademicsMode = true
             syncVisibilityAndEmptyState()
             renderDailyAcademicsTabs()
             loadDailyAcademicsTab()
+        }
+
+        binding.btnBackFromAcademics.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            isDailyAcademicsMode = false
+            syncVisibilityAndEmptyState()
         }
 
         binding.btnClassFilterDropdown.setOnClickListener { anchor ->
@@ -179,28 +177,15 @@ class ClassroomsFragment : Fragment() {
 
     private fun syncVisibilityAndEmptyState() {
         val b = _binding ?: return
-        val ctx = context ?: return
-        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
-        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
-
-        // Left mode pill styling
-        b.btnModeClasses.setBackgroundResource(if (!isDailyAcademicsMode) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
-        b.btnModeClasses.setTextColor(if (!isDailyAcademicsMode) onInverse else onSurface)
-        b.btnModeDailyAcademics.setBackgroundResource(if (isDailyAcademicsMode) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
-        b.btnModeDailyAcademics.setTextColor(if (isDailyAcademicsMode) onInverse else onSurface)
 
         if (isDailyAcademicsMode) {
-            // Hide classroom filter dropdown when viewing Daily Academics
-            b.btnClassFilterDropdown.visibility = View.GONE
-            b.invitesSection.visibility = View.GONE
-            b.tvEnrolledHeader.visibility = View.GONE
-            b.rvClassrooms.visibility = View.GONE
-            b.emptyClassroomsState.setEmptyVisible(false)
+            // Hide entire Classrooms view and show full-screen Daily Academics view
+            b.classroomsMainContent.visibility = View.GONE
             b.dailyAcademicsContainer.visibility = View.VISIBLE
         } else {
-            b.btnClassFilterDropdown.visibility = View.VISIBLE
-            b.btnClassFilterDropdown.text = "${filterLabels[filterIndex]}  ▾"
             b.dailyAcademicsContainer.visibility = View.GONE
+            b.classroomsMainContent.visibility = View.VISIBLE
+            b.btnClassFilterDropdown.text = "${filterLabels[filterIndex]}  ▾"
 
             b.invitesSection.visibility = if (filterIndex == 0 || filterIndex == 2) View.VISIBLE else View.GONE
             val showEnrolled = filterIndex == 0 || filterIndex == 1
