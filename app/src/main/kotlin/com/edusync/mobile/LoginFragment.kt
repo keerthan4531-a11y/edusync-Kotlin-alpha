@@ -92,6 +92,12 @@ class LoginFragment : Fragment() {
                 binding.btnSignIn.isEnabled = true
                 bindSelectedRoleCopy(selectedRole)
                 result.onSuccess { user ->
+                    EduSyncApp.attachE2eeKeysForUser(requireContext(), user.id)
+                    com.edusync.core.data.remote.E2eeCrypto.publicKeyBase64()?.let { pub ->
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            com.edusync.core.data.remote.EduSyncApiClient.registerPublicKey(pub)
+                        }
+                    }
                     LiveSyncCoordinator.startIfAuthenticated(forceRestartWs = true)
                     LiveSyncCoordinator.syncAllNow()
                     GlassToast.show(requireContext(), "Welcome, ${user.name} (${user.role.displayName})")

@@ -158,6 +158,10 @@ internal object MiniJson {
         private fun readNumber(): Number? {
             val start = pos
             while (pos < s.length && (s[pos].isDigit() || s[pos] in "-+.eE")) pos++
+            if (pos == start) {
+                pos++
+                return null
+            }
             val raw = s.substring(start, pos)
             return raw.toLongOrNull() ?: raw.toDoubleOrNull()
         }

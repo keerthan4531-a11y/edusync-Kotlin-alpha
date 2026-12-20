@@ -290,9 +290,18 @@ class FacultyClassroomDetailFragment : Fragment() {
                 return@showFormSheet false
             }
             val author = SessionRepository.session.value?.name ?: "Faculty"
-            FacultyRepository.postAnnouncement(classroomId, author, msg)
-            renderContent()
-            GlassToast.show(ctx, "Announcement posted")
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRepository.postAnnouncementRemote(classroomId, author, msg)
+                if (!isAdded || _binding == null) return@launch
+                res.onSuccess {
+                    renderContent()
+                    GlassToast.show(requireContext(), "Announcement posted")
+                }.onFailure { err ->
+                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to post announcement" }
+                        ?: "Failed to post announcement"
+                    GlassToast.show(requireContext(), errMsg)
+                }
+            }
             true
         }
     }
@@ -321,10 +330,19 @@ class FacultyClassroomDetailFragment : Fragment() {
                 GlassToast.show(ctx, "Enter valid max marks (1–500)")
                 return@showFormSheet false
             }
-            FacultyRepository.createAssignment(classroomId, title, due, maxMarks)
-            refreshMeta()
-            renderContent()
-            GlassToast.show(ctx, "Assignment created")
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRepository.createAssignmentRemote(classroomId, title, due, maxMarks)
+                if (!isAdded || _binding == null) return@launch
+                res.onSuccess {
+                    refreshMeta()
+                    renderContent()
+                    GlassToast.show(requireContext(), "Assignment created & students notified")
+                }.onFailure { err ->
+                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to create assignment" }
+                        ?: "Failed to create assignment"
+                    GlassToast.show(requireContext(), errMsg)
+                }
+            }
             true
         }
     }
@@ -388,10 +406,19 @@ class FacultyClassroomDetailFragment : Fragment() {
                 GlassToast.show(ctx, "Enter a valid email address")
                 return@showFormSheet false
             }
-            FacultyRepository.addStudentToClassroom(classroomId, name, email, roll)
-            refreshMeta()
-            renderContent()
-            GlassToast.show(ctx, "Enrolled $name")
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRepository.inviteStudentRemote(classroomId, name, email, roll)
+                if (!isAdded || _binding == null) return@launch
+                res.onSuccess {
+                    refreshMeta()
+                    renderContent()
+                    GlassToast.show(requireContext(), "Invite & notification sent to $email")
+                }.onFailure { err ->
+                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to invite student" }
+                        ?: "Failed to invite student"
+                    GlassToast.show(requireContext(), errMsg)
+                }
+            }
             true
         }
     }

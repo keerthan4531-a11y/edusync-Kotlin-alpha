@@ -279,6 +279,117 @@ object FacultyRepository {
     fun assignmentsFor(classroomId: String): List<ClassroomAssignment> =
         _assignments.filter { it.classroomId == classroomId }
 
+    suspend fun createClassroomRemote(
+        name: String,
+        subject: String,
+        description: String
+    ): Result<FacultyClassroom> {
+        if (!EduSyncApiClient.hasToken()) {
+            return Result.success(createClassroom(name, subject, description))
+        }
+        val res = FacultyRemoteApi.createClassroom(name, subject, description)
+        res.onSuccess { created ->
+            synchronized(this) {
+                _classrooms.removeAll { it.id == created.id }
+                _classrooms.add(0, created)
+                emitAll()
+                persist()
+            }
+            syncFromBackend()
+        }
+        return res
+    }
+
+    suspend fun postAnnouncementRemote(
+        classroomId: String,
+        author: String,
+        message: String
+    ): Result<Unit> {
+        if (!EduSyncApiClient.hasToken()) {
+            postAnnouncement(classroomId, author, message)
+            return Result.success(Unit)
+        }
+        val res = FacultyRemoteApi.postAnnouncement(classroomId, message)
+        res.onSuccess {
+            synchronized(this) {
+                _announcements.add(
+                    0,
+                    ClassroomAnnouncement(
+                        id = "an_${System.currentTimeMillis()}",
+                        classroomId = classroomId,
+                        author = author,
+                        message = message,
+                        timestamp = "Just now"
+                    )
+                )
+                emitAll()
+                persist()
+            }
+            runCatching { ClassroomRepository.addAnnouncementFromFaculty(classroomId, message, "Just now") }
+        }
+        return res
+    }
+
+    suspend fun createAssignmentRemote(
+        classroomId: String,
+        title: String,
+        dueDate: String,
+        maxMarks: Int
+    ): Result<Unit> {
+        val safeMarks = maxMarks.coerceIn(10, 500)
+        if (!EduSyncApiClient.hasToken()) {
+            createAssignment(classroomId, title, dueDate, safeMarks)
+            return Result.success(Unit)
+        }
+        val res = FacultyRemoteApi.createAssignment(
+            classroomId = classroomId,
+            title = title,
+            description = title,
+            dueDate = dueDate,
+            maxPoints = safeMarks
+        )
+        res.onSuccess {
+            synchronized(this) {
+                val id = "as_${System.currentTimeMillis()}"
+                _assignments.add(
+                    0,
+                    ClassroomAssignment(
+                        id = id,
+                        classroomId = classroomId,
+                        title = title,
+                        dueDate = dueDate,
+                        maxMarks = safeMarks,
+                        submissionCount = 0
+                    )
+                )
+                val idx = _classrooms.indexOfFirst { it.id == classroomId }
+                if (idx >= 0) {
+                    val c = _classrooms[idx]
+                    _classrooms[idx] = c.copy(assignmentCount = c.assignmentCount + 1)
+                }
+                emitAll()
+                persist()
+            }
+            syncFromBackend()
+        }
+        return res
+    }
+
+    suspend fun inviteStudentRemote(
+        classroomId: String,
+        name: String,
+        email: String,
+        rollNumber: String
+    ): Result<Unit> {
+        if (!EduSyncApiClient.hasToken()) {
+            addStudentToClassroom(classroomId, name, email, rollNumber)
+            return Result.success(Unit)
+        }
+        val res = FacultyRemoteApi.inviteStudent(classroomId, email)
+        res.onSuccess { syncFromBackend() }
+        return res
+    }
+
     @Synchronized
     fun createAssignment(classroomId: String, title: String, dueDate: String, maxMarks: Int) {
         val id = "as_${System.currentTimeMillis()}"
@@ -303,6 +414,17 @@ object FacultyRepository {
         persist()
         runCatching {
             ClassroomRepository.addAssignmentFromFaculty(id, classroomId, title, dueDate, safeMarks)
+        }
+        if (EduSyncApiClient.hasToken()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                FacultyRemoteApi.createAssignment(
+                    classroomId = classroomId,
+                    title = title,
+                    description = title,
+                    dueDate = dueDate,
+                    maxPoints = safeMarks
+                ).onSuccess { syncFromBackend() }
+            }
         }
     }
 
@@ -939,6 +1061,17 @@ object FacultyRepository {
             _classrooms.clear()
             _classrooms.addAll(items)
             _classroomsState.value = _classrooms.toList()
+            val refreshedStudents = mutableListOf<ClassroomStudent>()
+            for (cls in items) {
+                FacultyRemoteApi.fetchClassroomStudents(cls.id).onSuccess { stuList ->
+                    refreshedStudents.addAll(stuList)
+                }
+            }
+            if (items.isNotEmpty()) {
+                _students.clear()
+                _students.addAll(refreshedStudents)
+                _studentsState.value = _students.toList()
+            }
         }
         FacultyRemoteApi.fetchGradingQueue().onSuccess { subs ->
             _submissions.clear()

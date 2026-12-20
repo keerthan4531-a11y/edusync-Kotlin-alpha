@@ -218,6 +218,7 @@ object EduSyncApiClient {
         val enc = java.net.URLEncoder.encode(email.trim(), "UTF-8")
         executeAuthed("GET", "/api/users/public-key?email=$enc", null).mapCatching { root ->
             root.obj("data")?.get("public_key")?.toString()
+                ?.takeUnless { it.isBlank() || it == "null" }
         }
     }
 
@@ -323,24 +324,30 @@ object EduSyncApiClient {
         executeAuthed("GET", "/api/mail", null).mapCatching { root ->
             root.arr("data").map { m ->
                 val senderId = m.str("sender_id")
+                val recipientEmail = m.str("recipient_email")
                 val isSentByMe = senderId == currentUserId
                 val encrypted = m.bool("encrypted")
                 val rawBody = m.str("body")
-                val iv = m["iv"]?.toString()
-                val senderPub = m["sender_pub_key"]?.toString()
-                val finalBody = if (encrypted && !iv.isNullOrBlank() && !senderPub.isNullOrBlank() && !isSentByMe) {
+                val iv = m["iv"]?.toString()?.takeUnless { it.isBlank() || it == "null" }
+                val senderPub = m["sender_pub_key"]?.toString()?.takeUnless { it.isBlank() || it == "null" }
+                val finalBody = if (encrypted && !iv.isNullOrBlank() && !isSentByMe && !senderPub.isNullOrBlank()) {
                     E2eeCrypto.decryptFrom(senderPub, rawBody, iv) ?: "[Encrypted E2EE Message]"
-                } else if (encrypted && isSentByMe) {
-                    "[Encrypted E2EE Message Sent]"
+                } else if (encrypted && !iv.isNullOrBlank() && isSentByMe) {
+                    val recipientPub = fetchPublicKey(recipientEmail).getOrNull()
+                    if (!recipientPub.isNullOrBlank()) {
+                        E2eeCrypto.decryptFrom(recipientPub, rawBody, iv) ?: "[Encrypted E2EE Message Sent]"
+                    } else {
+                        "[Encrypted E2EE Message Sent]"
+                    }
                 } else {
                     rawBody
                 }
                 val starredBy = (m["starred_by"] as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
                 val trashedBy = (m["trashed_by"] as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
                 MailItem(
-                    id = m.str("_id"),
+                    id = m.str("_id").ifBlank { m.str("id") },
                     sender = MailUser(senderId, m.str("sender_name"), m.str("sender_email")),
-                    recipient = MailUser(m.str("recipient_id"), m.str("recipient_name"), m.str("recipient_email")),
+                    recipient = MailUser(m.str("recipient_id"), m.str("recipient_name"), recipientEmail),
                     subject = m.str("subject"),
                     body = finalBody,
                     isRead = isSentByMe || m.bool("read_by_recipient"),

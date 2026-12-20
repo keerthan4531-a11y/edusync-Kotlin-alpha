@@ -5,8 +5,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
+import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.faculty.common.FacultyUiHelpers
 import com.edusync.feature.faculty.databinding.BottomSheetCreateClassroomBinding
@@ -56,10 +58,23 @@ class CreateClassroomBottomSheet(
                 GlassToast.show(requireContext(), "Enter classroom name & subject")
                 return@setOnClickListener
             }
-            val created = FacultyRepository.createClassroom(name, subject, desc)
-            GlassToast.show(requireContext(), "Created ${created.name} (${created.code})")
-            onCreated()
-            dismiss()
+            binding.btnCreate.isEnabled = false
+            binding.btnCreate.text = "Creating..."
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRepository.createClassroomRemote(name, subject, desc)
+                if (!isAdded || _binding == null) return@launch
+                binding.btnCreate.isEnabled = true
+                binding.btnCreate.text = "Create Classroom"
+                res.onSuccess { created ->
+                    GlassToast.show(requireContext(), "Created ${created.name} (${created.code})")
+                    onCreated()
+                    dismiss()
+                }.onFailure { err ->
+                    val msg = err.message?.substringAfter(": ")?.ifBlank { "Failed to create classroom" }
+                        ?: "Failed to create classroom"
+                    GlassToast.show(requireContext(), msg)
+                }
+            }
         }
     }
 

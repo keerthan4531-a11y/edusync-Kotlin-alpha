@@ -24,8 +24,10 @@ import androidx.core.view.updatePadding
 import androidx.core.widget.NestedScrollView
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
-import androidx.recyclerview.widget.RecyclerView
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.remote.AppConfigStore
 import com.edusync.core.designsystem.ThemeManager
@@ -205,52 +207,58 @@ class MainActivity : AppCompatActivity() {
 
         binding.introOverlay.post {
             lifecycleScope.launch {
-                SessionRepository.session
-                    .distinctUntilChangedBy { it?.name }
-                    .collect { session ->
-                        if (session != null) {
-                            binding.tvControlInitials.text = initialsFor(session.name)
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    SessionRepository.session
+                        .distinctUntilChangedBy { it?.name }
+                        .collect { session ->
+                            if (session != null) {
+                                binding.tvControlInitials.text = initialsFor(session.name)
+                            }
                         }
-                    }
+                }
             }
             lifecycleScope.launch {
-                SessionRepository.session
-                    .distinctUntilChangedBy { it?.id to it?.role }
-                    .collect { session ->
-                        if (session == null) {
-                            isRestoringActivity = false
-                            renderedRole = null
-                            binding.topBarWrapper.visibility = View.GONE
-                            binding.bottomDockRow.visibility = View.GONE
-                            binding.navLens.dismiss()
-                            commitFluidPage(
-                                fragment = LoginFragment(),
-                                clearBackStack = true
-                            )
-                        } else {
-                            val keepRestored = isRestoringActivity &&
-                                supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
-                            isRestoringActivity = false
-                            binding.topBarWrapper.visibility = View.VISIBLE
-                            binding.bottomDockRow.visibility = View.VISIBLE
-                            binding.btnTopMail.visibility = if (session.role == UserRole.STUDENT) View.VISIBLE else View.GONE
-                            binding.tvControlInitials.text = initialsFor(session.name)
-                            if (!keepRestored) {
-                                selectedTabIndex = 0
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    SessionRepository.session
+                        .distinctUntilChangedBy { it?.id to it?.role }
+                        .collect { session ->
+                            if (session == null) {
+                                isRestoringActivity = false
+                                renderedRole = null
+                                binding.topBarWrapper.visibility = View.GONE
+                                binding.bottomDockRow.visibility = View.GONE
+                                binding.navLens.dismiss()
+                                commitFluidPage(
+                                    fragment = LoginFragment(),
+                                    clearBackStack = true
+                                )
+                            } else {
+                                EduSyncApp.attachE2eeKeysForUser(this@MainActivity, session.id)
+                                val keepRestored = isRestoringActivity &&
+                                    supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
+                                isRestoringActivity = false
+                                binding.topBarWrapper.visibility = View.VISIBLE
+                                binding.bottomDockRow.visibility = View.VISIBLE
+                                // Campus Mail is available to all authenticated roles (Student, Faculty, HOD, AI Admin).
+                                binding.btnTopMail.visibility = View.VISIBLE
+                                binding.tvControlInitials.text = initialsFor(session.name)
+                                if (!keepRestored) {
+                                    selectedTabIndex = 0
+                                }
+                                buildBottomNavTabs(session)
+                                syncTopBarBackVisibility()
+                                if (!keepRestored) {
+                                    openTab(session, 0)
+                                }
+                                requestNotificationPermissionIfNeeded()
+                                if (pendingOpenNotifications) {
+                                    pendingOpenNotifications = false
+                                    openNotifications()
+                                }
                             }
-                            buildBottomNavTabs(session)
-                            syncTopBarBackVisibility()
-                            if (!keepRestored) {
-                                openTab(session, 0)
-                            }
-                            requestNotificationPermissionIfNeeded()
-                            if (pendingOpenNotifications) {
-                                pendingOpenNotifications = false
-                                openNotifications()
-                            }
+                            binding.introOverlay.markAppReady()
                         }
-                        binding.introOverlay.markAppReady()
-                    }
+                }
             }
         }
     }
@@ -514,8 +522,10 @@ class MainActivity : AppCompatActivity() {
         addToBackStackName: String? = null,
         clearBackStack: Boolean = false
     ) {
+        if (isFinishing || isDestroyed) return
         Motion.frostIn(binding.fragmentContainer)
-        if (clearBackStack) {
+        val stateSaved = supportFragmentManager.isStateSaved
+        if (clearBackStack && !stateSaved) {
             supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         }
         val transaction = supportFragmentManager.beginTransaction()
@@ -524,7 +534,11 @@ class MainActivity : AppCompatActivity() {
         if (addToBackStackName != null) {
             transaction.addToBackStack(addToBackStackName)
         }
-        transaction.commit()
+        if (stateSaved) {
+            transaction.commitAllowingStateLoss()
+        } else {
+            transaction.commit()
+        }
     }
 
     private fun animateSplashReveal() {

@@ -88,13 +88,7 @@ class MailFragment : Fragment() {
         }
 
         binding.ptrMail.setOnRefreshListener {
-            refreshList()
-            binding.ptrMail.postDelayed({
-                if (_binding != null && isAdded) {
-                    binding.ptrMail.finishRefreshing()
-                    GlassToast.show(requireContext(), "Inbox synced")
-                }
-            }, 380L)
+            syncMails(showToast = true)
         }
 
         binding.btnComposeMail.setOnClickListener {
@@ -118,6 +112,28 @@ class MailFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 MailAndNotifRepository.mails.collect { refreshList() }
+            }
+        }
+
+        // Always fetch latest mails from backend on open.
+        syncMails(showToast = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        syncMails(showToast = false)
+    }
+
+    private fun syncMails(showToast: Boolean) {
+        if (!isAdded || _binding == null) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = MailAndNotifRepository.syncFromBackend()
+            if (_binding == null || !isAdded) return@launch
+            binding.ptrMail.finishRefreshing()
+            refreshList()
+            if (showToast) {
+                val msg = if (result.isSuccess) "Inbox synced" else "Could not sync inbox"
+                GlassToast.show(requireContext(), msg)
             }
         }
     }

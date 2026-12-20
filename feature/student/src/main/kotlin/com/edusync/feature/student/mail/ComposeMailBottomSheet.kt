@@ -5,7 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.MailAndNotifRepository
+import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.feature.student.common.StudentSheetHelper
 import com.edusync.feature.student.common.StudentUiLogic
@@ -50,9 +52,22 @@ class ComposeMailBottomSheet : BottomSheetDialogFragment() {
                 GlassToast.show(requireContext(), "Enter a valid recipient email address")
                 return@setOnClickListener
             }
-            MailAndNotifRepository.sendMail(to, subject, body)
-            GlassToast.show(requireContext(), "Mail sent!")
-            dismiss()
+            binding.btnSendMail.isEnabled = false
+            binding.btnSendMail.text = "Sending..."
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = MailAndNotifRepository.sendMailRemote(to, subject, body)
+                if (!isAdded || _binding == null) return@launch
+                binding.btnSendMail.isEnabled = true
+                binding.btnSendMail.text = "Send"
+                res.onSuccess {
+                    GlassToast.show(requireContext(), "Mail sent!")
+                    dismiss()
+                }.onFailure { err ->
+                    val msg = err.message?.substringAfter(": ")?.ifBlank { "Failed to send mail" }
+                        ?: "Failed to send mail"
+                    GlassToast.show(requireContext(), msg)
+                }
+            }
         }
     }
 

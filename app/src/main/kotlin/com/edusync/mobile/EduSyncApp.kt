@@ -106,20 +106,32 @@ class EduSyncApp : Application() {
     }
 
     private fun attachE2eeKeys() {
-        val prefs = getSharedPreferences("edusync_e2ee_keys", MODE_PRIVATE)
-        E2eeCrypto.attachOrGenerateKeys(
-            load = {
-                val pub = prefs.getString("pub", "").orEmpty()
-                val priv = prefs.getString("priv", "").orEmpty()
-                if (pub.isNotBlank() && priv.isNotBlank()) E2eeKeyPair(pub, priv) else null
-            },
-            save = { pair ->
-                prefs.edit()
-                    .putString("pub", pair.publicKeyB64)
-                    .putString("priv", pair.privateKeyB64)
-                    .apply()
-            }
-        )
+        val userKey = SessionRepository.session.value?.id?.takeIf { it.isNotBlank() } ?: "default"
+        attachE2eeKeysForUser(this, userKey)
+    }
+
+    companion object {
+        /**
+         * Stores ECDH keypairs per user ID so testing/switching multiple accounts on the same
+         * device never overwrites another user's E2EE private key.
+         */
+        fun attachE2eeKeysForUser(context: android.content.Context, userKey: String) {
+            val prefs = context.getSharedPreferences("edusync_e2ee_keys", MODE_PRIVATE)
+            val safeKey = userKey.replace(Regex("[^a-zA-Z0-9_-]"), "_").ifBlank { "default" }
+            E2eeCrypto.attachOrGenerateKeys(
+                load = {
+                    val pub = prefs.getString("pub_$safeKey", "").orEmpty()
+                    val priv = prefs.getString("priv_$safeKey", "").orEmpty()
+                    if (pub.isNotBlank() && priv.isNotBlank()) E2eeKeyPair(pub, priv) else null
+                },
+                save = { pair ->
+                    prefs.edit()
+                        .putString("pub_$safeKey", pair.publicKeyB64)
+                        .putString("priv_$safeKey", pair.privateKeyB64)
+                        .apply()
+                }
+            )
+        }
     }
 
     private fun attachAuthTokens() {

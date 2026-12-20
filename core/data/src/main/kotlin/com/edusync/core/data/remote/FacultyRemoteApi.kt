@@ -1,5 +1,6 @@
 package com.edusync.core.data.remote
 
+import com.edusync.core.model.ClassroomStudent
 import com.edusync.core.model.FacultyClassroom
 import com.edusync.core.model.FacultySubmission
 import kotlinx.coroutines.Dispatchers
@@ -89,6 +90,48 @@ object FacultyRemoteApi {
                 "/api/faculty/classrooms/$classroomId/announcements",
                 body
             ).map { }
+        }
+
+    suspend fun createAssignment(
+        classroomId: String,
+        title: String,
+        description: String,
+        dueDate: String,
+        maxPoints: Int
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "title" to title.trim(),
+            "description" to description.trim().ifBlank { title.trim() },
+            "due_date" to dueDate.trim(),
+            "max_points" to maxPoints.coerceIn(10, 500),
+            "xp_reward" to 75,
+            "coin_reward" to 40
+        )
+        EduSyncApiClient.executeAuthed(
+            "POST",
+            "/api/faculty/classrooms/$classroomId/assignments",
+            body
+        ).map { }
+    }
+
+    suspend fun fetchClassroomStudents(classroomId: String): Result<List<ClassroomStudent>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.executeAuthed(
+                "GET",
+                "/api/faculty/classrooms/$classroomId/students",
+                null
+            ).mapCatching { root ->
+                root.arr("data").map { st ->
+                    ClassroomStudent(
+                        id = st.str("id").ifBlank { st.str("_id") },
+                        classroomId = classroomId,
+                        name = st.str("name"),
+                        email = st.str("email"),
+                        rollNumber = st.str("department").ifBlank { "STU" },
+                        attendancePercent = 100
+                    )
+                }
+            }
         }
 
     suspend fun gradeSubmission(

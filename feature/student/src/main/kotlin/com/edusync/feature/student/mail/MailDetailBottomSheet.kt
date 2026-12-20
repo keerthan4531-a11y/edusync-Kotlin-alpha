@@ -57,9 +57,10 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
             } else {
                 "Re: ${mail.subject}"
             }
+            val replyTarget = if (mail.isSentByMe) mail.recipient.email else mail.sender.email
             dismiss()
             ComposeMailBottomSheet.newInstance(
-                to = mail.sender.email,
+                to = replyTarget,
                 subject = replySubject
             ).show(fm, "compose_reply")
         }

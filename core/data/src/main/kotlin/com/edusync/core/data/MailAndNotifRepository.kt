@@ -151,6 +151,16 @@ object MailAndNotifRepository {
         }
     }
 
+    suspend fun sendMailRemote(recipientEmail: String, subject: String, body: String): Result<Unit> {
+        if (!EduSyncApiClient.hasToken()) {
+            sendMail(recipientEmail, subject, body)
+            return Result.success(Unit)
+        }
+        val res = EduSyncApiClient.sendMail(recipientEmail, subject, body)
+        res.onSuccess { syncFromBackend() }
+        return res
+    }
+
     fun sendMail(recipientEmail: String, subject: String, body: String) {
         val currentUser = SessionRepository.session.value
         val senderUser = if (currentUser != null) {
@@ -215,16 +225,21 @@ object MailAndNotifRepository {
 
     suspend fun syncFromBackend(): Result<Unit> {
         if (!EduSyncApiClient.hasToken()) return Result.success(Unit)
-        val userId = SessionRepository.session.value?.id.orEmpty()
-        if (userId.isNotBlank()) {
+        var userId = SessionRepository.session.value?.id.orEmpty()
+        if (userId.isBlank()) {
+            userId = EduSyncApiClient.fetchMe().getOrNull()?.id.orEmpty()
+        }
+        val mailRes = if (userId.isNotBlank()) {
             EduSyncApiClient.fetchMails(userId).onSuccess { _mails.value = it }
+        } else {
+            Result.success(emptyList())
         }
         val notifResult = EduSyncApiClient.fetchNotifications().onSuccess { fetched ->
             _notifications.value = fetched
             emitNewlyArrivedAlerts(fetched)
         }
         persist()
-        return notifResult.map { }
+        return if (notifResult.isFailure) notifResult.map { } else mailRes.map { }
     }
 
     private fun emitNewlyArrivedAlerts(fetched: List<NotificationItem>) {
