@@ -145,6 +145,23 @@ EduSync/
 
 ---
 
+## 🔐 Security & Persistent Session Architecture
+
+EduSync uses a **lightweight, zero-bloat, Instagram/Facebook-style persistent authentication & security stack** across both the Rust backend (`backend/`) and the Android app (`app/`, `core/data/`):
+
+- **HttpOnly Persistent Session Cookies (`backend/src/core/cookie.rs`):**
+  - Refresh tokens are issued in hardened `edusync_refresh` cookies (`HttpOnly; Secure; SameSite=Lax; Path=/api/auth`) on register, login, and refresh — protecting against XSS and CSRF while keeping users signed in automatically across app/browser restarts.
+- **Short-Lived Access JWT + Refresh Token Rotation + JTI Revocation:**
+  - Access JWTs are short-lived and silently refreshed in the background (`EduSyncApiClient`). Revoked token IDs (`jti`) are persisted in MongoDB (`revoked_tokens`) on logout.
+- **Android Keystore Hardware-Backed AES-256-GCM (`AndroidKeystoreSessionStore.kt`):**
+  - Tokens on Android are encrypted with a non-exportable 256-bit key stored inside the **Android Keystore / TEE** using `AES/GCM/NoPadding` with a fresh random 12-byte IV per write and 128-bit authentication tag (with automatic migration from legacy plaintext preferences).
+- **Multi-Device Session Registry (`user_sessions`):**
+  - Every login is tracked by device label and last-seen timestamp via `GET /api/auth/sessions`, `DELETE /api/auth/sessions/:session_id`, and `POST /api/auth/sessions/revoke-all` — wired directly into the **Active Sessions & Devices** bottom sheet in Profile (`ActiveSessionsBottomSheet.kt`).
+- **Additional Core Protections:**
+  - **Argon2id** password hashing, **4-Role RBAC** (`STUDENT`, `FACULTY`, `HOD`, `AI_ADMIN`), **HMAC-SHA256** verifiable Stage Certificates (`core/crypto.rs`), per-user **ECDH E2EE** mail keys (`E2eeCrypto.kt`), rate limiting, and audit logging (`audit_logs`).
+
+---
+
 ## 🚀 Build & Run
 
 ```bash
