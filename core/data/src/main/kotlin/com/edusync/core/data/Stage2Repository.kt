@@ -1,6 +1,15 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.RemoteCodeRunHistoryItem
+import com.edusync.core.data.remote.RemoteStage2CodeRunResult
+import com.edusync.core.data.remote.RemoteCodingChallenge
+import com.edusync.core.data.remote.ShopAndCertRemoteApi
+import com.edusync.core.data.remote.Stage2RemoteApi
 import com.edusync.core.model.BugChallenge
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.edusync.core.model.CodePuzzleItem
 import com.edusync.core.model.CodingChallenge
 import com.edusync.core.model.CodingShopItem
@@ -288,6 +297,34 @@ object Stage2Repository {
     private val _chestClaimed = MutableStateFlow(false)
     val chestClaimed: StateFlow<Boolean> = _chestClaimed.asStateFlow()
 
+    private val _remoteChallenges = MutableStateFlow<List<RemoteCodingChallenge>>(emptyList())
+    val remoteChallenges: StateFlow<List<RemoteCodingChallenge>> = _remoteChallenges.asStateFlow()
+
+    private val _runHistory = MutableStateFlow<List<RemoteCodeRunHistoryItem>>(emptyList())
+    val runHistory: StateFlow<List<RemoteCodeRunHistoryItem>> = _runHistory.asStateFlow()
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        Stage2RemoteApi.fetchChallenges().onSuccess { _remoteChallenges.value = it }
+        Stage2RemoteApi.fetchRunHistory().onSuccess { _runHistory.value = it }
+    }
+
+    suspend fun runCodeLive(
+        language: String,
+        sourceCode: String,
+        stdin: String? = null,
+        challengeId: String? = null
+    ): Result<RemoteStage2CodeRunResult> {
+        val result = Stage2RemoteApi.executeCode(language, sourceCode, stdin, challengeId)
+        result.onSuccess { res ->
+            Stage2RemoteApi.fetchRunHistory().onSuccess { _runHistory.value = it }
+            if (res.xpAwarded > 0) {
+                SessionRepository.restoreRemoteSessionIfPresent()
+            }
+        }
+        return result
+    }
+
     private var saveStore: ((String) -> Unit)? = null
 
     @Synchronized
@@ -305,6 +342,12 @@ object Stage2Repository {
         if (!SessionRepository.spendCoins(item.cost)) return "Not enough coins (need ${item.cost})"
         _shopItems.value = _shopItems.value.map { if (it.id == itemId) it.copy(owned = true) else it }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                ShopAndCertRemoteApi.purchaseShopItem(itemId)
+                    .onSuccess { SessionRepository.restoreRemoteSessionIfPresent() }
+            }
+        }
         return "Purchased ${item.name}!"
     }
 

@@ -96,6 +96,8 @@ class EduSyncApp : Application() {
                 StudentRepository.syncFromBackend()
                 ClassroomRepository.syncFromBackend()
                 MailAndNotifRepository.syncFromBackend()
+                Stage1Repository.syncFromBackend()
+                Stage2Repository.syncFromBackend()
                 Stage3Repository.syncFromBackend()
                 Stage4Repository.syncFromBackend()
                 FacultyRepository.syncFromBackend()

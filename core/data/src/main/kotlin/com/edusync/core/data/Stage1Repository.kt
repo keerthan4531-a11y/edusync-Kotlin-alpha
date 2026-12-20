@@ -1,6 +1,12 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.RemoteStage1Challenge
+import com.edusync.core.data.remote.Stage1RemoteApi
 import com.edusync.core.model.ListeningDirectionItem
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.edusync.core.model.ListeningGapItem
 import com.edusync.core.model.ListeningToneItem
 import com.edusync.core.model.ReadingChallenge
@@ -212,6 +218,40 @@ object Stage1Repository {
         persist()
     }
 
+    private val _remoteChallenges = MutableStateFlow<List<RemoteStage1Challenge>>(emptyList())
+    val remoteChallenges: StateFlow<List<RemoteStage1Challenge>> = _remoteChallenges.asStateFlow()
+
+    suspend fun syncFromBackend() {
+        if (!EduSyncApiClient.hasToken()) return
+        Stage1RemoteApi.fetchChallenges().onSuccess { list ->
+            _remoteChallenges.value = list
+        }
+        Stage1RemoteApi.fetchVocab().onSuccess { remoteWords ->
+            if (remoteWords.isNotEmpty()) {
+                val masteryByWord = remoteWords.associateBy { it.word.lowercase() }
+                _vocabWords.value = _vocabWords.value.map { local ->
+                    val r = masteryByWord[local.word.lowercase()]
+                    if (r != null) local.copy(seen = maxOf(local.seen, r.masteryLevel), correct = maxOf(local.correct, r.masteryLevel)) else local
+                }
+                persist()
+            }
+        }
+    }
+
+    suspend fun submitChallengeToBackend(
+        challengeId: String,
+        kind: String,
+        answer: String,
+        selectedIndex: Int? = null
+    ) {
+        if (!EduSyncApiClient.hasToken()) return
+        Stage1RemoteApi.submitChallenge(challengeId, kind, answer, selectedIndex).onSuccess { res ->
+            if (res.xpAwarded > 0) {
+                SessionRepository.restoreRemoteSessionIfPresent()
+            }
+        }
+    }
+
     fun recordStage1Completion(difficulty: Stage1Difficulty, xp: Int, coins: Int) {
         SessionRepository.awardXpAndCoins(xp, coins)
         val challengeKey = when (difficulty) {
@@ -220,6 +260,16 @@ object Stage1Repository {
             Stage1Difficulty.HARD -> "hard"
         }
         StudentRepository.completeDailyChallenge(challengeKey)
+        if (EduSyncApiClient.hasToken()) {
+            val remoteId = when (difficulty) {
+                Stage1Difficulty.EASY -> "read-easy"
+                Stage1Difficulty.MEDIUM -> "read-med"
+                Stage1Difficulty.HARD -> "read-hard"
+            }
+            CoroutineScope(Dispatchers.IO).launch {
+                submitChallengeToBackend(remoteId, "reading", difficulty.name.lowercase(), null)
+            }
+        }
     }
 
     fun deleteWord(id: String) {
@@ -228,8 +278,10 @@ object Stage1Repository {
     }
 
     fun updateWordMastery(id: String, flagged: Boolean? = null, correctIncrement: Boolean? = null) {
+        var matchedWord: String? = null
         _vocabWords.value = _vocabWords.value.map { w ->
             if (w.id == id) {
+                matchedWord = w.word
                 w.copy(
                     flagged = flagged ?: w.flagged,
                     seen = if (correctIncrement != null) w.seen + 1 else w.seen,
@@ -238,6 +290,12 @@ object Stage1Repository {
             } else w
         }
         persist()
+        val wName = matchedWord
+        if (correctIncrement != null && wName != null && EduSyncApiClient.hasToken()) {
+            CoroutineScope(Dispatchers.IO).launch {
+                Stage1RemoteApi.updateVocab(wName, correctIncrement)
+            }
+        }
     }
 
     fun appendChatMessage(isUser: Boolean, content: String): String {
