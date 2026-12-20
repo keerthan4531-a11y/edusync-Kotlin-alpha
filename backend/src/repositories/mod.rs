@@ -22,6 +22,7 @@ pub mod stage2_repo;
 pub mod stage3_repo;
 pub mod stage4_repo;
 pub mod storage_repo;
+pub mod student_academics_repo;
 pub mod student_repo;
 pub mod telemetry_repo;
 pub mod token_repo;

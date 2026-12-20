@@ -28,6 +28,7 @@ pub mod stage3;
 pub mod stage4;
 pub mod storage;
 pub mod student;
+pub mod student_academics;
 pub mod users;
 
 use axum::Router;
@@ -41,6 +42,7 @@ pub fn build_router() -> Router<AppState> {
         .merge(users::router())
         .merge(credits::router())
         .merge(student::router())
+        .merge(student_academics::router())
         .merge(classrooms::router())
         .merge(mail::router())
         .merge(notifications::router())

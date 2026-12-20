@@ -19,4 +19,5 @@ pub mod stage3;
 pub mod stage4;
 pub mod storage;
 pub mod student;
+pub mod student_academics;
 pub mod user;

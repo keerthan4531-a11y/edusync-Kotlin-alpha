@@ -83,6 +83,11 @@ class ProfileFragment : Fragment() {
             open(LearningPathFragment(), "learning_path")
         }
 
+        binding.btnOpenAcademics.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            StudentAcademicsBottomSheet().show(childFragmentManager, "student_academics")
+        }
+
         binding.btnOpenShopCerts.setOnClickListener {
             Haptics.nav(it, dragging = false)
             ShopAndCertBottomSheet().show(childFragmentManager, "shop_and_certs")
@@ -117,6 +122,7 @@ class ProfileFragment : Fragment() {
             binding.btnEditProfile,
             binding.btnOpenNotifications,
             binding.btnOpenLearningPath,
+            binding.btnOpenAcademics,
             binding.btnOpenShopCerts,
             binding.btnOpenCampusExtras,
             binding.btnChangePassword,

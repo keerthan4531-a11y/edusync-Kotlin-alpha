@@ -23,4 +23,5 @@ pub mod stage2_service;
 pub mod stage3_service;
 pub mod stage4_service;
 pub mod storage_service;
+pub mod student_academics_service;
 pub mod user_service;
