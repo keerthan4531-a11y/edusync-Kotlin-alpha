@@ -1,7 +1,6 @@
 use mongodb::Database;
 use uuid::Uuid;
 
-use crate::config::constants::level_for_xp;
 use crate::core::{error::AppError, time::now_utc};
 use crate::models::classroom::{
     AnnouncementDoc, AssignmentDoc, ClassroomDoc, ClassroomDto, ClassroomInviteDoc,
@@ -9,11 +8,10 @@ use crate::models::classroom::{
     CreateAssignmentRequest, CreateClassroomRequest, CreateMaterialRequest, GradeSubmissionRequest,
     InviteStudentRequest, SendClassroomMessageRequest, SubmissionDoc, SubmitAssignmentRequest,
 };
-use crate::models::mail_notif::{MailDoc, NotificationDoc};
 use crate::repositories::{
-    assignment_repo::AssignmentRepo, classroom_repo::ClassroomRepo, mail_repo::MailRepo,
-    notif_repo::NotifRepo, user_repo::UserRepo,
+    assignment_repo::AssignmentRepo, classroom_repo::ClassroomRepo, user_repo::UserRepo,
 };
+use crate::services::classroom_social_service::{ClassroomEventNotice, ClassroomSocialService};
 use crate::services::gamification_service::GamificationService;
 use crate::ws::hub::{WsEvent, WsHub};
 
@@ -102,54 +100,30 @@ impl ClassroomService {
 
         ClassroomRepo::enroll_student(db, &cls.id, student_id).await?;
         if let Ok(Some(student)) = UserRepo::find_by_id(db, student_id).await {
-            let now = now_utc();
-            let _ = NotifRepo::insert(
+            ClassroomSocialService::notify_event(
                 db,
-                &NotificationDoc {
-                    id: format!("n-{}", Uuid::new_v4()),
-                    user_id: cls.faculty_id.clone(),
-                    title: format!("Student Joined: {}", cls.name),
-                    body: format!("{} ({}) joined your classroom ({})", student.name, student.email, cls.code),
-                    category: "classroom".to_string(),
-                    is_read: false,
-                    created_at: now,
-                },
-            )
-            .await;
-            let _ = MailRepo::insert(
-                db,
-                &MailDoc {
-                    id: format!("m-{}", Uuid::new_v4()),
-                    sender_id: student.id.clone(),
-                    sender_name: student.name.clone(),
-                    sender_email: student.email.clone(),
-                    recipient_id: cls.faculty_id.clone(),
-                    recipient_name: cls.faculty_name.clone(),
-                    recipient_email: cls.faculty_email.clone(),
-                    subject: format!("Student Joined {}", cls.name),
-                    body: format!(
+                ws_hub,
+                ClassroomEventNotice {
+                    sender_id: &student.id,
+                    sender_name: &student.name,
+                    sender_email: &student.email,
+                    recipient_id: &cls.faculty_id,
+                    recipient_name: &cls.faculty_name,
+                    recipient_email: &cls.faculty_email,
+                    notif_title: format!("Student Joined: {}", cls.name),
+                    notif_message: format!(
+                        "{} ({}) joined your classroom ({})",
+                        student.name, student.email, cls.code
+                    ),
+                    mail_subject: format!("Student Joined {}", cls.name),
+                    mail_body: format!(
                         "{} ({}) has joined your classroom {} (Code: {}).",
                         student.name, student.email, cls.name, cls.code
                     ),
-                    encrypted: false,
-                    iv: None,
-                    sender_pub_key: None,
-                    read_by_recipient: false,
-                    starred_by: Vec::new(),
-                    trashed_by: Vec::new(),
-                    created_at: now,
+                    ws_payload: serde_json::json!({ "classroom_id": cls.id }),
                 },
             )
             .await;
-            ws_hub
-                .send_to_user(
-                    &cls.faculty_id,
-                    WsEvent {
-                        event_type: "MAIL_NEW".to_string(),
-                        payload: serde_json::json!({ "classroom_id": cls.id }),
-                    },
-                )
-                .await;
         }
         let updated = ClassroomRepo::find_by_id(db, &cls.id)
             .await?
@@ -182,54 +156,27 @@ impl ClassroomService {
             UserRepo::find_by_id(db, student_id).await,
         ) {
             let status_word = if accept { "accepted" } else { "declined" };
-            let now = now_utc();
-            let _ = NotifRepo::insert(
+            ClassroomSocialService::notify_event(
                 db,
-                &NotificationDoc {
-                    id: format!("n-{}", Uuid::new_v4()),
-                    user_id: cls.faculty_id.clone(),
-                    title: format!("Invite {}: {}", status_word, cls.name),
-                    body: format!("{} {} your classroom invite.", student.name, status_word),
-                    category: "classroom".to_string(),
-                    is_read: false,
-                    created_at: now,
-                },
-            )
-            .await;
-            let _ = MailRepo::insert(
-                db,
-                &MailDoc {
-                    id: format!("m-{}", Uuid::new_v4()),
-                    sender_id: student.id.clone(),
-                    sender_name: student.name.clone(),
-                    sender_email: student.email.clone(),
-                    recipient_id: cls.faculty_id.clone(),
-                    recipient_name: cls.faculty_name.clone(),
-                    recipient_email: cls.faculty_email.clone(),
-                    subject: format!("Classroom Invite {}: {}", status_word, cls.name),
-                    body: format!(
+                ws_hub,
+                ClassroomEventNotice {
+                    sender_id: &student.id,
+                    sender_name: &student.name,
+                    sender_email: &student.email,
+                    recipient_id: &cls.faculty_id,
+                    recipient_name: &cls.faculty_name,
+                    recipient_email: &cls.faculty_email,
+                    notif_title: format!("Invite {}: {}", status_word, cls.name),
+                    notif_message: format!("{} {} your classroom invite.", student.name, status_word),
+                    mail_subject: format!("Classroom Invite {}: {}", status_word, cls.name),
+                    mail_body: format!(
                         "{} ({}) {} your invitation to join {}.",
                         student.name, student.email, status_word, cls.name
                     ),
-                    encrypted: false,
-                    iv: None,
-                    sender_pub_key: None,
-                    read_by_recipient: false,
-                    starred_by: Vec::new(),
-                    trashed_by: Vec::new(),
-                    created_at: now,
+                    ws_payload: serde_json::json!({ "classroom_id": cls.id }),
                 },
             )
             .await;
-            ws_hub
-                .send_to_user(
-                    &cls.faculty_id,
-                    WsEvent {
-                        event_type: "MAIL_NEW".to_string(),
-                        payload: serde_json::json!({ "classroom_id": cls.id }),
-                    },
-                )
-                .await;
         }
         Ok(())
     }
@@ -241,53 +188,14 @@ impl ClassroomService {
         classroom_id: &str,
         req: CreateAnnouncementRequest,
     ) -> Result<AnnouncementDoc, AppError> {
-        let msg = req.message.trim();
-        if msg.is_empty() {
-            return Err(AppError::BadRequest("Announcement cannot be empty".to_string()));
-        }
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != faculty_id {
-            return Err(AppError::Forbidden(
-                "Only the classroom faculty can post announcements".to_string(),
-            ));
-        }
-
-        let ann = AnnouncementDoc {
-            id: format!("ann-{}", Uuid::new_v4()),
-            classroom_id: classroom_id.to_string(),
-            author_id: faculty_id.to_string(),
-            author_name: cls.faculty_name,
-            message: msg.to_string(),
-            created_at: now_utc(),
-        };
-        ClassroomRepo::insert_announcement(db, &ann).await?;
-
-        for stu_id in &cls.student_ids {
-            ws_hub
-                .send_to_user(
-                    stu_id,
-                    WsEvent {
-                        event_type: "ANNOUNCEMENT_NEW".to_string(),
-                        payload: serde_json::json!({
-                            "classroom_id": classroom_id,
-                            "message": ann.message
-                        }),
-                    },
-                )
-                .await;
-        }
-        Ok(ann)
+        ClassroomSocialService::post_announcement(db, ws_hub, faculty_id, classroom_id, req).await
     }
 
     pub async fn list_announcements_for_student(
         db: &Database,
         student_id: &str,
     ) -> Result<Vec<AnnouncementDoc>, AppError> {
-        let classes = ClassroomRepo::list_for_student(db, student_id).await?;
-        let ids: Vec<String> = classes.into_iter().map(|c| c.id).collect();
-        ClassroomRepo::list_announcements(db, &ids).await
+        ClassroomSocialService::list_announcements_for_student(db, student_id).await
     }
 
     pub async fn create_assignment(
@@ -402,26 +310,7 @@ impl ClassroomService {
         faculty_id: &str,
         classroom_id: &str,
     ) -> Result<Vec<ClassroomStudentDto>, AppError> {
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != faculty_id {
-            return Err(AppError::Forbidden("Not your classroom".to_string()));
-        }
-        let mut students = Vec::new();
-        for sid in &cls.student_ids {
-            if let Some(u) = UserRepo::find_by_id(db, sid).await? {
-                students.push(ClassroomStudentDto {
-                    id: u.id,
-                    name: u.name,
-                    email: u.email,
-                    department: u.department_name,
-                    xp: u.xp,
-                    level: level_for_xp(u.xp),
-                });
-            }
-        }
-        Ok(students)
+        ClassroomSocialService::list_students(db, faculty_id, classroom_id).await
     }
 
     pub async fn invite_student(
@@ -456,58 +345,30 @@ impl ClassroomService {
         };
         ClassroomRepo::insert_invite(db, &invite).await?;
 
-        let _ = NotifRepo::insert(
+        ClassroomSocialService::notify_event(
             db,
-            &NotificationDoc {
-                id: format!("n-{}", Uuid::new_v4()),
-                user_id: student.id.clone(),
-                title: format!("Classroom Invite: {}", cls.name),
-                body: format!(
+            ws_hub,
+            ClassroomEventNotice {
+                sender_id: &cls.faculty_id,
+                sender_name: &cls.faculty_name,
+                sender_email: &cls.faculty_email,
+                recipient_id: &student.id,
+                recipient_name: &student.name,
+                recipient_email: &student.email,
+                notif_title: format!("Classroom Invite: {}", cls.name),
+                notif_message: format!(
                     "{} invited you to join {} (Code: {})",
                     cls.faculty_name, cls.name, cls.code
                 ),
-                category: "classroom".to_string(),
-                is_read: false,
-                created_at: now,
-            },
-        )
-        .await;
-
-        let _ = MailRepo::insert(
-            db,
-            &MailDoc {
-                id: format!("m-{}", Uuid::new_v4()),
-                sender_id: cls.faculty_id.clone(),
-                sender_name: cls.faculty_name.clone(),
-                sender_email: cls.faculty_email.clone(),
-                recipient_id: student.id.clone(),
-                recipient_name: student.name.clone(),
-                recipient_email: student.email.clone(),
-                subject: format!("Classroom Invitation: {}", cls.name),
-                body: format!(
+                mail_subject: format!("Classroom Invitation: {}", cls.name),
+                mail_body: format!(
                     "Hi {},\n\n{} invited you to join {} ({}).\nClassroom Code: {}\n\nOpen Classrooms to accept.",
                     student.name, cls.faculty_name, cls.name, cls.subject, cls.code
                 ),
-                encrypted: false,
-                iv: None,
-                sender_pub_key: None,
-                read_by_recipient: false,
-                starred_by: Vec::new(),
-                trashed_by: Vec::new(),
-                created_at: now,
+                ws_payload: serde_json::json!({ "invite_id": invite.id, "classroom_id": cls.id }),
             },
         )
         .await;
-
-        ws_hub
-            .send_to_user(
-                &student.id,
-                WsEvent {
-                    event_type: "MAIL_NEW".to_string(),
-                    payload: serde_json::json!({ "invite_id": invite.id, "classroom_id": cls.id }),
-                },
-            )
-            .await;
 
         Ok(invite)
     }
@@ -517,15 +378,7 @@ impl ClassroomService {
         user_id: &str,
         classroom_id: &str,
     ) -> Result<Vec<ClassroomMessageDoc>, AppError> {
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != user_id && !cls.student_ids.iter().any(|s| s == user_id) {
-            return Err(AppError::Forbidden(
-                "Only classroom faculty and enrolled students can view messages".to_string(),
-            ));
-        }
-        ClassroomRepo::list_messages(db, classroom_id).await
+        ClassroomSocialService::list_messages(db, user_id, classroom_id).await
     }
 
     pub async fn send_message(
@@ -535,45 +388,7 @@ impl ClassroomService {
         classroom_id: &str,
         req: SendClassroomMessageRequest,
     ) -> Result<ClassroomMessageDoc, AppError> {
-        let content = req.content.trim();
-        if content.is_empty() {
-            return Err(AppError::BadRequest("Message cannot be empty".to_string()));
-        }
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != user_id && !cls.student_ids.iter().any(|s| s == user_id) {
-            return Err(AppError::Forbidden(
-                "Only classroom faculty and enrolled students can post messages".to_string(),
-            ));
-        }
-        let user = UserRepo::find_by_id(db, user_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("User not found".to_string()))?;
-
-        let msg = ClassroomMessageDoc {
-            id: format!("cm-{}", Uuid::new_v4()),
-            classroom_id: classroom_id.to_string(),
-            sender_id: user.id,
-            sender_name: user.name,
-            sender_role: user.role.as_str().to_string(),
-            content: content.to_string(),
-            created_at: now_utc(),
-        };
-        ClassroomRepo::insert_message(db, &msg).await?;
-
-        let event = WsEvent {
-            event_type: "CLASSROOM_CHAT".to_string(),
-            payload: serde_json::json!({
-                "classroom_id": classroom_id,
-                "message": &msg,
-            }),
-        };
-        ws_hub.send_to_user(&cls.faculty_id, event.clone()).await;
-        for stu_id in &cls.student_ids {
-            ws_hub.send_to_user(stu_id, event.clone()).await;
-        }
-        Ok(msg)
+        ClassroomSocialService::send_message(db, ws_hub, user_id, classroom_id, req).await
     }
 
     pub async fn remove_student(
@@ -582,13 +397,7 @@ impl ClassroomService {
         classroom_id: &str,
         student_id: &str,
     ) -> Result<(), AppError> {
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != faculty_id {
-            return Err(AppError::Forbidden("Not your classroom".to_string()));
-        }
-        ClassroomRepo::remove_student(db, classroom_id, student_id).await
+        ClassroomSocialService::remove_student(db, faculty_id, classroom_id, student_id).await
     }
 
     pub async fn list_materials(
@@ -596,13 +405,7 @@ impl ClassroomService {
         faculty_id: &str,
         classroom_id: &str,
     ) -> Result<Vec<ClassroomMaterialDoc>, AppError> {
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != faculty_id {
-            return Err(AppError::Forbidden("Not your classroom".to_string()));
-        }
-        ClassroomRepo::list_materials(db, classroom_id).await
+        ClassroomSocialService::list_materials(db, faculty_id, classroom_id).await
     }
 
     pub async fn add_material(
@@ -611,28 +414,7 @@ impl ClassroomService {
         classroom_id: &str,
         req: CreateMaterialRequest,
     ) -> Result<ClassroomMaterialDoc, AppError> {
-        let cls = ClassroomRepo::find_by_id(db, classroom_id)
-            .await?
-            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
-        if cls.faculty_id != faculty_id {
-            return Err(AppError::Forbidden("Not your classroom".to_string()));
-        }
-        if req.title.trim().is_empty() || req.url_or_content.trim().is_empty() {
-            return Err(AppError::BadRequest(
-                "Title and URL/content are required".to_string(),
-            ));
-        }
-        let doc_item = ClassroomMaterialDoc {
-            id: Uuid::new_v4().to_string(),
-            classroom_id: classroom_id.to_string(),
-            title: req.title.trim().to_string(),
-            kind: req.kind.trim().to_string(),
-            url_or_content: req.url_or_content.trim().to_string(),
-            uploaded_by: faculty_id.to_string(),
-            created_at: now_utc(),
-        };
-        ClassroomRepo::insert_material(db, &doc_item).await?;
-        Ok(doc_item)
+        ClassroomSocialService::add_material(db, faculty_id, classroom_id, req).await
     }
 
     pub async fn grade_submission(

@@ -141,6 +141,11 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         .create_index(IndexModel::builder().keys(doc! { "project_id": 1, "created_at": 1 }).build())
         .await?;
 
+    let cls_msgs = db.collection::<mongodb::bson::Document>("classroom_messages");
+    cls_msgs
+        .create_index(IndexModel::builder().keys(doc! { "classroom_id": 1, "created_at": 1 }).build())
+        .await?;
+
     let stage1_solves = db.collection::<mongodb::bson::Document>("stage1_solves");
     stage1_solves
         .create_index(
