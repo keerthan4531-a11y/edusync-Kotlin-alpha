@@ -240,7 +240,7 @@ object EduSyncApiClient {
             executeAuthed("GET", "/api/classrooms/invites", null).mapCatching { root ->
                 root.arr("data").map { m ->
                     PendingClassroomInvite(
-                        requestId = m.str("_id"),
+                        requestId = m.str("_id").ifBlank { m.str("id") },
                         classroomId = m.str("classroom_id"),
                         classroomName = m.str("classroom_name"),
                         classroomCode = m.str("classroom_code"),

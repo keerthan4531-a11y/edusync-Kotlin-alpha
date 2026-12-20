@@ -80,6 +80,7 @@ object LiveSyncCoordinator {
         if (!EduSyncApiClient.hasToken()) return
         startIfAuthenticated()
         triggerNotifSync()
+        triggerClassroomSync()
         if (pollJob?.isActive == true) return
         pollJob = scope.launch {
             while (isActive && EduSyncApiClient.hasToken()) {
@@ -120,6 +121,7 @@ object LiveSyncCoordinator {
         }
 
         when (eventType) {
+            "MAIL_NEW",
             "ANNOUNCEMENT_NEW",
             "ASSIGNMENT_NEW",
             "ASSIGNMENT_GRADED",

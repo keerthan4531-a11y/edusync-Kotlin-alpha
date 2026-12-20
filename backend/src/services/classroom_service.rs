@@ -121,6 +121,7 @@ impl ClassroomService {
                         "{} ({}) has joined your classroom {} (Code: {}).",
                         student.name, student.email, cls.name, cls.code
                     ),
+                    domain_event: "CLASSROOM_JOINED",
                     ws_payload: serde_json::json!({ "classroom_id": cls.id }),
                 },
             )
@@ -174,6 +175,7 @@ impl ClassroomService {
                         "{} ({}) {} your invitation to join {}.",
                         student.name, student.email, status_word, cls.name
                     ),
+                    domain_event: "CLASSROOM_JOINED",
                     ws_payload: serde_json::json!({ "classroom_id": cls.id }),
                 },
             )

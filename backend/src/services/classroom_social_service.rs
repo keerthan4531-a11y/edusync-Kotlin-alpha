@@ -28,11 +28,12 @@ pub struct ClassroomEventNotice<'a> {
     pub notif_message: String,
     pub mail_subject: String,
     pub mail_body: String,
+    pub domain_event: &'a str,
     pub ws_payload: serde_json::Value,
 }
 
 impl ClassroomSocialService {
-    /// Writes a NotificationDoc, emits `NOTIF_NEW` + `MAIL_NEW` WS events, and sends a MailDoc.
+    /// Writes a NotificationDoc, emits `NOTIF_NEW` + domain WS event, and sends a MailDoc.
     /// Errors on side-effect writes are ignored so primary enrollment/invite mutations stay responsive.
     pub async fn notify_event(db: &Database, ws_hub: &WsHub, notice: ClassroomEventNotice<'_>) {
         let now = now_utc();
@@ -43,7 +44,7 @@ impl ClassroomSocialService {
             notice.notif_title,
             notice.notif_message,
             "CLASSROOM",
-            "MAIL_NEW",
+            notice.domain_event,
             notice.ws_payload,
         )
         .await;
@@ -232,6 +233,7 @@ impl ClassroomSocialService {
                     "Hi {},\n\n{} invited you to join {} ({}).\nClassroom Code: {}\n\nOpen Classrooms to accept.",
                     student.name, cls.faculty_name, cls.name, cls.subject, cls.code
                 ),
+                domain_event: "CLASSROOM_INVITE",
                 ws_payload: serde_json::json!({ "invite_id": invite.id, "classroom_id": cls.id }),
             },
         )

@@ -83,13 +83,14 @@ class ClassroomsFragment : Fragment() {
         }
 
         binding.ptrClassrooms.setOnRefreshListener {
-            binding.ptrClassrooms.postDelayed({
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching { ClassroomRepository.syncFromBackend() }
                 if (_binding != null && isAdded) {
                     syncEmptyState()
                     binding.ptrClassrooms.finishRefreshing()
                     GlassToast.show(requireContext(), "Classrooms refreshed")
                 }
-            }, 380L)
+            }
         }
 
         binding.btnJoinClass.setOnClickListener {
@@ -103,6 +104,11 @@ class ClassroomsFragment : Fragment() {
             val showEnrolled = idx == 0 || idx == 1
             binding.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
             binding.rvClassrooms.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+            if (idx == 2) {
+                viewLifecycleOwner.lifecycleScope.launch {
+                    runCatching { ClassroomRepository.syncFromBackend() }
+                }
+            }
             syncEmptyState()
         }
 
@@ -221,6 +227,13 @@ class ClassroomsFragment : Fragment() {
                 ThemeManager.applyAppearanceToTree(binding.invitesSection)
                 GlassRimHelper.applyToTree(binding.invitesSection)
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { ClassroomRepository.syncFromBackend() }
         }
     }
 
