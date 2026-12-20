@@ -3,6 +3,7 @@ package com.edusync.core.data
 import com.edusync.core.data.remote.E2eeCrypto
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.EduSyncWsClient
+import com.edusync.core.data.remote.MiniJson
 import com.edusync.core.model.StudentAcademicProfile
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
@@ -10,6 +11,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import java.util.Base64
 
 object SessionRepository {
     private val _session = MutableStateFlow<UserSession?>(null)
@@ -41,6 +43,74 @@ object SessionRepository {
         if (!raw.isNullOrBlank()) {
             restoreState(raw)
         }
+        if (restoreCachedSessionFromTokenIfNeeded()) {
+            // Persist the migrated full US record so subsequent cold starts restore directly.
+            persist()
+        }
+    }
+
+    private data class TokenClaims(
+        val userId: String,
+        val email: String,
+        val role: UserRole
+    )
+
+    /**
+     * Decodes the locally stored JWT payload (never trusting it for authorization) purely to
+     * recover a cached session for instant, offline-safe cold-start routing. The backend still
+     * validates every request and [restoreRemoteSessionIfPresent] refreshes the profile in
+     * background as soon as the network is available.
+     */
+    private fun parseAccessTokenClaims(): TokenClaims? {
+        val token = EduSyncApiClient.currentAccessToken()
+        if (token.isBlank()) return null
+        return runCatching {
+            val part = token.split('.').getOrNull(1) ?: return null
+            val padded = part + "=".repeat((4 - (part.length % 4)) % 4)
+            val json = String(Base64.getUrlDecoder().decode(padded), Charsets.UTF_8)
+            val map = MiniJson.parseObject(json) ?: return null
+            val role = when ((map["role"] as? String)?.uppercase()) {
+                "FACULTY" -> UserRole.FACULTY
+                "HOD" -> UserRole.HOD
+                "AI_ADMIN", "ADMIN" -> UserRole.AI_ADMIN
+                else -> UserRole.STUDENT
+            }
+            TokenClaims(
+                userId = (map["sub"] as? String).orEmpty(),
+                email = (map["email"] as? String).orEmpty(),
+                role = role
+            )
+        }.getOrNull()
+    }
+
+    /**
+     * One-time migration helper for installs that already had a valid auth token from an older
+     * build (which only persisted the student ST/AP snapshot without a full US session record).
+     * Rebuilds the session synchronously so reopening the app never flashes the login page.
+     */
+    private fun restoreCachedSessionFromTokenIfNeeded(): Boolean {
+        if (_session.value != null) return false
+        if (!EduSyncApiClient.hasToken()) return false
+        val claims = parseAccessTokenClaims() ?: return false
+        val role = claims.role
+        val fallbackName = claims.email
+            .substringBefore('@')
+            .replaceFirstChar { it.uppercase() }
+            .ifBlank { role.displayName }
+        val restoredStudentName = savedStudentName?.takeIf { it.isNotBlank() }
+        val xp = if (role == UserRole.STUDENT) savedStudentXp ?: 0 else 0
+        _session.value = UserSession(
+            id = claims.userId,
+            name = if (role == UserRole.STUDENT) restoredStudentName ?: fallbackName else fallbackName,
+            email = claims.email,
+            role = role,
+            xp = xp,
+            coins = if (role == UserRole.STUDENT) savedStudentCoins ?: 0 else 0,
+            level = if (role == UserRole.STUDENT) levelForXp(xp) else 1,
+            currentStreak = if (role == UserRole.STUDENT) savedCurrentStreak ?: 0 else 0,
+            longestStreak = if (role == UserRole.STUDENT) savedLongestStreak ?: 0 else 0
+        )
+        return true
     }
 
     fun signInAs(role: UserRole, email: String = "${role.name.lowercase()}@edusync.edu") {
@@ -126,10 +196,10 @@ object SessionRepository {
             linkedin = linkedin,
             skills = skills
         )
-        if (current?.role == UserRole.STUDENT || current == null) {
+        if (current == null || current.role == UserRole.STUDENT) {
             savedStudentName = name
-            persist()
         }
+        persist()
     }
 
     fun signOut() {
@@ -157,6 +227,10 @@ object SessionRepository {
             HodRepository.clearMockDataForLiveSession()
         }
         _session.value = null
+        if (wasAuthed) {
+            // Remove the cached US record so an intentional logout stays logged out.
+            persist()
+        }
     }
 
     suspend fun signInWithBackend(email: String, password: String): Result<UserSession> {
@@ -176,8 +250,8 @@ object SessionRepository {
                 savedStudentCoins = payload.user.coins
                 savedCurrentStreak = payload.user.currentStreak
                 savedLongestStreak = payload.user.longestStreak
-                persist()
             }
+            persist()
             E2eeCrypto.publicKeyBase64()?.let { pub ->
                 EduSyncApiClient.registerPublicKey(pub)
             }
@@ -195,11 +269,13 @@ object SessionRepository {
                 savedStudentCoins = user.coins
                 savedCurrentStreak = user.currentStreak
                 savedLongestStreak = user.longestStreak
-                persist()
             }
+            persist()
         }.onFailure { err ->
             if (err.message?.contains("HTTP 401") == true) {
                 EduSyncApiClient.clearTokens()
+                _session.value = null
+                persist()
             }
         }
     }
@@ -209,16 +285,34 @@ object SessionRepository {
     }
 
     internal fun serializeState(): String = buildString {
-        val cur = _session.value?.takeIf { it.role == UserRole.STUDENT }
+        val student = _session.value?.takeIf { it.role == UserRole.STUDENT }
+        val active = _session.value
+        if (active != null) {
+            appendLine(
+                PersistenceCodec.joinFields(
+                    "US",
+                    active.id,
+                    active.name,
+                    active.email,
+                    active.role.name,
+                    active.xp,
+                    active.coins,
+                    active.level,
+                    active.currentStreak,
+                    active.longestStreak,
+                    active.departmentName
+                )
+            )
+        }
         val acad = _academicProfile.value
         appendLine(
             PersistenceCodec.joinFields(
                 "ST",
-                cur?.name ?: savedStudentName ?: "Aarav Kumar",
-                cur?.xp ?: savedStudentXp ?: 1450,
-                cur?.coins ?: savedStudentCoins ?: 320,
-                cur?.currentStreak ?: savedCurrentStreak ?: 7,
-                cur?.longestStreak ?: savedLongestStreak ?: 14
+                student?.name ?: savedStudentName ?: "Aarav Kumar",
+                student?.xp ?: savedStudentXp ?: 1450,
+                student?.coins ?: savedStudentCoins ?: 320,
+                student?.currentStreak ?: savedCurrentStreak ?: 7,
+                student?.longestStreak ?: savedLongestStreak ?: 14
             )
         )
         appendLine(
@@ -235,6 +329,22 @@ object SessionRepository {
             runCatching {
                 val p = PersistenceCodec.splitFields(line)
                 when (p.firstOrNull()) {
+                    "US" -> if (p.size >= 11 && EduSyncApiClient.hasToken()) {
+                        val role = runCatching { UserRole.valueOf(p[4]) }
+                            .getOrDefault(UserRole.STUDENT)
+                        _session.value = UserSession(
+                            id = p[1],
+                            name = p[2],
+                            email = p[3],
+                            role = role,
+                            xp = p[5].toIntOrNull() ?: 0,
+                            coins = p[6].toIntOrNull() ?: 0,
+                            level = p[7].toIntOrNull() ?: 1,
+                            currentStreak = p[8].toIntOrNull() ?: 0,
+                            longestStreak = p[9].toIntOrNull() ?: 0,
+                            departmentName = p[10].ifBlank { "Computer Science" }
+                        )
+                    }
                     "ST" -> if (p.size >= 6) {
                         savedStudentName = p[1]
                         savedStudentXp = p[2].toInt()

@@ -1,5 +1,7 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.AuthTokens
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.model.UserRole
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -46,6 +48,64 @@ class StudentCoreRepositoriesTest {
         assertEquals(initialXp + 100, restored.xp)
         assertEquals(SessionRepository.levelForXp(initialXp + 100), restored.level)
         assertEquals("Line 1\nLine 2 | Kotlin", SessionRepository.academicProfile.value.bio)
+    }
+
+    @Test
+    fun sessionRepositoryMigratesLegacyTokenSnapshotAndRestoresFullUsRecord() {
+        // Reset shared singletons left behind by other tests in this class.
+        EduSyncApiClient.attachTokenCallbacks(null, onChange = {})
+        SessionRepository.signOut()
+        val token = fakeJwt("""{"sub":"stu-9","email":"keerthan@edusync.edu","role":"STUDENT"}""")
+        EduSyncApiClient.attachTokenCallbacks(AuthTokens(token, "refresh"), onChange = {})
+        try {
+            var saved = ""
+            val legacy = "ST|Keerthan|220|45|3|9\nAP|EDU1|2024-2028|5|+91|bio|gh|li|Kotlin"
+            SessionRepository.attachStore(load = { legacy }, save = { saved = it })
+            val migrated = SessionRepository.session.value
+            assertNotNull(migrated)
+            assertEquals("Keerthan", migrated!!.name)
+            assertEquals("keerthan@edusync.edu", migrated.email)
+            assertEquals(UserRole.STUDENT, migrated.role)
+            assertEquals(220, migrated.xp)
+            assertEquals(45, migrated.coins)
+            assertEquals(3, migrated.currentStreak)
+            assertEquals(9, migrated.longestStreak)
+            assertTrue(saved.contains("US|stu-9|Keerthan|keerthan@edusync.edu|STUDENT|220|45|"))
+
+            SessionRepository.updateProfile(
+                name = "Keerthan R",
+                phone = "+91 98765 00001",
+                bio = "Bio",
+                github = "https://github.com/keerthan",
+                linkedin = "https://linkedin.com/in/keerthan",
+                skills = "Kotlin, SQL"
+            )
+            assertTrue(saved.contains("US|stu-9|Keerthan R|keerthan@edusync.edu|STUDENT|"))
+
+            // Cold restart restores the full US session straight from the persisted record.
+            SessionRepository.attachStore(load = { saved }, save = { saved = it })
+            val restored = SessionRepository.session.value
+            assertNotNull(restored)
+            assertEquals("Keerthan R", restored!!.name)
+            assertEquals(220, restored.xp)
+            assertEquals(45, restored.coins)
+
+            // Without an auth token the US record must never auto-sign-in.
+            EduSyncApiClient.attachTokenCallbacks(null, onChange = {})
+            SessionRepository.signOut()
+            SessionRepository.attachStore(load = { saved }, save = { saved = it })
+            assertEquals(null, SessionRepository.session.value)
+        } finally {
+            EduSyncApiClient.attachTokenCallbacks(null, onChange = {})
+            SessionRepository.signOut()
+        }
+    }
+
+    private fun fakeJwt(payloadJson: String): String {
+        val enc = java.util.Base64.getUrlEncoder().withoutPadding()
+        val header = enc.encodeToString("""{"alg":"HS256","typ":"JWT"}""".toByteArray(Charsets.UTF_8))
+        val payload = enc.encodeToString(payloadJson.toByteArray(Charsets.UTF_8))
+        return "$header.$payload.signature"
     }
 
     @Test

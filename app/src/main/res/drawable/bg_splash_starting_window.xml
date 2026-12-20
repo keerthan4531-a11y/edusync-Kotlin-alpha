@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Pre-rendered launch canvas shown by the OS starting window (API < 31) before the
+  first Activity frame is drawn. Mirrors view_edusync_intro_overlay.xml geometry:
+  obsidian canvas + ambient halo + optically centered hero lockup (-20dp) + footer.
+-->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:gravity="fill">
+        <color android:color="#0A0A0C" />
+    </item>
+
+    <item
+        android:drawable="@drawable/bg_intro_halo"
+        android:gravity="fill" />
+
+    <!-- 220dp x 206dp box: 166dp hero content + 40dp transparent bottom -> -20dp optical shift -->
+    <item
+        android:width="220dp"
+        android:height="206dp"
+        android:drawable="@drawable/splash_hero_lockup_start"
+        android:gravity="center" />
+
+    <!-- 220dp x 71.5dp box: footer lockup + 28dp transparent bottom safe padding -->
+    <item
+        android:width="220dp"
+        android:height="71.5dp"
+        android:drawable="@drawable/splash_footer_lockup_start"
+        android:gravity="bottom|center_horizontal" />
+
+</layer-list>

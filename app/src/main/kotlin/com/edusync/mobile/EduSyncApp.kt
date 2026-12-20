@@ -39,6 +39,9 @@ class EduSyncApp : Application() {
         AppCacheCleaner.pruneDiskCachesAsync(this)
         ThemeManager.applySavedTheme(this)
         AiServiceLocator.gateway = MultiTierAiGateway()
+        // Attach auth tokens BEFORE the session store so a cached US session can be restored
+        // synchronously on cold start (instant routing to the signed-in page, even offline).
+        attachAuthTokens()
         bindStore("edusync_ai_admin_store", AiAdminRepository::attachStore)
         bindStore("edusync_faculty_store", FacultyRepository::attachStore)
         bindStore("edusync_hod_store", HodRepository::attachStore)
@@ -51,7 +54,6 @@ class EduSyncApp : Application() {
         bindStore("edusync_stage3_store", Stage3Repository::attachStore)
         bindStore("edusync_stage4_store", Stage4Repository::attachStore)
 
-        attachAuthTokens()
         attachE2eeKeys()
         AppConfigStore.refreshAsync()
         // Clear static prototype mock data at app startup so only real backend data is shown

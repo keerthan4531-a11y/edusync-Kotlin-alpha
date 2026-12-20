@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Reusable "from [spiral] INIXA" two-line brand attribution footer -->
+<merge xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <LinearLayout
+        android:id="@+id/inixaFooterStack"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        android:gravity="center_horizontal"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvInixaFrom"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/inter_regular"
+            android:includeFontPadding="false"
+            android:text="@string/inixa_brand_from"
+            android:textColor="@color/inixa_brand_muted_dark"
+            android:textSize="12sp" />
+
+        <LinearLayout
+            android:id="@+id/inixaWordmarkRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Official INIXA orbital emblem + metallic wordmark lockup -->
+            <ImageView
+                android:id="@+id/ivInixaSymbol"
+                android:layout_width="wrap_content"
+                android:layout_height="24dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="@null"
+                android:importantForAccessibility="no"
+                android:scaleType="fitCenter"
+                android:src="@drawable/inixa_emblem" />
+
+            <ImageView
+                android:id="@+id/ivInixaWordmark"
+                android:layout_width="60.5dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="6dp"
+                android:adjustViewBounds="true"
+                android:contentDescription="@string/inixa_brand_wordmark"
+                android:scaleType="fitCenter"
+                android:src="@drawable/inixa_wordmark" />
+        </LinearLayout>
+    </LinearLayout>
+</merge>

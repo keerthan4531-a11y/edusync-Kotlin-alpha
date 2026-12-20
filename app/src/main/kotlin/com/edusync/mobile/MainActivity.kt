@@ -115,11 +115,19 @@ class MainActivity : AppCompatActivity() {
             val insetsController = androidx.core.view.WindowInsetsControllerCompat(window, binding.root)
             insetsController.isAppearanceLightStatusBars = false
             insetsController.isAppearanceLightNavigationBars = false
-            binding.introOverlay.start {
-                val isLight = ThemeManager.isLightNeumorphism(this)
-                insetsController.isAppearanceLightStatusBars = isLight
-                insetsController.isAppearanceLightNavigationBars = isLight
-            }
+            binding.fragmentContainer.scaleX = SPLASH_REVEAL_START_SCALE
+            binding.fragmentContainer.scaleY = SPLASH_REVEAL_START_SCALE
+            binding.introOverlay.start(
+                onExitStart = { animateSplashReveal() },
+                onFinished = {
+                    binding.fragmentContainer.animate().cancel()
+                    binding.fragmentContainer.scaleX = 1f
+                    binding.fragmentContainer.scaleY = 1f
+                    val isLight = ThemeManager.isLightNeumorphism(this)
+                    insetsController.isAppearanceLightStatusBars = isLight
+                    insetsController.isAppearanceLightNavigationBars = isLight
+                }
+            )
         } else {
             binding.introOverlay.skipImmediately()
         }
@@ -201,10 +209,10 @@ class MainActivity : AppCompatActivity() {
                             binding.topBarWrapper.visibility = View.GONE
                             binding.bottomDockRow.visibility = View.GONE
                             binding.navLens.dismiss()
-                            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
-                            supportFragmentManager.beginTransaction()
-                                .replace(R.id.fragmentContainer, LoginFragment())
-                                .commit()
+                            commitFluidPage(
+                                fragment = LoginFragment(),
+                                clearBackStack = true
+                            )
                         } else {
                             val keepRestored = isRestoringActivity &&
                                 supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
@@ -436,11 +444,44 @@ class MainActivity : AppCompatActivity() {
 
     private fun openCampusMail() {
         setBottomDockHidden(hidden = false, animate = true)
+        commitFluidPage(
+            fragment = MailFragment(),
+            addToBackStackName = "campus_mail"
+        )
+    }
+
+    /**
+     * Commits a full-page replacement with the shared GPU-only fluid transition and frost reveal.
+     */
+    private fun commitFluidPage(
+        fragment: Fragment,
+        addToBackStackName: String? = null,
+        clearBackStack: Boolean = false
+    ) {
         Motion.frostIn(binding.fragmentContainer)
-        UiMotionKit.applyFluidTransition(supportFragmentManager.beginTransaction())
-            .replace(R.id.fragmentContainer, MailFragment())
-            .addToBackStack("campus_mail")
-            .commit()
+        if (clearBackStack) {
+            supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
+        }
+        val transaction = supportFragmentManager.beginTransaction()
+        UiMotionKit.applyFluidTransition(transaction)
+            .replace(R.id.fragmentContainer, fragment)
+        if (addToBackStackName != null) {
+            transaction.addToBackStack(addToBackStackName)
+        }
+        transaction.commit()
+    }
+
+    private fun animateSplashReveal() {
+        val caps = AdaptiveUiEngine.capabilities(this)
+        val duration = (320L * caps.animationDurationScale).toLong().coerceIn(150L, 350L)
+        val container = binding.fragmentContainer
+        container.animate().cancel()
+        container.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(duration)
+            .setInterpolator(Motion.EMPHASIZED_DECELERATE)
+            .start()
     }
 
     /**
@@ -736,8 +777,6 @@ class MainActivity : AppCompatActivity() {
     private fun openTab(session: UserSession, index: Int) {
         setBottomDockHidden(hidden = false, animate = true)
         updateScrollReactiveTopBar(0f, null)
-        Motion.frostIn(binding.fragmentContainer)
-        supportFragmentManager.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE)
         val fragment: Fragment = when (session.role) {
             UserRole.STUDENT -> when (index) {
                 0 -> StudentHomeFragment()
@@ -764,9 +803,10 @@ class MainActivity : AppCompatActivity() {
                 else -> AiAdminStudioFragment()
             }
         }
-        supportFragmentManager.beginTransaction()
-            .replace(R.id.fragmentContainer, fragment)
-            .commit()
+        commitFluidPage(
+            fragment = fragment,
+            clearBackStack = true
+        )
     }
 
     private fun canActiveFragmentScrollVertically(): Boolean {
@@ -804,5 +844,6 @@ class MainActivity : AppCompatActivity() {
         private const val TOP_BAR_SCROLLED_ALPHA = 0x55
         private const val TOP_BAR_REST_TINT = (TOP_BAR_REST_ALPHA shl 24) or TOP_BAR_BASE_RGB
         private const val TOP_BAR_REST_FROST = 0.18f
+        private const val SPLASH_REVEAL_START_SCALE = 1.02f
     }
 }

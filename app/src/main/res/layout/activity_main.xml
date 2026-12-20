@@ -235,6 +235,6 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:elevation="32dp"
-        android:visibility="gone" />
+        android:visibility="visible" />
 
 </FrameLayout>
