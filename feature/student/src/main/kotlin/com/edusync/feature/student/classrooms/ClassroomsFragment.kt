@@ -1,12 +1,14 @@
 package com.edusync.feature.student.classrooms
 
 import android.os.Bundle
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.PopupMenu
+import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -40,6 +42,7 @@ class ClassroomsFragment : Fragment() {
     private var isDailyAcademicsMode: Boolean = false
     private var filterIndex: Int = 0 // 0=All, 1=Enrolled, 2=Invitations
     private var dailyTabIndex: Int = 0 // 0=Attendance, 1=Internal Marks, 2=Leave / OD
+    private var selectedLeaveType: String = "CASUAL"
 
     private val filterLabels = listOf("All", "Enrolled", "Invitations")
 
@@ -424,74 +427,190 @@ class ClassroomsFragment : Fragment() {
         val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
         val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
         val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+        val accent = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
+        val danger = ContextCompat.getColor(ctx, DesignR.color.color_danger_action)
+        val dp: (Int) -> Int = { (it * density).toInt() }
 
         binding.dailyAcademicsContent.removeAllViews()
 
         val form = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
             setBackgroundResource(DesignR.drawable.bg_glass_card)
-            setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+            setPadding(dp(18), dp(16), dp(18), dp(18))
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = (12 * density).toInt() }
+            ).apply { bottomMargin = dp(14) }
         }
-        val etType = EditText(ctx).apply {
-            hint = "Type: OD / MEDICAL / CASUAL"
-            setText("OD")
+
+        fun overlineLabel(text: String, topMarginDp: Int = 0) = TextView(ctx).apply {
+            this.text = text
+            textSize = 10f
+            letterSpacing = 0.09f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(secondary)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(topMarginDp)
+                bottomMargin = dp(6)
+                marginStart = dp(2)
+            }
+        }
+
+        form.addView(TextView(ctx).apply {
+            text = "Request Leave / OD"
+            textSize = 15.5f
+            letterSpacing = -0.015f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(onSurface)
-            setHintTextColor(secondary)
-            textSize = 13f
+        })
+        form.addView(TextView(ctx).apply {
+            text = "Submit a request directly to your faculty advisor."
+            textSize = 12f
+            setTextColor(secondary)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = dp(2)
+                bottomMargin = dp(14)
+            }
+        })
+
+        // Leave Type Dropdown (default: CASUAL)
+        val leaveTypes = listOf("CASUAL", "MEDICAL", "OD")
+        form.addView(overlineLabel("LEAVE TYPE"))
+        val btnLeaveType = TextView(ctx).apply {
+            text = "$selectedLeaveType  ▾"
+            textSize = 14f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(onSurface)
+            setBackgroundResource(DesignR.drawable.bg_neu_inset)
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setOnClickListener { anchor ->
+                Haptics.nav(anchor, dragging = false)
+                val popup = PopupMenu(ctx, anchor)
+                leaveTypes.forEachIndexed { idx, option ->
+                    popup.menu.add(0, idx, idx, option)
+                }
+                popup.setOnMenuItemClickListener { item ->
+                    selectedLeaveType = leaveTypes[item.itemId]
+                    text = "$selectedLeaveType  ▾"
+                    true
+                }
+                popup.show()
+            }
         }
+        form.addView(btnLeaveType)
+
+        // Dates field
+        form.addView(overlineLabel("DATES", topMarginDp = 12))
         val etDates = EditText(ctx).apply {
-            hint = "Dates (e.g. Dec 22 - Dec 23)"
+            hint = "e.g., Dec 22 - Dec 23"
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            textSize = 13f
+            textSize = 14f
+            setBackgroundResource(DesignR.drawable.bg_neu_inset)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            isSingleLine = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
+        form.addView(etDates)
+
+        // Reason field
+        form.addView(overlineLabel("REASON", topMarginDp = 12))
         val etReason = EditText(ctx).apply {
-            hint = "Reason for leave / OD"
+            hint = "Enter reason for leave / OD..."
             setTextColor(onSurface)
             setHintTextColor(secondary)
-            textSize = 13f
+            textSize = 14f
+            setBackgroundResource(DesignR.drawable.bg_neu_inset)
+            setPadding(dp(14), dp(12), dp(14), dp(12))
+            minLines = 2
+            maxLines = 4
+            gravity = Gravity.TOP or Gravity.START
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
         }
-        val submitBtn = TextView(ctx).apply {
+        form.addView(etReason)
+
+        // Submit button with inline loading spinner animation
+        val submitBtnRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER
+            setBackgroundResource(DesignR.drawable.bg_primary_pill)
+            foreground = ContextCompat.getDrawable(ctx, DesignR.drawable.glass_press)
+            isClickable = true
+            isFocusable = true
+            setPadding(dp(18), dp(12), dp(18), dp(12))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(16) }
+        }
+        val submitSpinner = ProgressBar(ctx, null, android.R.attr.progressBarStyleSmall).apply {
+            visibility = View.GONE
+            indeterminateTintList = android.content.res.ColorStateList.valueOf(onInverse)
+            layoutParams = LinearLayout.LayoutParams(dp(18), dp(18)).apply {
+                marginEnd = dp(8)
+            }
+        }
+        val submitLabel = TextView(ctx).apply {
             text = "Submit Leave / OD Request"
-            textSize = 12.5f
+            textSize = 13.5f
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(onInverse)
-            setBackgroundResource(DesignR.drawable.bg_primary_pill)
-            gravity = android.view.Gravity.CENTER
-            setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (8 * density).toInt() }
-            setOnClickListener {
-                Haptics.confirm(it)
-                val type = etType.text?.toString()?.trim().orEmpty().ifBlank { "OD" }
-                val dates = etDates.text?.toString()?.trim().orEmpty()
-                val reason = etReason.text?.toString()?.trim().orEmpty()
-                if (dates.isBlank() || reason.isBlank()) {
-                    GlassToast.show(ctx, "Enter dates and reason")
-                    return@setOnClickListener
-                }
-                viewLifecycleOwner.lifecycleScope.launch {
-                    StudentAcademicsRemoteApi.submitLeave(type, dates, reason)
-                        .onSuccess {
-                            GlassToast.show(ctx, "Leave / OD request submitted!")
-                            loadDailyAcademicsTab()
-                        }
-                        .onFailure { err ->
-                            GlassToast.show(ctx, err.message ?: "Submit failed")
-                        }
+        }
+        submitBtnRow.addView(submitSpinner)
+        submitBtnRow.addView(submitLabel)
+
+        submitBtnRow.setOnClickListener {
+            if (!submitBtnRow.isEnabled) return@setOnClickListener
+            Haptics.confirm(it)
+            val dates = etDates.text?.toString()?.trim().orEmpty()
+            val reason = etReason.text?.toString()?.trim().orEmpty()
+            if (dates.isBlank() || reason.isBlank()) {
+                GlassToast.show(ctx, "Enter dates and reason")
+                return@setOnClickListener
+            }
+            submitBtnRow.isEnabled = false
+            submitBtnRow.animate().alpha(0.78f).scaleX(0.985f).scaleY(0.985f).setDuration(120L).start()
+            submitSpinner.visibility = View.VISIBLE
+            submitLabel.text = "Submitting..."
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = StudentAcademicsRemoteApi.submitLeave(selectedLeaveType, dates, reason)
+                if (_binding == null || !isAdded) return@launch
+                submitSpinner.visibility = View.GONE
+                submitBtnRow.isEnabled = true
+                submitBtnRow.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120L).start()
+                submitLabel.text = "Submit Leave / OD Request"
+                res.onSuccess {
+                    etDates.text?.clear()
+                    etReason.text?.clear()
+                    GlassToast.show(ctx, "Leave request submitted!")
+                    loadDailyAcademicsTab()
+                }.onFailure { err ->
+                    GlassToast.show(ctx, err.message ?: "Submit failed")
                 }
             }
         }
-        form.addView(etType)
-        form.addView(etDates)
-        form.addView(etReason)
-        form.addView(submitBtn)
+        form.addView(submitBtnRow)
         binding.dailyAcademicsContent.addView(form)
 
         if (leaves.isEmpty()) {
@@ -499,30 +618,63 @@ class ClassroomsFragment : Fragment() {
                 text = error ?: "No leave requests submitted yet."
                 textSize = 13f
                 setTextColor(secondary)
+                setPadding(dp(4), dp(4), dp(4), dp(4))
             })
             return
         }
 
+        binding.dailyAcademicsContent.addView(TextView(ctx).apply {
+            text = "MY REQUESTS (${leaves.size})"
+            textSize = 10.5f
+            letterSpacing = 0.09f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(secondary)
+            setPadding(dp(4), dp(2), dp(4), dp(8))
+        })
+
         leaves.forEach { l ->
+            val rawStatus = l.status.trim().uppercase()
+            val (statusText, statusColor) = when (rawStatus) {
+                "PENDING" -> "Waiting for Faculty to approve" to accent
+                "FORWARDED_TO_HOD", "FORWARDED" -> "Forwarded to HOD • Waiting for HOD to approve" to ContextCompat.getColor(ctx, DesignR.color.xp_gold)
+                "APPROVED" -> "Approved" to accent
+                "REJECTED" -> "Rejected" to danger
+                else -> l.status.replace('_', ' ') to secondary
+            }
+
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(DesignR.drawable.bg_glass_card)
-                setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+                setPadding(dp(16), dp(14), dp(16), dp(14))
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (8 * density).toInt() }
+                ).apply { bottomMargin = dp(10) }
             }
             card.addView(TextView(ctx).apply {
-                text = "${l.leaveType} • ${l.dates}  [${l.status}]"
-                textSize = 13.5f
+                text = "${l.leaveType}  •  ${l.dates}"
+                textSize = 14.5f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onSurface)
             })
             card.addView(TextView(ctx).apply {
-                text = if (l.remarks.isNotBlank()) "${l.reason} — Remarks: ${l.remarks}" else l.reason
+                text = statusText
                 textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(statusColor)
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    topMargin = dp(4)
+                    bottomMargin = dp(4)
+                }
+            })
+            card.addView(TextView(ctx).apply {
+                text = if (l.remarks.isNotBlank()) "${l.reason}\nRemarks: ${l.remarks}" else l.reason
+                textSize = 12.5f
                 setTextColor(secondary)
+                setLineSpacing(0f, 1.18f)
             })
             binding.dailyAcademicsContent.addView(card)
         }
