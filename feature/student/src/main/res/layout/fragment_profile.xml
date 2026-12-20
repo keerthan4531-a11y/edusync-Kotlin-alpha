@@ -333,54 +333,6 @@
             android:paddingVertical="4dp">
 
             <LinearLayout
-                android:id="@+id/btnOpenAcademics"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="13dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Attendance, Marks &amp; Leave"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="14.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="1dp"
-                        android:text="Live attendance %, internal marks &amp; OD requests"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
-
-            <LinearLayout
                 android:id="@+id/btnOpenShopCerts"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

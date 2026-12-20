@@ -4,7 +4,9 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.EditText
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
@@ -13,7 +15,13 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.data.remote.EduSyncWsClient
+import com.edusync.core.data.remote.RemoteStudentAttendanceSummary
+import com.edusync.core.data.remote.RemoteStudentInternalMark
+import com.edusync.core.data.remote.RemoteStudentLeave
+import com.edusync.core.data.remote.StudentAcademicsRemoteApi
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiMotionKit
@@ -28,6 +36,12 @@ class ClassroomsFragment : Fragment() {
 
     private var _binding: FragmentClassroomsBinding? = null
     private val binding get() = _binding!!
+
+    private var isDailyAcademicsMode: Boolean = false
+    private var filterIndex: Int = 0 // 0=All, 1=Enrolled, 2=Invitations
+    private var dailyTabIndex: Int = 0 // 0=Attendance, 1=Internal Marks, 2=Leave / OD
+
+    private val filterLabels = listOf("All", "Enrolled", "Invitations")
 
     private val adapter = ClassroomAdapter { classroom ->
         UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
@@ -64,31 +78,26 @@ class ClassroomsFragment : Fragment() {
         binding.emptyClassroomsState.configure(
             badge = "CLASSROOMS",
             title = "No items in this view",
-            subtitle = "Join a classroom with your faculty invite code or switch filter tabs.",
+            subtitle = "Join a classroom with your faculty invite code or switch filter options.",
             actionLabel = "+ Join Code"
         ) {
             JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
         }
 
-        var filterIndex = 0
-        val syncEmptyState: () -> Unit = {
-            val enrolledCount = ClassroomRepository.classrooms.value.size
-            val inviteCount = ClassroomRepository.pendingInvites.value.size
-            val isEmpty = when (filterIndex) {
-                1 -> enrolledCount == 0
-                2 -> inviteCount == 0
-                else -> enrolledCount == 0 && inviteCount == 0
-            }
-            binding.emptyClassroomsState.setEmptyVisible(isEmpty)
-        }
-
         binding.ptrClassrooms.setOnRefreshListener {
             viewLifecycleOwner.lifecycleScope.launch {
-                runCatching { ClassroomRepository.syncFromBackend() }
+                if (isDailyAcademicsMode) {
+                    loadDailyAcademicsTab()
+                } else {
+                    runCatching { ClassroomRepository.syncFromBackend() }
+                }
                 if (_binding != null && isAdded) {
-                    syncEmptyState()
+                    syncVisibilityAndEmptyState()
                     binding.ptrClassrooms.finishRefreshing()
-                    GlassToast.show(requireContext(), "Classrooms refreshed")
+                    GlassToast.show(
+                        requireContext(),
+                        if (isDailyAcademicsMode) "Daily academics refreshed" else "Classrooms refreshed"
+                    )
                 }
             }
         }
@@ -98,19 +107,43 @@ class ClassroomsFragment : Fragment() {
             JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
         }
 
-        binding.chipTrackClassrooms.setChips(listOf("All", "Enrolled", "Invitations"), 0) { idx ->
-            filterIndex = idx
-            binding.invitesSection.visibility = if (idx == 0 || idx == 2) View.VISIBLE else View.GONE
-            val showEnrolled = idx == 0 || idx == 1
-            binding.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
-            binding.rvClassrooms.visibility = if (showEnrolled) View.VISIBLE else View.GONE
-            if (idx == 2) {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    runCatching { ClassroomRepository.syncFromBackend() }
-                }
-            }
-            syncEmptyState()
+        binding.btnModeClasses.setOnClickListener {
+            if (!isDailyAcademicsMode) return@setOnClickListener
+            Haptics.nav(it, dragging = false)
+            isDailyAcademicsMode = false
+            syncVisibilityAndEmptyState()
         }
+
+        binding.btnModeDailyAcademics.setOnClickListener {
+            if (isDailyAcademicsMode) return@setOnClickListener
+            Haptics.nav(it, dragging = false)
+            isDailyAcademicsMode = true
+            syncVisibilityAndEmptyState()
+            renderDailyAcademicsTabs()
+            loadDailyAcademicsTab()
+        }
+
+        binding.btnClassFilterDropdown.setOnClickListener { anchor ->
+            Haptics.nav(anchor, dragging = false)
+            val popup = PopupMenu(requireContext(), anchor)
+            filterLabels.forEachIndexed { idx, label ->
+                popup.menu.add(0, idx, idx, label)
+            }
+            popup.setOnMenuItemClickListener { item ->
+                filterIndex = item.itemId
+                binding.btnClassFilterDropdown.text = "${filterLabels[filterIndex]}  ▾"
+                if (filterIndex == 2) {
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        runCatching { ClassroomRepository.syncFromBackend() }
+                    }
+                }
+                syncVisibilityAndEmptyState()
+                true
+            }
+            popup.show()
+        }
+
+        syncVisibilityAndEmptyState()
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -119,7 +152,7 @@ class ClassroomsFragment : Fragment() {
                         adapter.submitList(list)
                         val inv = ClassroomRepository.pendingInvites.value.size
                         binding.tvClassroomsSummary.text = "${list.size} Enrolled  •  $inv Pending Invite"
-                        syncEmptyState()
+                        syncVisibilityAndEmptyState()
                     }
                 }
                 launch {
@@ -127,11 +160,371 @@ class ClassroomsFragment : Fragment() {
                         renderPendingInvites(invites)
                         val cls = ClassroomRepository.classrooms.value.size
                         binding.tvClassroomsSummary.text = "$cls Enrolled  •  ${invites.size} Pending Invite"
-                        if (filterIndex == 2) binding.invitesSection.visibility = View.VISIBLE
-                        syncEmptyState()
+                        syncVisibilityAndEmptyState()
+                    }
+                }
+                launch {
+                    EduSyncWsClient.events.collect { eventType ->
+                        if (isDailyAcademicsMode && (eventType == "ATTENDANCE_MARKED" || eventType == "MARK_UPDATED" || eventType == "LEAVE_REVIEWED")) {
+                            loadDailyAcademicsTab()
+                        }
                     }
                 }
             }
+        }
+    }
+
+    private fun syncVisibilityAndEmptyState() {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+
+        // Left mode pill styling
+        b.btnModeClasses.setBackgroundResource(if (!isDailyAcademicsMode) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
+        b.btnModeClasses.setTextColor(if (!isDailyAcademicsMode) onInverse else onSurface)
+        b.btnModeDailyAcademics.setBackgroundResource(if (isDailyAcademicsMode) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
+        b.btnModeDailyAcademics.setTextColor(if (isDailyAcademicsMode) onInverse else onSurface)
+
+        if (isDailyAcademicsMode) {
+            // Hide classroom filter dropdown when viewing Daily Academics
+            b.btnClassFilterDropdown.visibility = View.GONE
+            b.invitesSection.visibility = View.GONE
+            b.tvEnrolledHeader.visibility = View.GONE
+            b.rvClassrooms.visibility = View.GONE
+            b.emptyClassroomsState.setEmptyVisible(false)
+            b.dailyAcademicsContainer.visibility = View.VISIBLE
+        } else {
+            b.btnClassFilterDropdown.visibility = View.VISIBLE
+            b.btnClassFilterDropdown.text = "${filterLabels[filterIndex]}  ▾"
+            b.dailyAcademicsContainer.visibility = View.GONE
+
+            b.invitesSection.visibility = if (filterIndex == 0 || filterIndex == 2) View.VISIBLE else View.GONE
+            val showEnrolled = filterIndex == 0 || filterIndex == 1
+            b.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+            b.rvClassrooms.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+
+            val enrolledCount = ClassroomRepository.classrooms.value.size
+            val inviteCount = ClassroomRepository.pendingInvites.value.size
+            val isEmpty = when (filterIndex) {
+                1 -> enrolledCount == 0
+                2 -> inviteCount == 0
+                else -> enrolledCount == 0 && inviteCount == 0
+            }
+            b.emptyClassroomsState.setEmptyVisible(isEmpty)
+        }
+    }
+
+    private fun renderDailyAcademicsTabs() {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+
+        binding.dailyAcademicsTabRow.removeAllViews()
+        listOf("Attendance", "Internal Marks", "Leave / OD").forEachIndexed { idx, label ->
+            val selected = idx == dailyTabIndex
+            binding.dailyAcademicsTabRow.addView(TextView(ctx).apply {
+                text = label
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (selected) onInverse else onSurface)
+                setBackgroundResource(if (selected) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
+                setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.WRAP_CONTENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { marginEnd = (8 * density).toInt() }
+                setOnClickListener {
+                    Haptics.nav(it, dragging = false)
+                    dailyTabIndex = idx
+                    renderDailyAcademicsTabs()
+                    loadDailyAcademicsTab()
+                }
+            })
+        }
+        binding.dailyAcademicsTabRow.post {
+            if (_binding != null) {
+                ThemeManager.applyAppearanceToTree(binding.dailyAcademicsTabRow)
+                GlassRimHelper.applyToTree(binding.dailyAcademicsTabRow)
+            }
+        }
+    }
+
+    private fun loadDailyAcademicsTab() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            when (dailyTabIndex) {
+                0 -> {
+                    val res = StudentAcademicsRemoteApi.fetchAttendance()
+                    if (_binding == null || !isDailyAcademicsMode) return@launch
+                    renderAttendance(res.getOrNull(), res.exceptionOrNull()?.message)
+                }
+                1 -> {
+                    val res = StudentAcademicsRemoteApi.fetchMarks()
+                    if (_binding == null || !isDailyAcademicsMode) return@launch
+                    renderMarks(res.getOrDefault(emptyList()), res.exceptionOrNull()?.message)
+                }
+                else -> {
+                    val res = StudentAcademicsRemoteApi.fetchMyLeaves()
+                    if (_binding == null || !isDailyAcademicsMode) return@launch
+                    renderLeaves(res.getOrDefault(emptyList()), res.exceptionOrNull()?.message)
+                }
+            }
+            _binding?.dailyAcademicsContent?.post {
+                if (_binding != null) {
+                    ThemeManager.applyAppearanceToTree(binding.dailyAcademicsContent)
+                    GlassRimHelper.applyToTree(binding.dailyAcademicsContent)
+                }
+            }
+        }
+    }
+
+    private fun renderAttendance(summary: RemoteStudentAttendanceSummary?, error: String?) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val danger = ContextCompat.getColor(ctx, DesignR.color.color_danger_action)
+
+        binding.dailyAcademicsContent.removeAllViews()
+        if (summary == null) {
+            binding.dailyAcademicsContent.addView(TextView(ctx).apply {
+                text = error ?: "Sign in to view live attendance."
+                textSize = 13f
+                setTextColor(secondary)
+            })
+            return
+        }
+
+        val overallCard = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
+            setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (10 * density).toInt() }
+        }
+        overallCard.addView(TextView(ctx).apply {
+            text = "Overall Attendance: ${summary.overallPercent}%"
+            textSize = 16f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(if (summary.overallTotal > 0 && summary.overallPercent < 75.0) danger else onSurface)
+        })
+        overallCard.addView(TextView(ctx).apply {
+            text = "${summary.overallAttended} / ${summary.overallTotal} sessions attended"
+            textSize = 12f
+            setTextColor(secondary)
+        })
+        binding.dailyAcademicsContent.addView(overallCard)
+
+        if (summary.classrooms.isEmpty()) {
+            binding.dailyAcademicsContent.addView(TextView(ctx).apply {
+                text = "Join a classroom to see live subject-wise attendance."
+                textSize = 13f
+                setTextColor(secondary)
+            })
+            return
+        }
+
+        summary.classrooms.forEach { c ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * density).toInt() }
+            }
+            val left = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            left.addView(TextView(ctx).apply {
+                text = c.classroomName
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(onSurface)
+            })
+            left.addView(TextView(ctx).apply {
+                text = "${c.attended} / ${c.total} classes"
+                textSize = 12f
+                setTextColor(secondary)
+            })
+            val badge = TextView(ctx).apply {
+                text = "${c.percent}% (${c.status})"
+                textSize = 12f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(if (c.status == "LOW") danger else onSurface)
+            }
+            card.addView(left)
+            card.addView(badge)
+            binding.dailyAcademicsContent.addView(card)
+        }
+    }
+
+    private fun renderMarks(marks: List<RemoteStudentInternalMark>, error: String?) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+
+        binding.dailyAcademicsContent.removeAllViews()
+        if (marks.isEmpty()) {
+            binding.dailyAcademicsContent.addView(TextView(ctx).apply {
+                text = error ?: "No internal marks published yet."
+                textSize = 13f
+                setTextColor(secondary)
+            })
+            return
+        }
+
+        marks.forEach { m ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * density).toInt() }
+            }
+            val left = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            left.addView(TextView(ctx).apply {
+                text = m.examType
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(onSurface)
+            })
+            left.addView(TextView(ctx).apply {
+                text = "Updated ${m.updatedAt}"
+                textSize = 11.5f
+                setTextColor(secondary)
+            })
+            card.addView(left)
+            card.addView(TextView(ctx).apply {
+                text = "${m.marks} / ${m.maxMarks}"
+                textSize = 14f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(onSurface)
+            })
+            binding.dailyAcademicsContent.addView(card)
+        }
+    }
+
+    private fun renderLeaves(leaves: List<RemoteStudentLeave>, error: String?) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+
+        binding.dailyAcademicsContent.removeAllViews()
+
+        val form = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
+            setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = (12 * density).toInt() }
+        }
+        val etType = EditText(ctx).apply {
+            hint = "Type: OD / MEDICAL / CASUAL"
+            setText("OD")
+            setTextColor(onSurface)
+            setHintTextColor(secondary)
+            textSize = 13f
+        }
+        val etDates = EditText(ctx).apply {
+            hint = "Dates (e.g. Dec 22 - Dec 23)"
+            setTextColor(onSurface)
+            setHintTextColor(secondary)
+            textSize = 13f
+        }
+        val etReason = EditText(ctx).apply {
+            hint = "Reason for leave / OD"
+            setTextColor(onSurface)
+            setHintTextColor(secondary)
+            textSize = 13f
+        }
+        val submitBtn = TextView(ctx).apply {
+            text = "Submit Leave / OD Request"
+            textSize = 12.5f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(onInverse)
+            setBackgroundResource(DesignR.drawable.bg_primary_pill)
+            gravity = android.view.Gravity.CENTER
+            setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = (8 * density).toInt() }
+            setOnClickListener {
+                Haptics.confirm(it)
+                val type = etType.text?.toString()?.trim().orEmpty().ifBlank { "OD" }
+                val dates = etDates.text?.toString()?.trim().orEmpty()
+                val reason = etReason.text?.toString()?.trim().orEmpty()
+                if (dates.isBlank() || reason.isBlank()) {
+                    GlassToast.show(ctx, "Enter dates and reason")
+                    return@setOnClickListener
+                }
+                viewLifecycleOwner.lifecycleScope.launch {
+                    StudentAcademicsRemoteApi.submitLeave(type, dates, reason)
+                        .onSuccess {
+                            GlassToast.show(ctx, "Leave / OD request submitted!")
+                            loadDailyAcademicsTab()
+                        }
+                        .onFailure { err ->
+                            GlassToast.show(ctx, err.message ?: "Submit failed")
+                        }
+                }
+            }
+        }
+        form.addView(etType)
+        form.addView(etDates)
+        form.addView(etReason)
+        form.addView(submitBtn)
+        binding.dailyAcademicsContent.addView(form)
+
+        if (leaves.isEmpty()) {
+            binding.dailyAcademicsContent.addView(TextView(ctx).apply {
+                text = error ?: "No leave requests submitted yet."
+                textSize = 13f
+                setTextColor(secondary)
+            })
+            return
+        }
+
+        leaves.forEach { l ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (12 * density).toInt(), (16 * density).toInt(), (12 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (8 * density).toInt() }
+            }
+            card.addView(TextView(ctx).apply {
+                text = "${l.leaveType} • ${l.dates}  [${l.status}]"
+                textSize = 13.5f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(onSurface)
+            })
+            card.addView(TextView(ctx).apply {
+                text = if (l.remarks.isNotBlank()) "${l.reason} — Remarks: ${l.remarks}" else l.reason
+                textSize = 12f
+                setTextColor(secondary)
+            })
+            binding.dailyAcademicsContent.addView(card)
         }
     }
 
@@ -141,9 +534,9 @@ class ClassroomsFragment : Fragment() {
 
         val ctx = requireContext()
         val density = resources.displayMetrics.density
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        val secondary = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface_secondary)
-        val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
 
         val header = TextView(ctx).apply {
             text = "PENDING INVITATIONS (${invites.size})"
@@ -158,7 +551,7 @@ class ClassroomsFragment : Fragment() {
         invites.forEach { invite ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
-                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
+                setBackgroundResource(DesignR.drawable.bg_glass_card)
                 setPadding((18 * density).toInt(), (16 * density).toInt(), (18 * density).toInt(), (16 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
@@ -188,7 +581,7 @@ class ClassroomsFragment : Fragment() {
                 textSize = 12.5f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onInverse)
-                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
+                setBackgroundResource(DesignR.drawable.bg_primary_pill)
                 setPadding((18 * density).toInt(), (8 * density).toInt(), (18 * density).toInt(), (8 * density).toInt())
                 setOnClickListener {
                     Haptics.confirm(it)
@@ -201,7 +594,7 @@ class ClassroomsFragment : Fragment() {
                 textSize = 12.5f
                 setTypeface(typeface, android.graphics.Typeface.BOLD)
                 setTextColor(onSurface)
-                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+                setBackgroundResource(DesignR.drawable.bg_glass_pill)
                 setPadding((18 * density).toInt(), (8 * density).toInt(), (18 * density).toInt(), (8 * density).toInt())
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.WRAP_CONTENT,
@@ -233,7 +626,11 @@ class ClassroomsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         viewLifecycleOwner.lifecycleScope.launch {
-            runCatching { ClassroomRepository.syncFromBackend() }
+            if (isDailyAcademicsMode) {
+                loadDailyAcademicsTab()
+            } else {
+                runCatching { ClassroomRepository.syncFromBackend() }
+            }
         }
     }
 
