@@ -92,26 +92,8 @@ class LoginFragment : Fragment() {
                 binding.btnSignIn.isEnabled = true
                 bindSelectedRoleCopy(selectedRole)
                 result.onSuccess { user ->
-                    viewLifecycleOwner.lifecycleScope.launch {
-                        StudentRepository.syncFromBackend()
-                        ClassroomRepository.syncFromBackend()
-                        MailAndNotifRepository.syncFromBackend()
-                        Stage3Repository.syncFromBackend()
-                        Stage4Repository.syncFromBackend()
-                        FacultyRepository.syncFromBackend()
-                        HodRepository.syncFromBackend()
-                        EduSyncWsClient.start { eventType ->
-                            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                                when (eventType) {
-                                    "MAIL_NEW" -> MailAndNotifRepository.syncFromBackend()
-                                    "ANNOUNCEMENT_NEW", "ASSIGNMENT_GRADED" -> {
-                                        ClassroomRepository.syncFromBackend()
-                                        SessionRepository.restoreRemoteSessionIfPresent()
-                                    }
-                                }
-                            }
-                        }
-                    }
+                    LiveSyncCoordinator.startIfAuthenticated(forceRestartWs = true)
+                    LiveSyncCoordinator.syncAllNow()
                     GlassToast.show(requireContext(), "Welcome, ${user.name} (${user.role.displayName})")
                 }.onFailure { err ->
                     val msg = err.message?.substringAfter(": ")?.ifBlank { "Sign in failed" } ?: "Sign in failed"

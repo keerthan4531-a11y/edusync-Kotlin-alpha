@@ -21,26 +21,62 @@ import java.security.SecureRandom
 import java.util.Base64
 import javax.net.ssl.SSLSocketFactory
 
+data class WsNotificationEvent(
+    val eventType: String,
+    val title: String = "",
+    val message: String = "",
+    val kind: String = "SYSTEM",
+    val domainEvent: String = ""
+)
+
 /**
  * Ultra-lightweight RFC 6455 WebSocket client over SSLSocket (0 KB external dependencies).
  * Connects to `/ws/notifications?token=<jwt>` for instant real-time updates.
+ * Properly masks client-to-server control frames (Pong/Ping) per RFC 6455 §5.3.
  */
 object EduSyncWsClient {
 
+    private const val MAX_FRAME_BYTES = 1_048_576L
+
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val rng = SecureRandom()
+    private val writeLock = Any()
+
+    @Volatile
     private var connectionJob: Job? = null
+
+    @Volatile
     private var activeSocket: Socket? = null
+
+    @Volatile
+    private var activeToken: String = ""
+
     private var eventListener: ((eventType: String) -> Unit)? = null
-    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 16)
+
+    private val _events = MutableSharedFlow<String>(extraBufferCapacity = 32)
     val events: SharedFlow<String> = _events.asSharedFlow()
 
-    fun start(onEvent: (eventType: String) -> Unit) {
+    private val _notifications = MutableSharedFlow<WsNotificationEvent>(extraBufferCapacity = 32)
+    val notifications: SharedFlow<WsNotificationEvent> = _notifications.asSharedFlow()
+
+    fun start(forceRestart: Boolean = false, onEvent: (eventType: String) -> Unit) {
         eventListener = onEvent
-        if (connectionJob?.isActive == true) return
+        val currentToken = EduSyncApiClient.currentAccessToken()
+        if (currentToken.isBlank()) return
+
+        // Restart automatically if the signed-in user token changed (e.g. switch account).
+        if (connectionJob?.isActive == true && !forceRestart && activeToken == currentToken) {
+            return
+        }
+        stop()
+        activeToken = currentToken
         connectionJob = scope.launch {
             var backoffMs = 2000L
             while (isActive && EduSyncApiClient.hasToken()) {
-                val connected = runCatching { connectAndReadLoop() }.getOrDefault(false)
+                val loopToken = EduSyncApiClient.currentAccessToken()
+                if (loopToken.isBlank()) break
+                activeToken = loopToken
+                val connected = runCatching { connectAndReadLoop(loopToken) }.getOrDefault(false)
                 backoffMs = if (connected) 2000L else (backoffMs * 2).coerceAtMost(30_000L)
                 delay(backoffMs)
             }
@@ -50,14 +86,12 @@ object EduSyncWsClient {
     fun stop() {
         connectionJob?.cancel()
         connectionJob = null
+        activeToken = ""
         runCatching { activeSocket?.close() }
         activeSocket = null
     }
 
-    private fun connectAndReadLoop(): Boolean {
-        val token = EduSyncApiClient.currentAccessToken()
-        if (token.isBlank()) return false
-
+    private fun connectAndReadLoop(token: String): Boolean {
         val parsed = URL(EduSyncApiClient.baseUrl)
         val host = parsed.host
         val isTls = parsed.protocol.equals("https", ignoreCase = true)
@@ -69,12 +103,13 @@ object EduSyncWsClient {
             Socket(host, port)
         }
         activeSocket = socket
-        socket.soTimeout = 60_000
+        // Backend sends a Ping every 25s; 70s timeout tolerates brief mobile radio stalls.
+        socket.soTimeout = 70_000
 
         val out = socket.getOutputStream()
         val inp = BufferedInputStream(socket.getInputStream())
 
-        val keyBytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+        val keyBytes = ByteArray(16).also { rng.nextBytes(it) }
         val wsKey = Base64.getEncoder().encodeToString(keyBytes)
         val encodedToken = URLEncoder.encode(token, "UTF-8")
 
@@ -86,12 +121,14 @@ object EduSyncWsClient {
             append("Sec-WebSocket-Key: $wsKey\r\n")
             append("Sec-WebSocket-Version: 13\r\n\r\n")
         }
-        out.write(handshake.toByteArray(Charsets.UTF_8))
-        out.flush()
+        synchronized(writeLock) {
+            out.write(handshake.toByteArray(Charsets.UTF_8))
+            out.flush()
+        }
 
         val statusLine = readHttpHeaderBlock(inp)
         if (!statusLine.contains("101")) {
-            socket.close()
+            runCatching { socket.close() }
             return false
         }
 
@@ -101,6 +138,16 @@ object EduSyncWsClient {
                 val parsedJson = MiniJson.parseObject(frame)
                 val eventType = parsedJson?.str("event_type").orEmpty()
                 if (eventType.isNotBlank() && eventType != "CONNECTED") {
+                    val payloadObj = parsedJson?.obj("payload")
+                    _notifications.tryEmit(
+                        WsNotificationEvent(
+                            eventType = eventType,
+                            title = payloadObj?.str("title").orEmpty(),
+                            message = payloadObj?.str("message").orEmpty(),
+                            kind = payloadObj?.str("kind", "SYSTEM").orEmpty().ifBlank { "SYSTEM" },
+                            domainEvent = payloadObj?.str("domain_event").orEmpty()
+                        )
+                    )
                     _events.tryEmit(eventType)
                     eventListener?.invoke(eventType)
                 }
@@ -112,7 +159,7 @@ object EduSyncWsClient {
 
     private fun readHttpHeaderBlock(inp: InputStream): String {
         val sb = StringBuilder()
-        while (true) {
+        while (sb.length < 16_384) {
             val b = inp.read()
             if (b == -1) break
             sb.append(b.toChar())
@@ -143,11 +190,12 @@ object EduSyncWsClient {
                 len = (len shl 8) or b.toLong()
             }
         }
+        if (len < 0L || len > MAX_FRAME_BYTES) return null
 
         val masked = (b2 and 0x80) != 0
         val mask = if (masked) ByteArray(4) { inp.read().toByte() } else null
 
-        val payload = ByteArray(len.toInt().coerceAtLeast(0))
+        val payload = ByteArray(len.toInt())
         var read = 0
         while (read < payload.size) {
             val n = inp.read(payload, read, payload.size - read)
@@ -161,16 +209,31 @@ object EduSyncWsClient {
         }
 
         if (opcode == 0x9) {
-            // Ping -> send Pong
-            val pong = ByteArrayOutputStream()
-            pong.write(0x8A)
-            pong.write(payload.size and 0x7F)
-            pong.write(payload)
-            out.write(pong.toByteArray())
-            out.flush()
+            // RFC 6455 §5.3: Client-to-server control frames (Pong) MUST be masked.
+            sendMaskedControlFrame(out, opcode = 0xA, payload = payload)
             return ""
         }
+        if (opcode == 0xA) return "" // Server Pong
 
         return if (opcode == 0x1) String(payload, Charsets.UTF_8) else ""
+    }
+
+    private fun sendMaskedControlFrame(out: OutputStream, opcode: Int, payload: ByteArray) {
+        val safeLen = payload.size.coerceAtMost(125)
+        val maskKey = ByteArray(4).also { rng.nextBytes(it) }
+        val frame = ByteArrayOutputStream(6 + safeLen)
+        frame.write(0x80 or (opcode and 0x0F))
+        frame.write(0x80 or (safeLen and 0x7F))
+        frame.write(maskKey)
+        for (i in 0 until safeLen) {
+            frame.write((payload[i].toInt() xor maskKey[i % 4].toInt()) and 0xFF)
+        }
+        val bytes = frame.toByteArray()
+        synchronized(writeLock) {
+            runCatching {
+                out.write(bytes)
+                out.flush()
+            }
+        }
     }
 }

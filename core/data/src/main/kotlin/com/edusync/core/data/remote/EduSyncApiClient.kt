@@ -396,11 +396,11 @@ object EduSyncApiClient {
         executeAuthed("GET", "/api/notifications", null).mapCatching { root ->
             root.arr("data").map { n ->
                 NotificationItem(
-                    id = n.str("_id"),
+                    id = n.str("_id").ifBlank { n.str("id") },
                     title = n.str("title"),
                     message = n.str("message"),
                     timeLabel = n.str("created_at").take(16).replace('T', ' '),
-                    category = n.str("kind", "SYSTEM"),
+                    category = n.str("kind", "SYSTEM").ifBlank { "SYSTEM" },
                     isNew = !n.bool("is_read")
                 )
             }

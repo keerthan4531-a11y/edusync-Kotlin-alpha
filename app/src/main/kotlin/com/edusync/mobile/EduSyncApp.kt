@@ -55,6 +55,7 @@ class EduSyncApp : Application() {
         bindStore("edusync_stage4_store", Stage4Repository::attachStore)
 
         attachE2eeKeys()
+        LiveSyncCoordinator.init(this)
         AppConfigStore.refreshAsync()
         // Clear static prototype mock data at app startup so only real backend data is shown
         StudentRepository.clearMockDataForLiveSession()
@@ -99,17 +100,7 @@ class EduSyncApp : Application() {
                 Stage4Repository.syncFromBackend()
                 FacultyRepository.syncFromBackend()
                 HodRepository.syncFromBackend()
-                EduSyncWsClient.start { eventType ->
-                    liveScope.launch {
-                        when (eventType) {
-                            "MAIL_NEW" -> MailAndNotifRepository.syncFromBackend()
-                            "ANNOUNCEMENT_NEW", "ASSIGNMENT_GRADED" -> {
-                                ClassroomRepository.syncFromBackend()
-                                SessionRepository.restoreRemoteSessionIfPresent()
-                            }
-                        }
-                    }
-                }
+                LiveSyncCoordinator.startIfAuthenticated()
             }
         }
     }

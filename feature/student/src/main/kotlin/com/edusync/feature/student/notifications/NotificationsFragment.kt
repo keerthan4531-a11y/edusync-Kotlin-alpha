@@ -59,12 +59,7 @@ class NotificationsFragment : Fragment() {
         )
 
         binding.ptrNotifications.setOnRefreshListener {
-            binding.ptrNotifications.postDelayed({
-                if (_binding != null && isAdded) {
-                    binding.ptrNotifications.finishRefreshing()
-                    GlassToast.show(requireContext(), "Notifications up to date")
-                }
-            }, 360L)
+            refreshNotifications(showToast = true)
         }
 
         binding.btnMarkAllRead.setOnClickListener {
@@ -78,6 +73,31 @@ class NotificationsFragment : Fragment() {
                     adapter.submitList(items)
                     binding.emptyNotifState.setEmptyVisible(items.isEmpty())
                 }
+            }
+        }
+
+        // Always sync fresh notifications when opening the alerts center.
+        refreshNotifications(showToast = false)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshNotifications(showToast = false)
+    }
+
+    private fun refreshNotifications(showToast: Boolean) {
+        if (!isAdded || _binding == null) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            val result = MailAndNotifRepository.syncFromBackend()
+            if (_binding == null || !isAdded) return@launch
+            binding.ptrNotifications.finishRefreshing()
+            if (showToast) {
+                val msg = if (result.isSuccess) {
+                    "Notifications up to date"
+                } else {
+                    "Could not refresh notifications"
+                }
+                GlassToast.show(requireContext(), msg)
             }
         }
     }

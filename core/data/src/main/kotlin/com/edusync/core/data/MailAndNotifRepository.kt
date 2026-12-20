@@ -8,8 +8,11 @@ import com.edusync.core.model.NotificationItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
@@ -76,6 +79,13 @@ object MailAndNotifRepository {
         )
     )
     val notifications: StateFlow<List<NotificationItem>> = _notifications.asStateFlow()
+
+    private val _incomingAlerts = MutableSharedFlow<NotificationItem>(extraBufferCapacity = 16)
+    val incomingAlerts: SharedFlow<NotificationItem> = _incomingAlerts.asSharedFlow()
+
+    private val seenNotifIds = LinkedHashSet<String>()
+    @Volatile
+    private var initialNotifSnapshotDone = false
 
     private var saveStore: ((String) -> Unit)? = null
 
@@ -197,16 +207,49 @@ object MailAndNotifRepository {
     fun clearMockDataForLiveSession() {
         _mails.value = emptyList()
         _notifications.value = emptyList()
+        synchronized(seenNotifIds) {
+            seenNotifIds.clear()
+            initialNotifSnapshotDone = false
+        }
     }
 
-    suspend fun syncFromBackend() {
-        if (!EduSyncApiClient.hasToken()) return
+    suspend fun syncFromBackend(): Result<Unit> {
+        if (!EduSyncApiClient.hasToken()) return Result.success(Unit)
         val userId = SessionRepository.session.value?.id.orEmpty()
         if (userId.isNotBlank()) {
             EduSyncApiClient.fetchMails(userId).onSuccess { _mails.value = it }
         }
-        EduSyncApiClient.fetchNotifications().onSuccess { _notifications.value = it }
+        val notifResult = EduSyncApiClient.fetchNotifications().onSuccess { fetched ->
+            _notifications.value = fetched
+            emitNewlyArrivedAlerts(fetched)
+        }
         persist()
+        return notifResult.map { }
+    }
+
+    private fun emitNewlyArrivedAlerts(fetched: List<NotificationItem>) {
+        val newlyArrived = mutableListOf<NotificationItem>()
+        synchronized(seenNotifIds) {
+            if (!initialNotifSnapshotDone) {
+                fetched.forEach { seenNotifIds.add(it.id) }
+                initialNotifSnapshotDone = true
+                return
+            }
+            for (item in fetched) {
+                if (item.id.isNotBlank() && seenNotifIds.add(item.id) && item.isNew) {
+                    newlyArrived += item
+                }
+            }
+            // Keep memory bounded on low-RAM devices.
+            while (seenNotifIds.size > 200) {
+                val it = seenNotifIds.iterator()
+                if (it.hasNext()) {
+                    it.next()
+                    it.remove()
+                }
+            }
+        }
+        newlyArrived.asReversed().forEach { _incomingAlerts.tryEmit(it) }
     }
 
     private fun persist() {

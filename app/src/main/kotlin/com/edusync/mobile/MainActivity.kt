@@ -1,6 +1,11 @@
 package com.edusync.mobile
 
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.os.Bundle
+import androidx.activity.result.contract.ActivityResultContracts
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -55,9 +60,11 @@ import com.edusync.feature.hod.faculty.HodFacultyFragment
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.home.StudentHomeFragment
 import com.edusync.feature.student.mail.MailFragment
+import com.edusync.feature.student.notifications.NotificationsFragment
 import com.edusync.feature.student.profile.ProfileFragment
 import com.edusync.feature.student.stages.StagesFragment
 import com.edusync.mobile.databinding.ActivityMainBinding
+import com.edusync.mobile.notifications.EduSyncSystemNotifier
 import kotlinx.coroutines.flow.distinctUntilChangedBy
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -69,6 +76,12 @@ class MainActivity : AppCompatActivity() {
     private var renderedRole: UserRole? = null
     private var isRestoringActivity = false
     private var maintenanceDialog: androidx.appcompat.app.AlertDialog? = null
+    private var pendingOpenNotifications = false
+    private var askedNotifPermission = false
+
+    private val notifPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Permission result handled gracefully in EduSyncSystemNotifier */ }
 
     data class NavTab(val label: String, val iconRes: Int)
 
@@ -108,6 +121,7 @@ class MainActivity : AppCompatActivity() {
         AdaptiveUiEngine.ensureInitialized(this)
         isRestoringActivity = savedInstanceState != null
         selectedTabIndex = savedInstanceState?.getInt(KEY_SELECTED_TAB, 0) ?: 0
+        pendingOpenNotifications = intent?.getBooleanExtra(EduSyncSystemNotifier.EXTRA_OPEN_NOTIFICATIONS, false) == true
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
@@ -229,9 +243,40 @@ class MainActivity : AppCompatActivity() {
                             if (!keepRestored) {
                                 openTab(session, 0)
                             }
+                            requestNotificationPermissionIfNeeded()
+                            if (pendingOpenNotifications) {
+                                pendingOpenNotifications = false
+                                openNotifications()
+                            }
                         }
                         binding.introOverlay.markAppReady()
                     }
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        if (intent.getBooleanExtra(EduSyncSystemNotifier.EXTRA_OPEN_NOTIFICATIONS, false)) {
+            if (SessionRepository.session.value != null) {
+                openNotifications()
+            } else {
+                pendingOpenNotifications = true
+            }
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (askedNotifPermission) return
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                this,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                askedNotifPermission = true
+                notifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
@@ -241,9 +286,11 @@ class MainActivity : AppCompatActivity() {
         AdaptiveUiEngine.addListener(engineTierListener)
         AdaptiveUiEngine.attachWindow(window, this)
         AppConfigStore.refreshAsync()
+        LiveSyncCoordinator.onAppResumed()
     }
 
     override fun onPause() {
+        LiveSyncCoordinator.onAppPaused()
         AdaptiveUiEngine.detachWindow()
         AdaptiveUiEngine.removeListener(engineTierListener)
         super.onPause()
@@ -447,6 +494,15 @@ class MainActivity : AppCompatActivity() {
         commitFluidPage(
             fragment = MailFragment(),
             addToBackStackName = "campus_mail"
+        )
+    }
+
+    fun openNotifications() {
+        if (SessionRepository.session.value == null) return
+        setBottomDockHidden(hidden = false, animate = true)
+        commitFluidPage(
+            fragment = NotificationsFragment(),
+            addToBackStackName = "alerts"
         )
     }
 
