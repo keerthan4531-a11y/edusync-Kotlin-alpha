@@ -8,6 +8,8 @@ import com.edusync.core.model.NotificationItem
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -229,14 +231,21 @@ object MailAndNotifRepository {
         if (userId.isBlank()) {
             userId = EduSyncApiClient.fetchMe().getOrNull()?.id.orEmpty()
         }
-        val mailRes = if (userId.isNotBlank()) {
-            EduSyncApiClient.fetchMails(userId).onSuccess { _mails.value = it }
-        } else {
-            Result.success(emptyList())
-        }
-        val notifResult = EduSyncApiClient.fetchNotifications().onSuccess { fetched ->
-            _notifications.value = fetched
-            emitNewlyArrivedAlerts(fetched)
+        val (mailRes, notifResult) = coroutineScope {
+            val mailDeferred = async {
+                if (userId.isNotBlank()) {
+                    EduSyncApiClient.fetchMails(userId).onSuccess { _mails.value = it }
+                } else {
+                    Result.success(emptyList())
+                }
+            }
+            val notifDeferred = async {
+                EduSyncApiClient.fetchNotifications().onSuccess { fetched ->
+                    _notifications.value = fetched
+                    emitNewlyArrivedAlerts(fetched)
+                }
+            }
+            mailDeferred.await() to notifDeferred.await()
         }
         persist()
         return if (notifResult.isFailure) notifResult.map { } else mailRes.map { }

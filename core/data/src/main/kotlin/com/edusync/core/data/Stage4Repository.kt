@@ -8,6 +8,8 @@ import com.edusync.core.model.HiringCandidate
 import com.edusync.core.model.JobOpeningItem
 import com.edusync.core.model.LinkedInChecklistItem
 import com.edusync.core.model.ResumeDraft
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -100,8 +102,10 @@ object Stage4Repository {
 
     suspend fun syncFromBackend() {
         if (!EduSyncApiClient.hasToken()) return
-        StageRemoteApi.fetchJobs().onSuccess { _jobs.value = it }
-        StageRemoteApi.fetchAlumni().onSuccess { _alumni.value = it }
+        coroutineScope {
+            launch { StageRemoteApi.fetchJobs().onSuccess { _jobs.value = it } }
+            launch { StageRemoteApi.fetchAlumni().onSuccess { _alumni.value = it } }
+        }
         persist()
     }
 

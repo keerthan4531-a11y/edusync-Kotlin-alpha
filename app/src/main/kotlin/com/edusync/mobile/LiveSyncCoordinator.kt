@@ -66,14 +66,30 @@ object LiveSyncCoordinator {
 
     fun syncAllNow() {
         if (!EduSyncApiClient.hasToken()) return
+        val role = SessionRepository.session.value?.role
         scope.launch {
-            runCatching { StudentRepository.syncFromBackend() }
-            runCatching { ClassroomRepository.syncFromBackend() }
-            runCatching { MailAndNotifRepository.syncFromBackend() }
-            runCatching { Stage3Repository.syncFromBackend() }
-            runCatching { Stage4Repository.syncFromBackend() }
-            runCatching { FacultyRepository.syncFromBackend() }
-            runCatching { HodRepository.syncFromBackend() }
+            launch { runCatching { MailAndNotifRepository.syncFromBackend() } }
+            when (role) {
+                com.edusync.core.model.UserRole.STUDENT -> {
+                    launch { runCatching { StudentRepository.syncFromBackend() } }
+                    launch { runCatching { ClassroomRepository.syncFromBackend() } }
+                    launch { runCatching { Stage3Repository.syncFromBackend() } }
+                    launch { runCatching { Stage4Repository.syncFromBackend() } }
+                }
+                com.edusync.core.model.UserRole.FACULTY -> {
+                    launch { runCatching { FacultyRepository.syncFromBackend(force = true) } }
+                }
+                com.edusync.core.model.UserRole.HOD -> {
+                    launch { runCatching { HodRepository.syncFromBackend() } }
+                    launch { runCatching { FacultyRepository.syncFromBackend(force = true) } }
+                }
+                else -> {
+                    launch { runCatching { StudentRepository.syncFromBackend() } }
+                    launch { runCatching { ClassroomRepository.syncFromBackend() } }
+                    launch { runCatching { FacultyRepository.syncFromBackend(force = true) } }
+                    launch { runCatching { HodRepository.syncFromBackend() } }
+                }
+            }
         }
     }
 

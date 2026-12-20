@@ -7,9 +7,11 @@ import com.edusync.core.model.DailyChallengeStatus
 import com.edusync.core.model.LeaderboardEntry
 import com.edusync.core.model.LearningTask
 import com.edusync.core.model.PromoSlide
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 
 object StudentRepository {
 
@@ -148,16 +150,24 @@ object StudentRepository {
 
     suspend fun syncFromBackend() {
         if (!EduSyncApiClient.hasToken()) return
-        EduSyncApiClient.fetchDailyStatus().onSuccess { status ->
-            _dailyChallenges.value = status
-            persist()
+        coroutineScope {
+            launch {
+                EduSyncApiClient.fetchDailyStatus().onSuccess { status ->
+                    _dailyChallenges.value = status
+                }
+            }
+            launch {
+                EduSyncApiClient.fetchBadges().onSuccess { remoteBadges ->
+                    if (remoteBadges.isNotEmpty()) _badges.value = remoteBadges
+                }
+            }
+            launch {
+                EduSyncApiClient.fetchLeaderboard(20).onSuccess { remoteBoard ->
+                    if (remoteBoard.isNotEmpty()) _leaderboard.value = remoteBoard
+                }
+            }
         }
-        EduSyncApiClient.fetchBadges().onSuccess { remoteBadges ->
-            if (remoteBadges.isNotEmpty()) _badges.value = remoteBadges
-        }
-        EduSyncApiClient.fetchLeaderboard(20).onSuccess { remoteBoard ->
-            if (remoteBoard.isNotEmpty()) _leaderboard.value = remoteBoard
-        }
+        persist()
     }
 
     suspend fun completeDailyChallengeRemote(key: String): Result<Boolean> {

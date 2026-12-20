@@ -14,6 +14,7 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
@@ -84,11 +85,24 @@ class FacultyDashboardFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                launch { FacultyRepository.classroomsState.collect { if (_binding != null) { renderTopTelemetry(); renderBelowFoldHub() } } }
-                launch { FacultyRepository.submissionsState.collect { if (_binding != null) { renderTopTelemetry(); renderBelowFoldHub() } } }
-                launch { FacultyRepository.studentLeavesState.collect { if (_binding != null) renderBelowFoldHub() } }
-                launch { FacultyRepository.coursePlansState.collect { if (_binding != null) renderBelowFoldHub() } }
-                launch { FacultyRepository.studentsState.collect { if (_binding != null) renderTopTelemetry() } }
+                var pendingRender = false
+                merge(
+                    FacultyRepository.classroomsState,
+                    FacultyRepository.submissionsState,
+                    FacultyRepository.studentLeavesState,
+                    FacultyRepository.coursePlansState,
+                    FacultyRepository.studentsState
+                ).collect {
+                    if (_binding == null || pendingRender) return@collect
+                    pendingRender = true
+                    binding.root.post {
+                        pendingRender = false
+                        if (_binding != null && isAdded) {
+                            renderTopTelemetry()
+                            renderBelowFoldHub()
+                        }
+                    }
+                }
             }
         }
 

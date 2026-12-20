@@ -4,6 +4,7 @@ import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.FacultyRemoteApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import com.edusync.core.model.AttendanceRecord
 import com.edusync.core.model.AttendanceSession
@@ -1161,71 +1162,94 @@ object FacultyRepository {
         emitAll()
     }
 
-    suspend fun syncFromBackend() {
-        if (!EduSyncApiClient.hasToken()) return
-        val roomNames = mutableMapOf<String, String>()
-        FacultyRemoteApi.fetchFacultyClassrooms().onSuccess { items ->
-            synchronized(this) {
-                _classrooms.clear()
-                _classrooms.addAll(items)
-                _classroomsState.value = _classrooms.toList()
-            }
-            items.forEach { roomNames[it.id] = it.name }
+    @Volatile
+    private var lastSyncAtMs: Long = 0L
 
-            val refreshedStudents = mutableListOf<ClassroomStudent>()
-            val refreshedAttendance = mutableListOf<AttendanceSession>()
-            for (cls in items) {
-                FacultyRemoteApi.fetchClassroomStudents(cls.id).onSuccess { stuList ->
-                    refreshedStudents.addAll(stuList)
+    suspend fun syncFromBackend(force: Boolean = false) {
+        if (!EduSyncApiClient.hasToken()) return
+        val now = System.currentTimeMillis()
+        if (!force && now - lastSyncAtMs < 3500L) return
+        lastSyncAtMs = now
+
+        coroutineScope {
+            val roomNamesDeferred = launch {
+                val roomNames = mutableMapOf<String, String>()
+                FacultyRemoteApi.fetchFacultyClassrooms().onSuccess { items ->
+                    synchronized(this@FacultyRepository) {
+                        _classrooms.clear()
+                        _classrooms.addAll(items)
+                        _classroomsState.value = _classrooms.toList()
+                    }
+                    items.forEach { roomNames[it.id] = it.name }
+
+                    val refreshedStudents = java.util.Collections.synchronizedList(mutableListOf<ClassroomStudent>())
+                    val refreshedAttendance = java.util.Collections.synchronizedList(mutableListOf<AttendanceSession>())
+                    coroutineScope {
+                        for (cls in items) {
+                            launch {
+                                FacultyRemoteApi.fetchClassroomStudents(cls.id).onSuccess { stuList ->
+                                    refreshedStudents.addAll(stuList)
+                                }
+                            }
+                            launch {
+                                FacultyRemoteApi.fetchClassroomAttendance(cls.id, cls.name).onSuccess { attList ->
+                                    refreshedAttendance.addAll(attList)
+                                }
+                            }
+                        }
+                    }
+                    synchronized(this@FacultyRepository) {
+                        if (items.isNotEmpty()) {
+                            _students.clear()
+                            _students.addAll(refreshedStudents)
+                            _studentsState.value = _students.toList()
+                        }
+                        if (refreshedAttendance.isNotEmpty()) {
+                            _attendanceSessions.clear()
+                            _attendanceSessions.addAll(refreshedAttendance.sortedByDescending { it.date })
+                            _attendanceSessionsState.value = _attendanceSessions.toList()
+                        }
+                    }
                 }
-                FacultyRemoteApi.fetchClassroomAttendance(cls.id, cls.name).onSuccess { attList ->
-                    refreshedAttendance.addAll(attList)
+            }
+            launch {
+                FacultyRemoteApi.fetchGradingQueue().onSuccess { subs ->
+                    val resolved = subs.map { s ->
+                        val clsName = synchronized(this@FacultyRepository) { getClassroom(s.classroomId)?.name }
+                            ?: s.classroomName
+                        s.copy(classroomName = clsName)
+                    }
+                    synchronized(this@FacultyRepository) {
+                        _submissions.clear()
+                        _submissions.addAll(resolved)
+                        _submissionsState.value = _submissions.toList()
+                    }
                 }
             }
-            synchronized(this) {
-                if (items.isNotEmpty()) {
-                    _students.clear()
-                    _students.addAll(refreshedStudents)
-                    _studentsState.value = _students.toList()
-                }
-                if (refreshedAttendance.isNotEmpty()) {
-                    _attendanceSessions.clear()
-                    _attendanceSessions.addAll(refreshedAttendance.sortedByDescending { it.date })
-                    _attendanceSessionsState.value = _attendanceSessions.toList()
-                }
-            }
-        }
-        FacultyRemoteApi.fetchGradingQueue().onSuccess { subs ->
-            val resolved = subs.map { s ->
-                val clsName = roomNames[s.classroomId]
-                    ?: synchronized(this) { getClassroom(s.classroomId)?.name }
-                    ?: s.classroomName
-                s.copy(classroomName = clsName)
-            }
-            synchronized(this) {
-                _submissions.clear()
-                _submissions.addAll(resolved)
-                _submissionsState.value = _submissions.toList()
-            }
-        }
-        FacultyRemoteApi.fetchSchedule().onSuccess { slots ->
-            if (slots.isNotEmpty()) {
-                synchronized(this) {
-                    _schedule.clear()
-                    _schedule.addAll(slots)
-                    _scheduleState.value = _schedule.toList()
+            launch {
+                FacultyRemoteApi.fetchSchedule().onSuccess { slots ->
+                    if (slots.isNotEmpty()) {
+                        synchronized(this@FacultyRepository) {
+                            _schedule.clear()
+                            _schedule.addAll(slots)
+                            _scheduleState.value = _schedule.toList()
+                        }
+                    }
                 }
             }
-        }
-        FacultyRemoteApi.fetchAllLeaves().onSuccess { (stuLeaves, facLeaves) ->
-            synchronized(this) {
-                _studentLeaves.clear()
-                _studentLeaves.addAll(stuLeaves)
-                _studentLeavesState.value = _studentLeaves.toList()
-                _facultyLeaves.clear()
-                _facultyLeaves.addAll(facLeaves)
-                _facultyLeavesState.value = _facultyLeaves.toList()
+            launch {
+                FacultyRemoteApi.fetchAllLeaves().onSuccess { (stuLeaves, facLeaves) ->
+                    synchronized(this@FacultyRepository) {
+                        _studentLeaves.clear()
+                        _studentLeaves.addAll(stuLeaves)
+                        _studentLeavesState.value = _studentLeaves.toList()
+                        _facultyLeaves.clear()
+                        _facultyLeaves.addAll(facLeaves)
+                        _facultyLeavesState.value = _facultyLeaves.toList()
+                    }
+                }
             }
+            roomNamesDeferred.join()
         }
         persist()
     }

@@ -1,6 +1,7 @@
 package com.edusync.mobile
 
 import android.os.Bundle
+import android.text.InputType
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
@@ -33,6 +34,7 @@ class LoginFragment : Fragment() {
         UserRole.AI_ADMIN
     )
     private var selectedRole: UserRole = UserRole.STUDENT
+    private var isPasswordVisible: Boolean = false
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -108,84 +110,23 @@ class LoginFragment : Fragment() {
             }
         }
 
-        // Forgot Password / Reset Token flow
-        binding.btnInstantDemo.visibility = View.VISIBLE
-        binding.btnInstantDemo.text = "Forgot Password?"
-        binding.btnInstantDemo.setOnClickListener {
-            showForgotPasswordDialog()
-        }
-    }
-
-    private fun showForgotPasswordDialog() {
-        val ctx = requireContext()
-        val sheet = com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.newInstance(
-            title = "Forgot Password",
-            subtitle = "Request a password reset token or enter an existing reset token.",
-            fields = listOf(
-                com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.FieldSpec(
-                    key = "email",
-                    hint = "Enter your institutional email",
-                    initialValue = binding.etEmail.text?.toString()?.trim().orEmpty(),
-                    isEmail = true
-                )
-            ),
-            primaryLabel = "Send Reset Request",
-            secondaryLabel = "Have Reset Token?"
-        )
-        sheet.onSubmit = { values ->
-            val email = values["email"]?.trim().orEmpty()
-            if (email.isBlank()) {
-                GlassToast.show(ctx, "Enter your email")
-                false
+        // Show / hide password eye toggle
+        binding.btnTogglePassword.setOnClickListener {
+            isPasswordVisible = !isPasswordVisible
+            val selection = binding.etPassword.selectionEnd.coerceAtLeast(0)
+            val savedTypeface = binding.etPassword.typeface
+            binding.etPassword.inputType = if (isPasswordVisible) {
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD
             } else {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    com.edusync.core.data.remote.EduSyncApiClient.forgotPassword(email)
-                        .onSuccess { msg -> GlassToast.show(ctx, msg) }
-                        .onFailure { GlassToast.show(ctx, it.message ?: "Request failed") }
-                }
-                true
+                InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
             }
+            binding.etPassword.typeface = savedTypeface
+            binding.etPassword.setSelection(selection.coerceAtMost(binding.etPassword.text?.length ?: 0))
+            binding.btnTogglePassword.setImageResource(
+                if (isPasswordVisible) com.edusync.core.designsystem.R.drawable.ic_eye_open
+                else com.edusync.core.designsystem.R.drawable.ic_eye_off
+            )
         }
-        sheet.onSecondaryAction = {
-            if (isAdded) showResetWithTokenDialog()
-        }
-        sheet.show(parentFragmentManager, "forgot_password_sheet")
-    }
-
-    private fun showResetWithTokenDialog() {
-        val ctx = requireContext()
-        val sheet = com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.newInstance(
-            title = "Reset Password",
-            subtitle = "Enter the reset token and choose a new password (min 6 characters).",
-            fields = listOf(
-                com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.FieldSpec(
-                    key = "token",
-                    hint = "Reset Token"
-                ),
-                com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.FieldSpec(
-                    key = "password",
-                    hint = "New Password (min 6 chars)",
-                    isPassword = true
-                )
-            ),
-            primaryLabel = "Reset Password"
-        )
-        sheet.onSubmit = { values ->
-            val tok = values["token"]?.trim().orEmpty()
-            val pwd = values["password"].orEmpty()
-            if (tok.isBlank() || pwd.length < 6) {
-                GlassToast.show(ctx, "Enter valid token and 6+ char password")
-                false
-            } else {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    com.edusync.core.data.remote.EduSyncApiClient.resetPasswordWithToken(tok, pwd)
-                        .onSuccess { msg -> GlassToast.show(ctx, msg) }
-                        .onFailure { GlassToast.show(ctx, it.message ?: "Reset failed") }
-                }
-                true
-            }
-        }
-        sheet.show(parentFragmentManager, "reset_password_sheet")
     }
 
     private fun bindSelectedRoleCopy(role: UserRole) {

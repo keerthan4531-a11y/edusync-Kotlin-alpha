@@ -468,7 +468,7 @@ object FacultyUiHelpers {
     ) {
         ptr.setOnRefreshListener {
             fragment.viewLifecycleOwner.lifecycleScope.launch {
-                runCatching { FacultyRepository.syncFromBackend() }
+                runCatching { FacultyRepository.syncFromBackend(force = true) }
                 if (fragment.isAdded && ptr.isAttachedToWindow) {
                     onAfterSync()
                     ptr.finishRefreshing()

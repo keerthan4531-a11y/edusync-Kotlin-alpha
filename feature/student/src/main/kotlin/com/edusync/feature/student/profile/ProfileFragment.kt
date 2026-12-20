@@ -98,11 +98,6 @@ class ProfileFragment : Fragment() {
             CampusExtrasBottomSheet().show(childFragmentManager, "campus_extras")
         }
 
-        binding.btnChangePassword.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            showChangePasswordDialog()
-        }
-
         binding.btnActiveSessions.setOnClickListener {
             Haptics.nav(it, dragging = false)
             ActiveSessionsBottomSheet().show(childFragmentManager, "active_sessions")
@@ -125,7 +120,6 @@ class ProfileFragment : Fragment() {
             binding.btnOpenAcademics,
             binding.btnOpenShopCerts,
             binding.btnOpenCampusExtras,
-            binding.btnChangePassword,
             binding.btnActiveSessions,
             binding.btnOpenAppearance,
             binding.btnOpenSettings
@@ -214,43 +208,6 @@ class ProfileFragment : Fragment() {
             container.addView(chip)
         }
         PageMotionBlueprint.animateSkillChipsCascade(container)
-    }
-
-    private fun showChangePasswordDialog() {
-        val ctx = requireContext()
-        val sheet = com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.newInstance(
-            title = "Change Password",
-            subtitle = "Confirm your current password and set a new one (min 6 characters).",
-            fields = listOf(
-                com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.FieldSpec(
-                    key = "current",
-                    hint = "Current Password",
-                    isPassword = true
-                ),
-                com.edusync.core.designsystem.UIengine.GlassFormBottomSheet.FieldSpec(
-                    key = "new",
-                    hint = "New Password (min 6 chars)",
-                    isPassword = true
-                )
-            ),
-            primaryLabel = "Update Password"
-        )
-        sheet.onSubmit = { values ->
-            val cur = values["current"].orEmpty()
-            val nxt = values["new"].orEmpty()
-            if (cur.isEmpty() || nxt.length < 6) {
-                GlassToast.show(ctx, "Enter current password and 6+ char new password")
-                false
-            } else {
-                viewLifecycleOwner.lifecycleScope.launch {
-                    com.edusync.core.data.remote.EduSyncApiClient.changePassword(cur, nxt)
-                        .onSuccess { msg -> GlassToast.show(ctx, msg) }
-                        .onFailure { GlassToast.show(ctx, it.message ?: "Password update failed") }
-                }
-                true
-            }
-        }
-        sheet.show(parentFragmentManager, "change_password_sheet")
     }
 
     override fun onDestroyView() {

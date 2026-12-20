@@ -9,6 +9,7 @@ import com.edusync.core.model.PendingClassroomInvite
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -110,13 +111,14 @@ object ClassroomRepository {
         _assignments.value = emptyList()
     }
 
-    suspend fun syncFromBackend() {
-        if (!EduSyncApiClient.hasToken()) return
-        EduSyncApiClient.fetchClassrooms().onSuccess { _classrooms.value = it }
-        EduSyncApiClient.fetchClassroomInvites().onSuccess { _pendingInvites.value = it }
-        EduSyncApiClient.fetchAnnouncements().onSuccess { _announcements.value = it }
-        EduSyncApiClient.fetchAssignments().onSuccess { _assignments.value = it }
-        persist()
+    suspend fun syncFromBackend() = coroutineScope {
+        if (!EduSyncApiClient.hasToken()) return@coroutineScope
+        launch { EduSyncApiClient.fetchClassrooms().onSuccess { _classrooms.value = it } }
+        launch { EduSyncApiClient.fetchClassroomInvites().onSuccess { _pendingInvites.value = it } }
+        launch { EduSyncApiClient.fetchAnnouncements().onSuccess { _announcements.value = it } }
+        launch { EduSyncApiClient.fetchAssignments().onSuccess { _assignments.value = it } }
+    }.also {
+        if (EduSyncApiClient.hasToken()) persist()
     }
 
     fun joinByCodeRemote(code: String) {

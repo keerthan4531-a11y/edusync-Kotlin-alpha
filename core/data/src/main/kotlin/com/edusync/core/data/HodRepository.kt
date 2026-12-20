@@ -4,6 +4,7 @@ import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.HodRemoteApi
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
@@ -706,25 +707,43 @@ object HodRepository {
 
     suspend fun syncFromBackend() {
         if (!EduSyncApiClient.hasToken()) return
-        HodRemoteApi.fetchFacultyDirectory().onSuccess { items ->
-            _faculty.clear()
-            _faculty.addAll(items)
-            _facultyState.value = _faculty.toList()
-        }
-        HodRemoteApi.fetchApprovals().onSuccess { items ->
-            _approvals.clear()
-            _approvals.addAll(items)
-            _approvalsState.value = _approvals.toList()
-        }
-        HodRemoteApi.fetchCourses().onSuccess { items ->
-            _courses.clear()
-            _courses.addAll(items)
-            _coursesState.value = _courses.toList()
-        }
-        HodRemoteApi.fetchResources().onSuccess { items ->
-            _resources.clear()
-            _resources.addAll(items)
-            _resourcesState.value = _resources.toList()
+        coroutineScope {
+            launch {
+                HodRemoteApi.fetchFacultyDirectory().onSuccess { items ->
+                    synchronized(this@HodRepository) {
+                        _faculty.clear()
+                        _faculty.addAll(items)
+                        _facultyState.value = _faculty.toList()
+                    }
+                }
+            }
+            launch {
+                HodRemoteApi.fetchApprovals().onSuccess { items ->
+                    synchronized(this@HodRepository) {
+                        _approvals.clear()
+                        _approvals.addAll(items)
+                        _approvalsState.value = _approvals.toList()
+                    }
+                }
+            }
+            launch {
+                HodRemoteApi.fetchCourses().onSuccess { items ->
+                    synchronized(this@HodRepository) {
+                        _courses.clear()
+                        _courses.addAll(items)
+                        _coursesState.value = _courses.toList()
+                    }
+                }
+            }
+            launch {
+                HodRemoteApi.fetchResources().onSuccess { items ->
+                    synchronized(this@HodRepository) {
+                        _resources.clear()
+                        _resources.addAll(items)
+                        _resourcesState.value = _resources.toList()
+                    }
+                }
+            }
         }
         persist()
     }
