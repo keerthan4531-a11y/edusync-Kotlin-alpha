@@ -8,6 +8,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
@@ -58,7 +62,14 @@ class FacultyClassroomsFragment : Fragment() {
             searchQuery = query
             renderClassrooms()
         }
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderClassrooms() }
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) { renderClassrooms() }
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                FacultyRepository.classroomsState.collect {
+                    if (_binding != null) renderClassrooms()
+                }
+            }
+        }
         renderClassrooms()
     }
 
@@ -70,6 +81,9 @@ class FacultyClassroomsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding != null) renderClassrooms()
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
+        }
     }
 
     private fun renderClassrooms() {

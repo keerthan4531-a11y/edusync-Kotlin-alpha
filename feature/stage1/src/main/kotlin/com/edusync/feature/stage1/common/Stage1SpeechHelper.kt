@@ -18,7 +18,7 @@ class Stage1SpeechHelper(context: Context) {
                 engine.language = Locale.US
                 englishFemaleVoice = pickBestFemaleVoice(
                     engine,
-                    preferredLocales = listOf(Locale("en", "IN"), Locale.US, Locale.UK),
+                    preferredLocales = listOf(Locale.forLanguageTag("en-IN"), Locale.US, Locale.UK),
                     preferredNames = listOf(
                         "en-in-x-ene-network", "en-in-x-ena-network", "en-in-x-ene-local",
                         "en-us-x-sfg-network", "en-us-x-tpf-network", "en-us-x-iog-network",
@@ -27,7 +27,7 @@ class Stage1SpeechHelper(context: Context) {
                 )
                 tamilFemaleVoice = pickBestFemaleVoice(
                     engine,
-                    preferredLocales = listOf(Locale("ta", "IN")),
+                    preferredLocales = listOf(Locale.forLanguageTag("ta-IN")),
                     preferredNames = listOf("ta-in-x-tac-network", "ta-in-x-tac-local")
                 )
                 englishFemaleVoice?.let { engine.voice = it }
@@ -43,7 +43,7 @@ class Stage1SpeechHelper(context: Context) {
         val engine = tts ?: return
         val hasTamil = text.any { it in '\u0B80'..'\u0BFF' }
         if (hasTamil) {
-            tamilFemaleVoice?.let { engine.voice = it } ?: run { engine.language = Locale("ta", "IN") }
+            tamilFemaleVoice?.let { engine.voice = it } ?: run { engine.language = Locale.forLanguageTag("ta-IN") }
         } else {
             englishFemaleVoice?.let { engine.voice = it } ?: run { engine.language = Locale.US }
         }
@@ -73,7 +73,7 @@ class Stage1SpeechHelper(context: Context) {
             val loc = v.locale ?: return@filter false
             loc.language in langCodes && !v.isNetworkConnectionRequired
         }.ifEmpty {
-            voices.filter { v -> v.locale?.language in langCodes }
+            voices.filter { v -> v.locale?.language?.let { it in langCodes } == true }
         }
         if (candidates.isEmpty()) return null
 

@@ -1,8 +1,16 @@
 package com.edusync.core.data.remote
 
+import com.edusync.core.model.AttendanceRecord
+import com.edusync.core.model.AttendanceSession
 import com.edusync.core.model.ClassroomStudent
 import com.edusync.core.model.FacultyClassroom
+import com.edusync.core.model.FacultyLeaveApplication
+import com.edusync.core.model.FacultyLeaveType
+import com.edusync.core.model.FacultyScheduleSlot
 import com.edusync.core.model.FacultySubmission
+import com.edusync.core.model.LeaveStatus
+import com.edusync.core.model.ScheduleSessionType
+import com.edusync.core.model.StudentLeaveRequest
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -199,5 +207,192 @@ object FacultyRemoteApi {
                 createdAt = m.str("created_at").take(16).replace("T", " ")
             )
         }
+    }
+
+    suspend fun fetchSchedule(): Result<List<FacultyScheduleSlot>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.executeAuthed("GET", "/api/faculty/schedule", null).mapCatching { root ->
+                root.arr("data").map { s ->
+                    val typeEnum = runCatching {
+                        ScheduleSessionType.valueOf(s.str("session_type").uppercase())
+                    }.getOrDefault(ScheduleSessionType.LECTURE)
+                    FacultyScheduleSlot(
+                        id = s.str("_id").ifBlank { s.str("id") },
+                        dayOfWeek = s.str("day").ifBlank { "Monday" },
+                        timeRange = s.str("time_slot").ifBlank { "09:00 AM - 09:50 AM" },
+                        subject = s.str("subject"),
+                        room = s.str("room"),
+                        studentCount = 40,
+                        type = typeEnum
+                    )
+                }
+            }
+        }
+
+    suspend fun addScheduleSlot(
+        day: String,
+        timeSlot: String,
+        subject: String,
+        room: String,
+        sessionType: String
+    ): Result<FacultyScheduleSlot> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "day" to day.trim(),
+            "time_slot" to timeSlot.trim(),
+            "subject" to subject.trim(),
+            "room" to room.trim(),
+            "session_type" to sessionType.trim().uppercase()
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/faculty/schedule", body).mapCatching { root ->
+            val s = root.obj("data") ?: error("Missing schedule slot data")
+            val typeEnum = runCatching {
+                ScheduleSessionType.valueOf(s.str("session_type").uppercase())
+            }.getOrDefault(ScheduleSessionType.LECTURE)
+            FacultyScheduleSlot(
+                id = s.str("_id").ifBlank { s.str("id") },
+                dayOfWeek = s.str("day").ifBlank { day },
+                timeRange = s.str("time_slot").ifBlank { timeSlot },
+                subject = s.str("subject"),
+                room = s.str("room"),
+                studentCount = 40,
+                type = typeEnum
+            )
+        }
+    }
+
+    suspend fun markAttendance(
+        classroomId: String,
+        dateKey: String,
+        topic: String,
+        entries: List<AttendanceRecord>
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val entriesJson = entries.joinToString(prefix = "[", postfix = "]", separator = ",") { rec ->
+            MiniJson.obj(
+                "student_id" to rec.studentId,
+                "student_name" to rec.studentName,
+                "present" to rec.present
+            )
+        }
+        val body = """{"classroom_id":"${MiniJson.escape(classroomId)}","date_key":"${MiniJson.escape(dateKey)}","topic":"${MiniJson.escape(topic)}","entries":$entriesJson}"""
+        EduSyncApiClient.executeAuthed("POST", "/api/faculty/attendance", body).map { }
+    }
+
+    suspend fun fetchClassroomAttendance(
+        classroomId: String,
+        classroomName: String
+    ): Result<List<AttendanceSession>> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed(
+            "GET",
+            "/api/faculty/classrooms/$classroomId/attendance",
+            null
+        ).mapCatching { root ->
+            root.arr("data").map { ses ->
+                val entries = ses.arr("entries")
+                val present = entries.count { it.bool("present", false) }
+                AttendanceSession(
+                    id = ses.str("_id").ifBlank { ses.str("id") },
+                    classroomId = ses.str("classroom_id").ifBlank { classroomId },
+                    classroomName = classroomName.ifBlank { classroomId },
+                    date = ses.str("date_key"),
+                    slotLabel = ses.str("topic").ifBlank { "Session" },
+                    presentCount = present,
+                    totalCount = entries.size,
+                    timestamp = ses.str("created_at").take(16).replace("T", " ")
+                )
+            }
+        }
+    }
+
+    suspend fun recordMark(
+        classroomId: String,
+        studentId: String,
+        studentName: String,
+        examType: String,
+        marks: Int,
+        maxMarks: Int = 100
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "classroom_id" to classroomId,
+            "student_id" to studentId,
+            "student_name" to studentName,
+            "exam_type" to examType,
+            "marks" to marks.coerceIn(0, maxMarks),
+            "max_marks" to maxMarks
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/faculty/marks", body).map { }
+    }
+
+    suspend fun fetchAllLeaves(): Result<Pair<List<StudentLeaveRequest>, List<FacultyLeaveApplication>>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.executeAuthed("GET", "/api/faculty/leaves", null).mapCatching { root ->
+                val studentLeaves = mutableListOf<StudentLeaveRequest>()
+                val facultyLeaves = mutableListOf<FacultyLeaveApplication>()
+                root.arr("data").forEach { lv ->
+                    val id = lv.str("_id").ifBlank { lv.str("id") }
+                    val requesterRole = lv.str("requester_role").uppercase()
+                    val status = when (lv.str("status").uppercase()) {
+                        "APPROVED" -> LeaveStatus.APPROVED
+                        "REJECTED" -> LeaveStatus.REJECTED
+                        "FORWARDED_TO_HOD", "FORWARDED" -> LeaveStatus.FORWARDED_TO_HOD
+                        else -> LeaveStatus.PENDING
+                    }
+                    if (requesterRole == "STUDENT") {
+                        studentLeaves += StudentLeaveRequest(
+                            id = id,
+                            studentName = lv.str("requester_name"),
+                            rollNumber = lv.str("requester_id").takeLast(6),
+                            classroomName = lv.str("leave_type").ifBlank { "General" },
+                            reason = lv.str("reason"),
+                            dateRange = lv.str("dates"),
+                            status = status,
+                            facultyRemark = lv.str("remarks")
+                        )
+                    } else {
+                        val lt = FacultyLeaveType.entries.firstOrNull {
+                            it.code.equals(lv.str("leave_type"), ignoreCase = true) ||
+                                it.name.equals(lv.str("leave_type"), ignoreCase = true)
+                        } ?: FacultyLeaveType.CL
+                        facultyLeaves += FacultyLeaveApplication(
+                            id = id,
+                            leaveType = lt,
+                            dateRange = lv.str("dates"),
+                            reason = lv.str("reason"),
+                            substituteName = lv.str("remarks").ifBlank { "TBD" },
+                            affectedSlots = lv.str("requester_name"),
+                            status = status
+                        )
+                    }
+                }
+                studentLeaves to facultyLeaves
+            }
+        }
+
+    suspend fun submitLeave(
+        leaveType: String,
+        dates: String,
+        reason: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "leave_type" to leaveType.trim(),
+            "dates" to dates.trim(),
+            "reason" to reason.trim()
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/leaves", body).map { }
+    }
+
+    suspend fun reviewLeave(
+        leaveId: String,
+        approved: Boolean,
+        remarks: String
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "approved" to approved,
+            "remarks" to remarks.trim()
+        )
+        EduSyncApiClient.executeAuthed(
+            "POST",
+            "/api/faculty/leaves/$leaveId/review",
+            body
+        ).map { }
     }
 }

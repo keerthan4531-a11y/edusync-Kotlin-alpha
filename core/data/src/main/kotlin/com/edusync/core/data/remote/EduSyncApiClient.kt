@@ -20,7 +20,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 data class AuthTokens(
     val accessToken: String,
@@ -517,7 +517,7 @@ object EduSyncApiClient {
     ): Result<Map<String, Any?>> {
         var conn: HttpURLConnection? = null
         return try {
-            val url = URL("${baseUrl.trimEnd('/')}$path")
+            val url = URI.create("${baseUrl.trimEnd('/')}$path").toURL()
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = method
                 connectTimeout = 15000

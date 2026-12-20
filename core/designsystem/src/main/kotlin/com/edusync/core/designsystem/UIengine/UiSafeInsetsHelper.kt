@@ -75,9 +75,7 @@ object UiSafeInsetsHelper {
             if (fragmentRoot.paddingBottom < minBottomPad) {
                 fragmentRoot.updatePadding(bottom = minBottomPad)
             }
-            if (fragmentRoot is ViewGroup) {
-                fragmentRoot.clipToPadding = false
-            }
+            fragmentRoot.clipToPadding = false
             return
         }
 

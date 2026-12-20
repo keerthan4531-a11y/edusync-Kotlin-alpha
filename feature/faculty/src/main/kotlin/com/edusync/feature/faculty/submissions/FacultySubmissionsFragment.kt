@@ -6,6 +6,10 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
@@ -56,7 +60,15 @@ class FacultySubmissionsFragment : Fragment() {
             searchQuery = query
             renderList()
         }
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderList() }
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) { renderList() }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                FacultyRepository.submissionsState.collect {
+                    if (_binding != null) renderList()
+                }
+            }
+        }
 
         renderFilters()
         renderList()
@@ -65,6 +77,9 @@ class FacultySubmissionsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding != null) renderList()
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
+        }
     }
 
     private fun renderFilters() {
@@ -150,9 +165,19 @@ class FacultySubmissionsFragment : Fragment() {
                 GlassToast.show(ctx, "Enter a valid grade between 0 and 100")
                 return@showFormSheet false
             }
-            FacultyRepository.gradeSubmission(subId, grade, values["feedback"].orEmpty())
-            renderList()
-            GlassToast.show(ctx, "Graded $studentName: $grade/100")
+            val feedback = values["feedback"].orEmpty()
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRepository.gradeSubmissionRemote(subId, grade, feedback)
+                if (!isAdded || _binding == null) return@launch
+                res.onSuccess {
+                    renderList()
+                    GlassToast.show(requireContext(), "Graded $studentName: $grade/100")
+                }.onFailure { err ->
+                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to save grade" }
+                        ?: "Failed to save grade"
+                    GlassToast.show(requireContext(), errMsg)
+                }
+            }
             true
         }
     }

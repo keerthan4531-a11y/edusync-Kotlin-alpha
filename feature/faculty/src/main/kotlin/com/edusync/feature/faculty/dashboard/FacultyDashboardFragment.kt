@@ -11,6 +11,10 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.GlassToast
@@ -72,10 +76,20 @@ class FacultyDashboardFragment : Fragment() {
             FacultyUiHelpers.navigateTo(this, FacultyAiFragment())
         }
 
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) {
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) {
             renderTopTelemetry()
             renderBelowFoldHub()
             GlassToast.show(requireContext(), "Dashboard telemetry refreshed")
+        }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { FacultyRepository.classroomsState.collect { if (_binding != null) { renderTopTelemetry(); renderBelowFoldHub() } } }
+                launch { FacultyRepository.submissionsState.collect { if (_binding != null) { renderTopTelemetry(); renderBelowFoldHub() } } }
+                launch { FacultyRepository.studentLeavesState.collect { if (_binding != null) renderBelowFoldHub() } }
+                launch { FacultyRepository.coursePlansState.collect { if (_binding != null) renderBelowFoldHub() } }
+                launch { FacultyRepository.studentsState.collect { if (_binding != null) renderTopTelemetry() } }
+            }
         }
 
         renderTopTelemetry()
@@ -113,6 +127,9 @@ class FacultyDashboardFragment : Fragment() {
         if (_binding != null) {
             renderTopTelemetry()
             renderBelowFoldHub()
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
         }
     }
 

@@ -115,7 +115,7 @@ object IosPageChromeHelper {
                 text.startsWith("Good afternoon", ignoreCase = true) ||
                 text.startsWith("Good evening", ignoreCase = true)
             if (!isGreeting) {
-                val sp = view.textSize / view.resources.displayMetrics.scaledDensity
+                val sp = view.textSize / (view.resources.displayMetrics.density * view.resources.configuration.fontScale.coerceAtLeast(0.5f))
                 val isLarge = sp >= 19.5f
                 val isKnownHeader = sp >= 17f &&
                     entryName in setOf("tvTitle", "tvHodGreeting", "tvClassName", "tvDetailTitle")
@@ -193,7 +193,7 @@ object IosPageChromeHelper {
     private fun polishEditorialHierarchy(root: View, primaryTitleView: TextView?) {
         val dm = root.resources.displayMetrics
         if (primaryTitleView != null) {
-            val sp = primaryTitleView.textSize / dm.scaledDensity
+            val sp = primaryTitleView.textSize / (dm.density * root.resources.configuration.fontScale.coerceAtLeast(0.5f))
             val rowParent = (primaryTitleView.parent as? View)?.parent as? LinearLayout
             val inCompactActionRow = rowParent != null &&
                 rowParent.orientation == LinearLayout.HORIZONTAL &&

@@ -4,7 +4,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 
 internal object OpenAiHttpClient {
 
@@ -27,7 +27,7 @@ internal object OpenAiHttpClient {
         val start = System.currentTimeMillis()
         var conn: HttpURLConnection? = null
         return try {
-            val url = URL(endpoint)
+            val url = URI.create(endpoint).toURL()
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = timeoutMs
@@ -100,7 +100,7 @@ internal object OpenAiHttpClient {
         val start = System.currentTimeMillis()
         var conn: HttpURLConnection? = null
         return try {
-            val url = URL(endpoint)
+            val url = URI.create(endpoint).toURL()
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = timeoutMs
@@ -196,7 +196,7 @@ internal object OpenAiHttpClient {
         val start = System.currentTimeMillis()
         var conn: HttpURLConnection? = null
         return try {
-            val url = URL(endpoint)
+            val url = URI.create(endpoint).toURL()
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = timeoutMs
@@ -248,7 +248,7 @@ internal object OpenAiHttpClient {
         val start = System.currentTimeMillis()
         var conn: HttpURLConnection? = null
         return try {
-            val url = URL("https://aihorde.net/api/v2/generate/async")
+            val url = URI.create("https://aihorde.net/api/v2/generate/async").toURL()
             conn = (url.openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = 15000
@@ -277,7 +277,7 @@ internal object OpenAiHttpClient {
             // Poll up to 45 seconds for the generated image URL
             for (attempt in 0 until 15) {
                 Thread.sleep(3000)
-                val pollConn = (URL("https://aihorde.net/api/v2/generate/status/$jobId").openConnection() as HttpURLConnection).apply {
+                val pollConn = (URI.create("https://aihorde.net/api/v2/generate/status/$jobId").toURL().openConnection() as HttpURLConnection).apply {
                     requestMethod = "GET"
                     connectTimeout = 10000
                     readTimeout = 10000

@@ -52,7 +52,11 @@ class StreakPulseBarView @JvmOverloads constructor(
     }
     private val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
-        textSize = 11f * resources.displayMetrics.scaledDensity
+        textSize = android.util.TypedValue.applyDimension(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            11f,
+            resources.displayMetrics
+        )
         isFakeBoldText = true
     }
     private val checkPath = Path()

@@ -4,7 +4,7 @@ import java.io.BufferedReader
 import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
-import java.net.URL
+import java.net.URI
 import java.net.URLEncoder
 import java.util.UUID
 
@@ -33,7 +33,7 @@ internal object GeminiNoAuthClient {
         if (now < blExpiresAt && cachedBl.isNotBlank()) return cachedBl
         var conn: HttpURLConnection? = null
         try {
-            conn = (URL(APP_URL).openConnection() as HttpURLConnection).apply {
+            conn = (URI.create(APP_URL).toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "GET"
                 connectTimeout = 8000
                 readTimeout = 8000
@@ -131,7 +131,7 @@ internal object GeminiNoAuthClient {
     ): OpenAiHttpClient.HttpCallResult {
         var conn: HttpURLConnection? = null
         return try {
-            conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+            conn = (URI.create(urlStr).toURL().openConnection() as HttpURLConnection).apply {
                 requestMethod = "POST"
                 connectTimeout = timeoutMs
                 readTimeout = timeoutMs

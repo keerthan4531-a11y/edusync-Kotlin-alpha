@@ -32,6 +32,7 @@ object LiveSyncCoordinator {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val notifSyncInFlight = AtomicBoolean(false)
     private val classroomSyncInFlight = AtomicBoolean(false)
+    private val facultySyncInFlight = AtomicBoolean(false)
 
     @Volatile
     private var appContext: Context? = null
@@ -81,6 +82,7 @@ object LiveSyncCoordinator {
         startIfAuthenticated()
         triggerNotifSync()
         triggerClassroomSync()
+        triggerFacultySync()
         if (pollJob?.isActive == true) return
         pollJob = scope.launch {
             while (isActive && EduSyncApiClient.hasToken()) {
@@ -135,10 +137,16 @@ object LiveSyncCoordinator {
 
         if (eventType == "SUBMISSION_NEW" ||
             eventType == "CLASSROOM_JOINED" ||
+            eventType == "CLASSROOM_INVITE" ||
+            eventType == "CLASSROOM_REMOVED" ||
+            eventType == "CLASSROOM_CHAT" ||
+            eventType == "MAIL_NEW" ||
             eventType == "LEAVE_UPDATED" ||
-            eventType == "APPROVAL_UPDATED"
+            eventType == "APPROVAL_UPDATED" ||
+            eventType == "ATTENDANCE_MARKED" ||
+            eventType == "MARKS_UPDATED"
         ) {
-            scope.launch { runCatching { FacultyRepository.syncFromBackend() } }
+            triggerFacultySync()
         }
 
         if (eventType == "APPROVAL_UPDATED") {
@@ -171,6 +179,18 @@ object LiveSyncCoordinator {
                 ClassroomRepository.syncFromBackend()
             } finally {
                 classroomSyncInFlight.set(false)
+            }
+        }
+    }
+
+    private fun triggerFacultySync() {
+        if (!facultySyncInFlight.compareAndSet(false, true)) return
+        scope.launch {
+            try {
+                delay(250L)
+                FacultyRepository.syncFromBackend()
+            } finally {
+                facultySyncInFlight.set(false)
             }
         }
     }

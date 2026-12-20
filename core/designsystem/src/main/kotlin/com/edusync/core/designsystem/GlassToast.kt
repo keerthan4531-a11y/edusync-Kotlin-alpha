@@ -22,6 +22,7 @@ object GlassToast {
         Toast(context).apply {
             setGravity(Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL, 0, 220)
             this.duration = duration
+            @Suppress("DEPRECATION")
             view = tv
             show()
         }

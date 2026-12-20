@@ -10,6 +10,10 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
@@ -69,7 +73,15 @@ class FacultyAcademicsFragment : Fragment() {
             minBottomPad = FacultyUiHelpers.dp(ctx, 116)
         )
         LowRamRenderGuard.optimizeScrollTree(binding.root)
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderContent() }
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) { renderContent() }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { FacultyRepository.coursePlansState.collect { if (_binding != null && selectedTab == 0) renderContent() } }
+                launch { FacultyRepository.studentsState.collect { if (_binding != null && selectedTab == 1) renderContent() } }
+                launch { FacultyRepository.periodLogsState.collect { if (_binding != null && selectedTab == 2) renderContent() } }
+            }
+        }
 
         renderTabs()
         renderContent()
@@ -78,6 +90,9 @@ class FacultyAcademicsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding != null) renderContent()
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
+        }
     }
 
     private fun resolveFileName(uri: Uri): String? {

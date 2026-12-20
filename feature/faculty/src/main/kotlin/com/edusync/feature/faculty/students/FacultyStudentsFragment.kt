@@ -9,6 +9,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
@@ -64,7 +68,17 @@ class FacultyStudentsFragment : Fragment() {
             searchQuery = query
             renderContent()
         }
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderContent() }
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) { renderContent() }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch { FacultyRepository.studentsState.collect { if (_binding != null && (selectedTab == 0 || selectedTab == 1)) renderContent() } }
+                launch { FacultyRepository.attendanceSessionsState.collect { if (_binding != null && selectedTab == 1) renderContent() } }
+                launch { FacultyRepository.studentLeavesState.collect { if (_binding != null && selectedTab == 2) renderContent() } }
+                launch { FacultyRepository.facultyLeavesState.collect { if (_binding != null && selectedTab == 3) renderContent() } }
+                launch { FacultyRepository.classroomsState.collect { if (_binding != null && (selectedTab == 0 || selectedTab == 1)) renderContent() } }
+            }
+        }
 
         renderTabs()
         renderContent()
@@ -73,6 +87,9 @@ class FacultyStudentsFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding != null) renderContent()
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
+        }
     }
 
     private fun renderTabs() {

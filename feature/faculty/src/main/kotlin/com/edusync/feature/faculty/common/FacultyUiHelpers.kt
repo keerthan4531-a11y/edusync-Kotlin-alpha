@@ -21,6 +21,9 @@ import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
 import androidx.core.widget.ImageViewCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.edusync.core.data.FacultyRepository
+import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PullToRefreshLayout
@@ -455,6 +458,22 @@ object FacultyUiHelpers {
                     ptr.finishRefreshing()
                 }
             }, 240L)
+        }
+    }
+
+    fun bindLivePullToRefresh(
+        fragment: Fragment,
+        ptr: PullToRefreshLayout,
+        onAfterSync: () -> Unit
+    ) {
+        ptr.setOnRefreshListener {
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                runCatching { FacultyRepository.syncFromBackend() }
+                if (fragment.isAdded && ptr.isAttachedToWindow) {
+                    onAfterSync()
+                    ptr.finishRefreshing()
+                }
+            }
         }
     }
 

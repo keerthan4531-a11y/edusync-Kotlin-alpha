@@ -6,6 +6,7 @@ package com.edusync.core.data.remote
  */
 internal object MiniJson {
 
+    @Suppress("UNCHECKED_CAST")
     fun parseObject(raw: String): Map<String, Any?>? = parseValue(raw) as? Map<String, Any?>
 
     fun parseValue(raw: String): Any? {

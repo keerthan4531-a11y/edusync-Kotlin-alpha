@@ -58,7 +58,7 @@ class FacultyClassroomDetailFragment : Fragment() {
             minBottomPad = FacultyUiHelpers.dp(ctx, 104)
         )
         LowRamRenderGuard.optimizeScrollTree(binding.root)
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) {
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) {
             refreshMeta()
             renderContent()
         }
@@ -68,11 +68,18 @@ class FacultyClassroomDetailFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                EduSyncWsClient.events.collect { eventType ->
-                    if (eventType == "CLASSROOM_CHAT" && selectedTab == 0) {
-                        renderContent()
+                launch {
+                    EduSyncWsClient.events.collect { eventType ->
+                        if (eventType == "CLASSROOM_CHAT" && selectedTab == 0) {
+                            renderContent()
+                        }
                     }
                 }
+                launch { FacultyRepository.classroomsState.collect { if (_binding != null) refreshMeta() } }
+                launch { FacultyRepository.studentsState.collect { if (_binding != null && selectedTab == 3) renderContent() } }
+                launch { FacultyRepository.submissionsState.collect { if (_binding != null && selectedTab == 2) renderContent() } }
+                launch { FacultyRepository.assignmentsState.collect { if (_binding != null && selectedTab == 1) renderContent() } }
+                launch { FacultyRepository.announcementsState.collect { if (_binding != null && selectedTab == 0) renderContent() } }
             }
         }
     }
@@ -82,6 +89,9 @@ class FacultyClassroomDetailFragment : Fragment() {
         if (_binding != null) {
             refreshMeta()
             renderContent()
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
         }
     }
 
@@ -375,9 +385,19 @@ class FacultyClassroomDetailFragment : Fragment() {
                 GlassToast.show(ctx, "Enter a valid grade between 0 and 100")
                 return@showFormSheet false
             }
-            FacultyRepository.gradeSubmission(subId, grade, values["feedback"].orEmpty())
-            renderContent()
-            GlassToast.show(ctx, "Saved grade $grade/100")
+            val feedback = values["feedback"].orEmpty()
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRepository.gradeSubmissionRemote(subId, grade, feedback)
+                if (!isAdded || _binding == null) return@launch
+                res.onSuccess {
+                    renderContent()
+                    GlassToast.show(requireContext(), "Saved grade $grade/100")
+                }.onFailure { err ->
+                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to save grade" }
+                        ?: "Failed to save grade"
+                    GlassToast.show(requireContext(), errMsg)
+                }
+            }
             true
         }
     }

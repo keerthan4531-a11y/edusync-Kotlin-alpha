@@ -120,7 +120,6 @@ object LowRamBitmapDecoder {
         val opts = BitmapFactory.Options().apply {
             inSampleSize = calculateInSampleSize(bounds.outWidth, bounds.outHeight, reqWidth, reqHeight)
             inPreferredConfig = if (useRgb565) Bitmap.Config.RGB_565 else Bitmap.Config.ARGB_8888
-            inDither = useRgb565
         }
         BitmapFactory.decodeResource(res, resId, opts)
     }.getOrNull()

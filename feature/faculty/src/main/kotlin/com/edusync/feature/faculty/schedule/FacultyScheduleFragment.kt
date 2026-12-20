@@ -9,6 +9,10 @@ import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
@@ -64,7 +68,15 @@ class FacultyScheduleFragment : Fragment() {
             searchQuery = query
             renderSlots()
         }
-        FacultyUiHelpers.bindPullToRefresh(binding.pullToRefresh) { renderSlots() }
+        FacultyUiHelpers.bindLivePullToRefresh(this, binding.pullToRefresh) { renderSlots() }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                FacultyRepository.scheduleState.collect {
+                    if (_binding != null) renderSlots()
+                }
+            }
+        }
 
         renderDays()
         renderSlots()
@@ -73,6 +85,9 @@ class FacultyScheduleFragment : Fragment() {
     override fun onResume() {
         super.onResume()
         if (_binding != null) renderSlots()
+        viewLifecycleOwner.lifecycleScope.launch {
+            runCatching { FacultyRepository.syncFromBackend() }
+        }
     }
 
     private fun renderDays() {

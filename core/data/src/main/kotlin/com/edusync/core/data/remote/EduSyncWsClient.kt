@@ -15,7 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.io.OutputStream
 import java.net.Socket
-import java.net.URL
+import java.net.URI
 import java.net.URLEncoder
 import java.security.SecureRandom
 import java.util.Base64
@@ -92,7 +92,7 @@ object EduSyncWsClient {
     }
 
     private fun connectAndReadLoop(token: String): Boolean {
-        val parsed = URL(EduSyncApiClient.baseUrl)
+        val parsed = URI.create(EduSyncApiClient.baseUrl).toURL()
         val host = parsed.host
         val isTls = parsed.protocol.equals("https", ignoreCase = true)
         val port = if (parsed.port != -1) parsed.port else if (isTls) 443 else 80
