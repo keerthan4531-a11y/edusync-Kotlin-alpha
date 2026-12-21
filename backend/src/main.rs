@@ -110,7 +110,7 @@ async fn main() {
             rate_limit_middleware,
         ))
         .layer(axum::middleware::from_fn(security_headers_middleware))
-        .layer(RequestBodyLimitLayer::new(2 * 1024 * 1024))
+        .layer(RequestBodyLimitLayer::new(5 * 1024 * 1024))
         .layer(axum::middleware::from_fn(request_logger_middleware))
         .layer(TraceLayer::new_for_http())
         .layer(cors);

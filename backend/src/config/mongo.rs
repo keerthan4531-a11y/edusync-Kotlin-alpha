@@ -146,6 +146,11 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         .create_index(IndexModel::builder().keys(doc! { "classroom_id": 1, "created_at": 1 }).build())
         .await?;
 
+    let file_blobs = db.collection::<mongodb::bson::Document>("file_blobs");
+    file_blobs
+        .create_index(IndexModel::builder().keys(doc! { "owner_id": 1, "created_at": -1 }).build())
+        .await?;
+
     let stage1_solves = db.collection::<mongodb::bson::Document>("stage1_solves");
     stage1_solves
         .create_index(
