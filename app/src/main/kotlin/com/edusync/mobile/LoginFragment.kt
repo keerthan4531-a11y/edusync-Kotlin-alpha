@@ -89,7 +89,11 @@ class LoginFragment : Fragment() {
             binding.btnSignIn.isEnabled = false
             binding.btnSignIn.text = "Signing in..."
             viewLifecycleOwner.lifecycleScope.launch {
-                val result = SessionRepository.signInWithBackend(typedEmail, typedPassword)
+                val result = SessionRepository.signInWithBackend(
+                    typedEmail,
+                    typedPassword,
+                    expectedRole = selectedRole
+                )
                 if (!isAdded || _binding == null) return@launch
                 binding.btnSignIn.isEnabled = true
                 bindSelectedRoleCopy(selectedRole)
@@ -132,7 +136,7 @@ class LoginFragment : Fragment() {
     private fun bindSelectedRoleCopy(role: UserRole) {
         binding.tvSignInHeading.text = "${role.displayName} Sign In"
         binding.etEmail.hint = defaultEmailFor(role)
-        binding.btnSignIn.text = "Continue as ${role.displayName}"
+        binding.btnSignIn.text = "Continue"
         binding.tvRoleTagline.text = when (role) {
             UserRole.STUDENT -> "Master skills, track stages, and accelerate your career."
             UserRole.FACULTY -> "Command classrooms, grade submissions, and teach with AI."

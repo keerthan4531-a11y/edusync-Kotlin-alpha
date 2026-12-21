@@ -6,7 +6,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
+import android.widget.PopupMenu
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -31,10 +33,21 @@ class FacultyStudentsFragment : Fragment() {
 
     private var selectedTab: Int = 0 // 0=Attendance, 1=Leaves
     private var attendanceSubTab: Int = 0 // 0=Mark, 1=Stats
-    private var leavesSubTab: Int = 0 // 0=Student Leaves, 1=My Leaves
+    private var isMyLeavesFullScreen: Boolean = false
     private var selectedClassroomId: String? = null
     private var searchQuery: String = ""
     private var leaveFilter: String = "ALL"
+
+    private val myLeavesBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (isMyLeavesFullScreen) {
+                isMyLeavesFullScreen = false
+                isEnabled = false
+                renderTabs()
+                renderContent()
+            }
+        }
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -55,6 +68,7 @@ class FacultyStudentsFragment : Fragment() {
             binding.btnBack.visibility = View.VISIBLE
             binding.btnBack.setOnClickListener { parentFragmentManager.popBackStack() }
         }
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, myLeavesBackCallback)
 
         UiSafeInsetsHelper.applySafeScrollPadding(
             binding.root,
@@ -76,9 +90,9 @@ class FacultyStudentsFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { FacultyRepository.studentsState.collect { if (_binding != null && selectedTab == 0) renderContent() } }
                 launch { FacultyRepository.attendanceSessionsState.collect { if (_binding != null && selectedTab == 0 && attendanceSubTab == 1) renderContent() } }
-                launch { FacultyRepository.studentLeavesState.collect { if (_binding != null && selectedTab == 1 && leavesSubTab == 0) renderContent() } }
-                launch { FacultyRepository.facultyLeavesState.collect { if (_binding != null && selectedTab == 1 && leavesSubTab == 1) renderContent() } }
-                launch { FacultyRepository.classroomsState.collect { if (_binding != null) renderContent() } }
+                launch { FacultyRepository.studentLeavesState.collect { if (_binding != null && selectedTab == 1 && !isMyLeavesFullScreen) renderContent() } }
+                launch { FacultyRepository.facultyLeavesState.collect { if (_binding != null && selectedTab == 1 && isMyLeavesFullScreen) renderContent() } }
+                launch { FacultyRepository.classroomsState.collect { if (_binding != null && !isMyLeavesFullScreen) renderContent() } }
             }
         }
 
@@ -96,6 +110,25 @@ class FacultyStudentsFragment : Fragment() {
 
     private fun renderTabs() {
         val ctx = requireContext()
+        myLeavesBackCallback.isEnabled = isMyLeavesFullScreen
+
+        if (isMyLeavesFullScreen) {
+            // Full-screen My Leaves mode: no top back button (uses phone back button)
+            binding.tvTitle.text = "My Leaves"
+            binding.tvSubtitle.text = "Your leave applications & HOD status"
+            binding.btnBack.visibility = View.GONE
+            binding.filterScroll.visibility = View.GONE
+            binding.btnAction.visibility = View.VISIBLE
+            binding.btnAction.text = "Apply Leave"
+            binding.btnAction.setOnClickListener { showApplyFacultyLeaveSheet() }
+            return
+        }
+
+        binding.tvTitle.text = "Students"
+        binding.tvSubtitle.text = "Attendance, stats & leave management"
+        binding.btnBack.visibility = if (parentFragmentManager.backStackEntryCount > 0) View.VISIBLE else View.GONE
+        binding.filterScroll.visibility = View.VISIBLE
+
         binding.filterContainer.removeAllViews()
         val tabs = listOf("Attendance", "Leaves")
         tabs.forEachIndexed { idx, label ->
@@ -107,14 +140,13 @@ class FacultyStudentsFragment : Fragment() {
                 }
             )
         }
-        binding.btnAction.visibility = View.VISIBLE
-        binding.btnAction.text = if (selectedTab == 0) "Save" else "+ Apply Leave"
-        binding.btnAction.setOnClickListener {
-            if (selectedTab == 0) {
-                showSaveAttendanceSheet()
-            } else {
-                showApplyFacultyLeaveSheet()
-            }
+        // Only show top action button on Attendance tab; remove Apply Leave from Leaves header
+        if (selectedTab == 0) {
+            binding.btnAction.visibility = View.VISIBLE
+            binding.btnAction.text = "Save"
+            binding.btnAction.setOnClickListener { showSaveAttendanceSheet() }
+        } else {
+            binding.btnAction.visibility = View.GONE
         }
     }
 
@@ -342,130 +374,187 @@ class FacultyStudentsFragment : Fragment() {
         }
     }
 
+    private fun leaveStatusFilterLabel(code: String): String = when (code) {
+        "ALL" -> "All"
+        "PENDING" -> "Pending"
+        "APPROVED" -> "Approved"
+        "FORWARDED_TO_HOD" -> "Forwarded"
+        "REJECTED" -> "Rejected"
+        else -> code.replace('_', ' ')
+    }
+
     private fun renderLeavesTab(ctx: android.content.Context) {
-        binding.listContainer.addView(
-            buildSubHeaderWithDropdown(
-                subLabels = listOf("Student Leaves", "My Leaves"),
-                activeSubIndex = leavesSubTab
-            ) { idx ->
-                leavesSubTab = idx
-                renderContent()
-            }
-        )
-
-        val selectedCls = selectedClassroomId?.let { FacultyRepository.getClassroom(it) }
-
-        if (leavesSubTab == 0) {
-            val filterRow = LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                clipChildren = false
-                clipToPadding = false
-            }
-            FacultyUiLogic.studentLeaveFilterOptions().forEach { st ->
-                val label = when (st) {
-                    "ALL" -> "All"
-                    "PENDING" -> "Pending"
-                    "APPROVED" -> "Approved"
-                    "FORWARDED_TO_HOD" -> "Forwarded"
-                    "REJECTED" -> "Rejected"
-                    else -> st.replace('_', ' ')
-                }
-                filterRow.addView(FacultyUiHelpers.createPill(ctx, label, selected = st == leaveFilter) {
-                    leaveFilter = st
-                    renderContent()
-                })
-            }
-            val filterScroll = HorizontalScrollView(ctx).apply {
-                isHorizontalScrollBarEnabled = false
-                clipChildren = false
-                clipToPadding = false
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 10) }
-                addView(filterRow)
-            }
-            binding.listContainer.addView(filterScroll)
-
-            val leaves = FacultyUiLogic.filterStudentLeaves(
-                all = FacultyRepository.studentLeaves(),
-                statusFilter = leaveFilter
-            ).filter { lv ->
-                val matchesClass = selectedCls == null ||
-                    lv.classroomName.contains(selectedCls.name, ignoreCase = true) ||
-                    lv.classroomName.contains(selectedCls.code, ignoreCase = true)
-                val matchesQuery = searchQuery.isEmpty() ||
-                    lv.studentName.contains(searchQuery, ignoreCase = true) ||
-                    lv.rollNumber.contains(searchQuery, ignoreCase = true)
-                matchesClass && matchesQuery
-            }
-            FacultyUiHelpers.updateEmptyState(
-                binding.emptyStateView,
-                leaves.isEmpty(),
-                badge = "STUDENT LEAVES",
-                title = "No Leave Requests",
-                subtitle = "No student leave requests match this filter.",
-                actionLabel = if (leaveFilter != "ALL" || selectedClassroomId != null || searchQuery.isNotEmpty()) "Show All" else null
-            ) {
-                leaveFilter = "ALL"
-                selectedClassroomId = null
-                searchQuery = ""
-                binding.etSearch.setText("")
-                renderContent()
-            }
-            leaves.forEach { lv ->
-                val card = FacultyUiHelpers.createGlassCard(ctx)
-                card.addView(FacultyUiHelpers.titleText(ctx, "${lv.studentName} (${lv.rollNumber})", 15f))
-                card.addView(FacultyUiHelpers.subtitleText(ctx, "${lv.classroomName}  •  ${lv.dateRange}", 2))
-                card.addView(FacultyUiHelpers.subtitleText(ctx, "Reason: ${lv.reason}", 6))
-                card.addView(FacultyUiHelpers.subtitleText(ctx, "Status: ${lv.status.name.replace('_', ' ')}", 6))
-                if (lv.facultyRemark.isNotEmpty()) {
-                    card.addView(FacultyUiHelpers.subtitleText(ctx, "Remark: ${lv.facultyRemark}", 2))
-                }
-
-                if (lv.status == LeaveStatus.PENDING) {
-                    val actions = LinearLayout(ctx).apply {
-                        orientation = LinearLayout.HORIZONTAL
-                        layoutParams = LinearLayout.LayoutParams(
-                            LinearLayout.LayoutParams.MATCH_PARENT,
-                            LinearLayout.LayoutParams.WRAP_CONTENT
-                        ).apply { topMargin = FacultyUiHelpers.dp(ctx, 10) }
-                    }
-                    actions.addView(FacultyUiHelpers.createPill(ctx, "Approve", selected = true) {
-                        promptLeaveRemarkSheet(lv.id, LeaveStatus.APPROVED)
-                    })
-                    actions.addView(FacultyUiHelpers.createPill(ctx, "Reject", selected = false) {
-                        promptLeaveRemarkSheet(lv.id, LeaveStatus.REJECTED)
-                    })
-                    actions.addView(FacultyUiHelpers.createPill(ctx, "Forward HOD", selected = false) {
-                        promptLeaveRemarkSheet(lv.id, LeaveStatus.FORWARDED_TO_HOD)
-                    })
-                    card.addView(actions)
-                }
-                binding.listContainer.addView(card)
-            }
-        } else {
-            val myLeaves = FacultyRepository.facultyLeaves().filter { fl ->
-                selectedCls == null ||
-                    fl.affectedSlots.contains(selectedCls.name, ignoreCase = true) ||
-                    fl.affectedSlots.contains(selectedCls.code, ignoreCase = true)
-            }
+        if (isMyLeavesFullScreen) {
+            // Full-screen My Leaves view (no All Classes dropdown, no back button)
+            val myLeaves = FacultyRepository.facultyLeaves()
             FacultyUiHelpers.updateEmptyState(
                 binding.emptyStateView,
                 myLeaves.isEmpty(),
                 badge = "MY LEAVES",
                 title = "No Leave Applications",
-                subtitle = if (selectedCls != null) "No leave applications affecting ${selectedCls.code}." else "Submit a leave application to route automatically to your HOD.",
+                subtitle = "Submit a leave application to route automatically to your HOD.",
                 actionLabel = "+ Apply Leave"
             ) { showApplyFacultyLeaveSheet() }
             myLeaves.forEach { fl ->
                 val card = FacultyUiHelpers.createGlassCard(ctx)
                 card.addView(FacultyUiHelpers.titleText(ctx, "${fl.leaveType.code} — ${fl.leaveType.label}", 15f))
-                card.addView(FacultyUiHelpers.subtitleText(ctx, "${fl.dateRange}  •  Status: ${fl.status.name}", 4))
+                card.addView(FacultyUiHelpers.subtitleText(ctx, "${fl.dateRange}  •  Status: ${fl.status.name.replace('_', ' ')}", 4))
                 card.addView(FacultyUiHelpers.subtitleText(ctx, "Reason: ${fl.reason}", 4))
                 card.addView(FacultyUiHelpers.subtitleText(ctx, "Substitute: ${fl.substituteName}  •  Slots: ${fl.affectedSlots}", 4))
                 binding.listContainer.addView(card)
             }
+            return
+        }
+
+        // First full-width card: My Leaves (opens full-screen view)
+        val myLeavesCard = FacultyUiHelpers.createGlassCard(ctx, bottomMarginDp = 16).apply {
+            isClickable = true
+            isFocusable = true
+            foreground = ContextCompat.getDrawable(ctx, DesignR.drawable.glass_press)
+            setOnClickListener {
+                isMyLeavesFullScreen = true
+                renderTabs()
+                renderContent()
+            }
+        }
+        val myLeavesRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val myLeavesLeft = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val myLeaveCount = FacultyRepository.facultyLeaves().size
+        myLeavesLeft.addView(FacultyUiHelpers.titleText(ctx, "My Leaves", 16f))
+        myLeavesLeft.addView(
+            FacultyUiHelpers.subtitleText(
+                ctx,
+                if (myLeaveCount > 0) "$myLeaveCount application(s) • Tap to view or apply" else "View & submit your leave applications",
+                2
+            )
+        )
+        val openText = TextView(ctx).apply {
+            text = "Open  ›"
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+            setPadding(FacultyUiHelpers.dp(ctx, 10), 0, 0, 0)
+        }
+        myLeavesRow.addView(myLeavesLeft)
+        myLeavesRow.addView(openText)
+        myLeavesCard.addView(myLeavesRow)
+        binding.listContainer.addView(myLeavesCard)
+
+        // STUDENT LEAVES heading (left) + All Classes & Status dropdowns (right)
+        val headerRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 12) }
+        }
+        val heading = TextView(ctx).apply {
+            text = "STUDENT LEAVES"
+            textSize = 10.5f
+            letterSpacing = 0.09f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+            setPadding(FacultyUiHelpers.dp(ctx, 4), 0, FacultyUiHelpers.dp(ctx, 8), 0)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val classDropdown = FacultyUiHelpers.createPill(
+            ctx,
+            "${selectedClassroomLabel()}  ▾",
+            selected = selectedClassroomId != null,
+            endMarginDp = 6
+        ) {
+            showClassroomDropdown()
+        }
+        val statusOptions = FacultyUiLogic.studentLeaveFilterOptions()
+        val statusDropdown = FacultyUiHelpers.createPill(
+            ctx,
+            "Status: ${leaveStatusFilterLabel(leaveFilter)}  ▾",
+            selected = leaveFilter != "ALL",
+            endMarginDp = 0
+        ) {}
+        statusDropdown.setOnClickListener { anchor ->
+            val popup = PopupMenu(ctx, anchor)
+            statusOptions.forEachIndexed { idx, code ->
+                popup.menu.add(0, idx, idx, leaveStatusFilterLabel(code))
+            }
+            popup.setOnMenuItemClickListener { item ->
+                leaveFilter = statusOptions[item.itemId]
+                renderContent()
+                true
+            }
+            popup.show()
+        }
+        headerRow.addView(heading)
+        headerRow.addView(classDropdown)
+        headerRow.addView(statusDropdown)
+        binding.listContainer.addView(headerRow)
+
+        val selectedCls = selectedClassroomId?.let { FacultyRepository.getClassroom(it) }
+        val leaves = FacultyUiLogic.filterStudentLeaves(
+            all = FacultyRepository.studentLeaves(),
+            statusFilter = leaveFilter
+        ).filter { lv ->
+            val matchesClass = selectedCls == null ||
+                lv.classroomName.contains(selectedCls.name, ignoreCase = true) ||
+                lv.classroomName.contains(selectedCls.code, ignoreCase = true)
+            val matchesQuery = searchQuery.isEmpty() ||
+                lv.studentName.contains(searchQuery, ignoreCase = true) ||
+                lv.rollNumber.contains(searchQuery, ignoreCase = true)
+            matchesClass && matchesQuery
+        }
+        FacultyUiHelpers.updateEmptyState(
+            binding.emptyStateView,
+            leaves.isEmpty(),
+            badge = "STUDENT LEAVES",
+            title = "No Leave Requests",
+            subtitle = "No student leave requests match this filter.",
+            actionLabel = if (leaveFilter != "ALL" || selectedClassroomId != null || searchQuery.isNotEmpty()) "Show All" else null
+        ) {
+            leaveFilter = "ALL"
+            selectedClassroomId = null
+            searchQuery = ""
+            binding.etSearch.setText("")
+            renderContent()
+        }
+        leaves.forEach { lv ->
+            val card = FacultyUiHelpers.createGlassCard(ctx)
+            card.addView(FacultyUiHelpers.titleText(ctx, "${lv.studentName} (${lv.rollNumber})", 15f))
+            card.addView(FacultyUiHelpers.subtitleText(ctx, "${lv.classroomName}  •  ${lv.dateRange}", 2))
+            card.addView(FacultyUiHelpers.subtitleText(ctx, "Reason: ${lv.reason}", 6))
+            card.addView(FacultyUiHelpers.subtitleText(ctx, "Status: ${lv.status.name.replace('_', ' ')}", 6))
+            if (lv.facultyRemark.isNotEmpty()) {
+                card.addView(FacultyUiHelpers.subtitleText(ctx, "Remark: ${lv.facultyRemark}", 2))
+            }
+
+            if (lv.status == LeaveStatus.PENDING) {
+                val actions = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = FacultyUiHelpers.dp(ctx, 10) }
+                }
+                actions.addView(FacultyUiHelpers.createPill(ctx, "Approve", selected = true) {
+                    promptLeaveRemarkSheet(lv.id, LeaveStatus.APPROVED)
+                })
+                actions.addView(FacultyUiHelpers.createPill(ctx, "Reject", selected = false) {
+                    promptLeaveRemarkSheet(lv.id, LeaveStatus.REJECTED)
+                })
+                actions.addView(FacultyUiHelpers.createPill(ctx, "Forward HOD", selected = false) {
+                    promptLeaveRemarkSheet(lv.id, LeaveStatus.FORWARDED_TO_HOD)
+                })
+                card.addView(actions)
+            }
+            binding.listContainer.addView(card)
         }
     }
 

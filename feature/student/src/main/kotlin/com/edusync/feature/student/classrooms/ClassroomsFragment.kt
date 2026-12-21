@@ -10,6 +10,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.ProgressBar
 import android.widget.TextView
+import androidx.activity.OnBackPressedCallback
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -45,6 +46,16 @@ class ClassroomsFragment : Fragment() {
     private var selectedLeaveType: String = "CASUAL"
 
     private val filterLabels = listOf("All", "Enrolled", "Invitations")
+
+    private val dailyAcademicsBackCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (isDailyAcademicsMode) {
+                isDailyAcademicsMode = false
+                isEnabled = false
+                syncVisibilityAndEmptyState()
+            }
+        }
+    }
 
     private val adapter = ClassroomAdapter { classroom ->
         UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
@@ -110,18 +121,14 @@ class ClassroomsFragment : Fragment() {
             JoinClassroomBottomSheet().show(parentFragmentManager, "join_classroom")
         }
 
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, dailyAcademicsBackCallback)
+
         binding.cardDailyAcademics.setOnClickListener {
             Haptics.nav(it, dragging = false)
             isDailyAcademicsMode = true
             syncVisibilityAndEmptyState()
             renderDailyAcademicsTabs()
             loadDailyAcademicsTab()
-        }
-
-        binding.btnBackFromAcademics.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            isDailyAcademicsMode = false
-            syncVisibilityAndEmptyState()
         }
 
         binding.btnClassFilterDropdown.setOnClickListener { anchor ->
@@ -177,6 +184,7 @@ class ClassroomsFragment : Fragment() {
 
     private fun syncVisibilityAndEmptyState() {
         val b = _binding ?: return
+        dailyAcademicsBackCallback.isEnabled = isDailyAcademicsMode
 
         if (isDailyAcademicsMode) {
             // Hide entire Classrooms view and show full-screen Daily Academics view

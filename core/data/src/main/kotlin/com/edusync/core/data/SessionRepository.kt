@@ -233,30 +233,41 @@ object SessionRepository {
         }
     }
 
-    suspend fun signInWithBackend(email: String, password: String): Result<UserSession> {
+    suspend fun signInWithBackend(
+        email: String,
+        password: String,
+        expectedRole: UserRole? = null
+    ): Result<UserSession> {
         val result = EduSyncApiClient.login(email, password)
-        result.onSuccess { payload ->
-            StudentRepository.clearMockDataForLiveSession()
-            ClassroomRepository.clearMockDataForLiveSession()
-            MailAndNotifRepository.clearMockDataForLiveSession()
-            Stage3Repository.clearMockDataForLiveSession()
-            Stage4Repository.clearMockDataForLiveSession()
-            FacultyRepository.clearMockDataForLiveSession()
-            HodRepository.clearMockDataForLiveSession()
-            _session.value = payload.user
-            if (payload.user.role == UserRole.STUDENT) {
-                savedStudentName = payload.user.name
-                savedStudentXp = payload.user.xp
-                savedStudentCoins = payload.user.coins
-                savedCurrentStreak = payload.user.currentStreak
-                savedLongestStreak = payload.user.longestStreak
-            }
-            persist()
-            E2eeCrypto.publicKeyBase64()?.let { pub ->
-                EduSyncApiClient.registerPublicKey(pub)
-            }
+        val payload = result.getOrElse { return Result.failure(it) }
+        if (expectedRole != null && payload.user.role != expectedRole) {
+            EduSyncApiClient.clearTokens()
+            return Result.failure(
+                IllegalStateException(
+                    "This is a ${payload.user.role.displayName} account. Please use ${payload.user.role.displayName} Sign In."
+                )
+            )
         }
-        return result.map { it.user }
+        StudentRepository.clearMockDataForLiveSession()
+        ClassroomRepository.clearMockDataForLiveSession()
+        MailAndNotifRepository.clearMockDataForLiveSession()
+        Stage3Repository.clearMockDataForLiveSession()
+        Stage4Repository.clearMockDataForLiveSession()
+        FacultyRepository.clearMockDataForLiveSession()
+        HodRepository.clearMockDataForLiveSession()
+        _session.value = payload.user
+        if (payload.user.role == UserRole.STUDENT) {
+            savedStudentName = payload.user.name
+            savedStudentXp = payload.user.xp
+            savedStudentCoins = payload.user.coins
+            savedCurrentStreak = payload.user.currentStreak
+            savedLongestStreak = payload.user.longestStreak
+        }
+        persist()
+        E2eeCrypto.publicKeyBase64()?.let { pub ->
+            EduSyncApiClient.registerPublicKey(pub)
+        }
+        return Result.success(payload.user)
     }
 
     suspend fun restoreRemoteSessionIfPresent() {
