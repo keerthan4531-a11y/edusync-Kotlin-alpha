@@ -6,7 +6,6 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewOutlineProvider
-import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.mobile.databinding.BottomSheetQuickControlBinding
@@ -68,22 +67,11 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
             binding.tvSheetMeta.text = "${session.role.displayName} • ${session.email}"
             binding.tvSheetInitials.text = initialsFor(session.name)
             binding.btnQuickSignOut.visibility = View.VISIBLE
-            binding.btnQuickNotifications.visibility = View.VISIBLE
-            val unread = MailAndNotifRepository.notifications.value.count { it.isNew }
-            binding.tvQuickNotifMeta.text = if (unread > 0) "$unread unread updates" else "All caught up"
-            binding.tvQuickNotifBadge.visibility = if (unread > 0) View.VISIBLE else View.GONE
-            binding.tvQuickNotifBadge.text = if (unread > 99) "99+" else unread.toString()
         } else {
             binding.tvSheetName.text = "EduSync Preview"
             binding.tvSheetMeta.text = "Choose your visual material engine"
             binding.tvSheetInitials.text = "ES"
             binding.btnQuickSignOut.visibility = View.GONE
-            binding.btnQuickNotifications.visibility = View.GONE
-        }
-
-        binding.btnQuickNotifications.setOnClickListener {
-            dismiss()
-            (activity as? MainActivity)?.openNotifications()
         }
 
         val currentStyle = ThemeManager.getUiStyle(requireContext())

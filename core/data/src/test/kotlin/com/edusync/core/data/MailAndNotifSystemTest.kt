@@ -1,9 +1,11 @@
 package com.edusync.core.data
 
+import com.edusync.core.data.remote.AttachmentRemoteApi
 import com.edusync.core.data.remote.AuthTokens
 import com.edusync.core.data.remote.E2eeCrypto
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.MiniJson
+import com.edusync.core.data.remote.ParsedAttachment
 import com.edusync.core.model.MailFolder
 import com.edusync.core.model.NotificationItem
 import com.edusync.core.model.UserRole
@@ -52,6 +54,15 @@ class MailAndNotifSystemTest {
     @Volatile
     private var publicKeyMap: Map<String, String> = emptyMap()
 
+    @Volatile
+    private var storedBlobBytes: ByteArray = ByteArray(0)
+
+    @Volatile
+    private var storedBlobType: String = "application/pdf"
+
+    @Volatile
+    private var storedBlobName: String = "report.pdf"
+
     @Before
     fun setUp() {
         recordedRequests.clear()
@@ -71,7 +82,6 @@ class MailAndNotifSystemTest {
         SessionRepository.attachStore(load = { null }, save = {})
         SessionRepository.signInAs(UserRole.FACULTY, "fac@edu.edu")
         FacultyRepository.attachStore(load = { null }, save = {})
-        FacultyRepository.clearMockDataForLiveSession()
         MailAndNotifRepository.attachStore(load = { null }, save = {})
         MailAndNotifRepository.clearMockDataForLiveSession()
     }
@@ -94,6 +104,27 @@ class MailAndNotifSystemTest {
         val method = ex.requestMethod
         val uri = ex.requestURI
         val path = uri.path + (uri.rawQuery?.let { "?$it" } ?: "")
+        if (method == "POST" && uri.path == "/api/files/upload") {
+            storedBlobBytes = ex.requestBody.use { it.readBytes() }
+            storedBlobType = ex.requestHeaders.getFirst("Content-Type") ?: "application/octet-stream"
+            storedBlobName = uri.rawQuery?.substringAfter("filename=")?.substringBefore("&")
+                ?.let { java.net.URLDecoder.decode(it, "UTF-8") }.orEmpty().ifBlank { "file.bin" }
+            recordedRequests.add(RecordedReq(method, path, "<${storedBlobBytes.size} bytes>"))
+            val resp = """{"success":true,"data":{"file_id":"att-mock-1","filename":"$storedBlobName","content_type":"$storedBlobType","size_bytes":${storedBlobBytes.size},"download_path":"/api/files/att-mock-1/content"},"error":null}"""
+            val bytes = resp.toByteArray(Charsets.UTF_8)
+            ex.responseHeaders.add("Content-Type", "application/json")
+            ex.sendResponseHeaders(201, bytes.size.toLong())
+            ex.responseBody.use { it.write(bytes) }
+            return
+        }
+        if (method == "GET" && uri.path == "/api/files/att-mock-1/content") {
+            recordedRequests.add(RecordedReq(method, path, ""))
+            ex.responseHeaders.add("Content-Type", storedBlobType)
+            ex.responseHeaders.add("Content-Disposition", """inline; filename="$storedBlobName"""")
+            ex.sendResponseHeaders(200, storedBlobBytes.size.toLong())
+            ex.responseBody.use { it.write(storedBlobBytes) }
+            return
+        }
         val body = ex.requestBody.bufferedReader(Charsets.UTF_8).use { it.readText() }
         recordedRequests.add(RecordedReq(method, path, body))
 
@@ -223,5 +254,43 @@ class MailAndNotifSystemTest {
 
         // Verify MiniJson doesn't hang on stray invalid token
         assertEquals(null, MiniJson.parseValue("@invalid"))
+    }
+
+    @Test
+    fun attachmentUploadDownloadRoundtripAndTagParserWork() = runBlocking {
+        val sampleBytes = "EduSync PDF Test Bytes 12345".toByteArray(Charsets.UTF_8)
+        val up = AttachmentRemoteApi.uploadAttachment("lab5_report.pdf", "application/pdf", sampleBytes)
+        assertTrue("Upload should succeed: ${up.exceptionOrNull()}", up.isSuccess)
+        val meta = up.getOrThrow()
+        assertEquals("att-mock-1", meta.fileId)
+
+        val tag = AttachmentRemoteApi.encodeAttachmentTag(meta.fileId, meta.filename, meta.contentType)
+        val combined = "$tag\nHere is my completed lab report."
+        val parsed = AttachmentRemoteApi.parseAttachmentFromContent(combined)
+        assertTrue(parsed is ParsedAttachment.RemoteFile)
+        val remote = parsed as ParsedAttachment.RemoteFile
+        assertEquals("att-mock-1", remote.fileId)
+        assertEquals("lab5_report.pdf", remote.filename)
+        assertEquals("Here is my completed lab report.", AttachmentRemoteApi.stripAttachmentTag(combined))
+
+        // Legacy name-only format recognized gracefully
+        val legacy = AttachmentRemoteApi.parseAttachmentFromContent("[Attached Document: old.docx]\nNotes")
+        assertTrue(legacy is ParsedAttachment.LegacyNameOnly)
+        assertEquals("old.docx", (legacy as ParsedAttachment.LegacyNameOnly).filename)
+
+        val dl = AttachmentRemoteApi.downloadAttachment(remote.fileId, remote.filename, remote.contentType)
+        assertTrue("Download should succeed: ${dl.exceptionOrNull()}", dl.isSuccess)
+        assertTrue(sampleBytes.contentEquals(dl.getOrThrow().bytes))
+        assertEquals("lab5_report.pdf", dl.getOrThrow().filename)
+
+        // Instant WS alert prepend deduplicates duplicate IDs
+        val rtDeferred = async(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+            withTimeout(2_000L) { MailAndNotifRepository.incomingAlerts.first() }
+        }
+        val rtItem = NotificationItem("rt-1", "New Grade", "Scored 95/100", "Just now", "CLASSROOM", true)
+        MailAndNotifRepository.prependRealtimeAlert(rtItem)
+        MailAndNotifRepository.prependRealtimeAlert(rtItem) // duplicate ignored
+        assertEquals("rt-1", rtDeferred.await().id)
+        assertEquals(1, MailAndNotifRepository.notifications.value.count { it.id == "rt-1" })
     }
 }

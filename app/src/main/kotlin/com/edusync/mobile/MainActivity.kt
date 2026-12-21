@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.RecyclerView
+import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.remote.AppConfigStore
 import com.edusync.core.designsystem.ThemeManager
@@ -222,6 +223,16 @@ class MainActivity : AppCompatActivity() {
             }
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
+                    launch {
+                        MailAndNotifRepository.mails.collect { updateTopMailUnreadDot() }
+                    }
+                    launch {
+                        MailAndNotifRepository.notifications.collect { updateTopMailUnreadDot() }
+                    }
+                }
+            }
+            lifecycleScope.launch {
+                repeatOnLifecycle(Lifecycle.State.STARTED) {
                     SessionRepository.session
                         .distinctUntilChangedBy { it?.id to it?.role }
                         .collect { session ->
@@ -254,9 +265,11 @@ class MainActivity : AppCompatActivity() {
                                 isRestoringActivity = false
                                 binding.topBarWrapper.visibility = View.VISIBLE
                                 binding.bottomDockRow.visibility = View.VISIBLE
-                                // Campus Mail is available to all authenticated roles (Student, Faculty, HOD, AI Admin).
+                                // Unified Mail & Alerts hub is available to all authenticated roles.
+                                binding.topMailWrapper.visibility = View.VISIBLE
                                 binding.btnTopMail.visibility = View.VISIBLE
                                 binding.tvControlInitials.text = initialsFor(session.name)
+                                updateTopMailUnreadDot()
                                 if (!keepCurrentScreen) {
                                     selectedTabIndex = 0
                                 }
@@ -525,10 +538,16 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun updateTopMailUnreadDot() {
+        val hasUnread = MailAndNotifRepository.notifications.value.any { it.isNew } ||
+            MailAndNotifRepository.mails.value.any { !it.isTrash && !it.isSentByMe && !it.isRead }
+        binding.dotTopMailUnread.visibility = if (hasUnread) View.VISIBLE else View.GONE
+    }
+
     private fun openCampusMail() {
         setBottomDockHidden(hidden = false, animate = true)
         commitFluidPage(
-            fragment = MailFragment(),
+            fragment = MailFragment.newInstance(showAlerts = false),
             addToBackStackName = "campus_mail"
         )
     }
@@ -537,7 +556,7 @@ class MainActivity : AppCompatActivity() {
         if (SessionRepository.session.value == null) return
         setBottomDockHidden(hidden = false, animate = true)
         commitFluidPage(
-            fragment = NotificationsFragment(),
+            fragment = MailFragment.newInstance(showAlerts = true),
             addToBackStackName = "alerts"
         )
     }

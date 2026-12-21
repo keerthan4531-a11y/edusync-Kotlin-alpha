@@ -72,60 +72,6 @@
         </LinearLayout>
     </LinearLayout>
 
-    <!-- Alerts & Notifications Shortcut (available for all roles) -->
-    <LinearLayout
-        android:id="@+id/btnQuickNotifications"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        android:background="@drawable/bg_glass_card"
-        android:clickable="true"
-        android:focusable="true"
-        android:foreground="@drawable/glass_press"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:padding="14dp">
-
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Alerts &amp; Notifications"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvQuickNotifMeta"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
-                android:text="All caught up"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12sp" />
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/tvQuickNotifBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_accent_soft_pill"
-            android:fontFamily="@font/edusync_display"
-            android:paddingHorizontal="10dp"
-            android:paddingVertical="4dp"
-            android:text="0"
-            android:textColor="@color/edusync_accent"
-            android:textSize="12sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
-    </LinearLayout>
-
     <!-- Appearance Section -->
     <TextView
         android:layout_width="wrap_content"

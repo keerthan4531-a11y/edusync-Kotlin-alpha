@@ -11,6 +11,8 @@ import com.edusync.core.data.Stage4Repository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.EduSyncWsClient
+import com.edusync.core.model.NotificationItem
+import com.edusync.core.model.UserRole
 import com.edusync.mobile.notifications.EduSyncSystemNotifier
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -22,17 +24,24 @@ import kotlinx.coroutines.launch
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
- * Single centralized coordinator for real-time WebSocket updates, gentle foreground polling,
- * and Android system notifications across all roles (Student, Faculty, HOD, AI Admin).
+ * Single centralized coordinator for real-time WebSocket updates, adaptive foreground polling
+ * (5s when WS disconnected, 15s safety poll when connected), and Android system notifications.
  */
 object LiveSyncCoordinator {
 
-    private const val FOREGROUND_POLL_INTERVAL_MS = 25_000L
+    private const val DISCONNECTED_POLL_INTERVAL_MS = 5_000L
+    private const val CONNECTED_POLL_INTERVAL_MS = 15_000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private val notifSyncInFlight = AtomicBoolean(false)
+    private val notifSyncDirty = AtomicBoolean(false)
+
     private val classroomSyncInFlight = AtomicBoolean(false)
+    private val classroomSyncDirty = AtomicBoolean(false)
+
     private val facultySyncInFlight = AtomicBoolean(false)
+    private val facultySyncDirty = AtomicBoolean(false)
 
     @Volatile
     private var appContext: Context? = null
@@ -41,17 +50,34 @@ object LiveSyncCoordinator {
     private var pollJob: Job? = null
 
     @Volatile
-    private var alertCollectorStarted = false
+    private var collectorsStarted = false
 
     fun init(context: Context) {
         appContext = context.applicationContext
         EduSyncSystemNotifier.ensureChannel(context.applicationContext)
-        if (!alertCollectorStarted) {
-            alertCollectorStarted = true
+        if (!collectorsStarted) {
+            collectorsStarted = true
             scope.launch {
                 MailAndNotifRepository.incomingAlerts.collect { item ->
                     val ctx = appContext ?: return@collect
                     EduSyncSystemNotifier.show(ctx, item.id, item.title, item.message)
+                }
+            }
+            // Apply WS NOTIF_NEW payload immediately (<50ms UI & badge update).
+            scope.launch {
+                EduSyncWsClient.notifications.collect { evt ->
+                    if (evt.eventType == "NOTIF_NEW" && (evt.title.isNotBlank() || evt.message.isNotBlank())) {
+                        MailAndNotifRepository.prependRealtimeAlert(
+                            NotificationItem(
+                                id = "ws-${evt.title.hashCode()}-${evt.message.hashCode()}-${System.currentTimeMillis() / 2000L}",
+                                title = evt.title,
+                                message = evt.message,
+                                timeLabel = "Just now",
+                                category = evt.kind,
+                                isNew = true
+                            )
+                        )
+                    }
                 }
             }
         }
@@ -70,16 +96,16 @@ object LiveSyncCoordinator {
         scope.launch {
             launch { runCatching { MailAndNotifRepository.syncFromBackend() } }
             when (role) {
-                com.edusync.core.model.UserRole.STUDENT -> {
+                UserRole.STUDENT -> {
                     launch { runCatching { StudentRepository.syncFromBackend() } }
                     launch { runCatching { ClassroomRepository.syncFromBackend() } }
                     launch { runCatching { Stage3Repository.syncFromBackend() } }
                     launch { runCatching { Stage4Repository.syncFromBackend() } }
                 }
-                com.edusync.core.model.UserRole.FACULTY -> {
+                UserRole.FACULTY -> {
                     launch { runCatching { FacultyRepository.syncFromBackend(force = true) } }
                 }
-                com.edusync.core.model.UserRole.HOD -> {
+                UserRole.HOD -> {
                     launch { runCatching { HodRepository.syncFromBackend() } }
                     launch { runCatching { FacultyRepository.syncFromBackend(force = true) } }
                 }
@@ -102,9 +128,18 @@ object LiveSyncCoordinator {
         if (pollJob?.isActive == true) return
         pollJob = scope.launch {
             while (isActive && EduSyncApiClient.hasToken()) {
-                delay(FOREGROUND_POLL_INTERVAL_MS)
+                val interval = if (EduSyncWsClient.isConnected.value) {
+                    CONNECTED_POLL_INTERVAL_MS
+                } else {
+                    DISCONNECTED_POLL_INTERVAL_MS
+                }
+                delay(interval)
                 if (!EduSyncApiClient.hasToken()) break
                 triggerNotifSync()
+                if (!EduSyncWsClient.isConnected.value) {
+                    triggerClassroomSync()
+                    triggerFacultySync()
+                }
             }
         }
     }
@@ -115,7 +150,6 @@ object LiveSyncCoordinator {
     }
 
     private fun handleRealtimeEvent(eventType: String) {
-        // Any domain or notification event triggers a fresh persistent notification sync.
         when (eventType) {
             "NOTIF_NEW",
             "MAIL_NEW",
@@ -175,12 +209,14 @@ object LiveSyncCoordinator {
     }
 
     private fun triggerNotifSync() {
+        notifSyncDirty.set(true)
         if (!notifSyncInFlight.compareAndSet(false, true)) return
         scope.launch {
             try {
-                // Small coalescing window avoids hammering the server during burst notifications.
-                delay(200L)
-                MailAndNotifRepository.syncFromBackend()
+                while (notifSyncDirty.compareAndSet(true, false)) {
+                    delay(50L)
+                    runCatching { MailAndNotifRepository.syncFromBackend() }
+                }
             } finally {
                 notifSyncInFlight.set(false)
             }
@@ -188,11 +224,14 @@ object LiveSyncCoordinator {
     }
 
     private fun triggerClassroomSync() {
+        classroomSyncDirty.set(true)
         if (!classroomSyncInFlight.compareAndSet(false, true)) return
         scope.launch {
             try {
-                delay(250L)
-                ClassroomRepository.syncFromBackend()
+                while (classroomSyncDirty.compareAndSet(true, false)) {
+                    delay(80L)
+                    runCatching { ClassroomRepository.syncFromBackend() }
+                }
             } finally {
                 classroomSyncInFlight.set(false)
             }
@@ -200,11 +239,14 @@ object LiveSyncCoordinator {
     }
 
     private fun triggerFacultySync() {
+        facultySyncDirty.set(true)
         if (!facultySyncInFlight.compareAndSet(false, true)) return
         scope.launch {
             try {
-                delay(250L)
-                FacultyRepository.syncFromBackend()
+                while (facultySyncDirty.compareAndSet(true, false)) {
+                    delay(80L)
+                    runCatching { FacultyRepository.syncFromBackend() }
+                }
             } finally {
                 facultySyncInFlight.set(false)
             }

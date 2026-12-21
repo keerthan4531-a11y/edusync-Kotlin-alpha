@@ -14,12 +14,17 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.FacultyRepository
 import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.remote.AttachmentRemoteApi
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.data.remote.FacultyRemoteApi
+import com.edusync.core.data.remote.ParsedAttachment
 import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.ActionLoadingHelper
+import com.edusync.core.designsystem.UIengine.AttachmentOpener
+import com.edusync.core.designsystem.UIengine.ClassroomBubbleHelper
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.faculty.common.FacultyUiHelpers
@@ -154,25 +159,40 @@ class FacultyClassroomDetailFragment : Fragment() {
                     hint = "Reply to students in this classroom..."
                     setHintTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
                     setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
-                    textSize = 13f
-                    setBackgroundResource(DesignR.drawable.bg_glass_pill)
-                    setPadding(FacultyUiHelpers.dp(ctx, 10), FacultyUiHelpers.dp(ctx, 8), FacultyUiHelpers.dp(ctx, 10), FacultyUiHelpers.dp(ctx, 8))
+                    textSize = 13.5f
+                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                    setPadding(FacultyUiHelpers.dp(ctx, 14), FacultyUiHelpers.dp(ctx, 10), FacultyUiHelpers.dp(ctx, 14), FacultyUiHelpers.dp(ctx, 10))
                 }
                 chatCard.addView(etChat)
-                val sendPill = FacultyUiHelpers.createPill(ctx, "Send Message", selected = true) {
+                val sendHandle = ActionLoadingHelper.createActionPill(
+                    ctx = ctx,
+                    text = "Send Message",
+                    primary = true,
+                    fillWidth = true
+                ) { handle ->
                     val txt = etChat.text?.toString()?.trim().orEmpty()
-                    if (txt.isEmpty()) return@createPill
-                    etChat.text?.clear()
+                    if (txt.isEmpty()) {
+                        GlassToast.show(ctx, "Write a message first")
+                        return@createActionPill
+                    }
+                    handle.setLoading(true, "Sending...")
                     viewLifecycleOwner.lifecycleScope.launch {
-                        FacultyRemoteApi.sendClassroomMessage(classroomId, txt)
-                            .onSuccess { renderContent() }
-                            .onFailure { GlassToast.show(ctx, it.message ?: "Failed to send") }
+                        val res = FacultyRemoteApi.sendClassroomMessage(classroomId, txt)
+                        if (_binding == null || !isAdded) return@launch
+                        handle.setLoading(false)
+                        res.onSuccess {
+                            etChat.text?.clear()
+                            renderContent()
+                        }.onFailure {
+                            GlassToast.show(requireContext(), it.message?.substringAfter(": ") ?: "Failed to send")
+                        }
                     }
                 }
-                (sendPill.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 8)
-                chatCard.addView(sendPill)
+                (sendHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 8)
+                chatCard.addView(sendHandle.container)
                 binding.contentContainer.addView(chatCard)
 
+                val myUserId = SessionRepository.session.value?.id.orEmpty()
                 if (EduSyncApiClient.hasToken()) {
                     viewLifecycleOwner.lifecycleScope.launch {
                         FacultyRemoteApi.fetchClassroomMessages(classroomId).onSuccess { msgs ->
@@ -181,13 +201,16 @@ class FacultyClassroomDetailFragment : Fragment() {
                             if (msgs.isEmpty()) {
                                 chatList.addView(FacultyUiHelpers.subtitleText(ctx, "No messages yet. Say hello to your students!", 1))
                             } else {
-                                msgs.takeLast(25).forEach { m ->
-                                    chatList.addView(TextView(ctx).apply {
-                                        text = "${m.senderName} (${m.senderRole}): ${m.content}"
-                                        textSize = 13f
-                                        setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
-                                        setPadding(0, FacultyUiHelpers.dp(ctx, 3), 0, FacultyUiHelpers.dp(ctx, 3))
-                                    })
+                                msgs.takeLast(30).forEach { m ->
+                                    ClassroomBubbleHelper.addChatBubble(
+                                        container = chatList,
+                                        ctx = ctx,
+                                        senderName = m.senderName,
+                                        senderRole = m.senderRole,
+                                        content = m.content,
+                                        createdAt = m.createdAt,
+                                        isMine = myUserId.isNotBlank() && m.senderId == myUserId
+                                    )
                                 }
                             }
                         }
@@ -248,11 +271,63 @@ class FacultyClassroomDetailFragment : Fragment() {
                     val card = FacultyUiHelpers.createGlassCard(ctx).apply {
                         setOnClickListener { showGradeSheet(sub.id, sub.studentName, sub.grade, sub.feedback) }
                     }
+                    val isGraded = sub.grade != null
+                    card.addView(
+                        ClassroomBubbleHelper.createStatusBadge(
+                            ctx,
+                            if (isGraded) "Graded • ${sub.grade}/100" else "Pending Review • Tap to grade ›",
+                            positive = isGraded,
+                            pending = !isGraded
+                        )
+                    )
                     card.addView(FacultyUiHelpers.titleText(ctx, "${sub.studentName} — ${sub.assignmentTitle}", 14f))
-                    val gradeText = if (sub.grade != null) "Graded: ${sub.grade}/100" else "Pending Review • Tap to grade"
-                    card.addView(FacultyUiHelpers.subtitleText(ctx, "$gradeText  •  ${sub.submittedAt}", 4))
-                    if (sub.submissionContent.isNotBlank()) {
-                        card.addView(FacultyUiHelpers.subtitleText(ctx, "Work: ${sub.submissionContent.take(180)}", 4))
+                    card.addView(FacultyUiHelpers.subtitleText(ctx, sub.submittedAt, 2))
+
+                    val parsedAtt = AttachmentRemoteApi.parseAttachmentFromContent(sub.submissionContent)
+                    val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(sub.submissionContent)
+                    when (parsedAtt) {
+                        is ParsedAttachment.RemoteFile -> {
+                            val openHandle = ActionLoadingHelper.createActionPill(
+                                ctx = ctx,
+                                text = "Open: ${parsedAtt.filename}  ›",
+                                primary = false,
+                                accentSoft = true,
+                                fillWidth = true
+                            ) { handle ->
+                                handle.setLoading(true, "Downloading...")
+                                viewLifecycleOwner.lifecycleScope.launch {
+                                    val dl = AttachmentRemoteApi.downloadAttachment(
+                                        fileId = parsedAtt.fileId,
+                                        fallbackName = parsedAtt.filename,
+                                        fallbackMime = parsedAtt.contentType
+                                    )
+                                    if (_binding == null || !isAdded) return@launch
+                                    handle.setLoading(false)
+                                    dl.onSuccess { file ->
+                                        AttachmentOpener.openDownloadedFile(
+                                            requireContext(),
+                                            file.bytes,
+                                            file.filename,
+                                            file.contentType
+                                        )
+                                    }.onFailure { err ->
+                                        GlassToast.show(
+                                            requireContext(),
+                                            err.message?.substringAfter(": ") ?: "Could not open attachment"
+                                        )
+                                    }
+                                }
+                            }
+                            (openHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 8)
+                            card.addView(openHandle.container)
+                        }
+                        is ParsedAttachment.LegacyNameOnly -> {
+                            card.addView(FacultyUiHelpers.subtitleText(ctx, "Legacy attachment (name only): ${parsedAtt.filename}", 4))
+                        }
+                        null -> Unit
+                    }
+                    if (cleanNotes.isNotBlank()) {
+                        card.addView(FacultyUiHelpers.subtitleText(ctx, "Work: ${cleanNotes.take(180)}", 6))
                     }
                     if (sub.feedback.isNotEmpty()) {
                         card.addView(FacultyUiHelpers.subtitleText(ctx, "Feedback: ${sub.feedback}", 4))

@@ -216,6 +216,27 @@ object MailAndNotifRepository {
         }
     }
 
+    /**
+     * Inserts a real-time WebSocket notification immediately so unread badges and the Alerts tab
+     * update in <50ms before the background REST reconciliation completes.
+     */
+    fun prependRealtimeAlert(item: NotificationItem) {
+        if (item.title.isBlank() && item.message.isBlank()) return
+        val effectiveId = item.id.ifBlank { "rt-${System.currentTimeMillis()}" }
+        val isNewId = synchronized(seenNotifIds) {
+            if (_notifications.value.any { it.id == effectiveId }) false
+            else {
+                seenNotifIds.add(effectiveId)
+                true
+            }
+        }
+        if (!isNewId) return
+        val normalized = item.copy(id = effectiveId, isNew = true)
+        _notifications.value = listOf(normalized) + _notifications.value
+        _incomingAlerts.tryEmit(normalized)
+        persist()
+    }
+
     fun clearMockDataForLiveSession() {
         _mails.value = emptyList()
         _notifications.value = emptyList()

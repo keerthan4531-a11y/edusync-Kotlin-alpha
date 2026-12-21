@@ -233,7 +233,7 @@ class StudentHomeFragment : Fragment() {
         }
         binding.bentoAlerts.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            navigate(NotificationsFragment(), "alerts")
+            navigate(com.edusync.feature.student.mail.MailFragment.newInstance(showAlerts = true), "alerts")
         }
         binding.focusTaskAssignment.setOnClickListener {
             Haptics.nav(it, dragging = false)

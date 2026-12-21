@@ -10,8 +10,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.launch
+import android.widget.LinearLayout
 import com.edusync.core.data.FacultyRepository
+import com.edusync.core.data.remote.AttachmentRemoteApi
+import com.edusync.core.data.remote.ParsedAttachment
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.UIengine.ActionLoadingHelper
+import com.edusync.core.designsystem.UIengine.AttachmentOpener
+import com.edusync.core.designsystem.UIengine.ClassroomBubbleHelper
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.feature.faculty.common.FacultyUiHelpers
@@ -125,12 +131,63 @@ class FacultySubmissionsFragment : Fragment() {
             val card = FacultyUiHelpers.createGlassCard(ctx).apply {
                 setOnClickListener { showGradeSheet(sub.id, sub.studentName, sub.grade, sub.feedback) }
             }
+            val isGraded = sub.grade != null
+            card.addView(
+                ClassroomBubbleHelper.createStatusBadge(
+                    ctx,
+                    if (isGraded) "Graded • ${sub.grade}/100" else "Pending Review • Tap to grade ›",
+                    positive = isGraded,
+                    pending = !isGraded
+                )
+            )
             card.addView(FacultyUiHelpers.titleText(ctx, "${sub.studentName} — ${sub.assignmentTitle}", 14f))
-            card.addView(FacultyUiHelpers.subtitleText(ctx, "${sub.classroomName}  •  ${sub.studentEmail}", 2))
-            val gradeLine = if (sub.grade != null) "Graded: ${sub.grade}/100" else "Pending Review — Tap to Grade"
-            card.addView(FacultyUiHelpers.subtitleText(ctx, "$gradeLine  •  ${sub.submittedAt}", 6))
-            if (sub.submissionContent.isNotBlank()) {
-                card.addView(FacultyUiHelpers.subtitleText(ctx, "Work: ${sub.submissionContent.take(180)}", 4))
+            card.addView(FacultyUiHelpers.subtitleText(ctx, "${sub.classroomName}  •  ${sub.studentEmail}  •  ${sub.submittedAt}", 2))
+
+            val parsedAtt = AttachmentRemoteApi.parseAttachmentFromContent(sub.submissionContent)
+            val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(sub.submissionContent)
+            when (parsedAtt) {
+                is ParsedAttachment.RemoteFile -> {
+                    val openHandle = ActionLoadingHelper.createActionPill(
+                        ctx = ctx,
+                        text = "Open: ${parsedAtt.filename}  ›",
+                        primary = false,
+                        accentSoft = true,
+                        fillWidth = true
+                    ) { handle ->
+                        handle.setLoading(true, "Downloading...")
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val dl = AttachmentRemoteApi.downloadAttachment(
+                                fileId = parsedAtt.fileId,
+                                fallbackName = parsedAtt.filename,
+                                fallbackMime = parsedAtt.contentType
+                            )
+                            if (_binding == null || !isAdded) return@launch
+                            handle.setLoading(false)
+                            dl.onSuccess { file ->
+                                AttachmentOpener.openDownloadedFile(
+                                    requireContext(),
+                                    file.bytes,
+                                    file.filename,
+                                    file.contentType
+                                )
+                            }.onFailure { err ->
+                                GlassToast.show(
+                                    requireContext(),
+                                    err.message?.substringAfter(": ") ?: "Could not open attachment"
+                                )
+                            }
+                        }
+                    }
+                    (openHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 8)
+                    card.addView(openHandle.container)
+                }
+                is ParsedAttachment.LegacyNameOnly -> {
+                    card.addView(FacultyUiHelpers.subtitleText(ctx, "Legacy attachment (name only): ${parsedAtt.filename}", 4))
+                }
+                null -> Unit
+            }
+            if (cleanNotes.isNotBlank()) {
+                card.addView(FacultyUiHelpers.subtitleText(ctx, "Work: ${cleanNotes.take(180)}", 6))
             }
             if (sub.feedback.isNotEmpty()) {
                 card.addView(FacultyUiHelpers.subtitleText(ctx, "Feedback: ${sub.feedback}", 4))

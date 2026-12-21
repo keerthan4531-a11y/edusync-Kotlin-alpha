@@ -21,12 +21,18 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.ClassroomRepository
+import com.edusync.core.data.SessionRepository
+import com.edusync.core.data.remote.AttachmentRemoteApi
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.data.remote.FacultyRemoteApi
+import com.edusync.core.data.remote.ParsedAttachment
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.ActionLoadingHelper
+import com.edusync.core.designsystem.UIengine.AttachmentOpener
+import com.edusync.core.designsystem.UIengine.ClassroomBubbleHelper
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
@@ -44,6 +50,7 @@ class ClassroomDetailFragment : Fragment() {
     private var currentClassroomName = ""
     private var selectedAssignmentId: String? = null
     private val attachedDocs = mutableMapOf<String, String>() // assignmentId -> display name
+    private val attachedDocUris = mutableMapOf<String, Uri>() // assignmentId -> real content URI
     private var pendingDocAssignmentId: String? = null
 
     private val assignmentBackCallback = object : OnBackPressedCallback(false) {
@@ -68,6 +75,7 @@ class ClassroomDetailFragment : Fragment() {
         if (uri == null || _binding == null || !isAdded) return@registerForActivityResult
         val fileName = resolveFileName(uri) ?: "Document"
         attachedDocs[asgId] = fileName
+        attachedDocUris[asgId] = uri
         if (activeTab == "classwork" && currentClassroomId.isNotBlank()) {
             selectedAssignmentId = asgId
             renderAssignmentDetail(currentClassroomId, asgId)
@@ -104,6 +112,10 @@ class ClassroomDetailFragment : Fragment() {
         val vals = ArrayList(attachedDocs.values)
         outState.putStringArrayList(STATE_DOC_KEYS, keys)
         outState.putStringArrayList(STATE_DOC_VALS, vals)
+        val uriKeys = ArrayList(attachedDocUris.keys)
+        val uriVals = ArrayList(attachedDocUris.values.map { it.toString() })
+        outState.putStringArrayList("state_uri_keys", uriKeys)
+        outState.putStringArrayList("state_uri_vals", uriVals)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -120,6 +132,9 @@ class ClassroomDetailFragment : Fragment() {
             val keys = savedInstanceState.getStringArrayList(STATE_DOC_KEYS).orEmpty()
             val vals = savedInstanceState.getStringArrayList(STATE_DOC_VALS).orEmpty()
             keys.zip(vals).forEach { (k, v) -> attachedDocs[k] = v }
+            val uriKeys = savedInstanceState.getStringArrayList("state_uri_keys").orEmpty()
+            val uriVals = savedInstanceState.getStringArrayList("state_uri_vals").orEmpty()
+            uriKeys.zip(uriVals).forEach { (k, v) -> runCatching { attachedDocUris[k] = Uri.parse(v) } }
         }
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, assignmentBackCallback)
@@ -262,28 +277,48 @@ class ClassroomDetailFragment : Fragment() {
             gravity = Gravity.CENTER_VERTICAL
         }
         val etChat = EditText(ctx).apply {
-            hint = "Ask doubts or discuss with staff & classmates..."
+            hint = "Write a message to staff & classmates..."
             setHintTextColor(secondary)
             setTextColor(onSurface)
             textSize = 13.5f
-            setBackgroundResource(DesignR.drawable.bg_glass_pill)
-            setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+            setBackgroundResource(DesignR.drawable.bg_neu_inset)
+            setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
                 marginEnd = (8 * density).toInt()
             }
         }
-        val btnSend = TextView(ctx).apply {
-            text = "Send"
-            textSize = 12.5f
-            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface))
-            setBackgroundResource(DesignR.drawable.bg_primary_pill)
-            setPadding((16 * density).toInt(), (10 * density).toInt(), (16 * density).toInt(), (10 * density).toInt())
+        lateinit var sendHandle: ActionLoadingHelper.LoadingActionHandle
+        var loadChatFn: (() -> Unit)? = null
+        sendHandle = ActionLoadingHelper.createActionPill(
+            ctx = ctx,
+            text = "Send",
+            primary = true,
+            fillWidth = false
+        ) { handle ->
+            val txt = etChat.text?.toString()?.trim().orEmpty()
+            if (txt.isEmpty()) {
+                GlassToast.show(ctx, "Write a message first")
+                return@createActionPill
+            }
+            handle.setLoading(true, "Sending...")
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = FacultyRemoteApi.sendClassroomMessage(classroomId, txt)
+                if (_binding == null || !isAdded) return@launch
+                handle.setLoading(false)
+                res.onSuccess {
+                    etChat.text?.clear()
+                    loadChatFn?.invoke()
+                }.onFailure {
+                    GlassToast.show(requireContext(), it.message?.substringAfter(": ") ?: "Failed to send")
+                }
+            }
         }
         inputRow.addView(etChat)
-        inputRow.addView(btnSend)
+        inputRow.addView(sendHandle.container)
         chatCard.addView(inputRow)
         binding.detailTabContent.addView(chatCard)
 
+        val myUserId = SessionRepository.session.value?.id.orEmpty()
         fun loadChat() {
             if (!EduSyncApiClient.hasToken()) return
             viewLifecycleOwner.lifecycleScope.launch {
@@ -297,29 +332,23 @@ class ClassroomDetailFragment : Fragment() {
                             setTextColor(secondary)
                         })
                     } else {
-                        msgs.takeLast(25).forEach { m ->
-                            chatList.addView(TextView(ctx).apply {
-                                text = "${m.senderName} (${m.senderRole}): ${m.content}"
-                                textSize = 13f
-                                setTextColor(onSurface)
-                                setPadding(0, (3 * density).toInt(), 0, (3 * density).toInt())
-                            })
+                        msgs.takeLast(30).forEach { m ->
+                            ClassroomBubbleHelper.addChatBubble(
+                                container = chatList,
+                                ctx = ctx,
+                                senderName = m.senderName,
+                                senderRole = m.senderRole,
+                                content = m.content,
+                                createdAt = m.createdAt,
+                                isMine = myUserId.isNotBlank() && m.senderId == myUserId
+                            )
                         }
                     }
                 }
             }
         }
+        loadChatFn = ::loadChat
         loadChat()
-        btnSend.setOnClickListener {
-            val txt = etChat.text?.toString()?.trim().orEmpty()
-            if (txt.isEmpty()) return@setOnClickListener
-            etChat.text?.clear()
-            viewLifecycleOwner.lifecycleScope.launch {
-                FacultyRemoteApi.sendClassroomMessage(classroomId, txt)
-                    .onSuccess { loadChat() }
-                    .onFailure { GlassToast.show(ctx, it.message ?: "Failed to send") }
-            }
-        }
 
         items.forEach { item ->
             val card = LinearLayout(ctx).apply {
@@ -509,16 +538,87 @@ class ClassroomDetailFragment : Fragment() {
 
         val submission = asg.submission
         if (submission != null) {
-            val gradeText = submission.grade?.let { "Grade: $it / ${asg.maxPoints}" } ?: "Pending faculty review"
-            workCard.addView(TextView(ctx).apply {
-                text = "${submission.status}  •  $gradeText"
-                textSize = 14f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(ContextCompat.getColor(ctx, DesignR.color.stage_3_color))
-            })
-            if (submission.code.isNotBlank()) {
+            val isGraded = submission.grade != null
+            val badgeRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            badgeRow.addView(
+                ClassroomBubbleHelper.createStatusBadge(
+                    ctx,
+                    if (isGraded) "Graded • ${submission.grade}/${asg.maxPoints}" else "Submitted • Pending",
+                    positive = isGraded,
+                    pending = !isGraded
+                )
+            )
+            workCard.addView(badgeRow)
+
+            // Parse real uploaded attachment vs legacy filename-only tag.
+            val parsedAttachment = AttachmentRemoteApi.parseAttachmentFromContent(submission.code)
+            val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(submission.code)
+
+            when (parsedAttachment) {
+                is ParsedAttachment.RemoteFile -> {
+                    val openHandle = ActionLoadingHelper.createActionPill(
+                        ctx = ctx,
+                        text = "Open: ${parsedAttachment.filename}  ›",
+                        primary = false,
+                        accentSoft = true,
+                        fillWidth = true
+                    ) { handle ->
+                        handle.setLoading(true, "Downloading...")
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val dl = AttachmentRemoteApi.downloadAttachment(
+                                fileId = parsedAttachment.fileId,
+                                fallbackName = parsedAttachment.filename,
+                                fallbackMime = parsedAttachment.contentType
+                            )
+                            if (_binding == null || !isAdded) return@launch
+                            handle.setLoading(false)
+                            dl.onSuccess { file ->
+                                AttachmentOpener.openDownloadedFile(
+                                    requireContext(),
+                                    file.bytes,
+                                    file.filename,
+                                    file.contentType
+                                )
+                            }.onFailure { err ->
+                                val msg = err.message?.substringAfter(": ")?.ifBlank { "Could not open attachment" }
+                                    ?: "Could not open attachment"
+                                GlassToast.show(requireContext(), msg)
+                            }
+                        }
+                    }
+                    (openHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(10)
+                    workCard.addView(openHandle.container)
+                }
+                is ParsedAttachment.LegacyNameOnly -> {
+                    workCard.addView(TextView(ctx).apply {
+                        text = "Attachment (older format — name only): ${parsedAttachment.filename}"
+                        textSize = 12f
+                        setTextColor(secondary)
+                        setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                        setPadding(dp(12), dp(10), dp(12), dp(10))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(10) }
+                    })
+                }
+                null -> Unit
+            }
+
+            if (cleanNotes.isNotBlank()) {
                 workCard.addView(TextView(ctx).apply {
-                    text = submission.code
+                    text = "SUBMITTED ANSWER"
+                    textSize = 10f
+                    letterSpacing = 0.09f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(secondary)
+                    setPadding(0, dp(12), 0, dp(6))
+                })
+                workCard.addView(TextView(ctx).apply {
+                    text = cleanNotes
                     textSize = 13f
                     setTextColor(onSurface)
                     setBackgroundResource(DesignR.drawable.bg_neu_inset)
@@ -526,7 +626,7 @@ class ClassroomDetailFragment : Fragment() {
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { topMargin = dp(10) }
+                    )
                 })
             }
             if (!submission.feedback.isNullOrBlank()) {
@@ -579,6 +679,7 @@ class ClassroomDetailFragment : Fragment() {
                     ).apply { topMargin = dp(10) }
                     setOnClickListener {
                         attachedDocs.remove(asg.id)
+                        attachedDocUris.remove(asg.id)
                         renderAssignmentDetail(classroomId, asg.id)
                     }
                 })
@@ -640,22 +741,75 @@ class ClassroomDetailFragment : Fragment() {
                 Haptics.confirm(it)
                 val typed = etAnswer.text?.toString()?.trim().orEmpty()
                 val docName = attachedDocs[asg.id].orEmpty()
-                val payload = buildString {
-                    if (docName.isNotBlank()) append("[Attached Document: $docName]")
-                    if (typed.isNotBlank()) {
-                        if (isNotEmpty()) append("\n")
-                        append(typed)
-                    }
-                }.trim()
-                if (payload.isEmpty()) {
+                val docUri = attachedDocUris[asg.id]
+                if (typed.isEmpty() && docUri == null && docName.isBlank()) {
                     GlassToast.show(ctx, "Type your answer or attach a document first")
                     return@setOnClickListener
                 }
                 submitRow.isEnabled = false
                 submitRow.animate().alpha(0.78f).scaleX(0.985f).scaleY(0.985f).setDuration(120L).start()
                 spinner.visibility = View.VISIBLE
-                submitText.text = "Submitting..."
+                submitText.text = if (docUri != null) "Uploading..." else "Submitting..."
                 viewLifecycleOwner.lifecycleScope.launch {
+                    val fileTag = if (docUri != null) {
+                        val bytes = runCatching {
+                            requireContext().contentResolver.openInputStream(docUri)?.use { it.readBytes() }
+                        }.getOrNull()
+                        if (bytes == null || bytes.isEmpty()) {
+                            if (_binding != null && isAdded) {
+                                spinner.visibility = View.GONE
+                                submitRow.isEnabled = true
+                                submitRow.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120L).start()
+                                submitText.text = "Submit Assignment"
+                                GlassToast.show(requireContext(), "Could not read selected file")
+                            }
+                            return@launch
+                        }
+                        if (bytes.size > AttachmentRemoteApi.MAX_INLINE_BYTES) {
+                            if (_binding != null && isAdded) {
+                                spinner.visibility = View.GONE
+                                submitRow.isEnabled = true
+                                submitRow.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120L).start()
+                                submitText.text = "Submit Assignment"
+                                GlassToast.show(requireContext(), "Attachment must be 4 MB or smaller")
+                            }
+                            return@launch
+                        }
+                        val mime = requireContext().contentResolver.getType(docUri).orEmpty()
+                            .ifBlank { "application/octet-stream" }
+                        val uploadRes = AttachmentRemoteApi.uploadAttachment(
+                            filename = docName.ifBlank { "attachment" },
+                            contentType = mime,
+                            bytes = bytes
+                        )
+                        val uploaded = uploadRes.getOrElse { err ->
+                            if (_binding != null && isAdded) {
+                                spinner.visibility = View.GONE
+                                submitRow.isEnabled = true
+                                submitRow.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(120L).start()
+                                submitText.text = "Submit Assignment"
+                                val msg = err.message?.substringAfter(": ")?.ifBlank { "Upload failed" } ?: "Upload failed"
+                                GlassToast.show(requireContext(), msg)
+                            }
+                            return@launch
+                        }
+                        AttachmentRemoteApi.encodeAttachmentTag(
+                            uploaded.fileId,
+                            uploaded.filename,
+                            uploaded.contentType
+                        )
+                    } else {
+                        ""
+                    }
+
+                    if (_binding != null && isAdded) submitText.text = "Submitting..."
+                    val payload = buildString {
+                        if (fileTag.isNotBlank()) append(fileTag)
+                        if (typed.isNotBlank()) {
+                            if (isNotEmpty()) append("\n")
+                            append(typed)
+                        }
+                    }.trim()
                     val res = ClassroomRepository.submitAssignmentRemote(asg.id, payload)
                     if (_binding == null || !isAdded) return@launch
                     spinner.visibility = View.GONE
@@ -664,6 +818,7 @@ class ClassroomDetailFragment : Fragment() {
                     submitText.text = "Submit Assignment"
                     res.onSuccess {
                         attachedDocs.remove(asg.id)
+                        attachedDocUris.remove(asg.id)
                         GlassToast.show(requireContext(), "Assignment submitted!")
                         renderAssignmentDetail(classroomId, asg.id)
                     }.onFailure { err ->

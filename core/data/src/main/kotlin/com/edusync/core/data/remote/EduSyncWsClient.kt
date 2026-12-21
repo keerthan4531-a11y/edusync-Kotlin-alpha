@@ -6,8 +6,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import java.io.BufferedInputStream
@@ -59,6 +62,9 @@ object EduSyncWsClient {
     private val _notifications = MutableSharedFlow<WsNotificationEvent>(extraBufferCapacity = 32)
     val notifications: SharedFlow<WsNotificationEvent> = _notifications.asSharedFlow()
 
+    private val _isConnected = MutableStateFlow(false)
+    val isConnected: StateFlow<Boolean> = _isConnected.asStateFlow()
+
     fun start(forceRestart: Boolean = false, onEvent: (eventType: String) -> Unit) {
         eventListener = onEvent
         val currentToken = EduSyncApiClient.currentAccessToken()
@@ -87,6 +93,7 @@ object EduSyncWsClient {
         connectionJob?.cancel()
         connectionJob = null
         activeToken = ""
+        _isConnected.value = false
         runCatching { activeSocket?.close() }
         activeSocket = null
     }
@@ -128,32 +135,38 @@ object EduSyncWsClient {
 
         val statusLine = readHttpHeaderBlock(inp)
         if (!statusLine.contains("101")) {
+            _isConnected.value = false
             runCatching { socket.close() }
             return false
         }
+        _isConnected.value = true
 
-        while (true) {
-            val frame = readFrame(inp, out) ?: break
-            if (frame.isNotBlank() && frame != "pong") {
-                val parsedJson = MiniJson.parseObject(frame)
-                val eventType = parsedJson?.str("event_type").orEmpty()
-                if (eventType.isNotBlank() && eventType != "CONNECTED") {
-                    val payloadObj = parsedJson?.obj("payload")
-                    _notifications.tryEmit(
-                        WsNotificationEvent(
-                            eventType = eventType,
-                            title = payloadObj?.str("title").orEmpty(),
-                            message = payloadObj?.str("message").orEmpty(),
-                            kind = payloadObj?.str("kind", "SYSTEM").orEmpty().ifBlank { "SYSTEM" },
-                            domainEvent = payloadObj?.str("domain_event").orEmpty()
+        try {
+            while (true) {
+                val frame = readFrame(inp, out) ?: break
+                if (frame.isNotBlank() && frame != "pong") {
+                    val parsedJson = MiniJson.parseObject(frame)
+                    val eventType = parsedJson?.str("event_type").orEmpty()
+                    if (eventType.isNotBlank() && eventType != "CONNECTED") {
+                        val payloadObj = parsedJson?.obj("payload")
+                        _notifications.tryEmit(
+                            WsNotificationEvent(
+                                eventType = eventType,
+                                title = payloadObj?.str("title").orEmpty(),
+                                message = payloadObj?.str("message").orEmpty(),
+                                kind = payloadObj?.str("kind", "SYSTEM").orEmpty().ifBlank { "SYSTEM" },
+                                domainEvent = payloadObj?.str("domain_event").orEmpty()
+                            )
                         )
-                    )
-                    _events.tryEmit(eventType)
-                    eventListener?.invoke(eventType)
+                        _events.tryEmit(eventType)
+                        eventListener?.invoke(eventType)
+                    }
                 }
             }
+        } finally {
+            _isConnected.value = false
+            runCatching { socket.close() }
         }
-        runCatching { socket.close() }
         return true
     }
 

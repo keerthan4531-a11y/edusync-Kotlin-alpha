@@ -6,7 +6,7 @@ import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -20,13 +20,19 @@ import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.model.MailFolder
 import com.edusync.feature.student.databinding.FragmentMailBinding
+import com.edusync.feature.student.notifications.NotificationAdapter
 import kotlinx.coroutines.launch
 
+/**
+ * Unified Mail & Alerts Hub for all roles (Student, Faculty, HOD, AI Admin).
+ * Eliminates the split notification entry point while showing live unread counts on both tabs.
+ */
 class MailFragment : Fragment() {
 
     private var _binding: FragmentMailBinding? = null
     private val binding get() = _binding!!
 
+    private var showAlertsTab = false
     private var activeFolder = MailFolder.INBOX
     private var searchQuery = ""
 
@@ -40,6 +46,12 @@ class MailFragment : Fragment() {
         }
     )
 
+    private val notifAdapter = NotificationAdapter { item ->
+        if (item.isNew) {
+            MailAndNotifRepository.markNotificationRead(item.id)
+        }
+    }
+
     override fun onCreateView(
         inflater: LayoutInflater,
         container: ViewGroup?,
@@ -49,8 +61,17 @@ class MailFragment : Fragment() {
         return binding.root
     }
 
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(ARG_SHOW_ALERTS, showAlertsTab)
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+
+        showAlertsTab = savedInstanceState?.getBoolean(ARG_SHOW_ALERTS)
+            ?: arguments?.getBoolean(ARG_SHOW_ALERTS, false)
+            ?: false
 
         val density = resources.displayMetrics.density
         LowRamRenderGuard.optimizeScrollTree(binding.root)
@@ -64,6 +85,11 @@ class MailFragment : Fragment() {
             layoutManager = LinearLayoutManager(requireContext())
             adapter = this@MailFragment.adapter
         }
+        binding.rvHubAlerts.apply {
+            layoutManager = LinearLayoutManager(requireContext())
+            adapter = this@MailFragment.notifAdapter
+        }
+
         MailSwipeTouchHelper.attach(
             recyclerView = binding.rvMails,
             onSwipeRightStar = { pos ->
@@ -78,22 +104,31 @@ class MailFragment : Fragment() {
             }
         )
 
-        binding.emptyMailState.configure(
-            badge = "CAMPUS MAIL",
-            title = "No messages here",
-            subtitle = "Try another folder, clear your search, or compose a new campus message.",
-            actionLabel = "+ Compose"
-        ) {
-            ComposeMailBottomSheet.newInstance().show(parentFragmentManager, "compose_mail")
-        }
-
         binding.ptrMail.setOnRefreshListener {
-            syncMails(showToast = true)
+            syncHub(showToast = true)
         }
 
         binding.btnComposeMail.setOnClickListener {
             ComposeMailBottomSheet.newInstance().show(parentFragmentManager, "compose_mail")
         }
+
+        binding.btnMarkAllAlertsRead.setOnClickListener { btn ->
+            btn.isEnabled = false
+            btn.alpha = 0.7f
+            (btn as? android.widget.TextView)?.text = "Updating..."
+            MailAndNotifRepository.markAllNotificationsRead()
+            btn.postDelayed({
+                if (_binding != null && isAdded) {
+                    btn.isEnabled = true
+                    btn.alpha = 1f
+                    (btn as? android.widget.TextView)?.text = "Mark all read"
+                    GlassToast.show(requireContext(), "All alerts marked read")
+                }
+            }, 250L)
+        }
+
+        binding.hubTabMail.setOnClickListener { selectHubTab(alerts = false) }
+        binding.hubTabAlerts.setOnClickListener { selectHubTab(alerts = true) }
 
         binding.tabInbox.setOnClickListener { selectFolder(MailFolder.INBOX) }
         binding.tabSent.setOnClickListener { selectFolder(MailFolder.SENT) }
@@ -104,35 +139,79 @@ class MailFragment : Fragment() {
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 searchQuery = s?.toString().orEmpty()
-                refreshList()
+                refreshCurrentTab()
             }
             override fun afterTextChanged(s: Editable?) {}
         })
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                MailAndNotifRepository.mails.collect { refreshList() }
+                launch {
+                    MailAndNotifRepository.mails.collect {
+                        updateHubTabCounts()
+                        if (!showAlertsTab) refreshCurrentTab()
+                    }
+                }
+                launch {
+                    MailAndNotifRepository.notifications.collect {
+                        updateHubTabCounts()
+                        if (showAlertsTab) refreshCurrentTab()
+                    }
+                }
             }
         }
 
-        // Always fetch latest mails from backend on open.
-        syncMails(showToast = false)
+        selectHubTab(alerts = showAlertsTab)
+        syncHub(showToast = false)
     }
 
     override fun onResume() {
         super.onResume()
-        syncMails(showToast = false)
+        syncHub(showToast = false)
     }
 
-    private fun syncMails(showToast: Boolean) {
+    private fun updateHubTabCounts() {
+        if (_binding == null) return
+        val unreadMail = MailAndNotifRepository.mails.value.count { !it.isTrash && !it.isSentByMe && !it.isRead }
+        val unreadAlerts = MailAndNotifRepository.notifications.value.count { it.isNew }
+        binding.hubTabMail.text = if (unreadMail > 0) "Mail ($unreadMail)" else "Mail"
+        binding.hubTabAlerts.text = if (unreadAlerts > 0) "Alerts ($unreadAlerts)" else "Alerts"
+    }
+
+    private fun selectHubTab(alerts: Boolean) {
+        showAlertsTab = alerts
+        ThemeManager.applySelectableTab(binding.hubTabMail, selected = !alerts)
+        ThemeManager.applySelectableTab(binding.hubTabAlerts, selected = alerts)
+        updateHubTabCounts()
+
+        binding.tvHubTitle.text = if (alerts) "Alerts" else "Mail"
+        binding.btnComposeMail.visibility = if (alerts) View.GONE else View.VISIBLE
+        binding.btnMarkAllAlertsRead.visibility = if (alerts) View.VISIBLE else View.GONE
+        binding.mailFoldersRow.visibility = if (alerts) View.GONE else View.VISIBLE
+        binding.rvMails.visibility = if (alerts) View.GONE else View.VISIBLE
+        binding.rvHubAlerts.visibility = if (alerts) View.VISIBLE else View.GONE
+        binding.etSearchMail.hint = if (alerts) {
+            "Search alerts, classrooms, grades..."
+        } else {
+            "Search messages, faculty, subjects..."
+        }
+        refreshCurrentTab()
+    }
+
+    private fun syncHub(showToast: Boolean) {
         if (!isAdded || _binding == null) return
         viewLifecycleOwner.lifecycleScope.launch {
             val result = MailAndNotifRepository.syncFromBackend()
             if (_binding == null || !isAdded) return@launch
             binding.ptrMail.finishRefreshing()
-            refreshList()
+            updateHubTabCounts()
+            refreshCurrentTab()
             if (showToast) {
-                val msg = if (result.isSuccess) "Inbox synced" else "Could not sync inbox"
+                val msg = if (result.isSuccess) {
+                    if (showAlertsTab) "Alerts synced" else "Inbox synced"
+                } else {
+                    "Could not sync right now"
+                }
                 GlassToast.show(requireContext(), msg)
             }
         }
@@ -148,17 +227,51 @@ class MailFragment : Fragment() {
         ).forEach { (tabView, f) ->
             ThemeManager.applySelectableTab(tabView, selected = f == folder)
         }
-        refreshList()
+        refreshCurrentTab()
     }
 
-    private fun refreshList() {
-        val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
-        adapter.submitList(items)
-        binding.emptyMailState.setEmptyVisible(items.isEmpty())
+    private fun refreshCurrentTab() {
+        if (_binding == null) return
+        if (showAlertsTab) {
+            val q = searchQuery.trim().lowercase()
+            val items = MailAndNotifRepository.notifications.value.filter { n ->
+                q.isEmpty() ||
+                    n.title.lowercase().contains(q) ||
+                    n.message.lowercase().contains(q) ||
+                    n.category.lowercase().contains(q)
+            }
+            notifAdapter.submitList(items)
+            binding.emptyMailState.configure(
+                badge = "ALL CAUGHT UP",
+                title = "No alerts yet",
+                subtitle = "Classroom updates, classwork, grades, and approvals appear here instantly."
+            )
+            binding.emptyMailState.setEmptyVisible(items.isEmpty())
+        } else {
+            val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
+            adapter.submitList(items)
+            binding.emptyMailState.configure(
+                badge = "CAMPUS MAIL",
+                title = "No messages here",
+                subtitle = "Try another folder, clear your search, or compose a new campus message.",
+                actionLabel = "+ Compose"
+            ) {
+                ComposeMailBottomSheet.newInstance().show(parentFragmentManager, "compose_mail")
+            }
+            binding.emptyMailState.setEmptyVisible(items.isEmpty())
+        }
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val ARG_SHOW_ALERTS = "arg_show_alerts"
+
+        fun newInstance(showAlerts: Boolean = false) = MailFragment().apply {
+            arguments = bundleOf(ARG_SHOW_ALERTS to showAlerts)
+        }
     }
 }

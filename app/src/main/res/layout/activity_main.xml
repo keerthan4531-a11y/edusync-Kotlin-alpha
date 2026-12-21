@@ -101,20 +101,36 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Campus Mail Icon Button (next to Profile Orb) -->
-            <ImageButton
-                android:id="@+id/btnTopMail"
+            <!-- Unified Mail & Alerts Hub Icon Button (next to Profile Orb) -->
+            <FrameLayout
+                android:id="@+id/topMailWrapper"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:contentDescription="Campus Mail"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:padding="9dp"
-                android:src="@drawable/ic_mail"
-                app:tint="@color/mobile_color_on_surface" />
+                android:layout_marginEnd="8dp">
+
+                <ImageButton
+                    android:id="@+id/btnTopMail"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:contentDescription="Mail &amp; Alerts"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_mail"
+                    app:tint="@color/mobile_color_on_surface" />
+
+                <View
+                    android:id="@+id/dotTopMailUnread"
+                    android:layout_width="9dp"
+                    android:layout_height="9dp"
+                    android:layout_gravity="top|end"
+                    android:layout_marginTop="2dp"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <!-- Single Tactile Account & Appearance Control Orb -->
             <FrameLayout
