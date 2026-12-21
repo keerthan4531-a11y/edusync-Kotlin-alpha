@@ -77,6 +77,8 @@ class MainActivity : AppCompatActivity() {
     private var selectedTabIndex = 0
     private var renderedRole: UserRole? = null
     private var isRestoringActivity = false
+    private var lastHandledSessionKey: Pair<String, UserRole>? = null
+    private var hasHandledInitialSession = false
     private var maintenanceDialog: androidx.appcompat.app.AlertDialog? = null
     private var pendingOpenNotifications = false
     private var askedNotifPermission = false
@@ -223,9 +225,20 @@ class MainActivity : AppCompatActivity() {
                     SessionRepository.session
                         .distinctUntilChangedBy { it?.id to it?.role }
                         .collect { session ->
+                            val sessionKey = session?.let { it.id to it.role }
+                            val isSameSessionResume = hasHandledInitialSession && sessionKey == lastHandledSessionKey
+                            hasHandledInitialSession = true
+                            lastHandledSessionKey = sessionKey
+
                             if (session == null) {
                                 isRestoringActivity = false
                                 renderedRole = null
+                                if (isSameSessionResume &&
+                                    supportFragmentManager.findFragmentById(R.id.fragmentContainer) is LoginFragment
+                                ) {
+                                    binding.introOverlay.markAppReady()
+                                    return@collect
+                                }
                                 binding.topBarWrapper.visibility = View.GONE
                                 binding.bottomDockRow.visibility = View.GONE
                                 binding.navLens.dismiss()
@@ -235,20 +248,21 @@ class MainActivity : AppCompatActivity() {
                                 )
                             } else {
                                 EduSyncApp.attachE2eeKeysForUser(this@MainActivity, session.id)
-                                val keepRestored = isRestoringActivity &&
+                                val hasExistingFragment =
                                     supportFragmentManager.findFragmentById(R.id.fragmentContainer) != null
+                                val keepCurrentScreen = (isRestoringActivity || isSameSessionResume) && hasExistingFragment
                                 isRestoringActivity = false
                                 binding.topBarWrapper.visibility = View.VISIBLE
                                 binding.bottomDockRow.visibility = View.VISIBLE
                                 // Campus Mail is available to all authenticated roles (Student, Faculty, HOD, AI Admin).
                                 binding.btnTopMail.visibility = View.VISIBLE
                                 binding.tvControlInitials.text = initialsFor(session.name)
-                                if (!keepRestored) {
+                                if (!keepCurrentScreen) {
                                     selectedTabIndex = 0
                                 }
                                 buildBottomNavTabs(session)
                                 syncTopBarBackVisibility()
-                                if (!keepRestored) {
+                                if (!keepCurrentScreen) {
                                     openTab(session, 0)
                                 }
                                 requestNotificationPermissionIfNeeded()
