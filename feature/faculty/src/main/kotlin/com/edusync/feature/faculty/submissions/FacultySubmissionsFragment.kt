@@ -129,6 +129,9 @@ class FacultySubmissionsFragment : Fragment() {
             card.addView(FacultyUiHelpers.subtitleText(ctx, "${sub.classroomName}  •  ${sub.studentEmail}", 2))
             val gradeLine = if (sub.grade != null) "Graded: ${sub.grade}/100" else "Pending Review — Tap to Grade"
             card.addView(FacultyUiHelpers.subtitleText(ctx, "$gradeLine  •  ${sub.submittedAt}", 6))
+            if (sub.submissionContent.isNotBlank()) {
+                card.addView(FacultyUiHelpers.subtitleText(ctx, "Work: ${sub.submissionContent.take(180)}", 4))
+            }
             if (sub.feedback.isNotEmpty()) {
                 card.addView(FacultyUiHelpers.subtitleText(ctx, "Feedback: ${sub.feedback}", 4))
             }

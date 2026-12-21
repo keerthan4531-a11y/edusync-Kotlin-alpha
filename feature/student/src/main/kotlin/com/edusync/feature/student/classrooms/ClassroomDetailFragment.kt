@@ -1,12 +1,15 @@
 package com.edusync.feature.student.classrooms
 
+import android.net.Uri
 import android.os.Bundle
+import android.provider.OpenableColumns
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
@@ -36,6 +39,34 @@ class ClassroomDetailFragment : Fragment() {
     private var _binding: FragmentClassroomDetailBinding? = null
     private val binding get() = _binding!!
     private var activeTab = "stream"
+    private var currentClassroomId = ""
+    private val attachedDocs = mutableMapOf<String, String>() // assignmentId -> display name
+    private var pendingDocAssignmentId: String? = null
+
+    private val docPickerLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        val asgId = pendingDocAssignmentId ?: return@registerForActivityResult
+        pendingDocAssignmentId = null
+        if (uri == null || _binding == null || !isAdded) return@registerForActivityResult
+        val fileName = resolveFileName(uri) ?: "Document"
+        attachedDocs[asgId] = fileName
+        if (activeTab == "classwork" && currentClassroomId.isNotBlank()) {
+            renderClasswork(currentClassroomId)
+        }
+        GlassToast.show(requireContext(), "Attached: $fileName")
+    }
+
+    private fun resolveFileName(uri: Uri): String? {
+        val resolver = context?.contentResolver ?: return null
+        resolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { cursor ->
+            if (cursor.moveToFirst()) {
+                val idx = cursor.getColumnIndex(OpenableColumns.DISPLAY_NAME)
+                if (idx >= 0) return cursor.getString(idx)
+            }
+        }
+        return uri.lastPathSegment?.substringAfterLast('/')
+    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -49,6 +80,7 @@ class ClassroomDetailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val classroomId = arguments?.getString(ARG_ID).orEmpty()
+        currentClassroomId = classroomId
         val classroomName = arguments?.getString(ARG_NAME).orEmpty()
 
         binding.tvDetailTitle.text = classroomName
@@ -66,8 +98,13 @@ class ClassroomDetailFragment : Fragment() {
             minBottomPad = (108 * density).toInt()
         )
         binding.ptrClassroomDetail.setOnRefreshListener {
-            selectTab(activeTab, classroomId)
-            binding.ptrClassroomDetail.finishRefreshing()
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching { ClassroomRepository.syncFromBackend() }
+                if (_binding != null && isAdded) {
+                    selectTab(activeTab, classroomId)
+                    binding.ptrClassroomDetail.finishRefreshing()
+                }
+            }
         }
 
         binding.tabStream.setOnClickListener { selectTab("stream", classroomId) }
@@ -303,6 +340,14 @@ class ClassroomDetailFragment : Fragment() {
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setTextColor(ContextCompat.getColor(ctx, DesignR.color.stage_3_color))
                 })
+                if (submission.code.isNotBlank()) {
+                    card.addView(TextView(ctx).apply {
+                        text = "Your work: ${submission.code.take(180)}"
+                        textSize = 12f
+                        setTextColor(secondary)
+                        setPadding(0, (4 * density).toInt(), 0, 0)
+                    })
+                }
                 if (!submission.feedback.isNullOrBlank()) {
                     card.addView(TextView(ctx).apply {
                         text = "Faculty Feedback: ${submission.feedback}"
@@ -318,12 +363,30 @@ class ClassroomDetailFragment : Fragment() {
                 }
             } else {
                 val etCode = EditText(ctx).apply {
-                    hint = "Paste solution code..."
+                    hint = "Type your answer or paste code..."
                     textSize = 13f
                     setTextColor(onSurface)
                     setHintTextColor(secondary)
                     setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
                     setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
+                }
+                val attachedName = attachedDocs[asg.id]
+                val tvAttached = TextView(ctx).apply {
+                    visibility = if (attachedName.isNullOrBlank()) View.GONE else View.VISIBLE
+                    text = if (attachedName.isNullOrBlank()) "" else "Attached: $attachedName   ✕"
+                    textSize = 12f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(accentColor)
+                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                    setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = (8 * density).toInt() }
+                    setOnClickListener {
+                        attachedDocs.remove(asg.id)
+                        renderClasswork(classroomId)
+                    }
                 }
                 val tvAiHint = TextView(ctx).apply {
                     textSize = 12.5f
@@ -341,13 +404,32 @@ class ClassroomDetailFragment : Fragment() {
                     orientation = LinearLayout.HORIZONTAL
                     setPadding(0, (10 * density).toInt(), 0, 0)
                 }
+                val btnAttach = TextView(ctx).apply {
+                    text = "Attach Doc"
+                    textSize = 12f
+                    setTextColor(onSurface)
+                    setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
+                    setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { marginEnd = (6 * density).toInt() }
+                    setOnClickListener {
+                        pendingDocAssignmentId = asg.id
+                        runCatching {
+                            docPickerLauncher.launch(arrayOf("*/*"))
+                        }.onFailure {
+                            GlassToast.show(ctx, "File picker unavailable")
+                        }
+                    }
+                }
                 var isHintLoading = false
                 val btnHint = TextView(ctx).apply {
                     text = "AI Hint"
-                    textSize = 12.5f
+                    textSize = 12f
                     setTextColor(onSurface)
                     setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_pill)
-                    setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
+                    setPadding((12 * density).toInt(), (8 * density).toInt(), (12 * density).toInt(), (8 * density).toInt())
                     setOnClickListener {
                         if (isHintLoading) return@setOnClickListener
                         isHintLoading = true
@@ -378,29 +460,57 @@ class ClassroomDetailFragment : Fragment() {
                         }
                     }
                 }
+                var isSubmitting = false
                 val btnSubmit = TextView(ctx).apply {
-                    text = "Submit (+${asg.xpReward} XP)"
-                    textSize = 12.5f
+                    text = "Submit"
+                    textSize = 12f
                     setTextColor(onInverse)
                     setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
-                    setPadding((16 * density).toInt(), (8 * density).toInt(), (16 * density).toInt(), (8 * density).toInt())
+                    setPadding((14 * density).toInt(), (8 * density).toInt(), (14 * density).toInt(), (8 * density).toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply { marginStart = (8 * density).toInt() }
+                    ).apply { marginStart = (6 * density).toInt() }
                     setOnClickListener {
-                        val code = etCode.text?.toString()?.trim().orEmpty()
-                        if (code.isEmpty()) {
-                            GlassToast.show(ctx, "Paste or type your solution code before submitting")
+                        if (isSubmitting) return@setOnClickListener
+                        val typed = etCode.text?.toString()?.trim().orEmpty()
+                        val docName = attachedDocs[asg.id].orEmpty()
+                        val payload = buildString {
+                            if (docName.isNotBlank()) append("[Attached Document: $docName]")
+                            if (typed.isNotBlank()) {
+                                if (isNotEmpty()) append("\n")
+                                append(typed)
+                            }
+                        }.trim()
+                        if (payload.isEmpty()) {
+                            GlassToast.show(ctx, "Type your answer or attach a document before submitting")
                             return@setOnClickListener
                         }
-                        ClassroomRepository.submitAssignment(asg.id, code)
-                        GlassToast.show(ctx, "Assignment submitted! +${asg.xpReward} XP")
+                        isSubmitting = true
+                        isEnabled = false
+                        text = "Submitting..."
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            val res = ClassroomRepository.submitAssignmentRemote(asg.id, payload)
+                            if (_binding == null || !isAdded) return@launch
+                            isSubmitting = false
+                            isEnabled = true
+                            text = "Submit"
+                            res.onSuccess {
+                                attachedDocs.remove(asg.id)
+                                GlassToast.show(requireContext(), "Assignment submitted!")
+                                renderClasswork(classroomId)
+                            }.onFailure { err ->
+                                val msg = err.message?.substringAfter(": ")?.ifBlank { "Submit failed" } ?: "Submit failed"
+                                GlassToast.show(requireContext(), msg)
+                            }
+                        }
                     }
                 }
+                btnRow.addView(btnAttach)
                 btnRow.addView(btnHint)
                 btnRow.addView(btnSubmit)
                 card.addView(etCode)
+                card.addView(tvAttached)
                 card.addView(btnRow)
                 card.addView(tvAiHint)
             }

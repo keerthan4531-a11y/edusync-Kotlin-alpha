@@ -9,6 +9,7 @@ import android.widget.LinearLayout
 import android.widget.PopupMenu
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
+import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -32,7 +33,7 @@ class FacultyStudentsFragment : Fragment() {
     private val binding get() = _binding!!
 
     private var selectedTab: Int = 0 // 0=Attendance, 1=Leaves
-    private var attendanceSubTab: Int = 0 // 0=Mark, 1=Stats
+    private var isStatsFullScreen: Boolean = false
     private var isMyLeavesFullScreen: Boolean = false
     private var selectedClassroomId: String? = null
     private var searchQuery: String = ""
@@ -40,8 +41,9 @@ class FacultyStudentsFragment : Fragment() {
 
     private val myLeavesBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
-            if (isMyLeavesFullScreen) {
+            if (isMyLeavesFullScreen || isStatsFullScreen) {
                 isMyLeavesFullScreen = false
+                isStatsFullScreen = false
                 isEnabled = false
                 renderTabs()
                 renderContent()
@@ -89,7 +91,7 @@ class FacultyStudentsFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { FacultyRepository.studentsState.collect { if (_binding != null && selectedTab == 0) renderContent() } }
-                launch { FacultyRepository.attendanceSessionsState.collect { if (_binding != null && selectedTab == 0 && attendanceSubTab == 1) renderContent() } }
+                launch { FacultyRepository.attendanceSessionsState.collect { if (_binding != null && selectedTab == 0) renderContent() } }
                 launch { FacultyRepository.studentLeavesState.collect { if (_binding != null && selectedTab == 1 && !isMyLeavesFullScreen) renderContent() } }
                 launch { FacultyRepository.facultyLeavesState.collect { if (_binding != null && selectedTab == 1 && isMyLeavesFullScreen) renderContent() } }
                 launch { FacultyRepository.classroomsState.collect { if (_binding != null && !isMyLeavesFullScreen) renderContent() } }
@@ -110,7 +112,17 @@ class FacultyStudentsFragment : Fragment() {
 
     private fun renderTabs() {
         val ctx = requireContext()
-        myLeavesBackCallback.isEnabled = isMyLeavesFullScreen
+        myLeavesBackCallback.isEnabled = isMyLeavesFullScreen || isStatsFullScreen
+
+        if (isStatsFullScreen) {
+            // Full-screen Attendance Stats mode: no top back button (uses phone back button)
+            binding.tvTitle.text = "Attendance Stats"
+            binding.tvSubtitle.text = "Saved sessions & attendance percentages"
+            binding.btnBack.visibility = View.GONE
+            binding.filterScroll.visibility = View.GONE
+            binding.btnAction.visibility = View.GONE
+            return
+        }
 
         if (isMyLeavesFullScreen) {
             // Full-screen My Leaves mode: no top back button (uses phone back button)
@@ -231,115 +243,43 @@ class FacultyStudentsFragment : Fragment() {
     }
 
     private fun renderAttendanceTab(ctx: android.content.Context) {
-        binding.listContainer.addView(
-            buildSubHeaderWithDropdown(
-                subLabels = listOf("Mark", "Stats"),
-                activeSubIndex = attendanceSubTab
-            ) { idx ->
-                attendanceSubTab = idx
-                renderContent()
-            }
-        )
-
-        if (attendanceSubTab == 0) {
-            val allRecords = FacultyRepository.attendanceList(selectedClassroomId)
-            val presentCount = allRecords.count { it.present }
-            val absentCount = allRecords.size - presentCount
-
-            val controlCard = FacultyUiHelpers.createGlassCard(ctx)
-            val classLabel = selectedClassroomId?.let { FacultyRepository.getClassroom(it)?.name } ?: "All Classes"
-            controlCard.addView(FacultyUiHelpers.titleText(ctx, "$classLabel  •  $presentCount Present / $absentCount Absent", 14f))
-            val btnRow = LinearLayout(ctx).apply {
+        if (isStatsFullScreen) {
+            // Full-screen Attendance Stats view (no top back button, uses phone back)
+            val statsHeader = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                clipChildren = false
+                clipToPadding = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { topMargin = FacultyUiHelpers.dp(ctx, 10) }
+                ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 12) }
             }
-            btnRow.addView(FacultyUiHelpers.createPill(ctx, "All Present", selected = true) {
-                FacultyRepository.markAllAttendance(true, selectedClassroomId)
-                renderContent()
+            statsHeader.addView(TextView(ctx).apply {
+                text = "ATTENDANCE OVERVIEW"
+                textSize = 10.5f
+                letterSpacing = 0.09f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+                setPadding(FacultyUiHelpers.dp(ctx, 4), 0, FacultyUiHelpers.dp(ctx, 8), 0)
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
-            btnRow.addView(FacultyUiHelpers.createPill(ctx, "All Absent", selected = false) {
-                FacultyRepository.markAllAttendance(false, selectedClassroomId)
-                renderContent()
-            })
-            controlCard.addView(btnRow)
-            binding.listContainer.addView(controlCard)
+            statsHeader.addView(
+                FacultyUiHelpers.createPill(
+                    ctx,
+                    "${selectedClassroomLabel()}  ▾",
+                    selected = selectedClassroomId != null,
+                    endMarginDp = 0
+                ) { showClassroomDropdown() }
+            )
+            binding.listContainer.addView(statsHeader)
 
-            val records = allRecords.filter {
-                searchQuery.isEmpty() ||
-                    it.studentName.contains(searchQuery, ignoreCase = true) ||
-                    it.rollNumber.contains(searchQuery, ignoreCase = true)
-            }
-            FacultyUiHelpers.updateEmptyState(
-                binding.emptyStateView,
-                records.isEmpty(),
-                badge = "ATTENDANCE",
-                title = "No Students in Scope",
-                subtitle = "Switch classroom filter or enroll students in Classroom Detail.",
-                actionLabel = if (selectedClassroomId != null || searchQuery.isNotEmpty()) "Show All" else null
-            ) {
-                selectedClassroomId = null
-                searchQuery = ""
-                binding.etSearch.setText("")
-                renderContent()
-            }
-
-            if (records.isNotEmpty()) {
-                binding.listContainer.addView(
-                    FacultyUiHelpers.sectionTitle(ctx, "Tap a student to mark Present / Absent", topMarginDp = 4)
-                )
-            }
-
-            records.forEach { rec ->
-                val card = FacultyUiHelpers.createGlassCard(ctx).apply {
-                    setOnClickListener {
-                        FacultyRepository.toggleAttendance(rec.studentId, selectedClassroomId)
-                        renderContent()
-                    }
-                }
-                val row = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.HORIZONTAL
-                    gravity = android.view.Gravity.CENTER_VERTICAL
-                }
-                val info = LinearLayout(ctx).apply {
-                    orientation = LinearLayout.VERTICAL
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-                }
-                info.addView(FacultyUiHelpers.titleText(ctx, rec.studentName, 14f))
-                info.addView(FacultyUiHelpers.subtitleText(ctx, "Roll: ${rec.rollNumber}", 2))
-
-                val badge = TextView(ctx).apply {
-                    text = if (rec.present) "PRESENT" else "ABSENT"
-                    textSize = 11f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setBackgroundResource(if (rec.present) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
-                    setTextColor(
-                        ContextCompat.getColor(
-                            ctx,
-                            if (rec.present) DesignR.color.mobile_color_on_inverse_surface else DesignR.color.edusync_accent
-                        )
-                    )
-                    setPadding(
-                        FacultyUiHelpers.dp(ctx, 12),
-                        FacultyUiHelpers.dp(ctx, 6),
-                        FacultyUiHelpers.dp(ctx, 12),
-                        FacultyUiHelpers.dp(ctx, 6)
-                    )
-                }
-                row.addView(info)
-                row.addView(badge)
-                card.addView(row)
-                binding.listContainer.addView(card)
-            }
-        } else {
             val sessions = FacultyRepository.attendanceSessions().filter { ses ->
                 selectedClassroomId == null || ses.classroomId == selectedClassroomId
             }
             if (sessions.isNotEmpty()) {
                 binding.listContainer.addView(FacultyUiHelpers.sectionTitle(ctx, "Saved Attendance Sessions", 4))
-                sessions.take(5).forEach { ses ->
+                sessions.take(10).forEach { ses ->
                     val card = FacultyUiHelpers.createGlassCard(ctx, bottomMarginDp = 10)
                     card.addView(FacultyUiHelpers.titleText(ctx, "${ses.classroomName}  •  ${ses.slotLabel}", 14f))
                     card.addView(FacultyUiHelpers.subtitleText(ctx, "${ses.date}  •  ${ses.presentCount}/${ses.totalCount} Present", 3))
@@ -365,12 +305,186 @@ class FacultyStudentsFragment : Fragment() {
                 binding.etSearch.setText("")
                 renderContent()
             }
+            if (stats.isNotEmpty()) {
+                binding.listContainer.addView(FacultyUiHelpers.sectionTitle(ctx, "Student Percentages", 8))
+            }
             stats.forEach { st ->
                 val card = FacultyUiHelpers.createGlassCard(ctx)
                 card.addView(FacultyUiHelpers.titleText(ctx, "${st.studentName} (${st.rollNumber})", 14f))
                 card.addView(FacultyUiHelpers.subtitleText(ctx, "Attended: ${st.present} / ${st.total} sessions  •  ${st.percentage}%", 4))
                 binding.listContainer.addView(card)
             }
+            return
+        }
+
+        // First full-width card: Attendance Stats (opens full-screen view)
+        val statsCard = FacultyUiHelpers.createGlassCard(ctx, bottomMarginDp = 16).apply {
+            isClickable = true
+            isFocusable = true
+            foreground = ContextCompat.getDrawable(ctx, DesignR.drawable.glass_press)
+            setOnClickListener {
+                isStatsFullScreen = true
+                renderTabs()
+                renderContent()
+            }
+        }
+        val statsRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val statsLeft = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val sessionCount = FacultyRepository.attendanceSessions().size
+        statsLeft.addView(FacultyUiHelpers.titleText(ctx, "Attendance Stats", 16f))
+        statsLeft.addView(
+            FacultyUiHelpers.subtitleText(
+                ctx,
+                if (sessionCount > 0) "$sessionCount saved session(s) • Tap to view" else "View saved sessions & student %",
+                2
+            )
+        )
+        statsRow.addView(statsLeft)
+        statsRow.addView(TextView(ctx).apply {
+            text = "Open  ›"
+            textSize = 13f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+            setPadding(FacultyUiHelpers.dp(ctx, 10), 0, 0, 0)
+        })
+        statsCard.addView(statsRow)
+        binding.listContainer.addView(statsCard)
+
+        // MARK ATTENDANCE heading (left) + All Classes dropdown (right)
+        val headerRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { bottomMargin = FacultyUiHelpers.dp(ctx, 12) }
+        }
+        headerRow.addView(TextView(ctx).apply {
+            text = "MARK ATTENDANCE"
+            textSize = 10.5f
+            letterSpacing = 0.09f
+            setTypeface(typeface, android.graphics.Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+            setPadding(FacultyUiHelpers.dp(ctx, 4), 0, FacultyUiHelpers.dp(ctx, 8), 0)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        headerRow.addView(
+            FacultyUiHelpers.createPill(
+                ctx,
+                "${selectedClassroomLabel()}  ▾",
+                selected = selectedClassroomId != null,
+                endMarginDp = 0
+            ) { showClassroomDropdown() }
+        )
+        binding.listContainer.addView(headerRow)
+
+        val allRecords = FacultyRepository.attendanceList(selectedClassroomId)
+        val presentCount = allRecords.count { it.present }
+        val absentCount = allRecords.size - presentCount
+        val allPresent = allRecords.isNotEmpty() && absentCount == 0
+
+        // Dynamic count card with inline All Present / All Absent Toggle on the right
+        val controlCard = FacultyUiHelpers.createGlassCard(ctx)
+        val classLabel = selectedClassroomId?.let { FacultyRepository.getClassroom(it)?.name } ?: "All Classes"
+        val controlRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER_VERTICAL
+        }
+        val summaryCol = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = FacultyUiHelpers.dp(ctx, 10)
+            }
+        }
+        summaryCol.addView(FacultyUiHelpers.titleText(ctx, "$classLabel  •  $presentCount Present / $absentCount Absent", 14f))
+        summaryCol.addView(FacultyUiHelpers.subtitleText(ctx, if (allPresent) "All marked Present" else "Toggle to mark all Present / Absent", 2))
+
+        val markAllSwitch = SwitchCompat(ctx).apply {
+            isChecked = allPresent
+            isEnabled = allRecords.isNotEmpty()
+            setOnCheckedChangeListener { _, isChecked ->
+                FacultyRepository.markAllAttendance(isChecked, selectedClassroomId)
+                renderContent()
+            }
+        }
+        controlRow.addView(summaryCol)
+        controlRow.addView(markAllSwitch)
+        controlCard.addView(controlRow)
+        binding.listContainer.addView(controlCard)
+
+        val records = allRecords.filter {
+            searchQuery.isEmpty() ||
+                it.studentName.contains(searchQuery, ignoreCase = true) ||
+                it.rollNumber.contains(searchQuery, ignoreCase = true)
+        }
+        FacultyUiHelpers.updateEmptyState(
+            binding.emptyStateView,
+            records.isEmpty(),
+            badge = "ATTENDANCE",
+            title = "No Students in Scope",
+            subtitle = "Switch classroom filter or enroll students in Classroom Detail.",
+            actionLabel = if (selectedClassroomId != null || searchQuery.isNotEmpty()) "Show All" else null
+        ) {
+            selectedClassroomId = null
+            searchQuery = ""
+            binding.etSearch.setText("")
+            renderContent()
+        }
+
+        if (records.isNotEmpty()) {
+            binding.listContainer.addView(
+                FacultyUiHelpers.sectionTitle(ctx, "Tap a student to mark Present / Absent", topMarginDp = 4)
+            )
+        }
+
+        records.forEach { rec ->
+            val card = FacultyUiHelpers.createGlassCard(ctx).apply {
+                setOnClickListener {
+                    FacultyRepository.toggleAttendance(rec.studentId, selectedClassroomId)
+                    renderContent()
+                }
+            }
+            val row = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+            }
+            val info = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            info.addView(FacultyUiHelpers.titleText(ctx, rec.studentName, 14f))
+            info.addView(FacultyUiHelpers.subtitleText(ctx, "Roll: ${rec.rollNumber}", 2))
+
+            val badge = TextView(ctx).apply {
+                text = if (rec.present) "PRESENT" else "ABSENT"
+                textSize = 11f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setBackgroundResource(if (rec.present) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill)
+                setTextColor(
+                    ContextCompat.getColor(
+                        ctx,
+                        if (rec.present) DesignR.color.mobile_color_on_inverse_surface else DesignR.color.edusync_accent
+                    )
+                )
+                setPadding(
+                    FacultyUiHelpers.dp(ctx, 12),
+                    FacultyUiHelpers.dp(ctx, 6),
+                    FacultyUiHelpers.dp(ctx, 12),
+                    FacultyUiHelpers.dp(ctx, 6)
+                )
+            }
+            row.addView(info)
+            row.addView(badge)
+            card.addView(row)
+            binding.listContainer.addView(card)
         }
     }
 

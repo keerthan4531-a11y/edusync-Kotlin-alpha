@@ -2,6 +2,8 @@ package com.edusync.core.data.remote
 
 import com.edusync.core.model.AttendanceRecord
 import com.edusync.core.model.AttendanceSession
+import com.edusync.core.model.ClassroomAnnouncement
+import com.edusync.core.model.ClassroomAssignment
 import com.edusync.core.model.ClassroomStudent
 import com.edusync.core.model.FacultyClassroom
 import com.edusync.core.model.FacultyLeaveApplication
@@ -60,7 +62,8 @@ object FacultyRemoteApi {
                         status = if (s.str("status").equals("GRADED", ignoreCase = true)) "Graded" else "Pending",
                         grade = if (s["score"] == null) null else s.intVal("score"),
                         feedback = s.str("feedback"),
-                        submittedAt = s.str("submitted_at").take(16)
+                        submittedAt = s.str("submitted_at").take(16).replace("T", " "),
+                        submissionContent = s.str("content")
                     )
                 }
             }
@@ -208,6 +211,45 @@ object FacultyRemoteApi {
             )
         }
     }
+
+    suspend fun fetchFacultyAssignments(classroomId: String): Result<List<ClassroomAssignment>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.executeAuthed(
+                "GET",
+                "/api/faculty/classrooms/$classroomId/assignments",
+                null
+            ).mapCatching { root ->
+                root.arr("data").map { a ->
+                    ClassroomAssignment(
+                        id = a.str("_id").ifBlank { a.str("id") },
+                        classroomId = a.str("classroom_id").ifBlank { classroomId },
+                        title = a.str("title"),
+                        dueDate = a.str("due_date"),
+                        maxMarks = a.intVal("max_points", 100),
+                        submissionCount = 0
+                    )
+                }
+            }
+        }
+
+    suspend fun fetchFacultyAnnouncements(classroomId: String): Result<List<ClassroomAnnouncement>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.executeAuthed(
+                "GET",
+                "/api/faculty/classrooms/$classroomId/announcements",
+                null
+            ).mapCatching { root ->
+                root.arr("data").map { ann ->
+                    ClassroomAnnouncement(
+                        id = ann.str("_id").ifBlank { ann.str("id") },
+                        classroomId = ann.str("classroom_id").ifBlank { classroomId },
+                        author = ann.str("author_name").ifBlank { "Faculty" },
+                        message = ann.str("message"),
+                        timestamp = ann.str("created_at").take(16).replace("T", " ")
+                    )
+                }
+            }
+        }
 
     suspend fun fetchSchedule(): Result<List<FacultyScheduleSlot>> =
         withContext(Dispatchers.IO) {

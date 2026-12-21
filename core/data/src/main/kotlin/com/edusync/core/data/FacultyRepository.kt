@@ -1184,6 +1184,11 @@ object FacultyRepository {
 
                     val refreshedStudents = java.util.Collections.synchronizedList(mutableListOf<ClassroomStudent>())
                     val refreshedAttendance = java.util.Collections.synchronizedList(mutableListOf<AttendanceSession>())
+                    val refreshedAssignments = java.util.Collections.synchronizedList(mutableListOf<ClassroomAssignment>())
+                    val refreshedAnnouncements = java.util.Collections.synchronizedList(mutableListOf<ClassroomAnnouncement>())
+                    var anyAssignmentsFetched = false
+                    var anyAnnouncementsFetched = false
+
                     coroutineScope {
                         for (cls in items) {
                             launch {
@@ -1194,6 +1199,18 @@ object FacultyRepository {
                             launch {
                                 FacultyRemoteApi.fetchClassroomAttendance(cls.id, cls.name).onSuccess { attList ->
                                     refreshedAttendance.addAll(attList)
+                                }
+                            }
+                            launch {
+                                FacultyRemoteApi.fetchFacultyAssignments(cls.id).onSuccess { asgList ->
+                                    anyAssignmentsFetched = true
+                                    refreshedAssignments.addAll(asgList)
+                                }
+                            }
+                            launch {
+                                FacultyRemoteApi.fetchFacultyAnnouncements(cls.id).onSuccess { annList ->
+                                    anyAnnouncementsFetched = true
+                                    refreshedAnnouncements.addAll(annList)
                                 }
                             }
                         }
@@ -1209,17 +1226,48 @@ object FacultyRepository {
                             _attendanceSessions.addAll(refreshedAttendance.sortedByDescending { it.date })
                             _attendanceSessionsState.value = _attendanceSessions.toList()
                         }
+                        if (anyAssignmentsFetched) {
+                            _assignments.clear()
+                            _assignments.addAll(refreshedAssignments)
+                            _assignmentsState.value = _assignments.toList()
+                            val counts = refreshedAssignments.groupingBy { it.classroomId }.eachCount()
+                            val updatedRooms = _classrooms.map { c ->
+                                c.copy(assignmentCount = counts[c.id] ?: c.assignmentCount)
+                            }
+                            _classrooms.clear()
+                            _classrooms.addAll(updatedRooms)
+                            _classroomsState.value = _classrooms.toList()
+                        }
+                        if (anyAnnouncementsFetched) {
+                            _announcements.clear()
+                            _announcements.addAll(refreshedAnnouncements)
+                            _announcementsState.value = _announcements.toList()
+                        }
                     }
                 }
             }
+            roomNamesDeferred.join()
             launch {
                 FacultyRemoteApi.fetchGradingQueue().onSuccess { subs ->
                     val resolved = subs.map { s ->
                         val clsName = synchronized(this@FacultyRepository) { getClassroom(s.classroomId)?.name }
                             ?: s.classroomName
-                        s.copy(classroomName = clsName)
+                        val asgTitle = synchronized(this@FacultyRepository) {
+                            _assignments.find { it.id == s.assignmentTitle }?.title
+                        } ?: s.assignmentTitle
+                        s.copy(classroomName = clsName, assignmentTitle = asgTitle)
                     }
                     synchronized(this@FacultyRepository) {
+                        // Update submission counts per assignment from real queue
+                        val subCounts = subs.groupingBy { it.assignmentTitle }.eachCount()
+                        if (subCounts.isNotEmpty() && _assignments.isNotEmpty()) {
+                            val updatedAsgs = _assignments.map { a ->
+                                a.copy(submissionCount = subCounts[a.id] ?: a.submissionCount)
+                            }
+                            _assignments.clear()
+                            _assignments.addAll(updatedAsgs)
+                            _assignmentsState.value = _assignments.toList()
+                        }
                         _submissions.clear()
                         _submissions.addAll(resolved)
                         _submissionsState.value = _submissions.toList()
@@ -1249,7 +1297,6 @@ object FacultyRepository {
                     }
                 }
             }
-            roomNamesDeferred.join()
         }
         persist()
     }

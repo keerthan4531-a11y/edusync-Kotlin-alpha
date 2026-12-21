@@ -50,11 +50,11 @@ pub fn router() -> Router<AppState> {
         )
         .route(
             "/api/faculty/classrooms/:classroom_id/announcements",
-            post(post_announcement),
+            get(list_faculty_announcements).post(post_announcement),
         )
         .route(
             "/api/faculty/classrooms/:classroom_id/assignments",
-            post(create_assignment),
+            get(list_faculty_assignments).post(create_assignment),
         )
         .route(
             "/api/faculty/assignments/:assignment_id/submissions",
@@ -198,6 +198,20 @@ async fn create_classroom(
     Ok(created(cls))
 }
 
+async fn list_faculty_announcements(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<Vec<AnnouncementDoc>>, AppError> {
+    let list = ClassroomService::list_announcements_for_faculty(
+        &state.db,
+        &faculty.user_id,
+        &classroom_id,
+    )
+    .await?;
+    Ok(ApiResponse::ok(list))
+}
+
 async fn post_announcement(
     State(state): State<AppState>,
     FacultyOnly(faculty): FacultyOnly,
@@ -213,6 +227,20 @@ async fn post_announcement(
     )
     .await?;
     Ok(created(ann))
+}
+
+async fn list_faculty_assignments(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<Vec<AssignmentDoc>>, AppError> {
+    let list = ClassroomService::list_assignments_for_faculty(
+        &state.db,
+        &faculty.user_id,
+        &classroom_id,
+    )
+    .await?;
+    Ok(ApiResponse::ok(list))
 }
 
 async fn create_assignment(

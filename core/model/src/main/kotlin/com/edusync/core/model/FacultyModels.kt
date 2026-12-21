@@ -75,7 +75,8 @@ data class FacultySubmission(
     val status: String, // "Pending" or "Graded"
     val grade: Int?,
     val feedback: String = "",
-    val submittedAt: String
+    val submittedAt: String,
+    val submissionContent: String = ""
 )
 
 data class StudentLeaveRequest(

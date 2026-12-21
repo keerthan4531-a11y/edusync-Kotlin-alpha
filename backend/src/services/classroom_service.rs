@@ -201,6 +201,38 @@ impl ClassroomService {
         ClassroomSocialService::list_announcements_for_student(db, student_id).await
     }
 
+    pub async fn list_announcements_for_faculty(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+    ) -> Result<Vec<AnnouncementDoc>, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden(
+                "Only the classroom faculty can view announcements".to_string(),
+            ));
+        }
+        ClassroomRepo::list_announcements(db, &[classroom_id.to_string()]).await
+    }
+
+    pub async fn list_assignments_for_faculty(
+        db: &Database,
+        faculty_id: &str,
+        classroom_id: &str,
+    ) -> Result<Vec<AssignmentDoc>, AppError> {
+        let cls = ClassroomRepo::find_by_id(db, classroom_id)
+            .await?
+            .ok_or_else(|| AppError::NotFound("Classroom not found".to_string()))?;
+        if cls.faculty_id != faculty_id {
+            return Err(AppError::Forbidden(
+                "Only the classroom faculty can view assignments".to_string(),
+            ));
+        }
+        AssignmentRepo::list_for_classrooms(db, &[classroom_id.to_string()]).await
+    }
+
     pub async fn create_assignment(
         db: &Database,
         ws_hub: &WsHub,

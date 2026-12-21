@@ -168,6 +168,7 @@ class MainActivity : AppCompatActivity() {
                         GlassRimHelper.applyToTree(v)
                         LowRamRenderGuard.optimizeScrollTree(v)
                         SectionStyleUnifier.unifyScrollSurfaces(v)
+                        hideTopBackButtons(v)
                         applySafeScrollPadding(v)
                         if (f !is LoginFragment) {
                             UiMotionKit.animateStaggeredEntrance(v)
@@ -271,6 +272,19 @@ class MainActivity : AppCompatActivity() {
                 openNotifications()
             } else {
                 pendingOpenNotifications = true
+            }
+        }
+    }
+
+    private fun hideTopBackButtons(root: View) {
+        val entryName = runCatching { root.resources.getResourceEntryName(root.id) }.getOrNull()
+        if (entryName != null && entryName.startsWith("btnBack")) {
+            root.visibility = View.GONE
+            return
+        }
+        if (root is ViewGroup) {
+            for (i in 0 until root.childCount) {
+                hideTopBackButtons(root.getChildAt(i))
             }
         }
     }

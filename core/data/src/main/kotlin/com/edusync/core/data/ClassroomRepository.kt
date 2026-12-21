@@ -240,6 +240,37 @@ object ClassroomRepository {
         persist()
     }
 
+    suspend fun submitAssignmentRemote(
+        assignmentId: String,
+        content: String
+    ): Result<AssignmentSubmissionItem> {
+        val target = _assignments.value.find { it.id == assignmentId }
+            ?: return Result.failure(IllegalStateException("Assignment not found"))
+        if (!EduSyncApiClient.hasToken()) {
+            submitAssignment(assignmentId, content)
+            val sub = _assignments.value.find { it.id == assignmentId }?.submission
+                ?: return Result.failure(IllegalStateException("Submission failed"))
+            return Result.success(sub)
+        }
+        val res = EduSyncApiClient.submitAssignment(assignmentId, content)
+        res.onSuccess { sub ->
+            _assignments.value = _assignments.value.map {
+                if (it.id == assignmentId) it.copy(submission = sub) else it
+            }
+            val session = SessionRepository.session.value
+            FacultyRepository.recordStudentSubmissionFromStudent(
+                classroomId = target.classroomId,
+                classroomName = _classrooms.value.find { it.id == target.classroomId }?.name ?: "Classroom",
+                assignmentTitle = target.title,
+                studentName = session?.name ?: "Student",
+                studentEmail = session?.email ?: "student@edusync.edu"
+            )
+            persist()
+            syncFromBackend()
+        }
+        return res
+    }
+
     fun submitAssignment(assignmentId: String, code: String) {
         val target = _assignments.value.find { it.id == assignmentId } ?: return
         _assignments.value = _assignments.value.map {
@@ -266,6 +297,13 @@ object ClassroomRepository {
         )
         SessionRepository.awardXpAndCoins(target.xpReward, target.coinReward)
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch {
+                EduSyncApiClient.submitAssignment(assignmentId, code).onSuccess {
+                    syncFromBackend()
+                }
+            }
+        }
     }
 
     private fun persist() {
