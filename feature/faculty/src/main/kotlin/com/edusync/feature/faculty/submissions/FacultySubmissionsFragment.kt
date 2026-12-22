@@ -147,14 +147,25 @@ class FacultySubmissionsFragment : Fragment() {
             val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(sub.submissionContent)
             when (parsedAtt) {
                 is ParsedAttachment.RemoteFile -> {
+                    val alreadyCached = AttachmentOpener.isCached(ctx, parsedAtt.fileId, parsedAtt.filename)
                     val openHandle = ActionLoadingHelper.createActionPill(
                         ctx = ctx,
-                        text = "Open: ${parsedAtt.filename}  ›",
+                        text = if (alreadyCached) "View: ${parsedAtt.filename}  ›" else "View: ${parsedAtt.filename}  ↓",
                         primary = false,
                         accentSoft = true,
                         fillWidth = true
                     ) { handle ->
-                        handle.setLoading(true, "Downloading...")
+                        val cached = AttachmentOpener.cachedFile(ctx, parsedAtt.fileId, parsedAtt.filename)
+                        if (cached.exists() && cached.length() > 0L) {
+                            AttachmentOpener.previewCachedFile(
+                                parentFragmentManager,
+                                cached,
+                                parsedAtt.filename,
+                                parsedAtt.contentType
+                            )
+                            return@createActionPill
+                        }
+                        handle.setLoading(true, "Loading file...")
                         viewLifecycleOwner.lifecycleScope.launch {
                             val dl = AttachmentRemoteApi.downloadAttachment(
                                 fileId = parsedAtt.fileId,
@@ -164,12 +175,28 @@ class FacultySubmissionsFragment : Fragment() {
                             if (_binding == null || !isAdded) return@launch
                             handle.setLoading(false)
                             dl.onSuccess { file ->
-                                AttachmentOpener.openDownloadedFile(
+                                val saved = AttachmentOpener.saveToCache(
                                     requireContext(),
-                                    file.bytes,
-                                    file.filename,
-                                    file.contentType
+                                    parsedAtt.fileId,
+                                    parsedAtt.filename,
+                                    file.bytes
                                 )
+                                handle.setLabel("View: ${parsedAtt.filename}  ›")
+                                if (saved != null) {
+                                    AttachmentOpener.previewCachedFile(
+                                        parentFragmentManager,
+                                        saved,
+                                        parsedAtt.filename,
+                                        file.contentType
+                                    )
+                                } else {
+                                    AttachmentOpener.openDownloadedFile(
+                                        requireContext(),
+                                        file.bytes,
+                                        file.filename,
+                                        file.contentType
+                                    )
+                                }
                             }.onFailure { err ->
                                 GlassToast.show(
                                     requireContext(),
@@ -199,11 +226,12 @@ class FacultySubmissionsFragment : Fragment() {
 
     private fun showGradeSheet(subId: String, studentName: String, currentGrade: Int?, currentFeedback: String) {
         val ctx = requireContext()
-        FacultyUiHelpers.showFormSheet(
-            context = ctx,
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
             title = "Grade $studentName",
             subtitle = "Enter marks from 0 to 100 and optional feedback.",
             confirmLabel = "Save Grade",
+            loadingLabel = "Saving...",
             fields = listOf(
                 FacultyUiHelpers.ModalField.Text(
                     key = "grade",
@@ -223,22 +251,20 @@ class FacultySubmissionsFragment : Fragment() {
             val grade = FacultyUiLogic.parseScoreInRange(values["grade"].orEmpty(), 100)
             if (grade == null) {
                 GlassToast.show(ctx, "Enter a valid grade between 0 and 100")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Invalid grade"))
             }
             val feedback = values["feedback"].orEmpty()
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = FacultyRepository.gradeSubmissionRemote(subId, grade, feedback)
-                if (!isAdded || _binding == null) return@launch
-                res.onSuccess {
-                    renderList()
-                    GlassToast.show(requireContext(), "Graded $studentName: $grade/100")
-                }.onFailure { err ->
-                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to save grade" }
-                        ?: "Failed to save grade"
-                    GlassToast.show(requireContext(), errMsg)
-                }
+            val res = FacultyRepository.gradeSubmissionRemote(subId, grade, feedback)
+            if (!isAdded || _binding == null) return@showAsyncFormSheet res
+            res.onSuccess {
+                renderList()
+                GlassToast.show(requireContext(), "Graded $studentName: $grade/100")
+            }.onFailure { err ->
+                val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to save grade" }
+                    ?: "Failed to save grade"
+                GlassToast.show(requireContext(), errMsg)
             }
-            true
+            res
         }
     }
 

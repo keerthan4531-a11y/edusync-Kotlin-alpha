@@ -559,14 +559,26 @@ class ClassroomDetailFragment : Fragment() {
 
             when (parsedAttachment) {
                 is ParsedAttachment.RemoteFile -> {
+                    val alreadyCached = AttachmentOpener.isCached(ctx, parsedAttachment.fileId, parsedAttachment.filename)
                     val openHandle = ActionLoadingHelper.createActionPill(
                         ctx = ctx,
-                        text = "Open: ${parsedAttachment.filename}  ›",
+                        text = if (alreadyCached) "View: ${parsedAttachment.filename}  ›" else "View: ${parsedAttachment.filename}  ↓",
                         primary = false,
                         accentSoft = true,
                         fillWidth = true
                     ) { handle ->
-                        handle.setLoading(true, "Downloading...")
+                        val cached = AttachmentOpener.cachedFile(ctx, parsedAttachment.fileId, parsedAttachment.filename)
+                        if (cached.exists() && cached.length() > 0L) {
+                            // Zero network request — open straight from cache in Google Classroom-style viewer!
+                            AttachmentOpener.previewCachedFile(
+                                parentFragmentManager,
+                                cached,
+                                parsedAttachment.filename,
+                                parsedAttachment.contentType
+                            )
+                            return@createActionPill
+                        }
+                        handle.setLoading(true, "Loading file...")
                         viewLifecycleOwner.lifecycleScope.launch {
                             val dl = AttachmentRemoteApi.downloadAttachment(
                                 fileId = parsedAttachment.fileId,
@@ -576,12 +588,28 @@ class ClassroomDetailFragment : Fragment() {
                             if (_binding == null || !isAdded) return@launch
                             handle.setLoading(false)
                             dl.onSuccess { file ->
-                                AttachmentOpener.openDownloadedFile(
+                                val saved = AttachmentOpener.saveToCache(
                                     requireContext(),
-                                    file.bytes,
-                                    file.filename,
-                                    file.contentType
+                                    parsedAttachment.fileId,
+                                    parsedAttachment.filename,
+                                    file.bytes
                                 )
+                                handle.setLabel("View: ${parsedAttachment.filename}  ›")
+                                if (saved != null) {
+                                    AttachmentOpener.previewCachedFile(
+                                        parentFragmentManager,
+                                        saved,
+                                        parsedAttachment.filename,
+                                        file.contentType
+                                    )
+                                } else {
+                                    AttachmentOpener.openDownloadedFile(
+                                        requireContext(),
+                                        file.bytes,
+                                        file.filename,
+                                        file.contentType
+                                    )
+                                }
                             }.onFailure { err ->
                                 val msg = err.message?.substringAfter(": ")?.ifBlank { "Could not open attachment" }
                                     ?: "Could not open attachment"
@@ -665,24 +693,57 @@ class ClassroomDetailFragment : Fragment() {
             workCard.addView(etAnswer)
 
             val attachedName = attachedDocs[asg.id]
+            val attachedUri = attachedDocUris[asg.id]
             if (!attachedName.isNullOrBlank()) {
-                workCard.addView(TextView(ctx).apply {
-                    text = "Attached: $attachedName   ✕"
-                    textSize = 12.5f
-                    setTypeface(typeface, android.graphics.Typeface.BOLD)
-                    setTextColor(accent)
-                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
-                    setPadding(dp(14), dp(10), dp(14), dp(10))
+                val previewRow = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
+                    setBackgroundResource(DesignR.drawable.bg_accent_soft_pill)
+                    setPadding(dp(14), dp(9), dp(10), dp(9))
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.MATCH_PARENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply { topMargin = dp(10) }
+                }
+                val tvPreview = TextView(ctx).apply {
+                    text = if (attachedUri != null) "$attachedName  •  Tap to view ›" else "$attachedName"
+                    textSize = 12.5f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(accent)
+                    isClickable = attachedUri != null
+                    isFocusable = attachedUri != null
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    setOnClickListener {
+                        if (attachedUri != null) {
+                            Haptics.nav(it, dragging = false)
+                            val mime = ctx.contentResolver.getType(attachedUri).orEmpty()
+                                .ifBlank { "application/octet-stream" }
+                            // Preview directly from local content URI — ZERO upload or download!
+                            AttachmentOpener.previewLocalUri(
+                                parentFragmentManager,
+                                attachedUri,
+                                attachedName,
+                                mime
+                            )
+                        }
+                    }
+                }
+                val btnRemove = TextView(ctx).apply {
+                    text = "✕"
+                    textSize = 13.5f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(secondary)
+                    gravity = Gravity.CENTER
+                    setPadding(dp(10), dp(4), dp(8), dp(4))
                     setOnClickListener {
                         attachedDocs.remove(asg.id)
                         attachedDocUris.remove(asg.id)
                         renderAssignmentDetail(classroomId, asg.id)
                     }
-                })
+                }
+                previewRow.addView(tvPreview)
+                previewRow.addView(btnRemove)
+                workCard.addView(previewRow)
             }
 
             val btnAttach = TextView(ctx).apply {
@@ -793,6 +854,13 @@ class ClassroomDetailFragment : Fragment() {
                             }
                             return@launch
                         }
+                        // Cache uploaded bytes locally so the student never has to re-download their own file!
+                        AttachmentOpener.saveToCache(
+                            requireContext(),
+                            uploaded.fileId,
+                            uploaded.filename,
+                            bytes
+                        )
                         AttachmentRemoteApi.encodeAttachmentTag(
                             uploaded.fileId,
                             uploaded.filename,

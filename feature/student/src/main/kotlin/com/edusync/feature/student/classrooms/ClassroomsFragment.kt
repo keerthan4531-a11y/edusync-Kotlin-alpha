@@ -721,38 +721,51 @@ class ClassroomsFragment : Fragment() {
             val actions = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
             }
-            val btnAccept = TextView(ctx).apply {
-                text = "Accept"
-                textSize = 12.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(onInverse)
-                setBackgroundResource(DesignR.drawable.bg_primary_pill)
-                setPadding((18 * density).toInt(), (8 * density).toInt(), (18 * density).toInt(), (8 * density).toInt())
-                setOnClickListener {
-                    Haptics.confirm(it)
-                    ClassroomRepository.respondInvite(invite.requestId, true)
-                    GlassToast.show(ctx, "Joined ${invite.classroomName}")
+            lateinit var acceptHandle: com.edusync.core.designsystem.UIengine.ActionLoadingHelper.LoadingActionHandle
+            lateinit var declineHandle: com.edusync.core.designsystem.UIengine.ActionLoadingHelper.LoadingActionHandle
+            acceptHandle = com.edusync.core.designsystem.UIengine.ActionLoadingHelper.createActionPill(
+                ctx = ctx,
+                text = "Accept",
+                primary = true,
+                fillWidth = false
+            ) { handle ->
+                handle.setLoading(true, "Joining...")
+                declineHandle.container.isEnabled = false
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val res = ClassroomRepository.respondInviteRemote(invite.requestId, true)
+                    if (_binding == null || !isAdded) return@launch
+                    handle.setLoading(false)
+                    declineHandle.container.isEnabled = true
+                    res.onSuccess {
+                        GlassToast.show(requireContext(), "Joined ${invite.classroomName}")
+                    }.onFailure { err ->
+                        GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Failed to join")
+                    }
                 }
             }
-            val btnReject = TextView(ctx).apply {
-                text = "Decline"
-                textSize = 12.5f
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-                setTextColor(onSurface)
-                setBackgroundResource(DesignR.drawable.bg_glass_pill)
-                setPadding((18 * density).toInt(), (8 * density).toInt(), (18 * density).toInt(), (8 * density).toInt())
-                layoutParams = LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.WRAP_CONTENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { marginStart = (10 * density).toInt() }
-                setOnClickListener {
-                    Haptics.nav(it, dragging = false)
-                    ClassroomRepository.respondInvite(invite.requestId, false)
-                    GlassToast.show(ctx, "Invitation declined")
+            declineHandle = com.edusync.core.designsystem.UIengine.ActionLoadingHelper.createActionPill(
+                ctx = ctx,
+                text = "Decline",
+                primary = false,
+                fillWidth = false
+            ) { handle ->
+                handle.setLoading(true, "Declining...")
+                acceptHandle.container.isEnabled = false
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val res = ClassroomRepository.respondInviteRemote(invite.requestId, false)
+                    if (_binding == null || !isAdded) return@launch
+                    handle.setLoading(false)
+                    acceptHandle.container.isEnabled = true
+                    res.onSuccess {
+                        GlassToast.show(requireContext(), "Invitation declined")
+                    }.onFailure { err ->
+                        GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Failed to decline")
+                    }
                 }
             }
-            actions.addView(btnAccept)
-            actions.addView(btnReject)
+            (declineHandle.container.layoutParams as? LinearLayout.LayoutParams)?.marginStart = (10 * density).toInt()
+            actions.addView(acceptHandle.container)
+            actions.addView(declineHandle.container)
 
             card.addView(title)
             card.addView(sub)

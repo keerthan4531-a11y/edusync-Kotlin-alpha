@@ -82,6 +82,31 @@ object ClassroomRepository {
         }
     }
 
+    suspend fun respondInviteRemote(requestId: String, accept: Boolean): Result<Unit> {
+        if (!EduSyncApiClient.hasToken()) {
+            respondInvite(requestId, accept)
+            return Result.success(Unit)
+        }
+        val res = EduSyncApiClient.respondClassroomInvite(requestId, accept)
+        res.onSuccess {
+            val invite = _pendingInvites.value.find { it.requestId == requestId }
+            _pendingInvites.value = _pendingInvites.value.filterNot { it.requestId == requestId }
+            if (accept && invite != null) {
+                upsertFromFaculty(
+                    id = invite.classroomId,
+                    name = invite.classroomName,
+                    code = invite.classroomCode,
+                    facultyName = invite.facultyName,
+                    facultyEmail = invite.facultyEmail,
+                    studentCount = 1
+                )
+            }
+            persist()
+            syncFromBackend()
+        }
+        return res
+    }
+
     fun respondInvite(requestId: String, accept: Boolean) {
         val invite = _pendingInvites.value.find { it.requestId == requestId } ?: return
         _pendingInvites.value = _pendingInvites.value.filterNot { it.requestId == requestId }

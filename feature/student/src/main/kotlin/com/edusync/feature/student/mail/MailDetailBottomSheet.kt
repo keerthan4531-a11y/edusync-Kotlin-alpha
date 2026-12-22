@@ -5,7 +5,9 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.MailAndNotifRepository
+import kotlinx.coroutines.launch
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.feature.student.common.StudentSheetHelper
 import com.edusync.feature.student.databinding.BottomSheetMailDetailBinding
@@ -44,10 +46,24 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
         binding.tvDetailBody.text = mail.body
         binding.btnDetailTrash.text = if (mail.isTrash) "Restore" else "Move to Trash"
 
-        binding.btnDetailTrash.setOnClickListener {
-            MailAndNotifRepository.toggleTrash(mail.id)
-            GlassToast.show(requireContext(), if (mail.isTrash) "Restored" else "Moved to Trash")
-            dismiss()
+        binding.btnDetailTrash.setOnClickListener { btn ->
+            if (!btn.isEnabled) return@setOnClickListener
+            btn.isEnabled = false
+            btn.alpha = 0.7f
+            binding.btnDetailTrash.text = "Updating..."
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = MailAndNotifRepository.toggleTrashRemote(mail.id)
+                if (_binding == null || !isAdded) return@launch
+                btn.isEnabled = true
+                btn.alpha = 1f
+                res.onSuccess { isTrashedNow ->
+                    GlassToast.show(requireContext(), if (isTrashedNow) "Moved to Trash" else "Restored")
+                    dismiss()
+                }.onFailure {
+                    binding.btnDetailTrash.text = if (mail.isTrash) "Restore" else "Move to Trash"
+                    GlassToast.show(requireContext(), "Could not update message")
+                }
+            }
         }
 
         binding.btnDetailReply.setOnClickListener {

@@ -208,6 +208,32 @@ object MailAndNotifRepository {
         }
     }
 
+    suspend fun toggleTrashRemote(mailId: String): Result<Boolean> {
+        var newTrash = false
+        _mails.value = _mails.value.map {
+            if (it.id == mailId) {
+                newTrash = !it.isTrash
+                it.copy(isTrash = newTrash)
+            } else it
+        }
+        persist()
+        return if (EduSyncApiClient.hasToken()) {
+            EduSyncApiClient.setMailTrash(mailId, newTrash).map { newTrash }
+        } else {
+            Result.success(newTrash)
+        }
+    }
+
+    suspend fun markAllNotificationsReadRemote(): Result<Unit> {
+        _notifications.value = _notifications.value.map { it.copy(isNew = false) }
+        persist()
+        return if (EduSyncApiClient.hasToken()) {
+            EduSyncApiClient.markAllNotificationsRead()
+        } else {
+            Result.success(Unit)
+        }
+    }
+
     fun markAllNotificationsRead() {
         _notifications.value = _notifications.value.map { it.copy(isNew = false) }
         persist()

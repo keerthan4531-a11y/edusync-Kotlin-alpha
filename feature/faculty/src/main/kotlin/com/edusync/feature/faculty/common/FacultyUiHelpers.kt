@@ -314,6 +314,139 @@ object FacultyUiHelpers {
     }
 
     /**
+     * Async-aware themed form bottom sheet with inline loading spinner on the confirm CTA.
+     * Keeps the sheet open while the server request runs; dismisses only on success.
+     */
+    fun showAsyncFormSheet(
+        fragment: Fragment,
+        title: String,
+        subtitle: String? = null,
+        confirmLabel: String = "Save",
+        loadingLabel: String = "Saving...",
+        fields: List<ModalField>,
+        onConfirm: suspend (Map<String, String>) -> Result<Unit>
+    ) {
+        val context = fragment.context ?: return
+        val dialog = createThemedBottomSheetDialog(context)
+        val root = createSheetShell(context, title, subtitle)
+        val scroll = ScrollView(context).apply {
+            isVerticalScrollBarEnabled = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        val body = LinearLayout(context).apply {
+            orientation = LinearLayout.VERTICAL
+            clipChildren = false
+            clipToPadding = false
+        }
+
+        val textInputs = mutableMapOf<String, EditText>()
+        val selectedOptions = mutableMapOf<String, String>()
+
+        fields.forEach { field ->
+            when (field) {
+                is ModalField.Text -> {
+                    body.addView(subtitleText(context, field.label, 10))
+                    val et = EditText(context).apply {
+                        this.hint = field.hint
+                        this.inputType = field.inputType
+                        setText(field.initialValue)
+                        setSelection(text?.length ?: 0)
+                        textSize = 14f
+                        setTextColor(ContextCompat.getColor(context, DesignR.color.mobile_color_on_surface))
+                        setHintTextColor(ContextCompat.getColor(context, DesignR.color.mobile_color_on_surface_secondary))
+                        setBackgroundResource(DesignR.drawable.bg_neu_inset)
+                        setPadding(dp(context, 14), dp(context, 11), dp(context, 14), dp(context, 11))
+                        layoutParams = LinearLayout.LayoutParams(
+                            LinearLayout.LayoutParams.MATCH_PARENT,
+                            LinearLayout.LayoutParams.WRAP_CONTENT
+                        ).apply { topMargin = dp(context, 5) }
+                    }
+                    textInputs[field.key] = et
+                    body.addView(et)
+                }
+                is ModalField.Options -> {
+                    body.addView(subtitleText(context, field.label, 10))
+                    val safeIdx = field.selectedIndex.coerceIn(0, (field.options.size - 1).coerceAtLeast(0))
+                    var current = field.options.getOrElse(safeIdx) { "" }
+                    selectedOptions[field.key] = current
+
+                    val pillRow = LinearLayout(context).apply {
+                        orientation = LinearLayout.HORIZONTAL
+                        clipChildren = false
+                        clipToPadding = false
+                        setPadding(0, dp(context, 6), 0, dp(context, 2))
+                    }
+                    fun rebuildPills() {
+                        pillRow.removeAllViews()
+                        field.options.forEach { option ->
+                            pillRow.addView(createPill(context, option, selected = option == current) {
+                                current = option
+                                selectedOptions[field.key] = option
+                                rebuildPills()
+                            })
+                        }
+                    }
+                    rebuildPills()
+                    val hScroll = HorizontalScrollView(context).apply {
+                        isHorizontalScrollBarEnabled = false
+                        clipToPadding = false
+                        addView(pillRow)
+                    }
+                    body.addView(hScroll)
+                }
+            }
+        }
+
+        val actions = LinearLayout(context).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.END
+            clipChildren = false
+            clipToPadding = false
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply { topMargin = dp(context, 18) }
+        }
+        val btnCancel = createPill(context, "Cancel", selected = false, endMarginDp = 10) {
+            dialog.dismiss()
+        }
+        val confirmHandle = com.edusync.core.designsystem.UIengine.ActionLoadingHelper.createActionPill(
+            ctx = context,
+            text = confirmLabel,
+            primary = true,
+            fillWidth = false
+        ) { handle ->
+            val values = buildMap {
+                textInputs.forEach { (k, et) -> put(k, et.text?.toString().orEmpty().trim()) }
+                putAll(selectedOptions)
+            }
+            handle.setLoading(true, loadingLabel)
+            btnCancel.isEnabled = false
+            dialog.setCancelable(false)
+            fragment.viewLifecycleOwner.lifecycleScope.launch {
+                val res = onConfirm(values)
+                if (!fragment.isAdded) return@launch
+                dialog.setCancelable(true)
+                btnCancel.isEnabled = true
+                handle.setLoading(false)
+                res.onSuccess {
+                    dialog.dismiss()
+                }
+            }
+        }
+        actions.addView(btnCancel)
+        actions.addView(confirmHandle.container)
+        body.addView(actions)
+
+        scroll.addView(body)
+        root.addView(scroll)
+        showThemedSheet(dialog, root)
+    }
+
+    /**
      * Presents a themed single-choice / confirmation bottom sheet matching EduSync's 3-theme design system.
      */
     fun showChoiceSheet(

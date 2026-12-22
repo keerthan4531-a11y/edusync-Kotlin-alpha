@@ -287,14 +287,25 @@ class FacultyClassroomDetailFragment : Fragment() {
                     val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(sub.submissionContent)
                     when (parsedAtt) {
                         is ParsedAttachment.RemoteFile -> {
+                            val alreadyCached = AttachmentOpener.isCached(ctx, parsedAtt.fileId, parsedAtt.filename)
                             val openHandle = ActionLoadingHelper.createActionPill(
                                 ctx = ctx,
-                                text = "Open: ${parsedAtt.filename}  ›",
+                                text = if (alreadyCached) "View: ${parsedAtt.filename}  ›" else "View: ${parsedAtt.filename}  ↓",
                                 primary = false,
                                 accentSoft = true,
                                 fillWidth = true
                             ) { handle ->
-                                handle.setLoading(true, "Downloading...")
+                                val cached = AttachmentOpener.cachedFile(ctx, parsedAtt.fileId, parsedAtt.filename)
+                                if (cached.exists() && cached.length() > 0L) {
+                                    AttachmentOpener.previewCachedFile(
+                                        parentFragmentManager,
+                                        cached,
+                                        parsedAtt.filename,
+                                        parsedAtt.contentType
+                                    )
+                                    return@createActionPill
+                                }
+                                handle.setLoading(true, "Loading file...")
                                 viewLifecycleOwner.lifecycleScope.launch {
                                     val dl = AttachmentRemoteApi.downloadAttachment(
                                         fileId = parsedAtt.fileId,
@@ -304,12 +315,28 @@ class FacultyClassroomDetailFragment : Fragment() {
                                     if (_binding == null || !isAdded) return@launch
                                     handle.setLoading(false)
                                     dl.onSuccess { file ->
-                                        AttachmentOpener.openDownloadedFile(
+                                        val saved = AttachmentOpener.saveToCache(
                                             requireContext(),
-                                            file.bytes,
-                                            file.filename,
-                                            file.contentType
+                                            parsedAtt.fileId,
+                                            parsedAtt.filename,
+                                            file.bytes
                                         )
+                                        handle.setLabel("View: ${parsedAtt.filename}  ›")
+                                        if (saved != null) {
+                                            AttachmentOpener.previewCachedFile(
+                                                parentFragmentManager,
+                                                saved,
+                                                parsedAtt.filename,
+                                                file.contentType
+                                            )
+                                        } else {
+                                            AttachmentOpener.openDownloadedFile(
+                                                requireContext(),
+                                                file.bytes,
+                                                file.filename,
+                                                file.contentType
+                                            )
+                                        }
                                     }.onFailure { err ->
                                         GlassToast.show(
                                             requireContext(),
@@ -359,11 +386,12 @@ class FacultyClassroomDetailFragment : Fragment() {
 
     private fun showAnnouncementSheet() {
         val ctx = requireContext()
-        FacultyUiHelpers.showFormSheet(
-            context = ctx,
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
             title = "Post Announcement",
             subtitle = "Broadcasts to students in this classroom.",
             confirmLabel = "Post",
+            loadingLabel = "Posting...",
             fields = listOf(
                 FacultyUiHelpers.ModalField.Text(
                     key = "message",
@@ -375,32 +403,31 @@ class FacultyClassroomDetailFragment : Fragment() {
             val msg = values["message"].orEmpty()
             if (msg.isEmpty()) {
                 GlassToast.show(ctx, "Enter an announcement message")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Empty message"))
             }
             val author = SessionRepository.session.value?.name ?: "Faculty"
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = FacultyRepository.postAnnouncementRemote(classroomId, author, msg)
-                if (!isAdded || _binding == null) return@launch
-                res.onSuccess {
-                    renderContent()
-                    GlassToast.show(requireContext(), "Announcement posted")
-                }.onFailure { err ->
-                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to post announcement" }
-                        ?: "Failed to post announcement"
-                    GlassToast.show(requireContext(), errMsg)
-                }
+            val res = FacultyRepository.postAnnouncementRemote(classroomId, author, msg)
+            if (!isAdded || _binding == null) return@showAsyncFormSheet res
+            res.onSuccess {
+                renderContent()
+                GlassToast.show(requireContext(), "Announcement posted")
+            }.onFailure { err ->
+                val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to post announcement" }
+                    ?: "Failed to post announcement"
+                GlassToast.show(requireContext(), errMsg)
             }
-            true
+            res
         }
     }
 
     private fun showCreateAssignmentSheet() {
         val ctx = requireContext()
-        FacultyUiHelpers.showFormSheet(
-            context = ctx,
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
             title = "New Assignment",
             subtitle = "Creates classwork synced with Student classrooms.",
             confirmLabel = "Create",
+            loadingLabel = "Creating...",
             fields = listOf(
                 FacultyUiHelpers.ModalField.Text("title", "Assignment Title", "e.g., Lab 5 Graph Algorithms"),
                 FacultyUiHelpers.ModalField.Text("due", "Due Date", "e.g., Dec 20", "Due Dec 20"),
@@ -410,38 +437,37 @@ class FacultyClassroomDetailFragment : Fragment() {
             val title = values["title"].orEmpty()
             if (title.isEmpty()) {
                 GlassToast.show(ctx, "Enter assignment title")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Empty title"))
             }
             val due = values["due"].orEmpty().ifEmpty { "Due Dec 20" }
             val maxMarks = FacultyUiLogic.parsePositiveCount(values["marks"].orEmpty(), max = 500)
             if (maxMarks == null) {
                 GlassToast.show(ctx, "Enter valid max marks (1–500)")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Invalid marks"))
             }
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = FacultyRepository.createAssignmentRemote(classroomId, title, due, maxMarks)
-                if (!isAdded || _binding == null) return@launch
-                res.onSuccess {
-                    refreshMeta()
-                    renderContent()
-                    GlassToast.show(requireContext(), "Assignment created & students notified")
-                }.onFailure { err ->
-                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to create assignment" }
-                        ?: "Failed to create assignment"
-                    GlassToast.show(requireContext(), errMsg)
-                }
+            val res = FacultyRepository.createAssignmentRemote(classroomId, title, due, maxMarks)
+            if (!isAdded || _binding == null) return@showAsyncFormSheet res
+            res.onSuccess {
+                refreshMeta()
+                renderContent()
+                GlassToast.show(requireContext(), "Assignment created & students notified")
+            }.onFailure { err ->
+                val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to create assignment" }
+                    ?: "Failed to create assignment"
+                GlassToast.show(requireContext(), errMsg)
             }
-            true
+            res
         }
     }
 
     private fun showGradeSheet(subId: String, studentName: String, currentGrade: Int?, currentFeedback: String) {
         val ctx = requireContext()
-        FacultyUiHelpers.showFormSheet(
-            context = ctx,
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
             title = "Grade $studentName",
             subtitle = "Score must be between 0 and 100.",
             confirmLabel = "Save Grade",
+            loadingLabel = "Saving...",
             fields = listOf(
                 FacultyUiHelpers.ModalField.Text(
                     key = "grade",
@@ -461,32 +487,31 @@ class FacultyClassroomDetailFragment : Fragment() {
             val grade = FacultyUiLogic.parseScoreInRange(values["grade"].orEmpty(), 100)
             if (grade == null) {
                 GlassToast.show(ctx, "Enter a valid grade between 0 and 100")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Invalid grade"))
             }
             val feedback = values["feedback"].orEmpty()
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = FacultyRepository.gradeSubmissionRemote(subId, grade, feedback)
-                if (!isAdded || _binding == null) return@launch
-                res.onSuccess {
-                    renderContent()
-                    GlassToast.show(requireContext(), "Saved grade $grade/100")
-                }.onFailure { err ->
-                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to save grade" }
-                        ?: "Failed to save grade"
-                    GlassToast.show(requireContext(), errMsg)
-                }
+            val res = FacultyRepository.gradeSubmissionRemote(subId, grade, feedback)
+            if (!isAdded || _binding == null) return@showAsyncFormSheet res
+            res.onSuccess {
+                renderContent()
+                GlassToast.show(requireContext(), "Saved grade $grade/100")
+            }.onFailure { err ->
+                val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to save grade" }
+                    ?: "Failed to save grade"
+                GlassToast.show(requireContext(), errMsg)
             }
-            true
+            res
         }
     }
 
     private fun showAddStudentSheet() {
         val ctx = requireContext()
-        FacultyUiHelpers.showFormSheet(
-            context = ctx,
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
             title = "Enroll Student",
             subtitle = "Adds student directly to roster & updates headcount.",
             confirmLabel = "Enroll",
+            loadingLabel = "Inviting...",
             fields = listOf(
                 FacultyUiHelpers.ModalField.Text("name", "Student Name", "e.g., Kavya Menon"),
                 FacultyUiHelpers.ModalField.Text("roll", "Roll Number", "e.g., 22CS041"),
@@ -496,28 +521,26 @@ class FacultyClassroomDetailFragment : Fragment() {
             val name = values["name"].orEmpty()
             if (name.isEmpty()) {
                 GlassToast.show(ctx, "Enter student name")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Empty name"))
             }
             val roll = values["roll"].orEmpty().ifEmpty { "22CS099" }
             val email = values["email"].orEmpty().ifEmpty { "student@edusync.edu" }
             if (!email.contains('@') || !email.contains('.')) {
                 GlassToast.show(ctx, "Enter a valid email address")
-                return@showFormSheet false
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Invalid email"))
             }
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = FacultyRepository.inviteStudentRemote(classroomId, name, email, roll)
-                if (!isAdded || _binding == null) return@launch
-                res.onSuccess {
-                    refreshMeta()
-                    renderContent()
-                    GlassToast.show(requireContext(), "Invite & notification sent to $email")
-                }.onFailure { err ->
-                    val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to invite student" }
-                        ?: "Failed to invite student"
-                    GlassToast.show(requireContext(), errMsg)
-                }
+            val res = FacultyRepository.inviteStudentRemote(classroomId, name, email, roll)
+            if (!isAdded || _binding == null) return@showAsyncFormSheet res
+            res.onSuccess {
+                refreshMeta()
+                renderContent()
+                GlassToast.show(requireContext(), "Invite & notification sent to $email")
+            }.onFailure { err ->
+                val errMsg = err.message?.substringAfter(": ")?.ifBlank { "Failed to invite student" }
+                    ?: "Failed to invite student"
+                GlassToast.show(requireContext(), errMsg)
             }
-            true
+            res
         }
     }
 

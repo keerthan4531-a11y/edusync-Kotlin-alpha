@@ -113,18 +113,23 @@ class MailFragment : Fragment() {
         }
 
         binding.btnMarkAllAlertsRead.setOnClickListener { btn ->
+            val tv = btn as? android.widget.TextView
+            if (!btn.isEnabled) return@setOnClickListener
             btn.isEnabled = false
             btn.alpha = 0.7f
-            (btn as? android.widget.TextView)?.text = "Updating..."
-            MailAndNotifRepository.markAllNotificationsRead()
-            btn.postDelayed({
-                if (_binding != null && isAdded) {
-                    btn.isEnabled = true
-                    btn.alpha = 1f
-                    (btn as? android.widget.TextView)?.text = "Mark all read"
+            tv?.text = "Updating..."
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = MailAndNotifRepository.markAllNotificationsReadRemote()
+                if (_binding == null || !isAdded) return@launch
+                btn.isEnabled = true
+                btn.alpha = 1f
+                tv?.text = "Mark all read"
+                res.onSuccess {
                     GlassToast.show(requireContext(), "All alerts marked read")
+                }.onFailure {
+                    GlassToast.show(requireContext(), "Could not update alerts")
                 }
-            }, 250L)
+            }
         }
 
         binding.hubTabMail.setOnClickListener { selectHubTab(alerts = false) }
