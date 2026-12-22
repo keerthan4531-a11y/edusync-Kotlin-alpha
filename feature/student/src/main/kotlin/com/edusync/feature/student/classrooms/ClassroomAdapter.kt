@@ -36,7 +36,8 @@ class ClassroomAdapter(
         val ctx = holder.itemView.context
         holder.binding.tvClassName.text = item.name
         holder.binding.tvClassCode.text = item.code
-        holder.binding.tvClassFaculty.text = "${item.facultyName}  •  ${item.studentCount} students"
+        val studentLabel = if (item.studentCount == 1) "student" else "students"
+        holder.binding.tvClassFaculty.text = "${item.facultyName}  •  ${item.studentCount} $studentLabel"
 
         val initials = item.facultyName
             .split(" ")
@@ -47,8 +48,10 @@ class ClassroomAdapter(
         holder.binding.tvFacultyAvatar.text = initials
 
         val attPct = 88 + (position * 4) % 11
+        val taskCount = 1 + (position % 3)
+        val taskLabel = if (taskCount == 1) "Active Task" else "Active Tasks"
         holder.binding.tvAttendancePill.text = "$attPct% Att."
-        holder.binding.tvDuePill.text = "${1 + (position % 3)} Active Tasks"
+        holder.binding.tvDuePill.text = "$taskCount $taskLabel"
 
         val accentColor = ContextCompat.getColor(
             ctx,

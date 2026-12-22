@@ -50,8 +50,9 @@ class PullToRefreshLayout @JvmOverloads constructor(
     private var currentPull = 0f
 
     init {
-        clipChildren = false
-        clipToPadding = false
+        // Clip strictly to bounds so scrolled/pulled content never paints over fixed headers.
+        clipChildren = true
+        clipToPadding = true
 
         headerPill = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL

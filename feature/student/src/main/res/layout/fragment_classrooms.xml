@@ -7,7 +7,7 @@
     <ScrollView
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:clipChildren="false"
+        android:clipChildren="true"
         android:clipToPadding="false"
         android:overScrollMode="always"
         android:paddingHorizontal="20dp"
@@ -126,7 +126,8 @@
             android:layout_marginTop="16dp"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical" />
+            android:orientation="vertical"
+            android:visibility="gone" />
 
         <!-- Enrolled Header + Join Code & Filter Dropdown (Right) -->
         <LinearLayout
@@ -187,13 +188,13 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvClassrooms"
+        <LinearLayout
+            android:id="@+id/classroomsListContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:nestedScrollingEnabled="false"
+            android:orientation="vertical"
             android:paddingVertical="4dp" />
 
         <com.edusync.core.designsystem.UIengine.SmartEmptyStateView

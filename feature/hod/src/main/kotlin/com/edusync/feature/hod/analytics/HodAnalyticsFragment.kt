@@ -325,7 +325,9 @@ class HodAnalyticsFragment : Fragment() {
         val rows = when (selectedTab) {
             0 -> faculty.map { f ->
                 val rating = String.format(Locale.US, "%.1f", f.rating)
-                f.name to "${f.classesCount} Courses • Rating $rating • ${f.studentsCount} Students • Workload ${f.workloadPercent}%"
+                val courseLabel = if (f.classesCount == 1) "Course" else "Courses"
+                val studentLabel = if (f.studentsCount == 1) "Student" else "Students"
+                f.name to "${f.classesCount} $courseLabel • Rating $rating • ${f.studentsCount} $studentLabel • Workload ${f.workloadPercent}%"
             }.filter { (t, s) ->
                 searchQuery.isEmpty() || t.contains(searchQuery, ignoreCase = true) || s.contains(searchQuery, ignoreCase = true)
             }

@@ -84,7 +84,7 @@
         android:id="@+id/communityScrollView"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipChildren="false"
+        android:clipChildren="true"
         android:clipToPadding="false"
         android:overScrollMode="ifContentScrolls"
         android:paddingHorizontal="20dp"

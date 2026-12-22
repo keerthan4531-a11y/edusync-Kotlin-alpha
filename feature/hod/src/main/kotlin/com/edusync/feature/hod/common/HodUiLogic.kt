@@ -166,7 +166,8 @@ internal object HodUiLogic {
     fun filterCohorts(list: List<HodStudentCohort>, query: String): List<Pair<String, String>> =
         list.map { c ->
             val gpa = String.format(Locale.US, "%.1f", c.avgGpa)
-            "${c.yearLabel} · ${c.studentCount} Students" to
+            val studentLabel = if (c.studentCount == 1) "Student" else "Students"
+            "${c.yearLabel} · ${c.studentCount} $studentLabel" to
                 "Avg GPA $gpa • Attendance ${c.attendancePercent}% • Completion ${c.completionPercent}%"
         }.filter { (t, s) ->
             query.isEmpty() || t.contains(query, ignoreCase = true) || s.contains(query, ignoreCase = true)

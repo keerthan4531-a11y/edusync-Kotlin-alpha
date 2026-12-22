@@ -162,7 +162,9 @@ class FacultyClassroomsFragment : Fragment() {
             }
 
             val metrics = TextView(ctx).apply {
-                text = "${cls.studentCount} Students  •  ${cls.assignmentCount} Assignments"
+                val studentLabel = if (cls.studentCount == 1) "Student" else "Students"
+                val assignmentLabel = if (cls.assignmentCount == 1) "Assignment" else "Assignments"
+                text = "${cls.studentCount} $studentLabel  •  ${cls.assignmentCount} $assignmentLabel"
                 textSize = 12f
                 setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
                 layoutParams = LinearLayout.LayoutParams(

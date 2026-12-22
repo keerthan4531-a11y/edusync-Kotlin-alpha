@@ -9,29 +9,28 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.MarkdownFormatter
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
+import com.edusync.core.model.LearningTask
 import com.edusync.core.model.UserRole
 import com.edusync.feature.student.databinding.FragmentLearningPathBinding
+import com.edusync.feature.student.databinding.ItemLearningTaskBinding
 import kotlinx.coroutines.launch
 
 class LearningPathFragment : Fragment() {
 
     private var _binding: FragmentLearningPathBinding? = null
     private val binding get() = _binding!!
-
-    private val taskAdapter = LearningTaskAdapter { task ->
-        StudentRepository.toggleTaskCompleted(task.id)
-        GlassToast.show(requireContext(), if (!task.completed) "+${task.xpReward} XP earned!" else "Task unmarked")
-    }
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -60,11 +59,6 @@ class LearningPathFragment : Fragment() {
             minTopPad = (106 * density).toInt(),
             minBottomPad = (108 * density).toInt()
         )
-
-        binding.rvLearningTasks.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = taskAdapter
-        }
 
         val accentColor = ContextCompat.getColor(requireContext(), DesignR.color.edusync_accent)
         var isGenerating = false
@@ -100,7 +94,41 @@ class LearningPathFragment : Fragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                StudentRepository.learningTasks.collect { taskAdapter.submitList(it) }
+                StudentRepository.learningTasks.collect { renderTasks(it) }
+            }
+        }
+    }
+
+    private fun renderTasks(items: List<LearningTask>) {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val container = b.learningTasksContainer
+        container.removeAllViews()
+        val inflater = LayoutInflater.from(ctx)
+        items.forEach { item ->
+            val cardBinding = ItemLearningTaskBinding.inflate(inflater, container, false)
+            cardBinding.tvTaskTitle.text = item.title
+            cardBinding.tvTaskDesc.text = item.description
+            cardBinding.tvTaskMeta.text = "${item.category}  •  ${item.difficulty}  •  ${item.timeEstimateMin} min  •  +${item.coinsReward} pts"
+            cardBinding.tvTaskStatus.text = if (item.completed) "Done ✓" else "+${item.xpReward} XP"
+            val color = if (item.completed) {
+                ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
+            } else {
+                ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
+            }
+            cardBinding.tvTaskStatus.setTextColor(color)
+            cardBinding.root.alpha = if (item.completed) 0.72f else 1f
+            cardBinding.root.setOnClickListener {
+                PageMotionBlueprint.animateCheckboxBounce(cardBinding.tvTaskStatus)
+                StudentRepository.toggleTaskCompleted(item.id)
+                GlassToast.show(ctx, if (!item.completed) "+${item.xpReward} XP earned!" else "Task unmarked")
+            }
+            container.addView(cardBinding.root)
+        }
+        container.post {
+            if (_binding != null && isAdded) {
+                ThemeManager.applyAppearanceToTree(container)
+                GlassRimHelper.applyToTree(container)
             }
         }
     }

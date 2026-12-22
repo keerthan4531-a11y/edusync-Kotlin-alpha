@@ -103,7 +103,9 @@ class FacultyClassroomDetailFragment : Fragment() {
     private fun refreshMeta() {
         val cls = FacultyRepository.getClassroom(classroomId)
         binding.tvClassName.text = cls?.name ?: "Classroom"
-        binding.tvClassMeta.text = "Code: ${cls?.code ?: "-"}  •  ${cls?.studentCount ?: 0} Students"
+        val count = cls?.studentCount ?: 0
+        val studentLabel = if (count == 1) "Student" else "Students"
+        binding.tvClassMeta.text = "Code: ${cls?.code ?: "-"}  •  $count $studentLabel"
     }
 
     private fun renderTabs() {

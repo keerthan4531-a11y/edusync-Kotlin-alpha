@@ -16,7 +16,6 @@ import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
-import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.data.remote.RemoteStudentAttendanceSummary
@@ -31,8 +30,10 @@ import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.model.ClassroomItem
 import com.edusync.core.model.PendingClassroomInvite
 import com.edusync.feature.student.databinding.FragmentClassroomsBinding
+import com.edusync.feature.student.databinding.ItemClassroomBinding
 import kotlinx.coroutines.launch
 
 class ClassroomsFragment : Fragment() {
@@ -57,9 +58,10 @@ class ClassroomsFragment : Fragment() {
         }
     }
 
-    private val adapter = ClassroomAdapter { classroom ->
+    private fun openClassroomDetail(classroom: ClassroomItem) {
+        val parentId = (view?.parent as? ViewGroup)?.id ?: return
         UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
-            .replace((requireView().parent as ViewGroup).id, ClassroomDetailFragment.newInstance(classroom.id, classroom.name))
+            .replace(parentId, ClassroomDetailFragment.newInstance(classroom.id, classroom.name))
             .addToBackStack("classroom_detail")
             .commit()
     }
@@ -83,11 +85,6 @@ class ClassroomsFragment : Fragment() {
             minTopPad = (106 * density).toInt(),
             minBottomPad = (108 * density).toInt()
         )
-
-        binding.rvClassrooms.apply {
-            layoutManager = LinearLayoutManager(requireContext())
-            adapter = this@ClassroomsFragment.adapter
-        }
 
         binding.emptyClassroomsState.configure(
             badge = "CLASSROOMS",
@@ -157,17 +154,15 @@ class ClassroomsFragment : Fragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     ClassroomRepository.classrooms.collect { list ->
-                        adapter.submitList(list)
-                        val inv = ClassroomRepository.pendingInvites.value.size
-                        binding.tvClassroomsSummary.text = "${list.size} Enrolled  •  $inv Pending Invite"
+                        renderClassrooms(list)
+                        updateSummaryText(list.size, ClassroomRepository.pendingInvites.value.size)
                         syncVisibilityAndEmptyState()
                     }
                 }
                 launch {
                     ClassroomRepository.pendingInvites.collect { invites ->
                         renderPendingInvites(invites)
-                        val cls = ClassroomRepository.classrooms.value.size
-                        binding.tvClassroomsSummary.text = "$cls Enrolled  •  ${invites.size} Pending Invite"
+                        updateSummaryText(ClassroomRepository.classrooms.value.size, invites.size)
                         syncVisibilityAndEmptyState()
                     }
                 }
@@ -195,19 +190,78 @@ class ClassroomsFragment : Fragment() {
             b.classroomsMainContent.visibility = View.VISIBLE
             b.btnClassFilterDropdown.text = "${filterLabels[filterIndex]}  ▾"
 
-            b.invitesSection.visibility = if (filterIndex == 0 || filterIndex == 2) View.VISIBLE else View.GONE
+            val inviteCount = ClassroomRepository.pendingInvites.value.size
+            val showInvites = (filterIndex == 0 || filterIndex == 2) && inviteCount > 0
+            b.invitesSection.visibility = if (showInvites) View.VISIBLE else View.GONE
             val showEnrolled = filterIndex == 0 || filterIndex == 1
             b.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
-            b.rvClassrooms.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+            b.classroomsListContainer.visibility = if (showEnrolled) View.VISIBLE else View.GONE
 
             val enrolledCount = ClassroomRepository.classrooms.value.size
-            val inviteCount = ClassroomRepository.pendingInvites.value.size
             val isEmpty = when (filterIndex) {
                 1 -> enrolledCount == 0
                 2 -> inviteCount == 0
                 else -> enrolledCount == 0 && inviteCount == 0
             }
             b.emptyClassroomsState.setEmptyVisible(isEmpty)
+        }
+    }
+
+    private fun updateSummaryText(enrolledCount: Int, pendingInvitesCount: Int) {
+        val b = _binding ?: return
+        val inviteLabel = if (pendingInvitesCount == 1) "Pending Invite" else "Pending Invites"
+        b.tvClassroomsSummary.text = "$enrolledCount Enrolled  •  $pendingInvitesCount $inviteLabel"
+    }
+
+    private fun renderClassrooms(list: List<ClassroomItem>) {
+        val b = _binding ?: return
+        val ctx = context ?: return
+        val container = b.classroomsListContainer
+        container.removeAllViews()
+        if (list.isEmpty()) return
+
+        val inflater = LayoutInflater.from(ctx)
+        list.forEachIndexed { position, item ->
+            val cardBinding = ItemClassroomBinding.inflate(inflater, container, false)
+            cardBinding.tvClassName.text = item.name
+            cardBinding.tvClassCode.text = item.code
+            val studentLabel = if (item.studentCount == 1) "student" else "students"
+            cardBinding.tvClassFaculty.text = "${item.facultyName}  •  ${item.studentCount} $studentLabel"
+
+            val initials = item.facultyName
+                .split(" ")
+                .filter { it.isNotBlank() && !it.endsWith(".") }
+                .take(2)
+                .joinToString("") { it.first().uppercase() }
+                .ifBlank { "ED" }
+            cardBinding.tvFacultyAvatar.text = initials
+
+            val attPct = 88 + (position * 4) % 11
+            val taskCount = 1 + (position % 3)
+            val taskLabel = if (taskCount == 1) "Active Task" else "Active Tasks"
+            cardBinding.tvAttendancePill.text = "$attPct% Att."
+            cardBinding.tvDuePill.text = "$taskCount $taskLabel"
+
+            val accentColor = ContextCompat.getColor(
+                ctx,
+                when (position % 3) {
+                    0 -> DesignR.color.stage_1_color
+                    1 -> DesignR.color.stage_2_color
+                    else -> DesignR.color.stage_3_color
+                }
+            )
+            cardBinding.tvClassCode.setTextColor(accentColor)
+            cardBinding.root.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                openClassroomDetail(item)
+            }
+            container.addView(cardBinding.root)
+        }
+        container.post {
+            if (_binding != null && isAdded) {
+                ThemeManager.applyAppearanceToTree(container)
+                GlassRimHelper.applyToTree(container)
+            }
         }
     }
 

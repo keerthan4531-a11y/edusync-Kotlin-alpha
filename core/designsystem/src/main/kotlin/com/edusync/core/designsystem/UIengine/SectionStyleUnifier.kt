@@ -23,9 +23,23 @@ object SectionStyleUnifier {
     private fun unifyRecursive(view: View, depth: Int) {
         if (depth > 8) return
         when (view) {
-            is ScrollView, is NestedScrollView, is HorizontalScrollView, is RecyclerView -> {
+            is ScrollView, is NestedScrollView -> {
                 (view as ViewGroup).clipToPadding = false
+                view.clipChildren = true
                 view.isVerticalScrollBarEnabled = false
+                view.isHorizontalScrollBarEnabled = false
+            }
+            is RecyclerView -> {
+                view.clipToPadding = false
+                val lm = view.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager
+                if (lm == null || lm.orientation == androidx.recyclerview.widget.LinearLayoutManager.VERTICAL) {
+                    view.clipChildren = true
+                }
+                view.isVerticalScrollBarEnabled = false
+                view.isHorizontalScrollBarEnabled = false
+            }
+            is HorizontalScrollView -> {
+                view.clipToPadding = false
                 view.isHorizontalScrollBarEnabled = false
             }
         }
