@@ -67,6 +67,7 @@ impl ClassroomSocialService {
                 read_by_recipient: false,
                 starred_by: Vec::new(),
                 trashed_by: Vec::new(),
+                deleted_by: Vec::new(),
                 created_at: now,
             },
         )
