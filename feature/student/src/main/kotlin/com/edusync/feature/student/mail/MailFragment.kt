@@ -1,11 +1,16 @@
 package com.edusync.feature.student.mail
 
+import android.content.Context
+import android.content.res.ColorStateList
 import android.os.Bundle
 import android.text.Editable
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.view.inputmethod.InputMethodManager
+import androidx.activity.OnBackPressedCallback
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
@@ -14,18 +19,23 @@ import androidx.lifecycle.repeatOnLifecycle
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.MailFolder
+import com.edusync.core.model.MailItem
 import com.edusync.feature.student.databinding.FragmentMailBinding
 import com.edusync.feature.student.notifications.NotificationAdapter
 import kotlinx.coroutines.launch
 
 /**
  * Unified Mail & Alerts Hub for all roles (Student, Faculty, HOD, AI Admin).
- * Eliminates the split notification entry point while showing live unread counts on both tabs.
+ * Supports toggled search, labeled swipe actions (Right = Trash/Restore, Left = Star/Unstar),
+ * long-press permanent delete across all 4 mail folders, and multi-select bulk actions.
  */
 class MailFragment : Fragment() {
 
@@ -35,6 +45,14 @@ class MailFragment : Fragment() {
     private var showAlertsTab = false
     private var activeFolder = MailFolder.INBOX
     private var searchQuery = ""
+    private var isSearchOpen = false
+    private var isDeletingPermanently = false
+
+    private val backPressedCallback = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            adapter.clearSelection()
+        }
+    }
 
     private val adapter = MailAdapter(
         onClick = { mail ->
@@ -43,6 +61,12 @@ class MailFragment : Fragment() {
         },
         onToggleStar = { mail ->
             MailAndNotifRepository.toggleStar(mail.id)
+        },
+        onLongClick = { mail ->
+            showMailLongPressMenu(mail)
+        },
+        onSelectionChanged = {
+            updateSelectionBar()
         }
     )
 
@@ -64,6 +88,7 @@ class MailFragment : Fragment() {
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
         outState.putBoolean(ARG_SHOW_ALERTS, showAlertsTab)
+        outState.putBoolean(ARG_SEARCH_OPEN, isSearchOpen)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -72,6 +97,9 @@ class MailFragment : Fragment() {
         showAlertsTab = savedInstanceState?.getBoolean(ARG_SHOW_ALERTS)
             ?: arguments?.getBoolean(ARG_SHOW_ALERTS, false)
             ?: false
+        isSearchOpen = savedInstanceState?.getBoolean(ARG_SEARCH_OPEN, false) ?: false
+
+        requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
 
         val density = resources.displayMetrics.density
         LowRamRenderGuard.optimizeScrollTree(binding.root)
@@ -92,16 +120,37 @@ class MailFragment : Fragment() {
 
         MailSwipeTouchHelper.attach(
             recyclerView = binding.rvMails,
-            onSwipeRightStar = { pos ->
+            onSwipeRight = { pos ->
                 val item = adapter.getItemAt(pos) ?: return@attach
-                MailAndNotifRepository.toggleStar(item.id)
-                GlassToast.show(requireContext(), if (item.isStarred) "Removed star" else "Starred ★")
-            },
-            onSwipeLeftArchive = { pos ->
-                val item = adapter.getItemAt(pos) ?: return@attach
+                val wasTrash = item.isTrash
                 MailAndNotifRepository.toggleTrash(item.id)
-                GlassToast.show(requireContext(), if (item.isTrash) "Restored to Inbox" else "Archived / Moved to Trash")
-            }
+                GlassToast.show(
+                    requireContext(),
+                    if (wasTrash) "Restored from Trash" else "Moved to Trash"
+                )
+            },
+            onSwipeLeft = { pos ->
+                val item = adapter.getItemAt(pos) ?: return@attach
+                val wasStarred = item.isStarred
+                MailAndNotifRepository.toggleStar(item.id)
+                if (activeFolder != MailFolder.STARRED && pos < adapter.itemCount) {
+                    adapter.notifyItemChanged(pos)
+                }
+                GlassToast.show(
+                    requireContext(),
+                    if (wasStarred) "Removed star" else "Starred ★"
+                )
+            },
+            rightLabel = { pos ->
+                if (adapter.getItemAt(pos)?.isTrash == true) "Restore →" else "Trash →"
+            },
+            leftLabel = { pos ->
+                if (adapter.getItemAt(pos)?.isStarred == true) "← Unstar" else "← Starred"
+            },
+            isRightDestructive = { pos ->
+                adapter.getItemAt(pos)?.isTrash != true
+            },
+            isSwipeEnabled = { !adapter.isSelectionMode() }
         )
 
         binding.ptrMail.setOnRefreshListener {
@@ -110,6 +159,11 @@ class MailFragment : Fragment() {
 
         binding.btnComposeMail.setOnClickListener {
             ComposeMailBottomSheet.newInstance().show(parentFragmentManager, "compose_mail")
+        }
+
+        binding.btnSearchMail.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            setSearchVisible(!isSearchOpen, focus = !isSearchOpen)
         }
 
         binding.btnMarkAllAlertsRead.setOnClickListener { btn ->
@@ -130,6 +184,56 @@ class MailFragment : Fragment() {
                     GlassToast.show(requireContext(), "Could not update alerts")
                 }
             }
+        }
+
+        binding.btnSelectAll.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            adapter.toggleSelectAllVisible()
+        }
+
+        binding.btnCancelSelection.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            adapter.clearSelection()
+        }
+
+        binding.btnBulkStar.setOnClickListener {
+            val selected = adapter.getSelectedItems()
+            if (selected.isEmpty()) return@setOnClickListener
+            Haptics.confirm(it)
+            val targetStar = !selected.all { m -> m.isStarred }
+            MailAndNotifRepository.setMailsStar(selected.map { m -> m.id }, targetStar)
+            GlassToast.show(
+                requireContext(),
+                if (targetStar) {
+                    "Starred ${selected.size} ${pluralMessage(selected.size)}"
+                } else {
+                    "Removed star from ${selected.size} ${pluralMessage(selected.size)}"
+                }
+            )
+            adapter.clearSelection()
+        }
+
+        binding.btnBulkTrash.setOnClickListener {
+            val selected = adapter.getSelectedItems()
+            if (selected.isEmpty()) return@setOnClickListener
+            Haptics.confirm(it)
+            val moveToTrash = activeFolder != MailFolder.TRASH
+            MailAndNotifRepository.setMailsTrash(selected.map { m -> m.id }, moveToTrash)
+            GlassToast.show(
+                requireContext(),
+                if (moveToTrash) {
+                    "Moved ${selected.size} ${pluralMessage(selected.size)} to Trash"
+                } else {
+                    "Restored ${selected.size} ${pluralMessage(selected.size)}"
+                }
+            )
+            adapter.clearSelection()
+        }
+
+        binding.btnBulkDelete.setOnClickListener {
+            val ids = adapter.getSelectedIds()
+            if (ids.isEmpty() || isDeletingPermanently) return@setOnClickListener
+            confirmPermanentDelete(ids)
         }
 
         binding.hubTabMail.setOnClickListener { selectHubTab(alerts = false) }
@@ -166,6 +270,7 @@ class MailFragment : Fragment() {
             }
         }
 
+        setSearchVisible(isSearchOpen, focus = false)
         selectHubTab(alerts = showAlertsTab)
         syncHub(showToast = false)
     }
@@ -174,6 +279,148 @@ class MailFragment : Fragment() {
         super.onResume()
         syncHub(showToast = false)
     }
+
+    private fun setSearchVisible(visible: Boolean, focus: Boolean) {
+        isSearchOpen = visible
+        if (_binding == null) return
+        val ctx = requireContext()
+        binding.etSearchMail.visibility = if (visible) View.VISIBLE else View.GONE
+        if (visible) {
+            binding.btnSearchMail.setBackgroundResource(DesignR.drawable.bg_accent_soft_pill)
+            binding.btnSearchMail.imageTintList =
+                ColorStateList.valueOf(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+            if (focus) {
+                binding.etSearchMail.requestFocus()
+                val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+                imm?.showSoftInput(binding.etSearchMail, InputMethodManager.SHOW_IMPLICIT)
+            }
+        } else {
+            binding.btnSearchMail.setBackgroundResource(DesignR.drawable.bg_glass_pill)
+            binding.btnSearchMail.imageTintList =
+                ColorStateList.valueOf(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
+            val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+            imm?.hideSoftInputFromWindow(binding.etSearchMail.windowToken, 0)
+            if (binding.etSearchMail.text.isNotEmpty()) {
+                binding.etSearchMail.setText("")
+            }
+            searchQuery = ""
+            refreshCurrentTab()
+        }
+    }
+
+    private fun showMailLongPressMenu(mail: MailItem) {
+        if (!isAdded) return
+        val starOption = if (mail.isStarred) "Remove Star" else "Star Message"
+        val trashOption = if (mail.isTrash) "Restore from Trash" else "Move to Trash"
+        val options = listOf(
+            "Select Multiple",
+            starOption,
+            trashOption,
+            "Delete Permanently"
+        )
+        val preview = mail.subject.ifBlank { "Message" }
+        GlassOptionPickerBottomSheet.show(
+            fragmentManager = parentFragmentManager,
+            title = preview,
+            subtitle = if (mail.isSentByMe) "To: ${mail.recipient.name}" else "From: ${mail.sender.name}",
+            options = options
+        ) { idx, _ ->
+            if (!isAdded || _binding == null) return@show
+            when (idx) {
+                0 -> adapter.enterSelection(mail.id)
+                1 -> {
+                    MailAndNotifRepository.toggleStar(mail.id)
+                    GlassToast.show(
+                        requireContext(),
+                        if (mail.isStarred) "Removed star" else "Starred ★"
+                    )
+                }
+                2 -> {
+                    MailAndNotifRepository.toggleTrash(mail.id)
+                    GlassToast.show(
+                        requireContext(),
+                        if (mail.isTrash) "Restored from Trash" else "Moved to Trash"
+                    )
+                }
+                3 -> confirmPermanentDelete(listOf(mail.id))
+            }
+        }
+    }
+
+    private fun confirmPermanentDelete(mailIds: List<String>) {
+        if (!isAdded || mailIds.isEmpty()) return
+        val count = mailIds.size
+        val title = if (count == 1) "Delete Permanently?" else "Delete $count Messages?"
+        val subtitle = "This removes ${if (count == 1) "the message" else "these messages"} permanently from your account and cannot be undone."
+        val actionLabel = if (count == 1) "Yes, Delete Permanently" else "Yes, Delete $count Permanently"
+
+        GlassOptionPickerBottomSheet.show(
+            fragmentManager = parentFragmentManager,
+            title = title,
+            subtitle = subtitle,
+            options = listOf(actionLabel)
+        ) { _, _ ->
+            executePermanentDelete(mailIds)
+        }
+    }
+
+    private fun executePermanentDelete(mailIds: List<String>) {
+        if (isDeletingPermanently || _binding == null || !isAdded) return
+        isDeletingPermanently = true
+        binding.btnBulkDelete.isEnabled = false
+        binding.btnBulkDelete.alpha = 0.6f
+        binding.btnBulkDelete.text = "Deleting..."
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = MailAndNotifRepository.deleteMailsPermanentlyRemote(mailIds)
+            if (_binding == null || !isAdded) return@launch
+            isDeletingPermanently = false
+            binding.btnBulkDelete.isEnabled = true
+            binding.btnBulkDelete.alpha = 1f
+            binding.btnBulkDelete.text = "Delete Forever"
+
+            res.onSuccess { deletedCount ->
+                val noun = pluralMessage(deletedCount)
+                val msg = if (deletedCount < mailIds.size) {
+                    "Deleted $deletedCount of ${mailIds.size} ${pluralMessage(mailIds.size)}"
+                } else {
+                    "Permanently deleted $deletedCount $noun"
+                }
+                GlassToast.show(requireContext(), msg)
+                adapter.clearSelection()
+                refreshCurrentTab()
+            }.onFailure { err ->
+                val detail = err.message.orEmpty()
+                val msg = if (detail.contains("HTTP 404")) {
+                    "Permanent delete endpoint not deployed yet"
+                } else {
+                    "Could not delete message right now"
+                }
+                GlassToast.show(requireContext(), msg)
+            }
+        }
+    }
+
+    private fun updateSelectionBar() {
+        if (_binding == null) return
+        val active = !showAlertsTab && adapter.isSelectionMode()
+        backPressedCallback.isEnabled = active
+        binding.selectionActionBar.visibility = if (active) View.VISIBLE else View.GONE
+        if (!active) return
+
+        val selected = adapter.getSelectedItems()
+        val count = selected.size
+        binding.tvSelectionCount.text = "$count selected"
+
+        val visibleCount = adapter.itemCount
+        binding.btnSelectAll.text = if (visibleCount > 0 && count == visibleCount) "Clear All" else "Select All"
+
+        val allStarred = count > 0 && selected.all { it.isStarred }
+        binding.btnBulkStar.text = if (allStarred) "☆ Unstar" else "★ Star"
+        binding.btnBulkTrash.text = if (activeFolder == MailFolder.TRASH) "Restore" else "Trash"
+    }
+
+    private fun pluralMessage(count: Int): String = if (count == 1) "message" else "messages"
 
     private fun updateHubTabCounts() {
         if (_binding == null) return
@@ -185,6 +432,9 @@ class MailFragment : Fragment() {
 
     private fun selectHubTab(alerts: Boolean) {
         showAlertsTab = alerts
+        if (alerts) {
+            adapter.clearSelection()
+        }
         ThemeManager.applySelectableTab(binding.hubTabMail, selected = !alerts)
         ThemeManager.applySelectableTab(binding.hubTabAlerts, selected = alerts)
         updateHubTabCounts()
@@ -200,6 +450,7 @@ class MailFragment : Fragment() {
         } else {
             "Search messages, faculty, subjects..."
         }
+        updateSelectionBar()
         refreshCurrentTab()
     }
 
@@ -223,6 +474,9 @@ class MailFragment : Fragment() {
     }
 
     private fun selectFolder(folder: MailFolder) {
+        if (activeFolder != folder) {
+            adapter.clearSelection()
+        }
         activeFolder = folder
         listOf(
             binding.tabInbox to MailFolder.INBOX,
@@ -232,6 +486,7 @@ class MailFragment : Fragment() {
         ).forEach { (tabView, f) ->
             ThemeManager.applySelectableTab(tabView, selected = f == folder)
         }
+        updateSelectionBar()
         refreshCurrentTab()
     }
 
@@ -255,6 +510,7 @@ class MailFragment : Fragment() {
         } else {
             val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
             adapter.submitList(items)
+            updateSelectionBar()
             binding.emptyMailState.configure(
                 badge = "CAMPUS MAIL",
                 title = "No messages here",
@@ -274,6 +530,7 @@ class MailFragment : Fragment() {
 
     companion object {
         private const val ARG_SHOW_ALERTS = "arg_show_alerts"
+        private const val ARG_SEARCH_OPEN = "arg_search_open"
 
         fun newInstance(showAlerts: Boolean = false) = MailFragment().apply {
             arguments = bundleOf(ARG_SHOW_ALERTS to showAlerts)

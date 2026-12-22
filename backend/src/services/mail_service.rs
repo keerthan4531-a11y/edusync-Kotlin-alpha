@@ -50,6 +50,7 @@ impl MailService {
             read_by_recipient: false,
             starred_by: Vec::new(),
             trashed_by: Vec::new(),
+            deleted_by: Vec::new(),
             created_at: now,
         };
 
@@ -98,6 +99,18 @@ impl MailService {
         trashed: bool,
     ) -> Result<(), AppError> {
         let found = MailRepo::toggle_trash(db, mail_id, user_id, trashed).await?;
+        if !found {
+            return Err(AppError::NotFound("Mail item not found".to_string()));
+        }
+        Ok(())
+    }
+
+    pub async fn delete_permanently(
+        db: &Database,
+        mail_id: &str,
+        user_id: &str,
+    ) -> Result<(), AppError> {
+        let found = MailRepo::delete_permanently_for_user(db, mail_id, user_id).await?;
         if !found {
             return Err(AppError::NotFound("Mail item not found".to_string()));
         }

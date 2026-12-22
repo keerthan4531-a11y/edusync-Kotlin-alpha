@@ -1,7 +1,7 @@
 use axum::{
     extract::{Path, State},
     response::Response,
-    routing::{get, post},
+    routing::{delete, get, post},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -32,6 +32,7 @@ pub fn router() -> Router<AppState> {
         .route("/api/mail/:mail_id/read", post(mark_read))
         .route("/api/mail/:mail_id/star", post(toggle_star))
         .route("/api/mail/:mail_id/trash", post(toggle_trash))
+        .route("/api/mail/:mail_id", delete(delete_mail))
 }
 
 async fn list_mail(
@@ -83,5 +84,16 @@ async fn toggle_trash(
     MailService::set_trash(&state.db, &mail_id, &auth_user.user_id, req.value).await?;
     Ok(ApiResponse::ok(OkMessage {
         message: "Updated trash",
+    }))
+}
+
+async fn delete_mail(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(mail_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    MailService::delete_permanently(&state.db, &mail_id, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Deleted permanently",
     }))
 }

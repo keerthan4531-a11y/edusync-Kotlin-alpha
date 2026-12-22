@@ -404,6 +404,10 @@ object EduSyncApiClient {
         executeAuthed("POST", "/api/mail/$mailId/trash", MiniJson.obj("value" to value)).map { }
     }
 
+    suspend fun deleteMailPermanently(mailId: String): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("DELETE", "/api/mail/$mailId", null).map { }
+    }
+
     suspend fun fetchNotifications(): Result<List<NotificationItem>> = withContext(Dispatchers.IO) {
         executeAuthed("GET", "/api/notifications", null).mapCatching { root ->
             root.arr("data").map { n ->

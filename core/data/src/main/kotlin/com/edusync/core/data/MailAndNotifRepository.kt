@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -112,6 +113,9 @@ object MailAndNotifRepository {
             val matchesQuery = q.isEmpty() ||
                 mail.subject.lowercase().contains(q) ||
                 mail.sender.name.lowercase().contains(q) ||
+                mail.sender.email.lowercase().contains(q) ||
+                mail.recipient.name.lowercase().contains(q) ||
+                mail.recipient.email.lowercase().contains(q) ||
                 mail.body.lowercase().contains(q)
             inFolder && matchesQuery
         }
@@ -137,6 +141,71 @@ object MailAndNotifRepository {
         if (EduSyncApiClient.hasToken()) {
             syncScope.launch { EduSyncApiClient.setMailStar(mailId, newStar) }
         }
+    }
+
+    fun setMailsStar(mailIds: Collection<String>, starred: Boolean) {
+        val targetSet = mailIds.filter { it.isNotBlank() }.toSet()
+        if (targetSet.isEmpty()) return
+        val changedIds = mutableListOf<String>()
+        _mails.value = _mails.value.map {
+            if (it.id in targetSet && it.isStarred != starred) {
+                changedIds += it.id
+                it.copy(isStarred = starred)
+            } else it
+        }
+        if (changedIds.isEmpty()) return
+        persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch {
+                changedIds.forEach { id -> EduSyncApiClient.setMailStar(id, starred) }
+            }
+        }
+    }
+
+    fun setMailsTrash(mailIds: Collection<String>, trashed: Boolean) {
+        val targetSet = mailIds.filter { it.isNotBlank() }.toSet()
+        if (targetSet.isEmpty()) return
+        val changedIds = mutableListOf<String>()
+        _mails.value = _mails.value.map {
+            if (it.id in targetSet && it.isTrash != trashed) {
+                changedIds += it.id
+                it.copy(isTrash = trashed)
+            } else it
+        }
+        if (changedIds.isEmpty()) return
+        persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch {
+                changedIds.forEach { id -> EduSyncApiClient.setMailTrash(id, trashed) }
+            }
+        }
+    }
+
+    suspend fun deleteMailsPermanentlyRemote(mailIds: Collection<String>): Result<Int> {
+        val uniqueIds = mailIds.filter { it.isNotBlank() }.distinct()
+        if (uniqueIds.isEmpty()) return Result.success(0)
+        if (!EduSyncApiClient.hasToken()) {
+            val idSet = uniqueIds.toSet()
+            _mails.value = _mails.value.filterNot { it.id in idSet }
+            persist()
+            return Result.success(uniqueIds.size)
+        }
+        val outcomes = coroutineScope {
+            uniqueIds.map { id ->
+                async { id to EduSyncApiClient.deleteMailPermanently(id) }
+            }.awaitAll()
+        }
+        val deletedIds = outcomes.filter { it.second.isSuccess }.map { it.first }.toSet()
+        if (deletedIds.isNotEmpty()) {
+            _mails.value = _mails.value.filterNot { it.id in deletedIds }
+            persist()
+        }
+        if (deletedIds.isEmpty()) {
+            val firstError = outcomes.firstNotNullOfOrNull { it.second.exceptionOrNull() }
+                ?: IllegalStateException("Could not delete message")
+            return Result.failure(firstError)
+        }
+        return Result.success(deletedIds.size)
     }
 
     fun toggleTrash(mailId: String) {

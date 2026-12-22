@@ -21,6 +21,8 @@ pub struct MailDoc {
     pub read_by_recipient: bool,
     pub starred_by: Vec<String>,
     pub trashed_by: Vec<String>,
+    #[serde(default)]
+    pub deleted_by: Vec<String>,
     pub created_at: DateTime<Utc>,
 }
 

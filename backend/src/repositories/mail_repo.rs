@@ -21,7 +21,10 @@ impl MailRepo {
             .limit(100)
             .build();
         let mut cursor = Self::collection(db)
-            .find(doc! { "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }] })
+            .find(doc! {
+                "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }],
+                "deleted_by": { "$ne": user_id }
+            })
             .with_options(opts)
             .await?;
         let mut items = Vec::new();
@@ -34,7 +37,7 @@ impl MailRepo {
     pub async fn mark_read(db: &Database, mail_id: &str, user_id: &str) -> Result<bool, AppError> {
         let res = Self::collection(db)
             .update_one(
-                doc! { "_id": mail_id, "recipient_id": user_id },
+                doc! { "_id": mail_id, "recipient_id": user_id, "deleted_by": { "$ne": user_id } },
                 doc! { "$set": { "read_by_recipient": true } },
             )
             .await?;
@@ -54,7 +57,11 @@ impl MailRepo {
         };
         let res = Self::collection(db)
             .update_one(
-                doc! { "_id": mail_id, "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }] },
+                doc! {
+                    "_id": mail_id,
+                    "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }],
+                    "deleted_by": { "$ne": user_id }
+                },
                 update,
             )
             .await?;
@@ -74,10 +81,53 @@ impl MailRepo {
         };
         let res = Self::collection(db)
             .update_one(
-                doc! { "_id": mail_id, "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }] },
+                doc! {
+                    "_id": mail_id,
+                    "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }],
+                    "deleted_by": { "$ne": user_id }
+                },
                 update,
             )
             .await?;
         Ok(res.matched_count > 0)
+    }
+
+    /// Marks the mail permanently deleted for `user_id` without affecting the other party.
+    /// Hard-deletes the document once both sender and recipient have permanently deleted it.
+    pub async fn delete_permanently_for_user(
+        db: &Database,
+        mail_id: &str,
+        user_id: &str,
+    ) -> Result<bool, AppError> {
+        let res = Self::collection(db)
+            .update_one(
+                doc! {
+                    "_id": mail_id,
+                    "$or": [{ "recipient_id": user_id }, { "sender_id": user_id }],
+                    "deleted_by": { "$ne": user_id }
+                },
+                doc! {
+                    "$addToSet": { "deleted_by": user_id },
+                    "$pull": { "starred_by": user_id, "trashed_by": user_id }
+                },
+            )
+            .await?;
+        if res.matched_count == 0 {
+            return Ok(false);
+        }
+
+        if let Some(mail) = Self::collection(db)
+            .find_one(doc! { "_id": mail_id })
+            .await?
+        {
+            let sender_deleted = mail.deleted_by.iter().any(|id| id == &mail.sender_id);
+            let recipient_deleted = mail.deleted_by.iter().any(|id| id == &mail.recipient_id);
+            if sender_deleted && recipient_deleted {
+                Self::collection(db)
+                    .delete_one(doc! { "_id": mail_id })
+                    .await?;
+            }
+        }
+        Ok(true)
     }
 }
