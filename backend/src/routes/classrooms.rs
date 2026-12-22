@@ -1,7 +1,7 @@
 use axum::{
     extract::{Path, State},
     response::Response,
-    routing::{get, post},
+    routing::{delete, get, patch, post},
     Json, Router,
 };
 use serde::{Deserialize, Serialize};
@@ -12,11 +12,13 @@ use crate::core::{
 };
 use crate::middleware::{auth_extractor::AuthUser, role_guard::FacultyOnly};
 use crate::models::classroom::{
-    AnnouncementDoc, AssignmentDoc, ClassroomDto, ClassroomInviteDoc, ClassroomMessageDoc,
-    CreateAnnouncementRequest, CreateAssignmentRequest, CreateClassroomRequest,
-    GradeSubmissionRequest, JoinClassroomRequest, SendClassroomMessageRequest, SubmissionDoc,
-    SubmitAssignmentRequest,
+    AnnouncementDoc, AssignmentDoc, ClassroomDto, ClassroomInviteDoc, ClassroomMaterialDoc,
+    ClassroomMessageDoc, ClassroomPersonDto, CreateAnnouncementRequest, CreateAssignmentRequest,
+    CreateClassroomRequest, GradeSubmissionRequest, JoinClassroomRequest, ReactAnnouncementRequest,
+    ReplyAnnouncementRequest, SendClassroomMessageRequest, SubmissionDoc, SubmitAssignmentRequest,
+    UpdateAnnouncementRequest, UpdateAssignmentRequest, UpdateClassroomRequest,
 };
+use crate::services::classroom_mgmt_service::ClassroomMgmtService;
 use crate::services::classroom_service::ClassroomService;
 use crate::state::AppState;
 
@@ -36,6 +38,17 @@ pub fn router() -> Router<AppState> {
         .route("/api/classrooms/join", post(join_by_code))
         .route("/api/classrooms/invites", get(list_invites))
         .route("/api/classrooms/invites/:invite_id/respond", post(respond_invite))
+        .route("/api/classrooms/:classroom_id/leave", post(leave_classroom))
+        .route("/api/classrooms/:classroom_id/people", get(list_people))
+        .route("/api/classrooms/:classroom_id/materials", get(list_member_materials))
+        .route(
+            "/api/classrooms/announcements/:announcement_id/react",
+            post(react_announcement),
+        )
+        .route(
+            "/api/classrooms/announcements/:announcement_id/reply",
+            post(reply_announcement),
+        )
         .route(
             "/api/classrooms/:classroom_id/messages",
             get(list_messages).post(send_message),
@@ -43,10 +56,33 @@ pub fn router() -> Router<AppState> {
         .route("/api/classrooms/announcements", get(student_announcements))
         .route("/api/classrooms/assignments", get(student_assignments))
         .route("/api/classrooms/submissions", get(student_submissions))
-        .route("/api/assignments/:assignment_id/submit", post(submit_assignment))
+        .route(
+            "/api/assignments/:assignment_id/submit",
+            post(submit_assignment),
+        )
+        .route(
+            "/api/assignments/:assignment_id/submission",
+            delete(unsubmit_assignment),
+        )
         .route(
             "/api/faculty/classrooms",
             get(faculty_classrooms).post(create_classroom),
+        )
+        .route(
+            "/api/faculty/classrooms/:classroom_id",
+            patch(update_classroom).delete(delete_classroom),
+        )
+        .route(
+            "/api/faculty/classrooms/:classroom_id/regenerate-code",
+            post(regenerate_code),
+        )
+        .route(
+            "/api/faculty/announcements/:announcement_id",
+            patch(update_announcement).delete(delete_announcement),
+        )
+        .route(
+            "/api/faculty/assignments/:assignment_id",
+            patch(update_assignment).delete(delete_assignment),
         )
         .route(
             "/api/faculty/classrooms/:classroom_id/announcements",
@@ -286,4 +322,170 @@ async fn grade_submission(
     )
     .await?;
     Ok(ApiResponse::ok(graded))
+}
+
+async fn leave_classroom(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    ClassroomMgmtService::leave_classroom(&state.db, &auth_user.user_id, &classroom_id).await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Left classroom",
+    }))
+}
+
+async fn list_people(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<Vec<ClassroomPersonDto>>, AppError> {
+    let items =
+        ClassroomMgmtService::list_people_for_member(&state.db, &auth_user.user_id, &classroom_id)
+            .await?;
+    Ok(ApiResponse::ok(items))
+}
+
+async fn list_member_materials(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<Vec<ClassroomMaterialDoc>>, AppError> {
+    let items = ClassroomMgmtService::list_materials_for_member(
+        &state.db,
+        &auth_user.user_id,
+        &classroom_id,
+    )
+    .await?;
+    Ok(ApiResponse::ok(items))
+}
+
+async fn react_announcement(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(announcement_id): Path<String>,
+    Json(req): Json<ReactAnnouncementRequest>,
+) -> Result<ApiResponse<AnnouncementDoc>, AppError> {
+    let ann = ClassroomMgmtService::toggle_reaction(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &announcement_id,
+        req,
+    )
+    .await?;
+    Ok(ApiResponse::ok(ann))
+}
+
+async fn reply_announcement(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(announcement_id): Path<String>,
+    Json(req): Json<ReplyAnnouncementRequest>,
+) -> Result<ApiResponse<AnnouncementDoc>, AppError> {
+    let ann = ClassroomMgmtService::reply_announcement(
+        &state.db,
+        &state.ws_hub,
+        &auth_user.user_id,
+        &announcement_id,
+        req,
+    )
+    .await?;
+    Ok(ApiResponse::ok(ann))
+}
+
+async fn unsubmit_assignment(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(assignment_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    ClassroomMgmtService::unsubmit_assignment(&state.db, &auth_user.user_id, &assignment_id)
+        .await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Submission withdrawn",
+    }))
+}
+
+async fn update_classroom(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(classroom_id): Path<String>,
+    Json(req): Json<UpdateClassroomRequest>,
+) -> Result<ApiResponse<ClassroomDto>, AppError> {
+    let updated =
+        ClassroomMgmtService::update_classroom(&state.db, &faculty.user_id, &classroom_id, req)
+            .await?;
+    Ok(ApiResponse::ok(updated))
+}
+
+async fn delete_classroom(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    ClassroomMgmtService::delete_classroom(&state.db, &faculty.user_id, &classroom_id).await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Classroom deleted",
+    }))
+}
+
+async fn regenerate_code(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<ClassroomDto>, AppError> {
+    let updated =
+        ClassroomMgmtService::regenerate_code(&state.db, &faculty.user_id, &classroom_id).await?;
+    Ok(ApiResponse::ok(updated))
+}
+
+async fn update_announcement(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(announcement_id): Path<String>,
+    Json(req): Json<UpdateAnnouncementRequest>,
+) -> Result<ApiResponse<AnnouncementDoc>, AppError> {
+    let updated = ClassroomMgmtService::update_announcement(
+        &state.db,
+        &faculty.user_id,
+        &announcement_id,
+        req,
+    )
+    .await?;
+    Ok(ApiResponse::ok(updated))
+}
+
+async fn delete_announcement(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(announcement_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    ClassroomMgmtService::delete_announcement(&state.db, &faculty.user_id, &announcement_id)
+        .await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Announcement deleted",
+    }))
+}
+
+async fn update_assignment(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(assignment_id): Path<String>,
+    Json(req): Json<UpdateAssignmentRequest>,
+) -> Result<ApiResponse<AssignmentDoc>, AppError> {
+    let updated =
+        ClassroomMgmtService::update_assignment(&state.db, &faculty.user_id, &assignment_id, req)
+            .await?;
+    Ok(ApiResponse::ok(updated))
+}
+
+async fn delete_assignment(
+    State(state): State<AppState>,
+    FacultyOnly(faculty): FacultyOnly,
+    Path(assignment_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    ClassroomMgmtService::delete_assignment(&state.db, &faculty.user_id, &assignment_id).await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Assignment deleted",
+    }))
 }

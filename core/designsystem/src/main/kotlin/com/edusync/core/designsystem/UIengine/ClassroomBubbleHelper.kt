@@ -65,11 +65,19 @@ object ClassroomBubbleHelper {
             gravity = Gravity.CENTER_VERTICAL
         }
         val whoLabel = if (isMine) "You" else senderName.ifBlank { senderRole }
+        val headerTextColor = when {
+            isMine -> android.graphics.Color.WHITE
+            isStaff -> accent
+            else -> accent
+        }
+        val bodyTextColor = if (isMine) android.graphics.Color.WHITE else onSurface
+        val metaTextColor = if (isMine) 0xD9E2E8F0.toInt() else secondary
+
         headerRow.addView(TextView(ctx).apply {
             text = whoLabel
             textSize = 11f
             setTypeface(typeface, Typeface.BOLD)
-            setTextColor(if (isStaff && !isMine) accent else if (isMine) onSurface else accent)
+            setTextColor(headerTextColor)
         })
         if (isStaff && !isMine) {
             headerRow.addView(TextView(ctx).apply {
@@ -92,7 +100,7 @@ object ClassroomBubbleHelper {
             text = content
             textSize = 13.5f
             setLineSpacing(0f, 1.15f)
-            setTextColor(onSurface)
+            setTextColor(bodyTextColor)
             setPadding(0, dp(2), 0, dp(2))
         })
 
@@ -107,7 +115,7 @@ object ClassroomBubbleHelper {
             bubble.addView(TextView(ctx).apply {
                 text = meta
                 textSize = 10f
-                setTextColor(secondary)
+                setTextColor(metaTextColor)
                 gravity = if (isMine) Gravity.END else Gravity.START
             })
         }

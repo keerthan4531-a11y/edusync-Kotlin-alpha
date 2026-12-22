@@ -1,11 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Dark Mode: High-contrast translucent accent bubble so light text is always crisp -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item>
         <shape android:shape="rectangle">
             <gradient
-                android:angle="270"
-                android:startColor="#FFFFFF"
-                android:endColor="#E2E8F0" />
+                android:angle="135"
+                android:startColor="#3B5B9A"
+                android:endColor="#233966" />
             <corners
                 android:topLeftRadius="18dp"
                 android:topRightRadius="18dp"
@@ -15,7 +16,7 @@
     </item>
     <item android:left="1dp" android:top="1dp" android:right="1dp" android:bottom="1dp">
         <shape android:shape="rectangle">
-            <stroke android:width="0.75dp" android:color="#80FFFFFF" />
+            <stroke android:width="0.9dp" android:color="#5593C5FD" />
             <corners
                 android:topLeftRadius="18dp"
                 android:topRightRadius="18dp"

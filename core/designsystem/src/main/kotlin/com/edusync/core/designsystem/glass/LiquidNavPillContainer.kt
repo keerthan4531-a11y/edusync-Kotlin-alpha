@@ -234,10 +234,14 @@ class LiquidNavPillContainer @JvmOverloads constructor(
         }
 
         val vPad = 1.5f * density
+        val minX = paddingLeft.toFloat()
+        val maxX = (width - paddingRight).toFloat().coerceAtLeast(minX)
+        val clampedLeft = (leftHolder.value + paddingLeft).coerceIn(minX, maxX)
+        val clampedRight = (rightHolder.value + paddingLeft).coerceIn(clampedLeft, maxX)
         pillRect.set(
-            leftHolder.value + paddingLeft,
+            clampedLeft,
             paddingTop + vPad,
-            rightHolder.value + paddingLeft,
+            clampedRight,
             height - paddingBottom - vPad
         )
         val radius = pillRect.height() / 2f

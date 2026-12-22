@@ -6,7 +6,11 @@ data class ClassroomItem(
     val code: String,
     val facultyName: String,
     val facultyEmail: String,
-    val studentCount: Int
+    val studentCount: Int,
+    val department: String = "",
+    val semester: String = "",
+    val assignmentCount: Int = 0,
+    val attendancePercent: Int? = null
 )
 
 data class PendingClassroomInvite(
@@ -23,7 +27,12 @@ data class AnnouncementItem(
     val id: String,
     val classroomId: String,
     val content: String,
-    val createdAt: String
+    val createdAt: String,
+    val authorName: String = "Faculty",
+    val pinned: Boolean = false,
+    val attachmentTag: String = "",
+    val reactions: List<AnnouncementReactionItem> = emptyList(),
+    val replies: List<AnnouncementReplyItem> = emptyList()
 )
 
 data class AssignmentSubmissionItem(

@@ -331,6 +331,27 @@ object ClassroomRepository {
         }
     }
 
+    fun replaceAnnouncement(updated: AnnouncementItem) {
+        _announcements.value = _announcements.value.map {
+            if (it.id == updated.id) updated else it
+        }
+        persist()
+    }
+
+    fun removeClassroomLocal(classroomId: String) {
+        _classrooms.value = _classrooms.value.filterNot { it.id == classroomId }
+        _announcements.value = _announcements.value.filterNot { it.classroomId == classroomId }
+        _assignments.value = _assignments.value.filterNot { it.classroomId == classroomId }
+        persist()
+    }
+
+    fun clearSubmissionLocal(assignmentId: String) {
+        _assignments.value = _assignments.value.map {
+            if (it.id == assignmentId) it.copy(submission = null) else it
+        }
+        persist()
+    }
+
     private fun persist() {
         saveStore?.let { save -> runCatching { save(serializeState()) } }
     }

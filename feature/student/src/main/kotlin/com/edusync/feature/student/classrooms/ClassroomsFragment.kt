@@ -236,10 +236,10 @@ class ClassroomsFragment : Fragment() {
                 .ifBlank { "ED" }
             cardBinding.tvFacultyAvatar.text = initials
 
-            val attPct = 88 + (position * 4) % 11
-            val taskCount = 1 + (position % 3)
-            val taskLabel = if (taskCount == 1) "Active Task" else "Active Tasks"
-            cardBinding.tvAttendancePill.text = "$attPct% Att."
+            val attPct = item.attendancePercent
+            val taskCount = item.assignmentCount
+            val taskLabel = if (taskCount == 1) "Assignment" else "Assignments"
+            cardBinding.tvAttendancePill.text = if (attPct != null) "$attPct% Att." else "No att. yet"
             cardBinding.tvDuePill.text = "$taskCount $taskLabel"
 
             val accentColor = ContextCompat.getColor(

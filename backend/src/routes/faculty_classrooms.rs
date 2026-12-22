@@ -12,8 +12,10 @@ use crate::core::{
 };
 use crate::middleware::role_guard::FacultyOnly;
 use crate::models::classroom::{
-    ClassroomMaterialDoc, ClassroomStudentDto, CreateMaterialRequest, InviteStudentRequest,
+    ClassroomInviteDoc, ClassroomMaterialDoc, ClassroomStudentDto, CreateMaterialRequest,
+    InviteStudentRequest,
 };
+use crate::services::classroom_mgmt_service::ClassroomMgmtService;
 use crate::services::classroom_service::ClassroomService;
 use crate::state::AppState;
 
@@ -39,6 +41,18 @@ pub fn router() -> Router<AppState> {
         .route(
             "/api/faculty/classrooms/:classroom_id/materials",
             get(list_materials).post(add_material),
+        )
+        .route(
+            "/api/faculty/materials/:material_id",
+            delete(delete_material),
+        )
+        .route(
+            "/api/faculty/classrooms/:classroom_id/invites",
+            get(list_invites),
+        )
+        .route(
+            "/api/faculty/invites/:invite_id",
+            delete(cancel_invite),
         )
 }
 
@@ -110,4 +124,37 @@ async fn add_material(
     )
     .await?;
     Ok(created(doc))
+}
+
+async fn delete_material(
+    State(state): State<AppState>,
+    FacultyOnly(user): FacultyOnly,
+    Path(material_id): Path<String>,
+) -> Result<ApiResponse<ActionMessage>, AppError> {
+    ClassroomMgmtService::delete_material(&state.db, &user.user_id, &material_id).await?;
+    Ok(ApiResponse::ok(ActionMessage {
+        message: "Material deleted".to_string(),
+    }))
+}
+
+async fn list_invites(
+    State(state): State<AppState>,
+    FacultyOnly(user): FacultyOnly,
+    Path(classroom_id): Path<String>,
+) -> Result<ApiResponse<Vec<ClassroomInviteDoc>>, AppError> {
+    let items =
+        ClassroomMgmtService::list_invites_for_faculty(&state.db, &user.user_id, &classroom_id)
+            .await?;
+    Ok(ApiResponse::ok(items))
+}
+
+async fn cancel_invite(
+    State(state): State<AppState>,
+    FacultyOnly(user): FacultyOnly,
+    Path(invite_id): Path<String>,
+) -> Result<ApiResponse<ActionMessage>, AppError> {
+    ClassroomMgmtService::cancel_invite(&state.db, &user.user_id, &invite_id).await?;
+    Ok(ApiResponse::ok(ActionMessage {
+        message: "Invite cancelled".to_string(),
+    }))
 }

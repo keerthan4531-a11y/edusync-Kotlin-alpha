@@ -11,6 +11,7 @@ use crate::models::classroom::{
 use crate::repositories::{
     assignment_repo::AssignmentRepo, classroom_repo::ClassroomRepo, user_repo::UserRepo,
 };
+use crate::services::classroom_mgmt_service::ClassroomMgmtService;
 use crate::services::classroom_social_service::{ClassroomEventNotice, ClassroomSocialService};
 use crate::services::gamification_service::GamificationService;
 use crate::services::notif_service::NotifService;
@@ -46,6 +47,20 @@ impl ClassroomService {
                 name: name.to_string(),
                 code,
                 subject: subject.to_string(),
+                department: req
+                    .department
+                    .clone()
+                    .filter(|d| !d.trim().is_empty())
+                    .unwrap_or_else(|| subject.to_string())
+                    .trim()
+                    .to_string(),
+                semester: req
+                    .semester
+                    .clone()
+                    .unwrap_or_default()
+                    .trim()
+                    .to_string(),
+                archived: false,
                 description: req.description.clone().unwrap_or_default().trim().to_string(),
                 faculty_id: faculty.id.clone(),
                 faculty_name: faculty.name.clone(),
@@ -74,7 +89,13 @@ impl ClassroomService {
         student_id: &str,
     ) -> Result<Vec<ClassroomDto>, AppError> {
         let list = ClassroomRepo::list_for_student(db, student_id).await?;
-        Ok(list.into_iter().map(ClassroomDto::from).collect())
+        let mut out = Vec::with_capacity(list.len());
+        for cls in list {
+            if !cls.archived {
+                out.push(ClassroomMgmtService::enrich_dto(db, cls, Some(student_id)).await);
+            }
+        }
+        Ok(out)
     }
 
     pub async fn list_for_faculty(
@@ -82,7 +103,11 @@ impl ClassroomService {
         faculty_id: &str,
     ) -> Result<Vec<ClassroomDto>, AppError> {
         let list = ClassroomRepo::list_for_faculty(db, faculty_id).await?;
-        Ok(list.into_iter().map(ClassroomDto::from).collect())
+        let mut out = Vec::with_capacity(list.len());
+        for cls in list {
+            out.push(ClassroomMgmtService::enrich_dto(db, cls, None).await);
+        }
+        Ok(out)
     }
 
     pub async fn join_by_code(
@@ -454,14 +479,19 @@ impl ClassroomService {
                 "Only the classroom faculty can grade this submission".to_string(),
             ));
         }
+        if !(0..=100).contains(&req.score) {
+            return Err(AppError::BadRequest(
+                "Grade must be between 0 and 100".to_string(),
+            ));
+        }
         let asg_opt = AssignmentRepo::find_assignment(db, &existing.assignment_id).await?;
-        let max_pts = asg_opt.as_ref().map(|a| a.max_points).unwrap_or(100);
+        let max_pts = 100;
         let was_graded = existing.status == "GRADED";
 
         let graded = AssignmentRepo::grade_submission(
             db,
             submission_id,
-            req.score.clamp(0, max_pts),
+            req.score,
             req.feedback.trim(),
         )
         .await?

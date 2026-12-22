@@ -36,7 +36,26 @@ data class FacultyClassroom(
     val code: String,
     val studentCount: Int,
     val assignmentCount: Int,
-    val description: String = ""
+    val description: String = "",
+    val department: String = subject,
+    val semester: String = "",
+    val archived: Boolean = false,
+    val pendingGradingCount: Int = 0,
+    val pendingInviteCount: Int = 0
+)
+
+data class AnnouncementReactionItem(
+    val emoji: String,
+    val userIds: List<String> = emptyList()
+)
+
+data class AnnouncementReplyItem(
+    val id: String,
+    val authorId: String,
+    val authorName: String,
+    val authorRole: String,
+    val content: String,
+    val createdAt: String
 )
 
 data class ClassroomAnnouncement(
@@ -44,7 +63,44 @@ data class ClassroomAnnouncement(
     val classroomId: String,
     val author: String,
     val message: String,
-    val timestamp: String
+    val timestamp: String,
+    val pinned: Boolean = false,
+    val attachmentTag: String = "",
+    val reactions: List<AnnouncementReactionItem> = emptyList(),
+    val replies: List<AnnouncementReplyItem> = emptyList()
+)
+
+data class ClassroomMaterialItem(
+    val id: String,
+    val classroomId: String,
+    val title: String,
+    val kind: String,
+    val urlOrContent: String,
+    val uploadedBy: String,
+    val createdAt: String
+)
+
+data class ClassroomPersonItem(
+    val id: String,
+    val name: String,
+    val role: String,
+    val department: String
+)
+
+data class HodClassroomItem(
+    val id: String,
+    val name: String,
+    val code: String,
+    val department: String,
+    val semester: String,
+    val archived: Boolean,
+    val facultyId: String,
+    val facultyName: String,
+    val facultyEmail: String,
+    val studentCount: Int,
+    val assignmentCount: Int,
+    val pendingGradingCount: Int,
+    val isDuplicateName: Boolean
 )
 
 data class ClassroomAssignment(

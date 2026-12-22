@@ -25,7 +25,6 @@ import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
-import kotlin.math.sign
 
 /**
  * Flagship iOS 26 `_UILiquidLensView` Droplet Physics Engine:
@@ -43,6 +42,8 @@ class NavLens @JvmOverloads constructor(
 
     private val density = resources.displayMetrics.density
     private val barClip = Path()
+    private val barClipInLens = Path()
+    private val barClipMatrix = android.graphics.Matrix()
     private val lensClip = Path()
     private val fallbackRect = RectF()
     private val fallbackFillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -77,14 +78,21 @@ class NavLens @JvmOverloads constructor(
         bar = barView
         cy = barView.height / 2f
 
-        // Soft rubber-banding near edges
-        val minCenter = tab.width * 0.48f
-        val maxCenter = (barView.width - tab.width * 0.48f).coerceAtLeast(minCenter)
-        val clampedX = when {
-            rawXInBar < minCenter -> minCenter - rubberBand(minCenter - rawXInBar, 14f * density)
-            rawXInBar > maxCenter -> maxCenter + rubberBand(rawXInBar - maxCenter, 14f * density)
-            else -> rawXInBar
-        }
+        val w = fit(tab, barView)
+        val h = layoutParams.height
+        val speedNorm = (abs(smoothedVelocityX) / 22f).coerceIn(0f, 1f)
+        val dragStretchX = 1f + (DRAG_STRETCH * speedNorm)
+        val dragSquashY = 1f - (DRAG_STRETCH * 0.24f * speedNorm)
+        val targetScaleX = if (!dragging) 1.0f else dragStretchX
+
+        // Clamp strictly inside the navigation capsule (accounting for velocity stretch width)
+        // so the hover pill never crosses outside the nav box or overlaps the AI orb.
+        val insetPx = BAR_INSET_DP * density
+        val maxHalfW = ((barView.width - 2f * insetPx) / 2f).coerceAtLeast(0f)
+        val halfLensW = min((w * targetScaleX) / 2f, maxHalfW)
+        val minCenter = insetPx + halfLensW
+        val maxCenter = (barView.width - insetPx - halfLensW).coerceAtLeast(minCenter)
+        val clampedX = rawXInBar.coerceIn(minCenter, maxCenter)
 
         if (!lastDragX.isNaN()) {
             val instantVx = (clampedX - lastDragX) / density
@@ -95,24 +103,18 @@ class NavLens @JvmOverloads constructor(
         lastDragX = clampedX
         cx = clampedX
 
-        val w = fit(tab)
-        val h = layoutParams.height
-        val speedNorm = (abs(smoothedVelocityX) / 22f).coerceIn(0f, 1f)
-        val dragStretchX = 1f + (DRAG_STRETCH * speedNorm)
-        val dragSquashY = 1f - (DRAG_STRETCH * 0.36f * speedNorm)
-
         if (!dragging) {
             dragging = true
             stop()
             clipTo(barView)
             if (visibility != VISIBLE) {
-                scaleX = (tab.width - 4f * density) / w
-                scaleY = tab.height.toFloat() / h
+                scaleX = (tab.width - 4f * density).coerceAtLeast(1f) / w
+                scaleY = (tab.height.toFloat() / h).coerceIn(0.6f, 1f)
             }
             magnify = MAGNIFY
             alpha = 1f
             visibility = VISIBLE
-            animate().scaleX(1.03f).scaleY(1.02f).setDuration(GROW_MS.toLong())
+            animate().scaleX(1f).scaleY(1f).setDuration(GROW_MS.toLong())
                 .setInterpolator(Motion.EMPHASIZED_DECELERATE).start()
         } else {
             animate().cancel()
@@ -121,9 +123,7 @@ class NavLens @JvmOverloads constructor(
             magnify = lerp(MAGNIFY, MAGNIFY + 0.04f, speedNorm)
         }
 
-        // Subtle horizontal drag lean on the parent capsule bar itself (iOS 26 magnetic inertia)
-        val barPull = sign(smoothedVelocityX) * speedNorm * 2.2f * density
-        barView.translationX = barView.translationX * 0.7f + barPull * 0.3f
+        barView.translationX = 0f
 
         place(barView, w, h)
         invalidate()
@@ -153,7 +153,7 @@ class NavLens @JvmOverloads constructor(
         val toX = centreInBar(to, barView)
         jiggle(barView, if (toX >= fromX) 1 else -1)
         cy = barView.height / 2f
-        val w = fit(to)
+        val w = fit(to, barView)
         val h = layoutParams.height
         val restX = ((to.width - 4f * density) / w).coerceIn(0.6f, 1f)
         val restY = (to.height.toFloat() / h).coerceIn(0.6f, 1f)
@@ -186,9 +186,17 @@ class NavLens @JvmOverloads constructor(
                     settled = true
                     onSettled()
                 }
-                cx = fromX + (toX - fromX) * glide.getInterpolation(travel)
-                scaleX = lerp(restX, 1f, presence) * (1f + STRETCH * spd)
-                scaleY = lerp(restY, 1f, presence) * (1f - (STRETCH * 0.34f) * spd)
+                val rawCx = fromX + (toX - fromX) * glide.getInterpolation(travel)
+                val nextScaleX = lerp(restX, 1f, presence) * (1f + STRETCH * spd)
+                val nextScaleY = lerp(restY, 1f, presence) * (1f - (STRETCH * 0.24f) * spd)
+                val insetPx = BAR_INSET_DP * density
+                val maxHalfW = ((barView.width - 2f * insetPx) / 2f).coerceAtLeast(0f)
+                val halfLensW = min((w * nextScaleX) / 2f, maxHalfW)
+                val minCenter = insetPx + halfLensW
+                val maxCenter = (barView.width - insetPx - halfLensW).coerceAtLeast(minCenter)
+                cx = rawCx.coerceIn(minCenter, maxCenter)
+                scaleX = nextScaleX
+                scaleY = nextScaleY
                 alpha = clamp(presence * 1.75f)
                 place(barView, w, h)
                 invalidate()
@@ -227,9 +235,14 @@ class NavLens @JvmOverloads constructor(
         animator = null
     }
 
-    private fun fit(tab: View): Int {
-        val w = (tab.width + GROW_W_DP * density).roundToInt().coerceAtLeast((54f * density).roundToInt())
-        val h = (tab.height + GROW_H_DP * density).roundToInt().coerceAtLeast((48f * density).roundToInt())
+    private fun fit(tab: View, barView: GlassView): Int {
+        val insetPx = (BAR_INSET_DP * density * 2f).roundToInt()
+        val maxW = (barView.width - insetPx).coerceAtLeast(tab.width)
+        val maxH = (barView.height - insetPx).coerceAtLeast((44f * density).roundToInt())
+        val w = (tab.width + GROW_W_DP * density).roundToInt()
+            .coerceIn((48f * density).roundToInt(), maxW)
+        val h = (tab.height + GROW_H_DP * density).roundToInt()
+            .coerceIn((44f * density).roundToInt(), maxH)
         val lp = layoutParams
         if (lp.width != w || lp.height != h) {
             lp.width = w
@@ -281,11 +294,31 @@ class NavLens @JvmOverloads constructor(
             ThemeManager.isLiquidGlass(context) &&
             AdaptiveUiEngine.capabilities(context).enableAgslRefraction
 
+        val saveCount = canvas.save()
+        clipCanvasToBar(canvas, barView)
         if (useLiveAgslLens) {
             drawLens(canvas, barView)
         } else {
             drawSculptedDroplet(canvas)
         }
+        canvas.restoreToCount(saveCount)
+    }
+
+    /**
+     * Hard-clips the droplet canvas to the navigation capsule's rounded-rect path mapped into
+     * this view's local coordinate space, guaranteeing zero bleed outside the nav box on every
+     * Android version and theme.
+     */
+    private fun clipCanvasToBar(canvas: Canvas, barView: GlassView) {
+        if (barView.width <= 0 || barView.height <= 0 || scaleX == 0f || scaleY == 0f) return
+        val halfW = width / 2f
+        val halfH = height / 2f
+        barClipMatrix.reset()
+        barClipMatrix.postTranslate(-cx, -cy)
+        barClipMatrix.postScale(barView.scaleX / scaleX, barView.scaleY / scaleY)
+        barClipMatrix.postTranslate(halfW, halfH)
+        barClip.transform(barClipMatrix, barClipInLens)
+        canvas.clipPath(barClipInLens)
     }
 
     /**
@@ -382,10 +415,11 @@ class NavLens @JvmOverloads constructor(
         private const val GLIDE_STIFFNESS = 920f
         private const val GLIDE_DAMPING = 0.78f
         private const val MAGNIFY = 1.14f
-        private const val GROW_W_DP = 16f
-        private const val GROW_H_DP = 10f
-        private const val STRETCH = 0.28f
-        private const val DRAG_STRETCH = 0.22f
+        private const val BAR_INSET_DP = 4f
+        private const val GROW_W_DP = 4f
+        private const val GROW_H_DP = 0f
+        private const val STRETCH = 0.22f
+        private const val DRAG_STRETCH = 0.16f
         private const val REFRACTION_DP = 18f
         private const val TINT = 0x14FFFFFF
 
@@ -400,14 +434,14 @@ class NavLens @JvmOverloads constructor(
             return x
         }
 
-        fun jiggle(bar: GlassView, dir: Int) {
+        fun jiggle(bar: GlassView, @Suppress("UNUSED_PARAMETER") dir: Int) {
             bar.animate().cancel()
             bar.pivotX = bar.width / 2f
             bar.pivotY = bar.height / 2f
             bar.animate()
-                .translationX(dir * 3.5f * bar.resources.displayMetrics.density)
-                .scaleX(1.02f)
-                .scaleY(0.98f)
+                .translationX(0f)
+                .scaleX(1.012f)
+                .scaleY(0.988f)
                 .setDuration(105L)
                 .setInterpolator(Motion.EMPHASIZED_DECELERATE)
                 .withEndAction {
@@ -420,10 +454,6 @@ class NavLens @JvmOverloads constructor(
                         .start()
                 }
                 .start()
-        }
-
-        private fun rubberBand(overshoot: Float, limit: Float): Float {
-            return (1f - (1f / ((overshoot * 0.55f / limit) + 1f))) * limit
         }
 
         private fun speed(spring: Motion.Spring, u: Float): Float {

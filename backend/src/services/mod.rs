@@ -6,6 +6,7 @@ pub mod attendance_service;
 pub mod audit_service;
 pub mod auth_service;
 pub mod certificate_service;
+pub mod classroom_mgmt_service;
 pub mod classroom_service;
 pub mod classroom_social_service;
 pub mod events_service;

@@ -14,6 +14,7 @@ pub mod feedback;
 pub mod forum;
 pub mod health;
 pub mod hod_approvals;
+pub mod hod_classrooms;
 pub mod hod_curriculum;
 pub mod hod_dashboard;
 pub mod hod_reports;
@@ -53,6 +54,7 @@ pub fn build_router() -> Router<AppState> {
         .merge(faculty_grading::router())
         .merge(hod_dashboard::router())
         .merge(hod_approvals::router())
+        .merge(hod_classrooms::router())
         .merge(hod_curriculum::router())
         .merge(hod_resources::router())
         .merge(hod_reports::router())

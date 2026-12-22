@@ -167,5 +167,18 @@ class GlassOptionPickerBottomSheet : BottomSheetDialogFragment() {
                 ARG_OPTIONS to ArrayList(options)
             )
         }
+
+        fun show(
+            fragmentManager: androidx.fragment.app.FragmentManager,
+            title: String,
+            options: List<String>,
+            subtitle: String = "",
+            @Suppress("UNUSED_PARAMETER") selectedIndex: Int = -1,
+            onSelected: (Int, String) -> Unit
+        ) {
+            newInstance(title = title, subtitle = subtitle, options = options).apply {
+                onOptionSelected = onSelected
+            }.show(fragmentManager, "glass_option_picker")
+        }
     }
 }

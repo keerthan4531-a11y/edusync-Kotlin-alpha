@@ -52,16 +52,31 @@ class CreateClassroomBottomSheet(
         UiSafeInsetsHelper.applySafeScrollPadding(binding.root, minTopPad = 0, minBottomPad = FacultyUiHelpers.dp(requireContext(), 24))
         binding.btnCreate.setOnClickListener {
             val name = binding.etClassName.text.toString().trim()
-            val subject = binding.etSubject.text.toString().trim()
+            val dept = binding.etSubject.text.toString().trim()
+            val semester = binding.etSemester.text.toString().trim()
             val desc = binding.etDescription.text.toString().trim()
-            if (name.isEmpty() || subject.isEmpty()) {
-                GlassToast.show(requireContext(), "Enter classroom name & subject")
+            if (name.isEmpty() || dept.isEmpty()) {
+                GlassToast.show(requireContext(), "Enter classroom name & department")
                 return@setOnClickListener
+            }
+            val duplicate = FacultyRepository.classrooms().any {
+                !it.archived &&
+                    it.name.equals(name, ignoreCase = true) &&
+                    it.semester.equals(semester, ignoreCase = true)
+            }
+            if (duplicate) {
+                GlassToast.show(requireContext(), "Note: a class with this name & semester already exists")
             }
             binding.btnCreate.isEnabled = false
             binding.btnCreate.text = "Creating..."
             viewLifecycleOwner.lifecycleScope.launch {
-                val res = FacultyRepository.createClassroomRemote(name, subject, desc)
+                val res = FacultyRepository.createClassroomRemote(
+                    name = name,
+                    subject = dept,
+                    description = desc,
+                    department = dept,
+                    semester = semester
+                )
                 if (!isAdded || _binding == null) return@launch
                 binding.btnCreate.isEnabled = true
                 binding.btnCreate.text = "Create Classroom"

@@ -128,14 +128,15 @@ class FacultySubmissionsFragment : Fragment() {
         }
 
         items.forEach { sub ->
-            val card = FacultyUiHelpers.createGlassCard(ctx).apply {
-                setOnClickListener { showGradeSheet(sub.id, sub.studentName, sub.grade, sub.feedback) }
-            }
+            val parsedAtt = AttachmentRemoteApi.parseAttachmentFromContent(sub.submissionContent)
+            val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(sub.submissionContent)
             val isGraded = sub.grade != null
+
+            val card = FacultyUiHelpers.createGlassCard(ctx)
             card.addView(
                 ClassroomBubbleHelper.createStatusBadge(
                     ctx,
-                    if (isGraded) "Graded • ${sub.grade}/100" else "Pending Review • Tap to grade ›",
+                    if (isGraded) "Graded • ${sub.grade}/100" else "Pending Review",
                     positive = isGraded,
                     pending = !isGraded
                 )
@@ -143,14 +144,12 @@ class FacultySubmissionsFragment : Fragment() {
             card.addView(FacultyUiHelpers.titleText(ctx, "${sub.studentName} — ${sub.assignmentTitle}", 14f))
             card.addView(FacultyUiHelpers.subtitleText(ctx, "${sub.classroomName}  •  ${sub.studentEmail}  •  ${sub.submittedAt}", 2))
 
-            val parsedAtt = AttachmentRemoteApi.parseAttachmentFromContent(sub.submissionContent)
-            val cleanNotes = AttachmentRemoteApi.stripAttachmentTag(sub.submissionContent)
             when (parsedAtt) {
                 is ParsedAttachment.RemoteFile -> {
                     val alreadyCached = AttachmentOpener.isCached(ctx, parsedAtt.fileId, parsedAtt.filename)
                     val openHandle = ActionLoadingHelper.createActionPill(
                         ctx = ctx,
-                        text = if (alreadyCached) "View: ${parsedAtt.filename}  ›" else "View: ${parsedAtt.filename}  ↓",
+                        text = if (alreadyCached) "View Submitted File: ${parsedAtt.filename}  ›" else "View Submitted File: ${parsedAtt.filename}  ↓",
                         primary = false,
                         accentSoft = true,
                         fillWidth = true
@@ -181,7 +180,7 @@ class FacultySubmissionsFragment : Fragment() {
                                     parsedAtt.filename,
                                     file.bytes
                                 )
-                                handle.setLabel("View: ${parsedAtt.filename}  ›")
+                                handle.setLabel("View Submitted File: ${parsedAtt.filename}  ›")
                                 if (saved != null) {
                                     AttachmentOpener.previewCachedFile(
                                         parentFragmentManager,
@@ -207,6 +206,7 @@ class FacultySubmissionsFragment : Fragment() {
                     }
                     (openHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 8)
                     card.addView(openHandle.container)
+                    card.setOnClickListener { openHandle.container.performClick() }
                 }
                 is ParsedAttachment.LegacyNameOnly -> {
                     card.addView(FacultyUiHelpers.subtitleText(ctx, "Legacy attachment (name only): ${parsedAtt.filename}", 4))
@@ -214,11 +214,36 @@ class FacultySubmissionsFragment : Fragment() {
                 null -> Unit
             }
             if (cleanNotes.isNotBlank()) {
-                card.addView(FacultyUiHelpers.subtitleText(ctx, "Work: ${cleanNotes.take(180)}", 6))
+                card.addView(android.widget.TextView(ctx).apply {
+                    text = cleanNotes
+                    textSize = 13f
+                    setTextColor(androidx.core.content.ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface))
+                    setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_neu_inset)
+                    setPadding(
+                        FacultyUiHelpers.dp(ctx, 12),
+                        FacultyUiHelpers.dp(ctx, 10),
+                        FacultyUiHelpers.dp(ctx, 12),
+                        FacultyUiHelpers.dp(ctx, 10)
+                    )
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply { topMargin = FacultyUiHelpers.dp(ctx, 8) }
+                })
             }
             if (sub.feedback.isNotEmpty()) {
                 card.addView(FacultyUiHelpers.subtitleText(ctx, "Feedback: ${sub.feedback}", 4))
             }
+            val gradeHandle = ActionLoadingHelper.createActionPill(
+                ctx = ctx,
+                text = if (isGraded) "Update Grade (${sub.grade}/100)" else "Grade Submission (0–100)",
+                primary = !isGraded,
+                fillWidth = true
+            ) {
+                showGradeSheet(sub.id, sub.studentName, sub.grade, sub.feedback)
+            }
+            (gradeHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = FacultyUiHelpers.dp(ctx, 10)
+            card.addView(gradeHandle.container)
             binding.listContainer.addView(card)
         }
         FacultyUiHelpers.applyLuxuryMaterial(binding.listContainer)

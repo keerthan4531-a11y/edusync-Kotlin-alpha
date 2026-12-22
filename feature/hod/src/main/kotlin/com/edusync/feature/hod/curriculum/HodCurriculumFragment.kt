@@ -1,5 +1,6 @@
 package com.edusync.feature.hod.curriculum
 
+import android.content.Intent
 import android.os.Bundle
 import android.text.InputType
 import android.view.LayoutInflater
@@ -10,9 +11,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.HodRepository
+import com.edusync.core.data.remote.ClassroomMgmtRemoteApi
+import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.model.HodCalendarEvent
+import com.edusync.core.model.HodClassroomItem
 import com.edusync.core.model.HodCourse
 import com.edusync.core.model.HodSyllabusTopic
 import com.edusync.feature.hod.common.HodUiHelpers
@@ -26,8 +31,9 @@ class HodCurriculumFragment : Fragment() {
     private var _binding: FragmentHodListBinding? = null
     private val binding get() = _binding!!
 
-    private var selectedTab: Int = 0 // 0=Courses, 1=Syllabus, 2=Calendar, 3=Assignments, 4=Structure
+    private var selectedTab: Int = 0 // 0=Courses, 1=Syllabus, 2=Calendar, 3=Assignments, 4=Structure, 5=Classrooms
     private var searchQuery: String = ""
+    private var hodClassrooms: List<HodClassroomItem> = emptyList()
 
     private data class CurriculumState(
         val courses: List<HodCourse>,
@@ -57,7 +63,11 @@ class HodCurriculumFragment : Fragment() {
         binding.btnAction.visibility = View.VISIBLE
         syncActionButton()
         binding.btnAction.setOnClickListener {
-            if (selectedTab == 2) showAddCalendarEventDialog() else showAddCourseDialog()
+            when (selectedTab) {
+                2 -> showAddCalendarEventDialog()
+                5 -> exportHodClassroomsCsv()
+                else -> showAddCourseDialog()
+            }
         }
 
         HodUiHelpers.bindHeaderSearch(
@@ -95,12 +105,13 @@ class HodCurriculumFragment : Fragment() {
     private fun renderTabs() {
         val ctx = requireContext()
         binding.filterContainer.removeAllViews()
-        listOf("Courses", "Syllabus", "Calendar", "Assignments", "Structure").forEachIndexed { idx, label ->
+        listOf("Courses", "Syllabus", "Calendar", "Assignments", "Structure", "Classrooms").forEachIndexed { idx, label ->
             binding.filterContainer.addView(
                 HodUiHelpers.createPill(ctx, label, selected = idx == selectedTab) {
                     selectedTab = idx
                     syncActionButton()
                     renderTabs()
+                    if (idx == 5) fetchHodClassrooms()
                     renderContent()
                 }
             )
@@ -108,7 +119,42 @@ class HodCurriculumFragment : Fragment() {
     }
 
     private fun syncActionButton() {
-        binding.btnAction.text = if (selectedTab == 2) "+ Add Event" else "+ Add Course"
+        binding.btnAction.text = when (selectedTab) {
+            2 -> "+ Add Event"
+            5 -> "Export CSV"
+            else -> "+ Add Course"
+        }
+    }
+
+    private fun fetchHodClassrooms() {
+        if (!EduSyncApiClient.hasToken()) return
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomMgmtRemoteApi.hodListClassrooms().onSuccess { list ->
+                hodClassrooms = list
+                if (_binding != null && selectedTab == 5) renderContent()
+            }.onFailure { err ->
+                if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Failed to load classrooms")
+            }
+        }
+    }
+
+    private fun exportHodClassroomsCsv() {
+        if (hodClassrooms.isEmpty()) {
+            GlassToast.show(requireContext(), "No classrooms to export")
+            return
+        }
+        val csv = buildString {
+            appendLine("Code,Name,Department,Semester,Faculty,Students,Assignments,Pending Grading,Archived,Duplicate Flag")
+            hodClassrooms.forEach { c ->
+                appendLine("\"${c.code}\",\"${c.name}\",\"${c.department}\",\"${c.semester}\",\"${c.facultyName}\",${c.studentCount},${c.assignmentCount},${c.pendingGradingCount},${c.archived},${c.isDuplicateName}")
+            }
+        }
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_SUBJECT, "Department Classrooms Report")
+            putExtra(Intent.EXTRA_TEXT, csv)
+        }
+        startActivity(Intent.createChooser(intent, "Export Classrooms CSV"))
     }
 
     private fun renderContent() {
@@ -248,6 +294,47 @@ class HodCurriculumFragment : Fragment() {
                     binding.listContainer.addView(card)
                 }
             }
+            5 -> {
+                val filtered = hodClassrooms.filter { c ->
+                    searchQuery.isEmpty() ||
+                        c.name.contains(searchQuery, ignoreCase = true) ||
+                        c.code.contains(searchQuery, ignoreCase = true) ||
+                        c.department.contains(searchQuery, ignoreCase = true) ||
+                        c.facultyName.contains(searchQuery, ignoreCase = true) ||
+                        c.semester.contains(searchQuery, ignoreCase = true)
+                }
+                isEmpty = filtered.isEmpty()
+                emptyBadge = "CLASSROOMS"
+                emptyTitle = "No Department Classrooms"
+                emptySub = if (!EduSyncApiClient.hasToken()) "Sign in as HOD to audit live classrooms." else "No classrooms match your search."
+                filtered.forEach { c ->
+                    val card = HodUiHelpers.createGlassCard(ctx).apply {
+                        setOnClickListener { showHodClassroomActions(c) }
+                    }
+                    val (badge, chipColor) = when {
+                        c.archived -> "ARCHIVED" to DesignR.color.mobile_color_on_surface_secondary
+                        c.isDuplicateName -> "DUPLICATE" to DesignR.color.color_danger_action
+                        c.studentCount == 0 -> "EMPTY" to DesignR.color.xp_gold
+                        else -> "ACTIVE" to DesignR.color.stage_3_color
+                    }
+                    card.addView(HodUiHelpers.statusChip(ctx, badge, chipColor))
+                    card.addView(HodUiHelpers.titleText(ctx, "${c.name}  (${c.code})", 15f))
+                    val deptSem = listOfNotNull(
+                        c.department.takeIf { it.isNotBlank() },
+                        c.semester.takeIf { it.isNotBlank() }
+                    ).joinToString("  •  ")
+                    if (deptSem.isNotBlank()) card.addView(HodUiHelpers.subtitleText(ctx, deptSem, 3))
+                    val stuLbl = if (c.studentCount == 1) "Student" else "Students"
+                    card.addView(
+                        HodUiHelpers.subtitleText(
+                            ctx,
+                            "Faculty: ${c.facultyName}  •  ${c.studentCount} $stuLbl  •  ${c.assignmentCount} Tasks  •  ${c.pendingGradingCount} Pending",
+                            4
+                        )
+                    )
+                    binding.listContainer.addView(card)
+                }
+            }
             else -> {
                 val years = HodUiLogic.buildStructureByYear(latestState.courses, searchQuery)
                 isEmpty = years.isEmpty()
@@ -299,6 +386,50 @@ class HodCurriculumFragment : Fragment() {
             }
         }
         HodUiHelpers.applyLuxuryMaterial(binding.listContainer)
+    }
+
+    private fun showHodClassroomActions(c: HodClassroomItem) {
+        val archiveLabel = if (c.archived) "Restore Class" else "Archive Class"
+        GlassOptionPickerBottomSheet.show(
+            fragmentManager = parentFragmentManager,
+            title = "${c.name} (${c.code})",
+            options = listOf("Reassign Faculty", archiveLabel),
+            selectedIndex = -1
+        ) { idx, _ ->
+            if (idx == 0) {
+                val facultyList = HodRepository.faculty()
+                if (facultyList.isEmpty()) {
+                    GlassToast.show(requireContext(), "No faculty directory loaded")
+                    return@show
+                }
+                GlassOptionPickerBottomSheet.show(
+                    fragmentManager = parentFragmentManager,
+                    title = "Select New Faculty",
+                    options = facultyList.map { "${it.name} (${it.email})" },
+                    selectedIndex = -1
+                ) { fIdx, _ ->
+                    val target = facultyList[fIdx]
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        ClassroomMgmtRemoteApi.hodReassignFaculty(c.id, target.id).onSuccess {
+                            fetchHodClassrooms()
+                            if (isAdded) GlassToast.show(requireContext(), "Reassigned to ${target.name}")
+                        }.onFailure { err ->
+                            if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Reassign failed")
+                        }
+                    }
+                }
+            } else {
+                val nextArchived = !c.archived
+                viewLifecycleOwner.lifecycleScope.launch {
+                    ClassroomMgmtRemoteApi.hodSetArchived(c.id, nextArchived).onSuccess {
+                        fetchHodClassrooms()
+                        if (isAdded) GlassToast.show(requireContext(), if (nextArchived) "Class archived" else "Class restored")
+                    }.onFailure { err ->
+                        if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Action failed")
+                    }
+                }
+            }
+        }
     }
 
     private fun showEditCourseDialog(course: HodCourse) {

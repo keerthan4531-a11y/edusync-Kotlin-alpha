@@ -283,12 +283,30 @@ object FacultyRepository {
     suspend fun createClassroomRemote(
         name: String,
         subject: String,
-        description: String
+        description: String,
+        department: String = subject,
+        semester: String = ""
     ): Result<FacultyClassroom> {
         if (!EduSyncApiClient.hasToken()) {
-            return Result.success(createClassroom(name, subject, description))
+            val local = createClassroom(name, subject, description).copy(
+                department = department.trim().ifBlank { subject.trim() },
+                semester = semester.trim()
+            )
+            synchronized(this) {
+                val idx = _classrooms.indexOfFirst { it.id == local.id }
+                if (idx >= 0) _classrooms[idx] = local
+                emitAll()
+                persist()
+            }
+            return Result.success(local)
         }
-        val res = FacultyRemoteApi.createClassroom(name, subject, description)
+        val res = com.edusync.core.data.remote.ClassroomMgmtRemoteApi.createClassroom(
+            name = name,
+            subject = subject,
+            department = department,
+            semester = semester,
+            description = description
+        )
         res.onSuccess { created ->
             synchronized(this) {
                 _classrooms.removeAll { it.id == created.id }
@@ -299,6 +317,59 @@ object FacultyRepository {
             syncFromBackend()
         }
         return res
+    }
+
+    @Synchronized
+    fun replaceClassroom(updated: FacultyClassroom) {
+        val idx = _classrooms.indexOfFirst { it.id == updated.id }
+        if (idx >= 0) _classrooms[idx] = updated else _classrooms.add(0, updated)
+        emitAll()
+        persist()
+    }
+
+    @Synchronized
+    fun removeClassroomLocal(classroomId: String) {
+        _classrooms.removeAll { it.id == classroomId }
+        _announcements.removeAll { it.classroomId == classroomId }
+        _assignments.removeAll { it.classroomId == classroomId }
+        _students.removeAll { it.classroomId == classroomId }
+        _submissions.removeAll { it.classroomId == classroomId }
+        emitAll()
+        persist()
+    }
+
+    @Synchronized
+    fun replaceAnnouncement(updated: ClassroomAnnouncement) {
+        val idx = _announcements.indexOfFirst { it.id == updated.id }
+        if (idx >= 0) _announcements[idx] = updated
+        emitAll()
+        persist()
+    }
+
+    @Synchronized
+    fun removeAnnouncementLocal(announcementId: String) {
+        _announcements.removeAll { it.id == announcementId }
+        emitAll()
+        persist()
+    }
+
+    @Synchronized
+    fun removeAssignmentLocal(assignmentId: String) {
+        _assignments.removeAll { it.id == assignmentId }
+        emitAll()
+        persist()
+    }
+
+    @Synchronized
+    fun removeStudentLocal(classroomId: String, studentId: String) {
+        _students.removeAll { it.classroomId == classroomId && it.id == studentId }
+        val idx = _classrooms.indexOfFirst { it.id == classroomId }
+        if (idx >= 0) {
+            val c = _classrooms[idx]
+            _classrooms[idx] = c.copy(studentCount = (c.studentCount - 1).coerceAtLeast(0))
+        }
+        emitAll()
+        persist()
     }
 
     suspend fun postAnnouncementRemote(
@@ -1058,10 +1129,10 @@ object FacultyRepository {
 
     internal fun serializeState(): String = buildString {
         _classrooms.forEach { c ->
-            appendLine(joinFields("CL", c.id, c.name, c.subject, c.code, c.studentCount, c.assignmentCount, c.description))
+            appendLine(joinFields("CL", c.id, c.name, c.subject, c.code, c.studentCount, c.assignmentCount, c.description, c.department, c.semester, c.archived, c.pendingGradingCount, c.pendingInviteCount))
         }
         _announcements.forEach { a ->
-            appendLine(joinFields("AN", a.id, a.classroomId, a.author, a.message, a.timestamp))
+            appendLine(joinFields("AN", a.id, a.classroomId, a.author, a.message, a.timestamp, a.pinned, a.attachmentTag))
         }
         _assignments.forEach { a ->
             appendLine(joinFields("AS", a.id, a.classroomId, a.title, a.dueDate, a.maxMarks, a.submissionCount))
@@ -1070,7 +1141,7 @@ object FacultyRepository {
             appendLine(joinFields("ST", s.id, s.classroomId, s.name, s.email, s.rollNumber, s.attendancePercent))
         }
         _submissions.forEach { s ->
-            appendLine(joinFields("SB", s.id, s.studentName, s.studentEmail, s.assignmentTitle, s.classroomId, s.classroomName, s.status, s.grade?.toString() ?: "", s.feedback, s.submittedAt))
+            appendLine(joinFields("SB", s.id, s.studentName, s.studentEmail, s.assignmentTitle, s.classroomId, s.classroomName, s.status, s.grade?.toString() ?: "", s.feedback, s.submittedAt, s.submissionContent))
         }
         _studentLeaves.forEach { l ->
             appendLine(joinFields("SL", l.id, l.studentName, l.rollNumber, l.classroomName, l.reason, l.dateRange, l.status.name, l.facultyRemark))
@@ -1117,11 +1188,23 @@ object FacultyRepository {
             runCatching {
                 val p = splitFields(line)
                 when (p.firstOrNull()) {
-                    "CL" -> if (p.size >= 8) cls += FacultyClassroom(p[1], p[2], p[3], p[4], p[5].toInt(), p[6].toInt(), p[7])
-                    "AN" -> if (p.size >= 6) ann += ClassroomAnnouncement(p[1], p[2], p[3], p[4], p[5])
+                    "CL" -> if (p.size >= 8) cls += FacultyClassroom(
+                        id = p[1], name = p[2], subject = p[3], code = p[4],
+                        studentCount = p[5].toInt(), assignmentCount = p[6].toInt(), description = p[7],
+                        department = p.getOrElse(8) { p[3] },
+                        semester = p.getOrElse(9) { "" },
+                        archived = p.getOrElse(10) { "false" }.toBoolean(),
+                        pendingGradingCount = p.getOrElse(11) { "0" }.toIntOrNull() ?: 0,
+                        pendingInviteCount = p.getOrElse(12) { "0" }.toIntOrNull() ?: 0
+                    )
+                    "AN" -> if (p.size >= 6) ann += ClassroomAnnouncement(
+                        id = p[1], classroomId = p[2], author = p[3], message = p[4], timestamp = p[5],
+                        pinned = p.getOrElse(6) { "false" }.toBoolean(),
+                        attachmentTag = p.getOrElse(7) { "" }
+                    )
                     "AS" -> if (p.size >= 7) asg += ClassroomAssignment(p[1], p[2], p[3], p[4], p[5].toInt(), p[6].toInt())
                     "ST" -> if (p.size >= 7) stu += ClassroomStudent(p[1], p[2], p[3], p[4], p[5], p[6].toInt())
-                    "SB" -> if (p.size >= 11) sub += FacultySubmission(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8].toIntOrNull(), p[9], p[10])
+                    "SB" -> if (p.size >= 11) sub += FacultySubmission(p[1], p[2], p[3], p[4], p[5], p[6], p[7], p[8].toIntOrNull(), p[9], p[10], p.getOrElse(11) { "" })
                     "SL" -> if (p.size >= 9) stl += StudentLeaveRequest(p[1], p[2], p[3], p[4], p[5], p[6], LeaveStatus.valueOf(p[7]), p[8])
                     "FL" -> if (p.size >= 8) fcl += FacultyLeaveApplication(p[1], FacultyLeaveType.valueOf(p[2]), p[3], p[4], p[5], p[6], LeaveStatus.valueOf(p[7]))
                     "SC" -> if (p.size >= 8) sch += FacultyScheduleSlot(p[1], p[2], p[3], p[4], p[5], p[6].toInt(), ScheduleSessionType.valueOf(p[7]))

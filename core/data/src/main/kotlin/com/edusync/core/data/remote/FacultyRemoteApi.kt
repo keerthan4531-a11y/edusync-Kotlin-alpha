@@ -34,17 +34,7 @@ object FacultyRemoteApi {
     suspend fun fetchFacultyClassrooms(): Result<List<FacultyClassroom>> =
         withContext(Dispatchers.IO) {
             EduSyncApiClient.executeAuthed("GET", "/api/faculty/classrooms", null).mapCatching { root ->
-                root.arr("data").map { c ->
-                    FacultyClassroom(
-                        id = c.str("id"),
-                        name = c.str("name"),
-                        subject = c.str("subject"),
-                        code = c.str("code"),
-                        studentCount = c.intVal("student_count"),
-                        assignmentCount = c.intVal("assignment_count"),
-                        description = c.str("description")
-                    )
-                }
+                root.arr("data").map { ClassroomMgmtRemoteApi.parseFacultyClassroom(it) }
             }
         }
 
@@ -150,7 +140,7 @@ object FacultyRemoteApi {
         score: Int,
         feedback: String
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        val body = MiniJson.obj("score" to score, "feedback" to feedback.trim())
+        val body = MiniJson.obj("score" to score.coerceIn(0, 100), "feedback" to feedback.trim())
         EduSyncApiClient.executeAuthed(
             "POST",
             "/api/faculty/submissions/$submissionId/grade",
@@ -239,15 +229,7 @@ object FacultyRemoteApi {
                 "/api/faculty/classrooms/$classroomId/announcements",
                 null
             ).mapCatching { root ->
-                root.arr("data").map { ann ->
-                    ClassroomAnnouncement(
-                        id = ann.str("_id").ifBlank { ann.str("id") },
-                        classroomId = ann.str("classroom_id").ifBlank { classroomId },
-                        author = ann.str("author_name").ifBlank { "Faculty" },
-                        message = ann.str("message"),
-                        timestamp = ann.str("created_at").take(16).replace("T", " ")
-                    )
-                }
+                root.arr("data").map { ClassroomMgmtRemoteApi.parseFacultyAnnouncement(it, classroomId) }
             }
         }
 

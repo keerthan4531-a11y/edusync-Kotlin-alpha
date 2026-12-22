@@ -353,6 +353,10 @@ impl ClassroomSocialService {
             author_id: faculty_id.to_string(),
             author_name: cls.faculty_name.clone(),
             message: msg.to_string(),
+            pinned: req.pinned.unwrap_or(false),
+            attachment_tag: req.attachment_tag.unwrap_or_default().trim().to_string(),
+            reactions: Vec::new(),
+            replies: Vec::new(),
             created_at: now_utc(),
         };
         ClassroomRepo::insert_announcement(db, &ann).await?;

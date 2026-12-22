@@ -262,10 +262,15 @@ object EduSyncApiClient {
         executeAuthed("GET", "/api/classrooms/announcements", null).mapCatching { root ->
             root.arr("data").map { m ->
                 AnnouncementItem(
-                    id = m.str("_id"),
+                    id = m.str("_id").ifBlank { m.str("id") },
                     classroomId = m.str("classroom_id"),
                     content = m.str("message"),
-                    createdAt = m.str("created_at").take(16).replace('T', ' ')
+                    createdAt = m.str("created_at").take(16).replace('T', ' '),
+                    authorName = m.str("author_name").ifBlank { "Faculty" },
+                    pinned = m.bool("pinned", false),
+                    attachmentTag = m.str("attachment_tag"),
+                    reactions = ClassroomMgmtRemoteApi.parseReactions(m),
+                    replies = ClassroomMgmtRemoteApi.parseReplies(m)
                 )
             }
         }
@@ -431,14 +436,22 @@ object EduSyncApiClient {
     internal fun authedPut(path: String, body: String): Result<Map<String, Any?>> =
         executeAuthed("PUT", path, body)
 
-    private fun parseClassroom(m: Map<String, Any?>): ClassroomItem = ClassroomItem(
-        id = m.str("_id").ifBlank { m.str("id") },
-        name = m.str("name"),
-        code = m.str("code"),
-        facultyName = m.str("faculty_name"),
-        facultyEmail = m.str("faculty_email"),
-        studentCount = m.intVal("student_count", 0)
-    )
+    private fun parseClassroom(m: Map<String, Any?>): ClassroomItem {
+        val rawAtt = m["attendance_percent"]
+        val attPct = if (rawAtt is Number) rawAtt.toInt() else null
+        return ClassroomItem(
+            id = m.str("_id").ifBlank { m.str("id") },
+            name = m.str("name"),
+            code = m.str("code"),
+            facultyName = m.str("faculty_name"),
+            facultyEmail = m.str("faculty_email"),
+            studentCount = m.intVal("student_count", 0),
+            department = m.str("department").ifBlank { m.str("subject") },
+            semester = m.str("semester"),
+            assignmentCount = m.intVal("assignment_count", 0),
+            attendancePercent = attPct
+        )
+    }
 
     private fun parseUserSession(u: Map<String, Any?>): UserSession {
         val role = when (u.str("role")) {
