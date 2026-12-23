@@ -522,6 +522,23 @@ class MainActivity : AppCompatActivity() {
                     .show(supportFragmentManager, "ai_stub_live")
             }
         }
+
+        supportFragmentManager.setFragmentResultListener(
+            "edusync_agent_navigate",
+            this
+        ) { _, bundle ->
+            val screen = bundle.getString("screen").orEmpty()
+            val session = SessionRepository.session.value ?: return@setFragmentResultListener
+            when (screen) {
+                "mail" -> openCampusMail()
+                "notifications" -> openNotifications()
+                "home" -> openTab(session, 0)
+                "stages" -> openTab(session, 1)
+                "classrooms" -> openTab(session, 2)
+                "profile" -> openTab(session, 3)
+                "settings" -> openTab(session, 3)
+            }
+        }
     }
 
     private fun updateTopMailUnreadDot() {

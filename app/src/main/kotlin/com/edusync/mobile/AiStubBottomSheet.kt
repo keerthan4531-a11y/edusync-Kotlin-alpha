@@ -47,6 +47,7 @@ import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.voice.EduSyncVoiceController
 import com.edusync.core.designsystem.voice.OpenAiFmTtsEngine
 import com.edusync.core.designsystem.voice.VoicePreferences
+import com.edusync.mobile.agent.EduSyncAiAgent
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.ApprovalPriority
@@ -244,9 +245,12 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 binding.chipPrompt3.setOnClickListener { sendPrompt("Analyze current P50 and P95 gateway latencies and error bottlenecks.") }
             }
             else -> {
-                binding.chipPrompt1.setOnClickListener { sendPrompt("Explain the Sliding Window technique with a clean example.") }
-                binding.chipPrompt2.setOnClickListener { sendPrompt("Give me 3 behavioral interview questions and strong answer tips.") }
-                binding.chipPrompt3.setOnClickListener { sendPrompt("Suggest a focused 5-day study sprint plan for DSA and system design.") }
+                binding.chipPrompt1.text = "Check Mail"
+                binding.chipPrompt2.text = "Accept Invite"
+                binding.chipPrompt3.text = "My Progress"
+                binding.chipPrompt1.setOnClickListener { sendPrompt("Check my mailbox for any new mail") }
+                binding.chipPrompt2.setOnClickListener { sendPrompt("Accept classroom request") }
+                binding.chipPrompt3.setOnClickListener { sendPrompt("Check my xp and streak") }
             }
         }
 
@@ -509,6 +513,8 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         binding.etAiPrompt.text?.clear()
 
         val promptWithAttachments = buildString {
+            appendLine(EduSyncAiAgent.buildLiveContextSnapshot())
+            appendLine()
             when (role) {
                 UserRole.HOD -> {
                     appendLine(hodDepartmentSnapshot())
@@ -564,6 +570,53 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
 
         viewLifecycleOwner.lifecycleScope.launch {
             try {
+                // First try autonomous in-app Agent actions (Mail check/reply, Classroom invites, Alerts, Voice, Navigation)
+                val agentResult = EduSyncAiAgent.tryExecute(
+                    context = requireContext(),
+                    rawPrompt = prompt,
+                    onNavigate = { screen ->
+                        parentFragmentManager.setFragmentResult(
+                            "edusync_agent_navigate",
+                            Bundle().apply { putString("screen", screen) }
+                        )
+                        dismissAllowingStateLoss()
+                    }
+                )
+                if (agentResult != null) {
+                    aiEntry.text = agentResult.replyText
+                    aiEntry.modelLabel = agentResult.badgeLabel
+                    if (_binding != null && isAdded) {
+                        onFirstChatSuccess()
+                        binding.btnLiveVoicePicker.text = "${VoicePreferences.getSelectedVoice(requireContext())} ▾"
+                        val shouldSpeak = isLiveVoiceMode ||
+                            (lastTurnWasVoice && VoicePreferences.isAutoSpeakEnabled(requireContext()))
+                        lastTurnWasVoice = false
+                        if (shouldSpeak) {
+                            EduSyncVoiceController.speak(
+                                context = requireContext(),
+                                text = agentResult.spokenSummary,
+                                onStatusChanged = { st ->
+                                    if (_binding != null && isAdded) {
+                                        binding.tvLiveVoiceState.text = st
+                                        binding.tvAiSubtitle.text = st
+                                    }
+                                },
+                                onFinished = {
+                                    if (_binding != null && isAdded) {
+                                        binding.tvAiSubtitle.text = "INIXA Live Agent"
+                                        if (isLiveVoiceMode && !isSending) {
+                                            startListeningInLiveMode()
+                                        }
+                                    }
+                                }
+                            )
+                        } else {
+                            binding.tvAiSubtitle.text = "INIXA Live Agent"
+                        }
+                    }
+                    return@launch
+                }
+
                 val res = AiServiceLocator.gateway.generateStream(
                     AiRequest(
                         stage = stage,
