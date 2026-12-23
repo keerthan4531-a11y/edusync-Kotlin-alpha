@@ -1,14 +1,21 @@
 package com.edusync.mobile
 
+import android.Manifest
+import android.animation.ObjectAnimator
+import android.animation.PropertyValuesHolder
+import android.animation.ValueAnimator
 import android.app.Activity
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.ColorDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.provider.OpenableColumns
+import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
 import android.transition.AutoTransition
 import android.transition.TransitionManager
 import android.view.Gravity
@@ -36,6 +43,8 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.designsystem.voice.EduSyncVoiceController
+import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.ApprovalPriority
@@ -71,7 +80,22 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
     private var isExpandedChat = false
     private var hasSuccessfulChat = false
     private var isSending = false
+    private var isLiveVoiceMode = false
+    private var lastTurnWasVoice = false
     private var activeReplyTextView: TextView? = null
+    private var speechRecognizer: SpeechRecognizer? = null
+    private var pulseAnimator: ObjectAnimator? = null
+
+    private val recordAudioPermissionLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { granted ->
+        if (granted && _binding != null) {
+            startLiveVoiceLoop()
+        } else if (_binding != null) {
+            GlassToast.show(requireContext(), "Using system mic fallback")
+            launchVoiceInput()
+        }
+    }
 
     private val speechLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -87,6 +111,7 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 binding.etAiPrompt.setText(combined)
                 binding.etAiPrompt.setSelection(combined.length)
                 if (!isSending) {
+                    lastTurnWasVoice = true
                     submitInput()
                 }
             }
@@ -143,6 +168,21 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
 
         binding.btnCloseAi.setOnClickListener { dismiss() }
         binding.btnBackAi.setOnClickListener { dismiss() }
+        binding.btnLiveVoiceMode.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            toggleLiveVoiceMode()
+        }
+        binding.btnLiveVoiceStop.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            if (EduSyncVoiceController.isSpeaking.value) {
+                EduSyncVoiceController.stop()
+                if (isLiveVoiceMode) {
+                    startListeningInLiveMode()
+                }
+            } else {
+                stopLiveVoiceMode()
+            }
+        }
 
         when (SessionRepository.session.value?.role) {
             UserRole.HOD -> {
@@ -504,7 +544,34 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 aiEntry.modelLabel = res.modelLabel
                 if (_binding != null && isAdded) {
                     onFirstChatSuccess()
-                    binding.tvAiSubtitle.text = "Live Multi-Tier Co-Pilot"
+                    val shouldSpeak = isLiveVoiceMode ||
+                        (lastTurnWasVoice && VoicePreferences.isAutoSpeakEnabled(requireContext()))
+                    lastTurnWasVoice = false
+                    if (shouldSpeak) {
+                        val ctx = requireContext()
+                        binding.tvAiSubtitle.text = "Speaking..."
+                        binding.tvLiveVoiceState.text = "Speaking..."
+                        EduSyncVoiceController.speak(
+                            context = ctx,
+                            text = res.message,
+                            onStatusChanged = { st ->
+                                if (_binding != null && isAdded) {
+                                    binding.tvLiveVoiceState.text = st
+                                    binding.tvAiSubtitle.text = st
+                                }
+                            },
+                            onFinished = {
+                                if (_binding != null && isAdded) {
+                                    binding.tvAiSubtitle.text = "Live Multi-Tier Co-Pilot"
+                                    if (isLiveVoiceMode && !isSending) {
+                                        startListeningInLiveMode()
+                                    }
+                                }
+                            }
+                        )
+                    } else {
+                        binding.tvAiSubtitle.text = "Live Multi-Tier Co-Pilot"
+                    }
                 }
             } catch (e: Exception) {
                 aiEntry.text = "AI gateway is unavailable right now (${e.message ?: "unknown error"})."
@@ -742,20 +809,57 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
             bubble.addView(messageTv)
 
             val label = msg.modelLabel
-            if (!msg.isUser && !label.isNullOrBlank()) {
-                bubble.addView(TextView(ctx).apply {
-                    text = label
-                    textSize = 10f
-                    setTextColor(
-                        ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
-                    )
+            if (!msg.isUser && msg.text != "Thinking...") {
+                val footerRow = LinearLayout(ctx).apply {
+                    orientation = LinearLayout.HORIZONTAL
+                    gravity = Gravity.CENTER_VERTICAL
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
                         LinearLayout.LayoutParams.WRAP_CONTENT
                     ).apply {
-                        topMargin = dp(6)
+                        topMargin = dp(8)
                     }
-                })
+                }
+                val speakBtn = TextView(ctx).apply {
+                    text = "Speak"
+                    textSize = 10.5f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(accent)
+                    setBackgroundResource(DesignR.drawable.bg_accent_soft_pill)
+                    setPadding(dp(10), dp(4), dp(10), dp(4))
+                    isClickable = true
+                    isFocusable = true
+                    setOnClickListener {
+                        val bCtx = context ?: return@setOnClickListener
+                        if (EduSyncVoiceController.isSpeaking.value) {
+                            EduSyncVoiceController.stop()
+                            text = "Speak"
+                        } else {
+                            text = "Stop"
+                            EduSyncVoiceController.speak(
+                                context = bCtx,
+                                text = msg.text,
+                                onFinished = {
+                                    if (_binding != null && isAdded) {
+                                        text = "Speak"
+                                    }
+                                }
+                            )
+                        }
+                    }
+                }
+                footerRow.addView(speakBtn)
+                if (!label.isNullOrBlank()) {
+                    footerRow.addView(TextView(ctx).apply {
+                        text = label
+                        textSize = 10f
+                        setTextColor(
+                            ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+                        )
+                        setPadding(dp(8), 0, 0, 0)
+                    })
+                }
+                bubble.addView(footerRow)
             }
 
             row.addView(bubble)
@@ -785,10 +889,152 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         }
     }
 
+    private fun toggleLiveVoiceMode() {
+        if (isLiveVoiceMode) {
+            stopLiveVoiceMode()
+            return
+        }
+        val ctx = context ?: return
+        val granted = ContextCompat.checkSelfPermission(
+            ctx,
+            Manifest.permission.RECORD_AUDIO
+        ) == PackageManager.PERMISSION_GRANTED
+        if (granted) {
+            startLiveVoiceLoop()
+        } else {
+            recordAudioPermissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
+        }
+    }
+
+    private fun startLiveVoiceLoop() {
+        if (_binding == null || !isAdded) return
+        isLiveVoiceMode = true
+        lastTurnWasVoice = true
+        binding.btnLiveVoiceMode.text = "End Live"
+        binding.liveVoiceBar.visibility = View.VISIBLE
+        binding.tvLiveVoiceState.text = "Listening..."
+        binding.tvLiveVoiceHint.text = "Voice: ${VoicePreferences.getSelectedVoice(requireContext())} • Tap Stop to interrupt"
+        startOrbPulse()
+        startListeningInLiveMode()
+    }
+
+    private fun stopLiveVoiceMode() {
+        isLiveVoiceMode = false
+        stopOrbPulse()
+        try {
+            speechRecognizer?.cancel()
+            speechRecognizer?.destroy()
+        } catch (_: Throwable) {
+            // Safe cleanup
+        }
+        speechRecognizer = null
+        EduSyncVoiceController.stop()
+        if (_binding != null) {
+            binding.btnLiveVoiceMode.text = "Live"
+            binding.liveVoiceBar.visibility = View.GONE
+            binding.tvAiSubtitle.text = "Live Multi-Tier Co-Pilot"
+        }
+    }
+
+    private fun startListeningInLiveMode() {
+        val ctx = context ?: return
+        if (!isLiveVoiceMode || !isAdded) return
+        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+            stopLiveVoiceMode()
+            launchVoiceInput()
+            return
+        }
+        binding.tvLiveVoiceState.text = "Listening..."
+        binding.tvAiSubtitle.text = "Listening..."
+
+        try {
+            speechRecognizer?.destroy()
+            val sr = SpeechRecognizer.createSpeechRecognizer(ctx)
+            speechRecognizer = sr
+            sr.setRecognitionListener(object : RecognitionListener {
+                override fun onReadyForSpeech(params: Bundle?) {
+                    if (_binding != null && isLiveVoiceMode) {
+                        binding.tvLiveVoiceState.text = "Listening..."
+                    }
+                }
+                override fun onBeginningOfSpeech() {
+                    if (_binding != null && isLiveVoiceMode) {
+                        binding.tvLiveVoiceState.text = "Hearing you..."
+                    }
+                }
+                override fun onRmsChanged(rmsdB: Float) = Unit
+                override fun onBufferReceived(buffer: ByteArray?) = Unit
+                override fun onEndOfSpeech() {
+                    if (_binding != null && isLiveVoiceMode) {
+                        binding.tvLiveVoiceState.text = "Processing..."
+                    }
+                }
+                override fun onError(error: Int) {
+                    if (_binding != null && isLiveVoiceMode && !isSending && !EduSyncVoiceController.isSpeaking.value) {
+                        binding.tvLiveVoiceState.text = "Tap Stop to exit • Listening..."
+                        binding.liveVoiceBar.postDelayed({
+                            if (isLiveVoiceMode && !isSending && !EduSyncVoiceController.isSpeaking.value && _binding != null) {
+                                startListeningInLiveMode()
+                            }
+                        }, 600L)
+                    }
+                }
+                override fun onResults(results: Bundle?) {
+                    val spoken = results
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                    if (!spoken.isNullOrEmpty() && _binding != null && isLiveVoiceMode) {
+                        lastTurnWasVoice = true
+                        binding.etAiPrompt.setText(spoken)
+                        if (!isSending) {
+                            submitInput()
+                        }
+                    } else if (isLiveVoiceMode && !isSending) {
+                        startListeningInLiveMode()
+                    }
+                }
+                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onEvent(eventType: Int, params: Bundle?) = Unit
+            })
+            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, VoicePreferences.getLanguageSetting(ctx))
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
+            }
+            sr.startListening(intent)
+        } catch (_: Throwable) {
+            stopLiveVoiceMode()
+            launchVoiceInput()
+        }
+    }
+
+    private fun startOrbPulse() {
+        stopOrbPulse()
+        val ring = _binding?.liveVoicePulseRing ?: return
+        pulseAnimator = ObjectAnimator.ofPropertyValuesHolder(
+            ring,
+            PropertyValuesHolder.ofFloat(View.SCALE_X, 0.9f, 1.32f),
+            PropertyValuesHolder.ofFloat(View.SCALE_Y, 0.9f, 1.32f),
+            PropertyValuesHolder.ofFloat(View.ALPHA, 0.85f, 0.2f)
+        ).apply {
+            duration = 1100L
+            repeatCount = ValueAnimator.INFINITE
+            repeatMode = ValueAnimator.REVERSE
+            start()
+        }
+    }
+
+    private fun stopOrbPulse() {
+        pulseAnimator?.cancel()
+        pulseAnimator = null
+    }
+
     private fun dp(value: Int): Int =
         (value * resources.displayMetrics.density).toInt()
 
     override fun onDestroyView() {
+        stopLiveVoiceMode()
         _binding?.btnAttach?.animate()?.cancel()
         activeReplyTextView = null
         isSending = false

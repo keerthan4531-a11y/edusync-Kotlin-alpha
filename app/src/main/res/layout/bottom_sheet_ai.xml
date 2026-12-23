@@ -81,6 +81,23 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/btnLiveVoiceMode"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Live"
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btnCloseAi"
             android:layout_width="34dp"
             android:layout_height="34dp"
@@ -92,6 +109,80 @@
             android:text="×"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="18sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Gemini Live-Style Voice Companion Bar -->
+    <LinearLayout
+        android:id="@+id/liveVoiceBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="12dp"
+        android:background="@drawable/bg_glass_card"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:visibility="gone">
+
+        <FrameLayout
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_marginEnd="12dp">
+
+            <View
+                android:id="@+id/liveVoicePulseRing"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@drawable/bg_accent_soft_pill" />
+
+            <View
+                android:id="@+id/liveVoiceCoreOrb"
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_primary_pill" />
+        </FrameLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvLiveVoiceState"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Listening..."
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvLiveVoiceHint"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Speak naturally in English, Tanglish or Tamil"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="11sp" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnLiveVoiceStop"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Stop"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
     </LinearLayout>
 
