@@ -296,7 +296,8 @@
                     android:text="Approve All"
                     android:textColor="@color/mobile_color_on_inverse_surface"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
 
                 <TextView
                     android:id="@+id/btnOpenApprovals"
@@ -346,7 +347,8 @@
                     android:text="New Report"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="12sp"
-                    android:textStyle="bold" />
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
         </HorizontalScrollView>
 

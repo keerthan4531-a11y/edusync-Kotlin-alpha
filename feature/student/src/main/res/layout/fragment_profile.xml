@@ -290,7 +290,8 @@
                 android:text="Alerts"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/btnOpenLearningPath"
@@ -307,7 +308,8 @@
                 android:text="My Path"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="13sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
 
         <!-- Section: Appearance & Preferences (Apple Account Grouped Rows) -->
@@ -485,7 +487,8 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
-                android:paddingVertical="14dp">
+                android:paddingVertical="14dp"
+                android:visibility="gone">
 
                 <ImageView
                     android:layout_width="20dp"
@@ -532,7 +535,8 @@
             <View
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
+                android:background="@color/mobile_color_divider"
+                android:visibility="gone" />
 
             <LinearLayout
                 android:id="@+id/btnOpenSettings"

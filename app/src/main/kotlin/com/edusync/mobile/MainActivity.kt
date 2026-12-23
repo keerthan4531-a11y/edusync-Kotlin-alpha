@@ -539,8 +539,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateTopMailUnreadDot() {
-        val hasUnread = MailAndNotifRepository.notifications.value.any { it.isNew } ||
-            MailAndNotifRepository.mails.value.any { !it.isTrash && !it.isSentByMe && !it.isRead }
+        val hasUnread = MailAndNotifRepository.mails.value.any { !it.isTrash && !it.isSentByMe && !it.isRead }
         binding.dotTopMailUnread.visibility = if (hasUnread) View.VISIBLE else View.GONE
     }
 
@@ -556,8 +555,8 @@ class MainActivity : AppCompatActivity() {
         if (SessionRepository.session.value == null) return
         setBottomDockHidden(hidden = false, animate = true)
         commitFluidPage(
-            fragment = MailFragment.newInstance(showAlerts = true),
-            addToBackStackName = "alerts"
+            fragment = NotificationsFragment(),
+            addToBackStackName = "notifications"
         )
     }
 

@@ -218,9 +218,10 @@
                 android:layout_height="1dp"
                 android:layout_marginStart="68dp"
                 android:layout_marginEnd="16dp"
-                android:background="@color/mobile_color_divider" />
+                android:background="@color/mobile_color_divider"
+                android:visibility="gone" />
 
-            <!-- Edit Profile -->
+            <!-- Edit Profile hidden (already on Profile screen) -->
             <LinearLayout
                 android:id="@+id/rowSettingsAccount"
                 android:layout_width="match_parent"
@@ -231,7 +232,8 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingHorizontal="16dp"
-                android:paddingVertical="14dp">
+                android:paddingVertical="14dp"
+                android:visibility="gone">
 
                 <FrameLayout
                     android:layout_width="38dp"
