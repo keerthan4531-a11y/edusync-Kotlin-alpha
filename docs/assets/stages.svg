@@ -1,0 +1,78 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 185" width="100%" height="185" role="img" aria-label="EduSync 4-Stage Learning Journey">
+  <defs>
+    <linearGradient id="stBg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060A17" />
+      <stop offset="100%" stop-color="#0B132B" />
+    </linearGradient>
+    <linearGradient id="trackGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8" />
+      <stop offset="35%" stop-color="#818CF8" />
+      <stop offset="70%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#F59E0B" />
+    </linearGradient>
+    <filter id="stGlow" x="-40%" y="-40%" width="180%" height="180%">
+      <feGaussianBlur stdDeviation="4" result="blur" />
+      <feMerge>
+        <feMergeNode in="blur" />
+        <feMergeNode in="SourceGraphic" />
+      </feMerge>
+    </filter>
+  </defs>
+
+  <rect x="2" y="2" width="1196" height="181" rx="20" fill="url(#stBg)" stroke="#334155" stroke-opacity="0.55" stroke-width="1.5" />
+
+  <!-- Progress Track -->
+  <line x1="150" y1="64" x2="1050" y2="64" stroke="#1E293B" stroke-width="6" stroke-linecap="round" />
+  <line x1="150" y1="64" x2="1050" y2="64" stroke="url(#trackGrad)" stroke-width="4" stroke-linecap="round" stroke-dasharray="14 8">
+    <animate attributeName="stroke-dashoffset" from="44" to="0" dur="1.8s" repeatCount="indefinite" />
+  </line>
+
+  <!-- Stage 1 -->
+  <g transform="translate(150, 64)">
+    <circle r="24" fill="#0F172A" stroke="#38BDF8" stroke-width="2.5" filter="url(#stGlow)">
+      <animate attributeName="r" values="23;26;23" dur="3.2s" repeatCount="indefinite" />
+    </circle>
+    <text y="6" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="15" font-weight="800" fill="#38BDF8">01</text>
+    <text y="52" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#E2E8F0">Communication</text>
+    <text y="72" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#94A3B8">Reading • Writing • Vocab SRS</text>
+    <text y="90" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#38BDF8">AI Speaking &amp; Image Gen</text>
+  </g>
+
+  <!-- Stage 2 -->
+  <g transform="translate(450, 64)">
+    <circle r="24" fill="#0F172A" stroke="#818CF8" stroke-width="2.5" filter="url(#stGlow)">
+      <animate attributeName="r" values="23;26;23" dur="3.2s" begin="0.8s" repeatCount="indefinite" />
+    </circle>
+    <text y="6" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="15" font-weight="800" fill="#818CF8">02</text>
+    <text y="52" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#E2E8F0">Coding Arena</text>
+    <text y="72" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#94A3B8">Piston Runner • Bug Hunter</text>
+    <text y="90" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#A5B4FC">Quests • Boss Battles</text>
+  </g>
+
+  <!-- Stage 3 -->
+  <g transform="translate(750, 64)">
+    <circle r="24" fill="#0F172A" stroke="#34D399" stroke-width="2.5" filter="url(#stGlow)">
+      <animate attributeName="r" values="23;26;23" dur="3.2s" begin="1.6s" repeatCount="indefinite" />
+    </circle>
+    <text y="6" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="15" font-weight="800" fill="#34D399">03</text>
+    <text y="52" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#E2E8F0">Real Projects</text>
+    <text y="72" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#94A3B8">Workspace IDE • Versions</text>
+    <text y="90" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#6EE7B7">Live WS Team Chat &amp; Groups</text>
+  </g>
+
+  <!-- Stage 4 -->
+  <g transform="translate(1050, 64)">
+    <circle r="24" fill="#0F172A" stroke="#F59E0B" stroke-width="2.5" filter="url(#stGlow)">
+      <animate attributeName="r" values="23;26;23" dur="3.2s" begin="2.4s" repeatCount="indefinite" />
+    </circle>
+    <text y="6" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="15" font-weight="800" fill="#F59E0B">04</text>
+    <text y="52" text-anchor="middle" font-family="Inter, Segoe UI, sans-serif" font-size="14" font-weight="800" fill="#E2E8F0">Career Launch</text>
+    <text y="72" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10.5" fill="#94A3B8">Jobs • Resume AI • Alumni</text>
+    <text y="90" text-anchor="middle" font-family="JetBrains Mono, Consolas, monospace" font-size="10" fill="#FCD34D">Mock Interviews &amp; Certs</text>
+  </g>
+
+  <!-- Moving Progress Photon -->
+  <circle cy="64" r="5" fill="#FFFFFF" filter="url(#stGlow)">
+    <animate attributeName="cx" values="150;1050;150" dur="8s" repeatCount="indefinite" />
+  </circle>
+</svg>
