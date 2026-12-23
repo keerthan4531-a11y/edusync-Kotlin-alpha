@@ -14,20 +14,16 @@ import com.edusync.core.designsystem.glass.Motion
 import com.edusync.mobile.databinding.ViewEdusyncIntroOverlayBinding
 
 /**
- * Single static cold-start launch screen aligned with [Theme.EduSync.Splash].
+ * Single static minimal cold-start launch screen aligned with [Theme.EduSync.Splash].
  *
- * Shares the exact `#0A0A0C` dark obsidian canvas and pre-rendered lockup geometry of the OS
- * starting window (`bg_splash_starting_window`) so cold launch presents one seamless page with
- * the large high-resolution EduSync emblem, crisp wordmark, and "Learn  Build  Earn" labels.
+ * Shares the exact `#090D16` deep matte dark canvas, subtle `#161B22` radial glow, and
+ * optically centered metallic "E" logo of the OS starting window (`bg_splash_starting_window`).
  *
  * Layout mirrors a clean WhatsApp-style splash:
- *  - Subtle edge-to-edge canvas, no borders or shadows
- *  - Hero block optically centered (~20dp above geometric center)
- *  - Logo sized ~21% of screen width (clamped to 76dp–84dp)
+ *  - Edge-to-edge matte dark canvas, zero borders, title text, pills, or watermarks
+ *  - Hero logo optically centered (~22dp above geometric center, ~46–47% from top)
+ *  - Fixed 112dp size matching `bg_splash_starting_window.xml` identically (zero size jump)
  *  - "from [emblem] INIXA" footer anchored at bottom with `28dp + system bottom inset`
- *
- * On exit the entire overlay cross-fades out over the already-drawn destination page while the
- * hero gently lifts/scales and the footer settles, using only GPU-composited view properties.
  */
 class EduSyncIntroOverlayView @JvmOverloads constructor(
     context: Context,
@@ -59,7 +55,6 @@ class EduSyncIntroOverlayView @JvmOverloads constructor(
         clipToPadding = false
 
         stageRestTranslationY = binding.introStage.translationY
-        configureLogoSize()
         // The launch canvas is always the dark obsidian brand surface.
         binding.introBrandFooter.setDarkMode(true)
 
@@ -76,21 +71,6 @@ class EduSyncIntroOverlayView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         ViewCompat.requestApplyInsets(this)
-    }
-
-    /**
-     * Sizes the hero emblem to ~21% of screen width on phones, clamped to the
-     * 76dp–84dp optical range so 320dp small screens and tablets both stay balanced.
-     */
-    private fun configureLogoSize() {
-        val dm = resources.displayMetrics
-        val widthDp = dm.widthPixels / dm.density
-        val logoTargetDp = (widthDp * LOGO_WIDTH_FRACTION).coerceIn(LOGO_MIN_DP, LOGO_MAX_DP)
-        val logoPx = (logoTargetDp * dm.density + 0.5f).toInt()
-        val lp = binding.introLogoImage.layoutParams
-        lp.width = logoPx
-        lp.height = logoPx
-        binding.introLogoImage.layoutParams = lp
     }
 
     fun start(onFinished: () -> Unit, onExitStart: (() -> Unit)? = null) {
@@ -169,8 +149,6 @@ class EduSyncIntroOverlayView @JvmOverloads constructor(
         val duration = (baseDuration * caps.animationDurationScale)
             .toLong()
             .coerceIn(150L, 350L)
-        val heroLiftPx = 9f * density
-        val footerDropPx = 10f * density
 
         cancelActiveAnimations()
         val exitStart = onIntroExitStart
@@ -181,20 +159,6 @@ class EduSyncIntroOverlayView @JvmOverloads constructor(
             .setDuration(duration)
             .setInterpolator(Motion.EMPHASIZED_DECELERATE)
             .withEndAction { completeDismiss(notify = true) }
-            .start()
-
-        binding.introStage.animate()
-            .scaleX(1.035f)
-            .scaleY(1.035f)
-            .translationY(stageRestTranslationY - heroLiftPx)
-            .setDuration(duration)
-            .setInterpolator(Motion.EMPHASIZED_DECELERATE)
-            .start()
-
-        binding.introBrandFooter.animate()
-            .translationY(footerDropPx)
-            .setDuration(duration)
-            .setInterpolator(Motion.EMPHASIZED_DECELERATE)
             .start()
     }
 
@@ -229,10 +193,7 @@ class EduSyncIntroOverlayView @JvmOverloads constructor(
     }
 
     companion object {
-        private const val LAUNCH_BG_OBSIDIAN = 0xFF0A0A0C.toInt()
+        private const val LAUNCH_BG_OBSIDIAN = 0xFF090D16.toInt()
         private const val STATIC_HOLD_MS = 1200L
-        private const val LOGO_WIDTH_FRACTION = 0.21f
-        private const val LOGO_MIN_DP = 76f
-        private const val LOGO_MAX_DP = 84f
     }
 }

@@ -37,34 +37,12 @@
             android:orientation="vertical">
 
             <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.09"
-                android:text="ACADEMIC COURSES"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.032"
-                android:text="Classrooms"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="27sp"
-                android:textStyle="bold" />
-
-            <TextView
                 android:id="@+id/tvClassroomsSummary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="3dp"
                 android:text="2 Enrolled  •  1 Pending Invite"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="13sp" />
+                android:textSize="12.5sp" />
         </LinearLayout>
 
         <!-- First Full-Width Card: Daily Academics -->
@@ -82,30 +60,16 @@
             android:paddingHorizontal="18dp"
             android:paddingVertical="16dp">
 
-            <LinearLayout
+            <TextView
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.015"
-                    android:text="Daily Academics"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Attendance %, Internal Marks &amp; Leave / OD"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="-0.015"
+                android:text="Daily Academics"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:layout_width="wrap_content"

@@ -25,6 +25,8 @@ class NotificationAdapter(
         notifyDataSetChanged()
     }
 
+    fun getItemAt(position: Int): NotificationItem? = items.getOrNull(position)
+
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
         val binding = ItemNotificationBinding.inflate(LayoutInflater.from(parent.context), parent, false)
         ThemeManager.applyAppearanceToTree(binding.root)
@@ -56,6 +58,7 @@ class NotificationAdapter(
         holder.binding.tvNotifTime.text = item.timeLabel
         holder.binding.tvNotifBadge.visibility = if (item.isNew) View.VISIBLE else View.GONE
         PageMotionBlueprint.attachUnreadDotPulse(holder.binding.tvNotifBadge, item.isNew)
+        holder.itemView.translationX = 0f
         holder.itemView.alpha = if (item.isNew) 1f else 0.74f
         holder.itemView.setOnClickListener { onItemClick(item) }
     }

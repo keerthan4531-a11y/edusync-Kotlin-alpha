@@ -58,7 +58,7 @@ class ComposeMailBottomSheet : BottomSheetDialogFragment() {
                 val res = MailAndNotifRepository.sendMailRemote(to, subject, body)
                 if (!isAdded || _binding == null) return@launch
                 binding.btnSendMail.isEnabled = true
-                binding.btnSendMail.text = "Send"
+                binding.btnSendMail.text = "Send Mail"
                 res.onSuccess {
                     GlassToast.show(requireContext(), "Mail sent!")
                     dismiss()

@@ -66,11 +66,13 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
             binding.tvSheetName.text = session.name
             binding.tvSheetMeta.text = "${session.role.displayName} • ${session.email}"
             binding.tvSheetInitials.text = initialsFor(session.name)
+            binding.btnQuickOpenProfile.visibility = View.VISIBLE
             binding.btnQuickSignOut.visibility = View.VISIBLE
         } else {
             binding.tvSheetName.text = "EduSync Preview"
             binding.tvSheetMeta.text = "Choose your visual material engine"
             binding.tvSheetInitials.text = "ES"
+            binding.btnQuickOpenProfile.visibility = View.GONE
             binding.btnQuickSignOut.visibility = View.GONE
         }
 
@@ -86,6 +88,12 @@ class QuickControlBottomSheet : BottomSheetDialogFragment() {
         binding.optNeu2Dark.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_2_DARK) }
         binding.optCeramicLight.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_LIGHT) }
         binding.optObsidianDark.setOnClickListener { switchStyle(ThemeManager.UiStyle.NEUMORPHISM_DARK) }
+
+        binding.btnQuickOpenProfile.setOnClickListener {
+            val host = activity as? MainActivity
+            dismiss()
+            host?.openStaffProfile()
+        }
 
         binding.btnQuickSignOut.setOnClickListener {
             dismiss()

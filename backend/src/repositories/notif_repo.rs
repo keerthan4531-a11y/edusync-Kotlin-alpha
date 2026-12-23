@@ -53,4 +53,22 @@ impl NotifRepo {
             .await?;
         Ok(())
     }
+
+    pub async fn delete_one(
+        db: &Database,
+        notif_id: &str,
+        user_id: &str,
+    ) -> Result<bool, AppError> {
+        let res = Self::collection(db)
+            .delete_one(doc! { "_id": notif_id, "user_id": user_id })
+            .await?;
+        Ok(res.deleted_count > 0)
+    }
+
+    pub async fn clear_all(db: &Database, user_id: &str) -> Result<u64, AppError> {
+        let res = Self::collection(db)
+            .delete_many(doc! { "user_id": user_id })
+            .await?;
+        Ok(res.deleted_count)
+    }
 }

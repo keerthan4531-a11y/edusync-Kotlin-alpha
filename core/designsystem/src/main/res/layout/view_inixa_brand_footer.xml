@@ -20,23 +20,23 @@
             android:includeFontPadding="false"
             android:text="@string/inixa_brand_from"
             android:textColor="@color/inixa_brand_muted_dark"
-            android:textSize="12sp" />
+            android:textSize="13.5sp" />
 
         <LinearLayout
             android:id="@+id/inixaWordmarkRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="5dp"
+            android:layout_marginTop="6dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <!-- Official INIXA orbital emblem + metallic wordmark lockup -->
+            <!-- Official INIXA orbital emblem (28dp) + metallic wordmark lockup (82dp) -->
             <ImageView
                 android:id="@+id/ivInixaSymbol"
                 android:layout_width="wrap_content"
-                android:layout_height="24dp"
+                android:layout_height="28dp"
                 android:adjustViewBounds="true"
                 android:contentDescription="@null"
                 android:importantForAccessibility="no"
@@ -45,9 +45,9 @@
 
             <ImageView
                 android:id="@+id/ivInixaWordmark"
-                android:layout_width="60.5dp"
+                android:layout_width="82dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
+                android:layout_marginStart="8dp"
                 android:adjustViewBounds="true"
                 android:contentDescription="@string/inixa_brand_wordmark"
                 android:scaleType="fitCenter"

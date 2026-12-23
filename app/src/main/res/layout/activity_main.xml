@@ -61,15 +61,17 @@
                 android:visibility="gone"
                 app:tint="@color/mobile_color_on_surface" />
 
-            <!-- Minimal Brand Mark (hidden when nested back button is active) -->
+            <!-- Brand Mark (shown ONLY on each module's Home page) -->
             <ImageView
                 android:id="@+id/ivBrandLogo"
-                android:layout_width="26dp"
-                android:layout_height="26dp"
-                android:layout_marginEnd="9dp"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginEnd="10dp"
+                android:contentDescription="@string/app_name"
+                android:scaleType="fitCenter"
                 android:src="@drawable/ic_edusync_logo" />
 
-            <!-- Dynamic Contextual Collapsing Title -->
+            <!-- Bold Brand Wordmark on Home / Respected Page Heading on all other pages -->
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
@@ -81,12 +83,13 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.028"
+                    android:fontFamily="@font/plus_jakarta_sans_extrabold"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.03"
                     android:maxLines="1"
                     android:text="EduSync"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="18sp"
+                    android:textSize="23sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -101,7 +104,18 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Mail Icon Button (next to Notifications Bell) -->
+            <!-- Right-side page action slot (populated on non-Home pages with live actions like + Create, Search) -->
+            <LinearLayout
+                android:id="@+id/topBarActionsContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone" />
+
+            <!-- Mail Icon Button (Home pages only) -->
             <FrameLayout
                 android:id="@+id/topMailWrapper"
                 android:layout_width="38dp"

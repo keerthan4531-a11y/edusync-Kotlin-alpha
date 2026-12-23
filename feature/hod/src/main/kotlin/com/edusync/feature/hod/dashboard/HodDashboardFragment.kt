@@ -445,7 +445,18 @@ class HodDashboardFragment : Fragment() {
                 "Department Settings",
                 "${data.settings.deptCode} · Building ${data.settings.building}, Academic config",
                 "Config"
-            ) { go(HodSettingsFragment()) }
+            ) { go(HodSettingsFragment()) },
+            HubRow(
+                DesignR.drawable.ic_people_vec, DesignR.color.edusync_accent,
+                "Profile & Account",
+                "View account details, mail & sign out",
+                "Open"
+            ) {
+                parentFragmentManager.setFragmentResult(
+                    "edusync_agent_navigate",
+                    androidx.core.os.bundleOf("screen" to "profile")
+                )
+            }
         )
 
         modules.forEachIndexed { index, item ->

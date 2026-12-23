@@ -56,10 +56,8 @@
                 android:id="@+id/tvSubtitle"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
                 android:text=""
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11sp" />
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView

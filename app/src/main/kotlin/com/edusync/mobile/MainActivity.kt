@@ -178,6 +178,8 @@ class MainActivity : AppCompatActivity() {
                         }
                         val session = SessionRepository.session.value
                         if (session != null && binding.topBarWrapper.visibility == View.VISIBLE) {
+                            syncTopBarForFragment(f)
+                            liftTopBarActions(f, v)
                             val fallback = tabsForRole(session.role).getOrNull(selectedTabIndex)?.label
                             val hasTopBack = supportFragmentManager.backStackEntryCount > 0
                             IosPageChromeHelper.enhanceFragmentView(
@@ -189,6 +191,21 @@ class MainActivity : AppCompatActivity() {
                             }
                         }
                     }
+                }
+
+                override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
+                    if (f is androidx.fragment.app.DialogFragment || f is LoginFragment) return
+                    val inMainContainer = f.id == R.id.fragmentContainer ||
+                        (f.view?.parent as? View)?.id == R.id.fragmentContainer
+                    if (inMainContainer && binding.topBarWrapper.visibility == View.VISIBLE) {
+                        syncTopBarForFragment(f)
+                        f.view?.let { v -> liftTopBarActions(f, v) }
+                    }
+                }
+
+                override fun onFragmentViewDestroyed(fm: FragmentManager, f: Fragment) {
+                    if (f is androidx.fragment.app.DialogFragment) return
+                    TopBarActionsController.onFragmentViewDestroyed(f, binding.topBarActionsContainer)
                 }
             },
             true
@@ -254,8 +271,7 @@ class MainActivity : AppCompatActivity() {
                                 isRestoringActivity = false
                                 binding.topBarWrapper.visibility = View.VISIBLE
                                 binding.bottomDockRow.visibility = View.VISIBLE
-                                // Mail & Notifications icons are available to all authenticated roles.
-                                binding.topMailWrapper.visibility = View.VISIBLE
+                                // Top bar Mail & Notifications icons are controlled by syncTopBarForFragment (Home pages only).
                                 binding.btnTopMail.visibility = View.VISIBLE
                                 updateTopMailUnreadDot()
                                 if (!keepCurrentScreen) {
@@ -424,7 +440,11 @@ class MainActivity : AppCompatActivity() {
                 TOP_BAR_REST_FROST + (1f - TOP_BAR_REST_FROST) * f
             )
         }
-        if (!inferredTitle.isNullOrBlank() && f > 0.25f) {
+        val currentTitle = binding.tvBrandTitle.text?.toString().orEmpty()
+        val showContext = !inferredTitle.isNullOrBlank() &&
+            !inferredTitle.equals(currentTitle, ignoreCase = true) &&
+            f > 0.25f
+        if (showContext) {
             binding.tvCollapsedContext.text = inferredTitle
             binding.tvCollapsedContext.visibility = View.VISIBLE
             binding.tvCollapsedContext.alpha = ((f - 0.25f) / 0.75f).coerceIn(0f, 1f)
@@ -438,7 +458,35 @@ class MainActivity : AppCompatActivity() {
     private fun syncTopBarBackVisibility() {
         val hasBack = supportFragmentManager.backStackEntryCount > 0
         binding.btnTopBack.visibility = if (hasBack) View.VISIBLE else View.GONE
-        binding.ivBrandLogo.visibility = if (hasBack) View.GONE else View.VISIBLE
+        val activeFragment = supportFragmentManager.findFragmentById(R.id.fragmentContainer)
+        syncTopBarForFragment(activeFragment)
+    }
+
+    private fun syncTopBarForFragment(fragment: Fragment?) {
+        val header = TopBarTitleResolver.resolve(fragment)
+        val hasBack = supportFragmentManager.backStackEntryCount > 0
+        val showBrand = header.isHome && !hasBack
+        binding.ivBrandLogo.visibility = if (showBrand) View.VISIBLE else View.GONE
+        binding.topMailWrapper.visibility = if (showBrand) View.VISIBLE else View.GONE
+        binding.btnControlOrb.visibility = if (showBrand) View.VISIBLE else View.GONE
+        if (showBrand) {
+            TopBarActionsController.clear(binding.topBarActionsContainer)
+        }
+        binding.tvBrandTitle.text = if (showBrand) "EduSync" else header.title
+        binding.tvBrandTitle.setTextSize(
+            android.util.TypedValue.COMPLEX_UNIT_SP,
+            if (showBrand) 23f else 20f
+        )
+        binding.tvBrandTitle.letterSpacing = if (showBrand) -0.03f else -0.02f
+        val brandFont = androidx.core.content.res.ResourcesCompat.getFont(
+            this,
+            com.edusync.core.designsystem.R.font.plus_jakarta_sans_extrabold
+        )
+        binding.tvBrandTitle.setTypeface(brandFont, android.graphics.Typeface.BOLD)
+        binding.tvBrandTitle.setTag(
+            com.edusync.core.designsystem.R.id.tag_font_applied,
+            "BRAND_LOCK"
+        )
     }
 
     private var lastSystemTopInset = 0
@@ -468,6 +516,18 @@ class MainActivity : AppCompatActivity() {
                 applySafeScrollPadding(v)
             }
         }
+    }
+
+    private fun liftTopBarActions(fragment: Fragment, fragmentRoot: View) {
+        val density = resources.displayMetrics.density
+        val titleH = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.mobile_title_bar_height)
+        val safeTop = lastSystemTopInset + titleH + (12f * density).toInt()
+        TopBarActionsController.attach(
+            fragment = fragment,
+            fragmentRoot = fragmentRoot,
+            container = binding.topBarActionsContainer,
+            safeTopPadPx = safeTop
+        )
     }
 
     private fun applySafeScrollPadding(fragmentRoot: View) {
@@ -535,8 +595,20 @@ class MainActivity : AppCompatActivity() {
                 "home" -> openTab(session, 0)
                 "stages" -> openTab(session, 1)
                 "classrooms" -> openTab(session, 2)
-                "profile" -> openTab(session, 3)
-                "settings" -> openTab(session, 3)
+                "profile" -> {
+                    if (session.role == UserRole.STUDENT) {
+                        openTab(session, 3)
+                    } else {
+                        openStaffProfile()
+                    }
+                }
+                "settings" -> {
+                    if (session.role == UserRole.STUDENT) {
+                        openTab(session, 3)
+                    } else {
+                        openStaffProfile()
+                    }
+                }
             }
         }
     }
@@ -550,8 +622,10 @@ class MainActivity : AppCompatActivity() {
 
     private fun openCampusMail() {
         setBottomDockHidden(hidden = false, animate = true)
+        val frag = MailFragment.newInstance(showAlerts = false)
+        syncTopBarForFragment(frag)
         commitFluidPage(
-            fragment = MailFragment.newInstance(showAlerts = false),
+            fragment = frag,
             addToBackStackName = "campus_mail"
         )
     }
@@ -559,10 +633,27 @@ class MainActivity : AppCompatActivity() {
     fun openNotifications() {
         if (SessionRepository.session.value == null) return
         setBottomDockHidden(hidden = false, animate = true)
+        val frag = NotificationsFragment()
+        syncTopBarForFragment(frag)
         commitFluidPage(
-            fragment = NotificationsFragment(),
+            fragment = frag,
             addToBackStackName = "notifications"
         )
+    }
+
+    fun openStaffProfile() {
+        val session = SessionRepository.session.value ?: return
+        setBottomDockHidden(hidden = false, animate = true)
+        if (session.role == UserRole.STUDENT) {
+            openTab(session, 3)
+        } else {
+            val frag = StaffProfileFragment()
+            syncTopBarForFragment(frag)
+            commitFluidPage(
+                fragment = frag,
+                addToBackStackName = "staff_profile"
+            )
+        }
     }
 
     /**
@@ -924,6 +1015,7 @@ class MainActivity : AppCompatActivity() {
                 else -> AiAdminStudioFragment()
             }
         }
+        syncTopBarForFragment(fragment)
         commitFluidPage(
             fragment = fragment,
             clearBackStack = true

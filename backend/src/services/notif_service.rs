@@ -26,6 +26,15 @@ impl NotifService {
         NotifRepo::mark_all_read(db, user_id).await
     }
 
+    pub async fn delete_one(db: &Database, notif_id: &str, user_id: &str) -> Result<(), AppError> {
+        NotifRepo::delete_one(db, notif_id, user_id).await?;
+        Ok(())
+    }
+
+    pub async fn clear_all(db: &Database, user_id: &str) -> Result<u64, AppError> {
+        NotifRepo::clear_all(db, user_id).await
+    }
+
     /// Persists a NotificationDoc in MongoDB and dispatches both `NOTIF_NEW` (carrying
     /// title/message/kind for instant banners) and the optional domain WS event.
     pub async fn notify_user(

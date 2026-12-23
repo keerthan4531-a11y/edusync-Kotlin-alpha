@@ -431,6 +431,14 @@ object EduSyncApiClient {
         executeAuthed("POST", "/api/notifications/read-all", "{}").map { }
     }
 
+    suspend fun deleteNotification(id: String): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("DELETE", "/api/notifications/$id", null).map { }
+    }
+
+    suspend fun clearAllNotifications(): Result<Unit> = withContext(Dispatchers.IO) {
+        executeAuthed("DELETE", "/api/notifications", null).map { }
+    }
+
     internal fun authedGet(path: String): Result<Map<String, Any?>> =
         executeAuthed("GET", path, null)
 

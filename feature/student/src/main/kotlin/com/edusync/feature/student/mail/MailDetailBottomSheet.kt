@@ -4,12 +4,14 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.MailItem
 import com.edusync.feature.student.common.StudentSheetHelper
@@ -45,37 +47,33 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
             return
         }
 
+        // 1. Heading only on top
         binding.tvDetailSubject.text = mail.subject.ifBlank { "(No Subject)" }
-        binding.tvDetailMeta.text = buildString {
-            append("From: ${mail.sender.name} (${mail.sender.email})")
-            append("\nTo: ${mail.recipient.name} (${mail.recipient.email})  •  ${mail.createdAt}")
-        }
+
+        // 2. Simple sender avatar + name + date/time
+        binding.tvDetailAvatar.text = initialsFor(mail.sender.name)
+        binding.tvDetailSenderName.text = mail.sender.name.ifBlank { "EduSync User" }
+        binding.tvDetailTime.text = mail.createdAt
+
+        // 3. Formatted mail content inside the unified box
         binding.tvDetailBody.text = mail.body.ifBlank { "(Empty message)" }
-        binding.btnDetailTrash.text = if (mail.isTrash) "Restore" else "Move to Trash"
 
-        bindInlineClassroomInvite(mail)
-
-        binding.btnDetailTrash.setOnClickListener { btn ->
-            if (!btn.isEnabled) return@setOnClickListener
-            btn.isEnabled = false
-            btn.alpha = 0.7f
-            binding.btnDetailTrash.text = "Updating..."
-            viewLifecycleOwner.lifecycleScope.launch {
-                val res = MailAndNotifRepository.toggleTrashRemote(mail.id)
-                if (_binding == null || !isAdded) return@launch
-                btn.isEnabled = true
-                btn.alpha = 1f
-                res.onSuccess { isTrashedNow ->
-                    GlassToast.show(requireContext(), if (isTrashedNow) "Moved to Trash" else "Restored")
-                    dismiss()
-                }.onFailure {
-                    binding.btnDetailTrash.text = if (mail.isTrash) "Restore" else "Move to Trash"
-                    GlassToast.show(requireContext(), "Could not update message")
+        val maxBodyPx = (resources.displayMetrics.heightPixels * 0.40f).toInt()
+        binding.scrollDetailBody.post {
+            val b = _binding ?: return@post
+            if (b.scrollDetailBody.height > maxBodyPx) {
+                b.scrollDetailBody.layoutParams = b.scrollDetailBody.layoutParams.apply {
+                    height = maxBodyPx
                 }
             }
         }
 
+        // 4. Contextual action button at bottom-right inside the same content box (only when genuinely needed)
+        bindInlineClassroomInvite(mail)
+
+        // 6. Reply option only below the content box
         binding.btnDetailReply.setOnClickListener {
+            Haptics.confirm(it)
             val fm = parentFragmentManager
             val replySubject = if (mail.subject.startsWith("Re:", ignoreCase = true)) {
                 mail.subject
@@ -93,35 +91,38 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
 
     private fun bindInlineClassroomInvite(mail: MailItem) {
         if (mail.isSentByMe) return
-        val codeMatch = CLASSROOM_CODE_REGEX.find(mail.body)
-        val isInviteSubject = mail.subject.contains("Classroom Invitation", ignoreCase = true) ||
-            mail.subject.contains("Classroom Invite", ignoreCase = true)
-        if (!isInviteSubject && codeMatch == null) return
 
+        // Exclude status/outcome notices such as "Classroom Invite accepted" or "declined"
+        val combinedLower = "${mail.subject} ${mail.body}".lowercase()
+        val isOutcomeNotice = OUTCOME_KEYWORDS.any { combinedLower.contains(it) }
+        if (isOutcomeNotice) return
+
+        val codeMatch = CLASSROOM_CODE_REGEX.find(mail.body)
         val inviteCode = codeMatch?.groupValues?.getOrNull(1)?.uppercase().orEmpty()
-        binding.classroomInviteCard.visibility = View.VISIBLE
+        val isRealInvite = mail.subject.contains("Classroom Invitation", ignoreCase = true) ||
+            mail.body.contains("invited you to join", ignoreCase = true)
+
+        val matchingPending = ClassroomRepository.pendingInvites.value.firstOrNull { inv ->
+            (inviteCode.isNotBlank() && inv.classroomCode.equals(inviteCode, ignoreCase = true)) ||
+                (isRealInvite && mail.subject.contains(inv.classroomName, ignoreCase = true))
+        }
+
+        if (!isRealInvite && matchingPending == null) return
+
+        binding.inviteActionSection.visibility = View.VISIBLE
 
         val alreadyJoined = inviteCode.isNotBlank() &&
             ClassroomRepository.classrooms.value.any { it.code.equals(inviteCode, ignoreCase = true) }
         if (alreadyJoined) {
-            binding.tvInviteInfo.text = "Classroom Code: $inviteCode"
             binding.inviteButtonsRow.visibility = View.GONE
             binding.tvInviteStatus.visibility = View.VISIBLE
-            binding.tvInviteStatus.text = "✓ You have already joined this classroom"
+            binding.tvInviteStatus.setTextColor(ContextCompat.getColor(requireContext(), DesignR.color.status_success))
+            binding.tvInviteStatus.text = "✓ Joined"
             return
         }
 
-        binding.tvInviteInfo.text = if (inviteCode.isNotBlank()) {
-            "Code: $inviteCode  •  Accept to join directly"
-        } else {
-            "Accept to join this classroom directly"
-        }
-
-        val matchingPending = ClassroomRepository.pendingInvites.value.firstOrNull { inv ->
-            (inviteCode.isNotBlank() && inv.classroomCode.equals(inviteCode, ignoreCase = true)) ||
-                mail.subject.contains(inv.classroomName, ignoreCase = true)
-        }
-
+        binding.inviteButtonsRow.visibility = View.VISIBLE
+        binding.tvInviteStatus.visibility = View.GONE
         binding.btnInviteDecline.visibility = if (matchingPending != null) View.VISIBLE else View.GONE
 
         binding.btnInviteAccept.setOnClickListener { btn ->
@@ -144,7 +145,8 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
                 res.onSuccess {
                     binding.inviteButtonsRow.visibility = View.GONE
                     binding.tvInviteStatus.visibility = View.VISIBLE
-                    binding.tvInviteStatus.text = "✓ Accepted! Classroom added to your Classrooms."
+                    binding.tvInviteStatus.setTextColor(ContextCompat.getColor(requireContext(), DesignR.color.status_success))
+                    binding.tvInviteStatus.text = "✓ Joined"
                     GlassToast.show(requireContext(), "Joined classroom!")
                 }.onFailure { err ->
                     setInviteButtonsEnabled(true, "Accept & Join")
@@ -165,7 +167,10 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
                 res.onSuccess {
                     binding.inviteButtonsRow.visibility = View.GONE
                     binding.tvInviteStatus.visibility = View.VISIBLE
-                    binding.tvInviteStatus.text = "Invitation declined"
+                    binding.tvInviteStatus.setTextColor(
+                        ContextCompat.getColor(requireContext(), DesignR.color.mobile_color_on_surface_secondary)
+                    )
+                    binding.tvInviteStatus.text = "Declined"
                     GlassToast.show(requireContext(), "Invitation declined")
                 }.onFailure {
                     setInviteButtonsEnabled(true, "Accept & Join")
@@ -184,6 +189,19 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
         binding.btnInviteAccept.text = acceptText
     }
 
+    private fun initialsFor(name: String): String {
+        val parts = name
+            .replace(Regex("^(dr|prof|mr|mrs|ms)\\.?\\s+", RegexOption.IGNORE_CASE), "")
+            .trim()
+            .split(Regex("\\s+"))
+            .filter { it.isNotBlank() }
+        return when {
+            parts.size >= 2 -> "${parts[0].first()}${parts[1].first()}".uppercase()
+            parts.size == 1 -> parts[0].take(2).uppercase()
+            else -> "ES"
+        }
+    }
+
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
@@ -192,6 +210,16 @@ class MailDetailBottomSheet : BottomSheetDialogFragment() {
     companion object {
         private const val ARG_MAIL_ID = "arg_mail_id"
         private val CLASSROOM_CODE_REGEX = Regex("Classroom Code:\\s*([A-Z0-9]{4,12})", RegexOption.IGNORE_CASE)
+        private val OUTCOME_KEYWORDS = listOf(
+            "invite accepted",
+            "invitation accepted",
+            "accepted your invitation",
+            "invite declined",
+            "invitation declined",
+            "declined your invitation",
+            "invite rejected",
+            "invitation rejected"
+        )
 
         fun newInstance(mailId: String) = MailDetailBottomSheet().apply {
             arguments = bundleOf(ARG_MAIL_ID to mailId)

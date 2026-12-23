@@ -66,10 +66,30 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
+                android:ellipsize="end"
+                android:maxLines="1"
                 android:text="Student • student@edusync.edu"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="12.5sp" />
         </LinearLayout>
+
+        <TextView
+            android:id="@+id/btnQuickOpenProfile"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginStart="10dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="13dp"
+            android:text="Profile"
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
     </LinearLayout>
 
     <!-- Appearance Section -->
@@ -101,28 +121,15 @@
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_neu_dark_card" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="iOS 26 Liquid Glass"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Live AGSL refraction &amp; luminous aurora"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+            android:fontFamily="@font/edusync_display"
+            android:text="iOS 26 Liquid Glass"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/checkLiquidGlass"
@@ -157,28 +164,15 @@
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_swatch_liquid_black" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Liquid Glass · Pure Black"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="True #000000 OLED dark screen &amp; crystal glass"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+            android:fontFamily="@font/edusync_display"
+            android:text="Liquid Glass · Pure Black"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/checkLiquidGlassBlack"
@@ -213,28 +207,15 @@
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_swatch_neu2_dark" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Dark Neumorphism 2.0"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Matte #22252A soft 3D depth &amp; neon accents"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+            android:fontFamily="@font/edusync_display"
+            android:text="Dark Neumorphism 2.0"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/checkNeu2Dark"
@@ -269,28 +250,15 @@
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_neu_light_backdrop" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Ceramic Neumorphism 2.0"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Soft #E8ECF2 porcelain tactile daylight"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+            android:fontFamily="@font/edusync_display"
+            android:text="Ceramic Neumorphism 2.0"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/checkCeramicLight"
@@ -325,28 +293,15 @@
             android:layout_marginEnd="12dp"
             android:background="@drawable/bg_neu_dark_backdrop" />
 
-        <LinearLayout
+        <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:orientation="vertical">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:text="Obsidian Neumorphism 2.0"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="14.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="Velvet #1B1E26 sculpted dark relief"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11.5sp" />
-        </LinearLayout>
+            android:fontFamily="@font/edusync_display"
+            android:text="Obsidian Neumorphism 2.0"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14.5sp"
+            android:textStyle="bold" />
 
         <TextView
             android:id="@+id/checkObsidianDark"

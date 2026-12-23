@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -7,45 +8,101 @@
     android:paddingTop="106dp"
     android:paddingBottom="0dp">
 
+    <!-- Action Bar: unread count + Mark All Read & Clear All (page heading is in global top bar) -->
     <LinearLayout
+        android:id="@+id/notifActionsRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <TextView
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.025"
-            android:text="Notifications"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="22sp"
-            android:textStyle="bold" />
+            android:id="@+id/tvNotifCount"
+            android:layout_width="wrap_content"
+            android:layout_height="26dp"
+            android:background="@drawable/bg_glass_pill"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="0 unread"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
 
-        <TextView
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <LinearLayout
             android:id="@+id/btnMarkAllRead"
             android:layout_width="wrap_content"
             android:layout_height="34dp"
+            android:layout_marginEnd="8dp"
             android:background="@drawable/bg_accent_soft_pill"
             android:clickable="true"
             android:focusable="true"
-            android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:text="Mark all read"
-            android:textColor="@color/edusync_accent"
-            android:textSize="11.5sp"
-            android:textStyle="bold" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_done_all_vec"
+                app:tint="@color/edusync_accent" />
+
+            <TextView
+                android:id="@+id/tvMarkAllReadLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Mark all read"
+                android:textColor="@color/edusync_accent"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/btnClearAllNotifs"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="12dp">
+
+            <ImageView
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_trash_vec"
+                app:tint="@color/color_danger_action" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Clear All"
+                android:textColor="@color/color_danger_action"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
     </LinearLayout>
 
     <com.edusync.core.designsystem.UIengine.PullToRefreshLayout
         android:id="@+id/ptrNotifications"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="14dp"
+        android:layout_marginTop="12dp"
         android:layout_weight="1">
 
         <FrameLayout

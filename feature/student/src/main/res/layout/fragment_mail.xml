@@ -23,10 +23,11 @@
             android:layout_height="wrap_content"
             android:layout_weight="1"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.025"
-            android:text="Inbox"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="22sp"
+            android:letterSpacing="0.06"
+            android:text="INBOX"
+            android:textAllCaps="true"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="12.5sp"
             android:textStyle="bold" />
 
         <TextView

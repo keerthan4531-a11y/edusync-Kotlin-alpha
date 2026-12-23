@@ -205,7 +205,6 @@ object HodUiHelpers {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             addView(titleText(context, title, 15f))
-            addView(subtitleText(context, subtitle, 2))
         })
 
         addView(TextView(context).apply {

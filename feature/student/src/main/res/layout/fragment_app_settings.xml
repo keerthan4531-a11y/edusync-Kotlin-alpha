@@ -17,59 +17,16 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBackAppSettings"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="App"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Customize visual style, fonts &amp; behavior"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12.5sp" />
-            </LinearLayout>
-        </LinearLayout>
+        <TextView
+            android:id="@+id/btnBackAppSettings"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:visibility="gone" />
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="4dp"
-            android:layout_marginTop="22dp"
             android:layout_marginBottom="10dp"
             android:fontFamily="@font/edusync_display"
             android:letterSpacing="0.08"
@@ -172,29 +129,15 @@
                 android:orientation="horizontal"
                 android:paddingVertical="4dp">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Natural Voice Engine (OpenAI.fm)"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Zero-API-key streaming voice • Auto fallback to device TTS"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Natural Voice Engine (OpenAI.fm)"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvOpenAiTtsState"
@@ -283,29 +226,15 @@
                 android:orientation="horizontal"
                 android:paddingVertical="4dp">
 
-                <LinearLayout
+                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Auto-Speak AI Replies"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Read INIXA voice assistant replies aloud automatically"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="11.5sp" />
-                </LinearLayout>
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Auto-Speak AI Replies"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
 
                 <TextView
                     android:id="@+id/tvAutoSpeakState"
@@ -373,9 +302,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="8dp"
-                android:text="Tap Test Voice to preview the selected natural voice"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11sp" />
+                android:textSize="11sp"
+                android:visibility="gone" />
         </LinearLayout>
 
         <TextView
@@ -422,10 +351,7 @@
                     android:id="@+id/tvCacheSizeMeta"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="Purge bitmap, shadow &amp; temporary cache files"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
+                    android:visibility="gone" />
             </LinearLayout>
 
             <TextView
@@ -469,15 +395,6 @@
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="14.5sp"
                 android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
-                android:lineSpacingExtra="2dp"
-                android:text="4-Tier Zero-Auth AI Gateway + Adaptive Multi-Screen Engine"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

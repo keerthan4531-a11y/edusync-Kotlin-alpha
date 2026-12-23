@@ -1,6 +1,6 @@
 use axum::{
     extract::{Path, State},
-    routing::{get, post},
+    routing::{delete, get, post},
     Router,
 };
 use serde::Serialize;
@@ -18,9 +18,10 @@ struct OkMessage {
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/api/notifications", get(list_notifications))
+        .route("/api/notifications", get(list_notifications).delete(clear_all))
         .route("/api/notifications/read-all", post(read_all))
         .route("/api/notifications/:notif_id/read", post(read_one))
+        .route("/api/notifications/:notif_id", delete(delete_one))
 }
 
 async fn list_notifications(
@@ -49,5 +50,26 @@ async fn read_all(
     NotifService::mark_all_read(&state.db, &auth_user.user_id).await?;
     Ok(ApiResponse::ok(OkMessage {
         message: "All notifications read",
+    }))
+}
+
+async fn delete_one(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Path(notif_id): Path<String>,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    NotifService::delete_one(&state.db, &notif_id, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Notification deleted",
+    }))
+}
+
+async fn clear_all(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+) -> Result<ApiResponse<OkMessage>, AppError> {
+    NotifService::clear_all(&state.db, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(OkMessage {
+        message: "Notifications cleared",
     }))
 }

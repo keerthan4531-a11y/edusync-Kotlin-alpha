@@ -87,6 +87,7 @@ object MailAndNotifRepository {
     val incomingAlerts: SharedFlow<NotificationItem> = _incomingAlerts.asSharedFlow()
 
     private val seenNotifIds = LinkedHashSet<String>()
+    private val dismissedNotifIds = LinkedHashSet<String>()
     @Volatile
     private var initialNotifSnapshotDone = false
 
@@ -311,6 +312,44 @@ object MailAndNotifRepository {
         }
     }
 
+    fun deleteNotification(notifId: String) {
+        if (notifId.isBlank()) return
+        synchronized(dismissedNotifIds) {
+            dismissedNotifIds.add(notifId)
+            trimDismissedLocked()
+        }
+        _notifications.value = _notifications.value.filterNot { it.id == notifId }
+        persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch { EduSyncApiClient.deleteNotification(notifId) }
+        }
+    }
+
+    fun clearAllNotifications() {
+        val currentIds = _notifications.value.map { it.id }.filter { it.isNotBlank() }
+        if (currentIds.isNotEmpty()) {
+            synchronized(dismissedNotifIds) {
+                dismissedNotifIds.addAll(currentIds)
+                trimDismissedLocked()
+            }
+        }
+        _notifications.value = emptyList()
+        persist()
+        if (EduSyncApiClient.hasToken()) {
+            syncScope.launch { EduSyncApiClient.clearAllNotifications() }
+        }
+    }
+
+    private fun trimDismissedLocked() {
+        while (dismissedNotifIds.size > 200) {
+            val it = dismissedNotifIds.iterator()
+            if (it.hasNext()) {
+                it.next()
+                it.remove()
+            }
+        }
+    }
+
     /**
      * Inserts a real-time WebSocket notification immediately so unread badges and the Alerts tab
      * update in <50ms before the background REST reconciliation completes.
@@ -339,6 +378,9 @@ object MailAndNotifRepository {
             seenNotifIds.clear()
             initialNotifSnapshotDone = false
         }
+        synchronized(dismissedNotifIds) {
+            dismissedNotifIds.clear()
+        }
     }
 
     suspend fun syncFromBackend(): Result<Unit> {
@@ -357,8 +399,11 @@ object MailAndNotifRepository {
             }
             val notifDeferred = async {
                 EduSyncApiClient.fetchNotifications().onSuccess { fetched ->
-                    _notifications.value = fetched
-                    emitNewlyArrivedAlerts(fetched)
+                    val visible = synchronized(dismissedNotifIds) {
+                        fetched.filterNot { it.id in dismissedNotifIds }
+                    }
+                    _notifications.value = visible
+                    emitNewlyArrivedAlerts(visible)
                 }
             }
             mailDeferred.await() to notifDeferred.await()
@@ -411,11 +456,17 @@ object MailAndNotifRepository {
         _notifications.value.forEach { n ->
             appendLine(PersistenceCodec.joinFields("NF", n.id, n.title, n.message, n.timeLabel, n.category, n.isNew))
         }
+        synchronized(dismissedNotifIds) {
+            dismissedNotifIds.forEach { id ->
+                appendLine(PersistenceCodec.joinFields("DN", id))
+            }
+        }
     }
 
     internal fun restoreState(raw: String) {
         val parsedMails = mutableListOf<MailItem>()
         val parsedNotifs = mutableListOf<NotificationItem>()
+        val parsedDismissed = mutableListOf<String>()
         raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
             runCatching {
                 val p = PersistenceCodec.splitFields(line)
@@ -437,7 +488,16 @@ object MailAndNotifRepository {
                     "NF" -> if (p.size >= 7) {
                         parsedNotifs += NotificationItem(p[1], p[2], p[3], p[4], p[5], p[6].toBoolean())
                     }
+                    "DN" -> if (p.size >= 2 && p[1].isNotBlank()) {
+                        parsedDismissed += p[1]
+                    }
                 }
+            }
+        }
+        if (parsedDismissed.isNotEmpty()) {
+            synchronized(dismissedNotifIds) {
+                dismissedNotifIds.clear()
+                dismissedNotifIds.addAll(parsedDismissed.takeLast(200))
             }
         }
         if (parsedMails.isNotEmpty()) _mails.value = parsedMails

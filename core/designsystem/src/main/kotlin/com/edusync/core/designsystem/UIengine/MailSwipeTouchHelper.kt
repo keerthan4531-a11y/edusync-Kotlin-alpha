@@ -28,6 +28,7 @@ object MailSwipeTouchHelper {
         rightLabel: (position: Int) -> String = { "Trash →" },
         leftLabel: (position: Int) -> String = { "← Starred" },
         isRightDestructive: (position: Int) -> Boolean = { true },
+        isLeftDestructive: (position: Int) -> Boolean = { false },
         isSwipeEnabled: () -> Boolean = { true }
     ) {
         val ctx = recyclerView.context
@@ -101,6 +102,7 @@ object MailSwipeTouchHelper {
                     val colorRes = when {
                         isRight && isRightDestructive(pos) -> R.color.color_danger_action
                         isRight -> R.color.status_success
+                        isLeftDestructive(pos) -> R.color.color_danger_action
                         else -> R.color.xp_gold
                     }
                     val accent = ContextCompat.getColor(itemView.context, colorRes)

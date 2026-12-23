@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.EduSync.Splash" parent="Theme.SplashScreen">
-        <!-- API 31+ system splash: dark canvas + padded emblem so launch is never blank -->
-        <item name="windowSplashScreenBackground">#0A0A0C</item>
+        <!-- API 31+ system splash: deep matte dark canvas + padded metallic E emblem -->
+        <item name="windowSplashScreenBackground">#090D16</item>
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_system_icon</item>
         <!-- API < 31 starting window: full pre-rendered splash matching the in-app overlay -->
         <item name="android:windowBackground">@drawable/bg_splash_starting_window</item>

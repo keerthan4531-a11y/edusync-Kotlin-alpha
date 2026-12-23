@@ -203,7 +203,19 @@ class FacultyDashboardFragment : Fragment() {
                 "Weekly Timetable",
                 "Monday–Friday lectures, labs & slot editor",
                 "View  ›"
-            ) { FacultyUiHelpers.navigateTo(this, FacultyScheduleFragment()) }
+            ) { FacultyUiHelpers.navigateTo(this, FacultyScheduleFragment()) },
+            HubRow(
+                DesignR.drawable.ic_people_vec,
+                DesignR.color.edusync_accent,
+                "Profile & Account",
+                "View account details, mail & sign out",
+                "Open  ›"
+            ) {
+                parentFragmentManager.setFragmentResult(
+                    "edusync_agent_navigate",
+                    androidx.core.os.bundleOf("screen" to "profile")
+                )
+            }
         )
 
         val displayFont = ResourcesCompat.getFont(ctx, DesignR.font.edusync_display)
@@ -244,7 +256,6 @@ class FacultyDashboardFragment : Fragment() {
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             }
             textCol.addView(FacultyUiHelpers.titleText(ctx, item.title, 15f))
-            textCol.addView(FacultyUiHelpers.subtitleText(ctx, item.subtitle, 2))
 
             val ctaText = TextView(ctx).apply {
                 text = item.cta

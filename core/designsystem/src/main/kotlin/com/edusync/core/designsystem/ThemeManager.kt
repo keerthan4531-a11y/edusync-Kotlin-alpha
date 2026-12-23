@@ -543,7 +543,7 @@ object ThemeManager {
             val customTf = fontChoice.typeface
             if (customTf != null) {
                 val appliedFont = view.getTag(R.id.tag_font_applied) as? String
-                if (appliedFont != fontChoice.name) {
+                if (appliedFont != "BRAND_LOCK" && appliedFont != fontChoice.name) {
                     val style = view.typeface?.style ?: Typeface.NORMAL
                     view.setTypeface(Typeface.create(customTf, style))
                     view.setTag(R.id.tag_font_applied, fontChoice.name)
