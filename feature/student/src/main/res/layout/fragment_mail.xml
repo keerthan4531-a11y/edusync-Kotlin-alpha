@@ -77,14 +77,16 @@
             app:tint="@color/mobile_color_on_surface" />
     </LinearLayout>
 
-    <!-- Primary Hub Switcher: Mail | Alerts -->
+    <!-- Primary Hub Switcher hidden: Alerts tab removed -->
     <LinearLayout
+        android:id="@+id/hubSwitcherRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="12dp"
         android:background="@drawable/bg_neu_inset"
         android:orientation="horizontal"
-        android:padding="4dp">
+        android:padding="4dp"
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/hubTabMail"

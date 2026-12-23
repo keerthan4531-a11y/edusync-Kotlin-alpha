@@ -94,9 +94,7 @@ class MailFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        showAlertsTab = savedInstanceState?.getBoolean(ARG_SHOW_ALERTS)
-            ?: arguments?.getBoolean(ARG_SHOW_ALERTS, false)
-            ?: false
+        showAlertsTab = false
         isSearchOpen = savedInstanceState?.getBoolean(ARG_SEARCH_OPEN, false) ?: false
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
@@ -270,8 +268,11 @@ class MailFragment : Fragment() {
             }
         }
 
+        binding.hubSwitcherRow.visibility = View.GONE
+        binding.btnMarkAllAlertsRead.visibility = View.GONE
+        binding.rvHubAlerts.visibility = View.GONE
         setSearchVisible(isSearchOpen, focus = false)
-        selectHubTab(alerts = showAlertsTab)
+        selectHubTab(alerts = false)
         syncHub(showToast = false)
     }
 
@@ -431,25 +432,15 @@ class MailFragment : Fragment() {
     }
 
     private fun selectHubTab(alerts: Boolean) {
-        showAlertsTab = alerts
-        if (alerts) {
-            adapter.clearSelection()
-        }
-        ThemeManager.applySelectableTab(binding.hubTabMail, selected = !alerts)
-        ThemeManager.applySelectableTab(binding.hubTabAlerts, selected = alerts)
-        updateHubTabCounts()
-
-        binding.tvHubTitle.text = if (alerts) "Alerts" else "Mail"
-        binding.btnComposeMail.visibility = if (alerts) View.GONE else View.VISIBLE
-        binding.btnMarkAllAlertsRead.visibility = if (alerts) View.VISIBLE else View.GONE
-        binding.mailFoldersRow.visibility = if (alerts) View.GONE else View.VISIBLE
-        binding.rvMails.visibility = if (alerts) View.GONE else View.VISIBLE
-        binding.rvHubAlerts.visibility = if (alerts) View.VISIBLE else View.GONE
-        binding.etSearchMail.hint = if (alerts) {
-            "Search alerts, classrooms, grades..."
-        } else {
-            "Search messages, faculty, subjects..."
-        }
+        showAlertsTab = false
+        binding.hubSwitcherRow.visibility = View.GONE
+        binding.tvHubTitle.text = "Mail"
+        binding.btnComposeMail.visibility = View.VISIBLE
+        binding.btnMarkAllAlertsRead.visibility = View.GONE
+        binding.mailFoldersRow.visibility = View.VISIBLE
+        binding.rvMails.visibility = View.VISIBLE
+        binding.rvHubAlerts.visibility = View.GONE
+        binding.etSearchMail.hint = "Search messages, faculty, subjects..."
         updateSelectionBar()
         refreshCurrentTab()
     }
