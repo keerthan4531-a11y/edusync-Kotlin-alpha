@@ -49,6 +49,26 @@ export function DashboardPage({ admin, onLogout }: Props) {
   // Reset Password Modal
   const [resetTarget, setResetTarget] = useState<AdminUserItem | null>(null);
   const [resetPwd, setResetPwd] = useState("");
+  const [showResetPwd, setShowResetPwd] = useState(false);
+  const [resettingPwd, setResettingPwd] = useState(false);
+  const [showNewPwd, setShowNewPwd] = useState(false);
+
+  function generateStrongPassword(): string {
+    const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%";
+    const buf = new Uint32Array(12);
+    crypto.getRandomValues(buf);
+    return Array.from(buf, (n) => chars[n % chars.length]).join("");
+  }
+
+  async function copyPassword(value: string) {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      notify("Password copied to clipboard");
+    } catch {
+      notify("Could not copy automatically — please select & copy");
+    }
+  }
 
   // Adjust Credits Modal
   const [creditTarget, setCreditTarget] = useState<AdminUserItem | null>(null);
@@ -121,13 +141,22 @@ export function DashboardPage({ admin, onLogout }: Props) {
   async function handleResetPassword(e: FormEvent) {
     e.preventDefault();
     if (!resetTarget) return;
+    if (resetPwd.trim().length < 6) {
+      notify("Password must be at least 6 characters");
+      return;
+    }
+    setResettingPwd(true);
     try {
-      await resetUserPassword(resetTarget.id, resetPwd);
+      await resetUserPassword(resetTarget.id, resetPwd.trim());
+      const targetName = resetTarget.name;
       setResetTarget(null);
       setResetPwd("");
-      notify("Password reset successfully");
+      setShowResetPwd(false);
+      notify(`Password updated for ${targetName}`);
     } catch (err) {
       notify(err instanceof Error ? err.message : "Reset failed");
+    } finally {
+      setResettingPwd(false);
     }
   }
 
@@ -500,14 +529,43 @@ export function DashboardPage({ admin, onLogout }: Props) {
               onChange={(e) => setNewEmail(e.target.value)}
               required
             />
-            <input
-              className="input"
-              type="password"
-              placeholder="Password (min 6 chars)"
-              value={newPassword}
-              onChange={(e) => setNewPassword(e.target.value)}
-              required
-            />
+            <div className="input-row">
+              <input
+                className="input"
+                type={showNewPwd ? "text" : "password"}
+                placeholder="Password (min 6 chars)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                required
+                minLength={6}
+              />
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setShowNewPwd((v) => !v)}
+              >
+                {showNewPwd ? "Hide" : "Show"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const pwd = generateStrongPassword();
+                  setNewPassword(pwd);
+                  setShowNewPwd(true);
+                }}
+              >
+                Gen
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={!newPassword}
+                onClick={() => void copyPassword(newPassword)}
+              >
+                Copy
+              </button>
+            </div>
             <select
               className="select"
               value={newRole}
@@ -541,21 +599,71 @@ export function DashboardPage({ admin, onLogout }: Props) {
       {resetTarget && (
         <div className="modal-backdrop">
           <form className="modal" onSubmit={handleResetPassword} style={{ display: "grid", gap: 12 }}>
-            <h3 style={{ margin: 0 }}>Reset Password: {resetTarget.name}</h3>
-            <input
-              className="input"
-              type="password"
-              placeholder="New password (min 6 chars)"
-              value={resetPwd}
-              onChange={(e) => setResetPwd(e.target.value)}
-              required
-            />
-            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end" }}>
-              <button type="button" className="btn" onClick={() => setResetTarget(null)}>
+            <div>
+              <h3 style={{ margin: 0 }}>Reset Password: {resetTarget.name}</h3>
+              <p style={{ margin: "6px 0 0", fontSize: 12, color: "var(--muted)" }}>
+                Users cannot change their own passwords — updating here takes effect immediately.
+              </p>
+            </div>
+            <div style={{ fontSize: 12, color: "var(--muted)" }}>
+              Account: <strong style={{ color: "var(--text)" }}>{resetTarget.email}</strong>
+            </div>
+            <div className="input-row">
+              <input
+                className="input"
+                type={showResetPwd ? "text" : "password"}
+                placeholder="New password (min 6 chars)"
+                value={resetPwd}
+                onChange={(e) => setResetPwd(e.target.value)}
+                required
+                minLength={6}
+                autoFocus
+              />
+              <button
+                type="button"
+                className="btn"
+                onClick={() => setShowResetPwd((v) => !v)}
+              >
+                {showResetPwd ? "Hide" : "Show"}
+              </button>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  const pwd = generateStrongPassword();
+                  setResetPwd(pwd);
+                  setShowResetPwd(true);
+                }}
+              >
+                Gen
+              </button>
+              <button
+                type="button"
+                className="btn"
+                disabled={!resetPwd}
+                onClick={() => void copyPassword(resetPwd)}
+              >
+                Copy
+              </button>
+            </div>
+            <div style={{ display: "flex", gap: 10, justifyContent: "flex-end", marginTop: 4 }}>
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  setResetTarget(null);
+                  setResetPwd("");
+                  setShowResetPwd(false);
+                }}
+              >
                 Cancel
               </button>
-              <button type="submit" className="btn btn-primary">
-                Reset Password
+              <button
+                type="submit"
+                className="btn btn-primary"
+                disabled={resettingPwd || resetPwd.trim().length < 6}
+              >
+                {resettingPwd ? "Updating..." : "Reset Password"}
               </button>
             </div>
           </form>

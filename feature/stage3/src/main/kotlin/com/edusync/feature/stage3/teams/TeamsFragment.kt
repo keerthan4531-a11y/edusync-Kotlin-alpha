@@ -36,6 +36,11 @@ class TeamsFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackTeams)
+        binding.emptyTeamsState.configure(
+            badge = "Stage 3 • Teams",
+            title = "No active squads",
+            subtitle = "Create a project or join an open team to collaborate in real-time chat."
+        )
         binding.btnInviteMember.setOnClickListener {
             val name = binding.etInviteMember.text?.toString()?.trim().orEmpty()
             val firstProj = Stage3Repository.projects.value.firstOrNull() ?: return@setOnClickListener
@@ -58,6 +63,9 @@ class TeamsFragment : Fragment() {
                 val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
                 binding.teamsContainer.removeAllViews()
+                val isEmpty = projs.isEmpty() && discover.isEmpty()
+                binding.emptyTeamsState.setEmptyVisible(isEmpty)
+                binding.teamsContainer.visibility = if (isEmpty) View.GONE else View.VISIBLE
                 projs.firstOrNull()?.let { proj ->
                     val card = LinearLayout(ctx).apply {
                         orientation = LinearLayout.VERTICAL
@@ -107,7 +115,7 @@ class TeamsFragment : Fragment() {
                         setTextColor(secondary)
                     })
                     val btnJoin = TextView(ctx).apply {
-                        text = if (team.joined) "Joined " else "Join"
+                        text = if (team.joined) "Joined" else "Join"
                         textSize = 12.5f
                         setTextColor(if (team.joined) onSurface else onInverse)
                         setBackgroundResource(

@@ -41,6 +41,11 @@ class ProjectsFragment : Fragment() {
         binding.btnNewProject.setOnClickListener {
             NewProjectBottomSheet.newInstance().show(parentFragmentManager, "new_project")
         }
+        binding.emptyProjectsState.configure(
+            badge = "Stage 3 • Projects",
+            title = "No projects yet",
+            subtitle = "Start your first portfolio build or link a problem statement to launch a workspace."
+        )
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -57,6 +62,8 @@ class ProjectsFragment : Fragment() {
         val green = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.stage_3_color)
 
         binding.projectsContainer.removeAllViews()
+        binding.emptyProjectsState.setEmptyVisible(list.isEmpty())
+        binding.projectsContainer.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
         list.forEach { proj ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL

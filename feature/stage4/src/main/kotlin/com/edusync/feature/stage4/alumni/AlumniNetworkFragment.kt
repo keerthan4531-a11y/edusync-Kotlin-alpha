@@ -36,6 +36,11 @@ class AlumniNetworkFragment : Fragment() {
 
         binding.tvStage4ListTitle.text = "Alumni Network"
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackStage4List)
+        binding.emptyStage4State.configure(
+            badge = "Stage 4 • Alumni",
+            title = "No alumni profiles yet",
+            subtitle = "Verified mentors and graduates will appear here once added to your campus network."
+        )
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -47,6 +52,8 @@ class AlumniNetworkFragment : Fragment() {
                 val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
                 binding.stage4ListContainer.removeAllViews()
+                binding.emptyStage4State.setEmptyVisible(list.isEmpty())
+                binding.stage4ListContainer.visibility = if (list.isEmpty()) View.GONE else View.VISIBLE
                 list.forEach { al ->
                     val card = LinearLayout(ctx).apply {
                         orientation = LinearLayout.HORIZONTAL
@@ -72,7 +79,7 @@ class AlumniNetworkFragment : Fragment() {
                         setTextColor(secondary)
                     })
                     val btnConnect = TextView(ctx).apply {
-                        text = if (al.connected) "Connected " else "Connect"
+                        text = if (al.connected) "Connected" else "Connect"
                         textSize = 12f
                         setTextColor(if (al.connected) onSurface else onInverse)
                         setBackgroundResource(

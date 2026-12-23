@@ -43,7 +43,15 @@ class ProblemStatementsFragment : Fragment() {
         val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
         binding.problemsContainer.removeAllViews()
-        Stage3Repository.problemStatements.forEach { ps ->
+        val statements = Stage3Repository.problemStatements
+        binding.emptyProblemsState.configure(
+            badge = "Stage 3 • Briefs",
+            title = "No problem statements",
+            subtitle = "New industry & faculty-curated briefs will appear here once published."
+        )
+        binding.emptyProblemsState.setEmptyVisible(statements.isEmpty())
+        binding.problemsContainer.visibility = if (statements.isEmpty()) View.GONE else View.VISIBLE
+        statements.forEach { ps ->
             val card = LinearLayout(ctx).apply {
                 orientation = LinearLayout.VERTICAL
                 setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)

@@ -36,6 +36,11 @@ class JobPortalFragment : Fragment() {
 
         binding.tvStage4ListTitle.text = "Job Portal"
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackStage4List)
+        binding.emptyStage4State.configure(
+            badge = "Stage 4 • Jobs",
+            title = "No open roles right now",
+            subtitle = "New placement drives & internships will show up here as soon as they're published."
+        )
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -47,6 +52,8 @@ class JobPortalFragment : Fragment() {
                 val onInverse = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
 
                 binding.stage4ListContainer.removeAllViews()
+                binding.emptyStage4State.setEmptyVisible(jobs.isEmpty())
+                binding.stage4ListContainer.visibility = if (jobs.isEmpty()) View.GONE else View.VISIBLE
                 jobs.forEach { job ->
                     val card = LinearLayout(ctx).apply {
                         orientation = LinearLayout.VERTICAL
@@ -69,7 +76,7 @@ class JobPortalFragment : Fragment() {
                         setPadding(0, (4 * density).toInt(), 0, (10 * density).toInt())
                     })
                     card.addView(TextView(ctx).apply {
-                        text = if (job.applied) "Applied " else "Apply Now (+40 XP)"
+                        text = if (job.applied) "Applied" else "Apply Now (+40 XP)"
                         textSize = 12.5f
                         setTextColor(if (job.applied) onSurface else onInverse)
                         setBackgroundResource(
