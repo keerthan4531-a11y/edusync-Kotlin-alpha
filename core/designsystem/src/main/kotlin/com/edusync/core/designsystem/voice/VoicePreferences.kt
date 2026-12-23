@@ -11,6 +11,7 @@ object VoicePreferences {
     private const val KEY_USE_OPENAI_FM = "use_openai_fm_tts"
     private const val KEY_AUTO_SPEAK = "auto_speak_ai_replies"
     private const val KEY_LANGUAGE = "speech_language"
+    private const val KEY_VOICE_BANNER_DISMISSED = "voice_assistant_promo_dismissed"
 
     private fun prefs(context: Context) =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -45,5 +46,12 @@ object VoicePreferences {
 
     fun setLanguageSetting(context: Context, lang: String) {
         prefs(context).edit().putString(KEY_LANGUAGE, lang).apply()
+    }
+
+    fun isVoicePromoDismissed(context: Context): Boolean =
+        prefs(context).getBoolean(KEY_VOICE_BANNER_DISMISSED, false)
+
+    fun setVoicePromoDismissed(context: Context, dismissed: Boolean) {
+        prefs(context).edit().putBoolean(KEY_VOICE_BANNER_DISMISSED, dismissed).apply()
     }
 }

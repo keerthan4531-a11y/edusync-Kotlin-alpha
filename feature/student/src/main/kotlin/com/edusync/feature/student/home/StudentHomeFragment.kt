@@ -23,6 +23,7 @@ import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
 import com.edusync.core.designsystem.UIengine.LazySectionInflator
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
@@ -74,6 +75,29 @@ class StudentHomeFragment : Fragment() {
             binding.heroAuraOverlay.alpha = 0.25f
         } else if (ThemeManager.isNeumorphism2Dark(ctx)) {
             binding.heroAuraOverlay.visibility = View.GONE
+        }
+
+        // Compact Voice Assistant notification banner (shown until dismissed)
+        if (!VoicePreferences.isVoicePromoDismissed(ctx)) {
+            binding.cardVoiceAssistantPromo.visibility = View.VISIBLE
+            binding.cardVoiceAssistantPromo.alpha = 0f
+            binding.cardVoiceAssistantPromo.animate()
+                .alpha(1f)
+                .setDuration(260L)
+                .start()
+        }
+        binding.btnVoicePromoTryNow.setOnClickListener {
+            parentFragmentManager.setFragmentResult("edusync_open_live_voice", Bundle.EMPTY)
+        }
+        binding.btnVoicePromoDecline.setOnClickListener {
+            VoicePreferences.setVoicePromoDismissed(ctx, true)
+            binding.cardVoiceAssistantPromo.animate()
+                .alpha(0f)
+                .setDuration(180L)
+                .withEndAction {
+                    _binding?.cardVoiceAssistantPromo?.visibility = View.GONE
+                }
+                .start()
         }
 
         // Crystal telemetry icon blending (Liquid Glass vs Neumorphism safe)

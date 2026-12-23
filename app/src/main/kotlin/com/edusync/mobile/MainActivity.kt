@@ -512,6 +512,16 @@ class MainActivity : AppCompatActivity() {
             Haptics.nav(orb, dragging = false)
             AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
         }
+
+        supportFragmentManager.setFragmentResultListener(
+            "edusync_open_live_voice",
+            this
+        ) { _, _ ->
+            if (!isFinishing && !isDestroyed) {
+                AiStubBottomSheet.newInstance(startInLiveVoice = true)
+                    .show(supportFragmentManager, "ai_stub_live")
+            }
+        }
     }
 
     private fun updateTopMailUnreadDot() {

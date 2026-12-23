@@ -303,6 +303,14 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 scrollToLatest()
             }
         }
+
+        if (arguments?.getBoolean(ARG_START_LIVE_VOICE, false) == true) {
+            view.post {
+                if (_binding != null && isAdded) {
+                    toggleLiveVoiceMode()
+                }
+            }
+        }
     }
 
     private fun toggleAttachmentTray() {
@@ -1072,5 +1080,16 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         isSending = false
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val ARG_START_LIVE_VOICE = "start_live_voice"
+
+        fun newInstance(startInLiveVoice: Boolean = false): AiStubBottomSheet =
+            AiStubBottomSheet().apply {
+                arguments = Bundle().apply {
+                    putBoolean(ARG_START_LIVE_VOICE, startInLiveVoice)
+                }
+            }
     }
 }
