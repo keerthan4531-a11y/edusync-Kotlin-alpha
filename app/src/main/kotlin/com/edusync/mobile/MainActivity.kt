@@ -212,17 +212,6 @@ class MainActivity : AppCompatActivity() {
         binding.introOverlay.post {
             lifecycleScope.launch {
                 repeatOnLifecycle(Lifecycle.State.STARTED) {
-                    SessionRepository.session
-                        .distinctUntilChangedBy { it?.name }
-                        .collect { session ->
-                            if (session != null) {
-                                binding.tvControlInitials.text = initialsFor(session.name)
-                            }
-                        }
-                }
-            }
-            lifecycleScope.launch {
-                repeatOnLifecycle(Lifecycle.State.STARTED) {
                     launch {
                         MailAndNotifRepository.mails.collect { updateTopMailUnreadDot() }
                     }
@@ -265,10 +254,9 @@ class MainActivity : AppCompatActivity() {
                                 isRestoringActivity = false
                                 binding.topBarWrapper.visibility = View.VISIBLE
                                 binding.bottomDockRow.visibility = View.VISIBLE
-                                // Unified Mail & Alerts hub is available to all authenticated roles.
+                                // Mail & Notifications icons are available to all authenticated roles.
                                 binding.topMailWrapper.visibility = View.VISIBLE
                                 binding.btnTopMail.visibility = View.VISIBLE
-                                binding.tvControlInitials.text = initialsFor(session.name)
                                 updateTopMailUnreadDot()
                                 if (!keepCurrentScreen) {
                                     selectedTabIndex = 0
@@ -513,19 +501,7 @@ class MainActivity : AppCompatActivity() {
 
         binding.btnControlOrb.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            QuickControlBottomSheet().show(supportFragmentManager, "quick_controls")
-        }
-
-        // Long-press power shortcut to cycle between the 3 material engines instantly
-        binding.btnControlOrb.setOnLongClickListener {
-            Haptics.nav(it, dragging = false)
-            val wasDark = ThemeManager.isDarkMode(this)
-            ThemeManager.toggleTheme(this)
-            val willBeLight = ThemeManager.getUiStyle(this) == ThemeManager.UiStyle.NEUMORPHISM_LIGHT
-            if (wasDark && !willBeLight) {
-                recreate()
-            }
-            true
+            openNotifications()
         }
 
         // Detached iOS 26 Circular INIXA AI Orb with live touch-reactive specular gloss + spring gel-press
@@ -539,8 +515,10 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateTopMailUnreadDot() {
-        val hasUnread = MailAndNotifRepository.mails.value.any { !it.isTrash && !it.isSentByMe && !it.isRead }
-        binding.dotTopMailUnread.visibility = if (hasUnread) View.VISIBLE else View.GONE
+        val hasUnreadMail = MailAndNotifRepository.mails.value.any { !it.isTrash && !it.isSentByMe && !it.isRead }
+        val hasUnreadNotif = MailAndNotifRepository.notifications.value.any { it.isNew }
+        binding.dotTopMailUnread.visibility = if (hasUnreadMail) View.VISIBLE else View.GONE
+        binding.dotTopNotifUnread.visibility = if (hasUnreadNotif) View.VISIBLE else View.GONE
     }
 
     private fun openCampusMail() {

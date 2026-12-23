@@ -101,7 +101,7 @@
                     android:visibility="gone" />
             </LinearLayout>
 
-            <!-- Unified Mail & Alerts Hub Icon Button (next to Profile Orb) -->
+            <!-- Mail Icon Button (next to Notifications Bell) -->
             <FrameLayout
                 android:id="@+id/topMailWrapper"
                 android:layout_width="38dp"
@@ -114,7 +114,7 @@
                     android:layout_height="38dp"
                     android:background="@drawable/bg_glass_pill"
                     android:clickable="true"
-                    android:contentDescription="Mail &amp; Alerts"
+                    android:contentDescription="Mail"
                     android:focusable="true"
                     android:foreground="@drawable/glass_press"
                     android:padding="9dp"
@@ -132,36 +132,35 @@
                     android:visibility="gone" />
             </FrameLayout>
 
-            <!-- Single Tactile Account & Appearance Control Orb -->
+            <!-- Notifications Bell Icon Button (1-tap access to NotificationsFragment) -->
             <FrameLayout
                 android:id="@+id/btnControlOrb"
                 android:layout_width="38dp"
                 android:layout_height="38dp"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
-                android:contentDescription="Account and appearance controls"
+                android:contentDescription="Notifications"
                 android:focusable="true"
                 android:foreground="@drawable/glass_press">
 
-                <TextView
-                    android:id="@+id/tvControlInitials"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="center"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.02"
-                    android:text="ES"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
+                <ImageView
+                    android:id="@+id/ivTopNotifBell"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:contentDescription="@null"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_bell"
+                    app:tint="@color/mobile_color_on_surface" />
 
                 <View
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
+                    android:id="@+id/dotTopNotifUnread"
+                    android:layout_width="9dp"
+                    android:layout_height="9dp"
                     android:layout_gravity="top|end"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_status_dot_live" />
+                    android:layout_marginTop="2dp"
+                    android:layout_marginEnd="2dp"
+                    android:background="@drawable/bg_status_dot_live"
+                    android:visibility="gone" />
             </FrameLayout>
         </LinearLayout>
     </com.edusync.core.designsystem.glass.GlassView>
