@@ -43,7 +43,9 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.voice.EduSyncVoiceController
+import com.edusync.core.designsystem.voice.OpenAiFmTtsEngine
 import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
@@ -171,6 +173,35 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         binding.btnLiveVoiceMode.setOnClickListener {
             Haptics.nav(it, dragging = false)
             toggleLiveVoiceMode()
+        }
+        binding.btnLiveVoicePicker.text = "${VoicePreferences.getSelectedVoice(requireContext())} ▾"
+        binding.btnLiveVoicePicker.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            val ctx = requireContext()
+            val voices = OpenAiFmTtsEngine.SUPPORTED_VOICES
+            val current = VoicePreferences.getSelectedVoice(ctx)
+            GlassOptionPickerBottomSheet.newInstance(
+                title = "Choose AI Voice",
+                subtitle = "Default: marin • 13 natural OpenAI.fm voices",
+                options = voices.map { v ->
+                    when {
+                        v == current && v == OpenAiFmTtsEngine.DEFAULT_VOICE -> "$v (Active • Default)"
+                        v == current -> "$v (Active)"
+                        v == OpenAiFmTtsEngine.DEFAULT_VOICE -> "$v (Default)"
+                        else -> v
+                    }
+                }
+            ).apply {
+                onOptionSelected = { idx, _ ->
+                    val chosen = voices.getOrNull(idx)
+                    if (chosen != null && _binding != null) {
+                        VoicePreferences.setSelectedVoice(ctx, chosen)
+                        binding.btnLiveVoicePicker.text = "$chosen ▾"
+                        binding.tvLiveVoiceHint.text = "Voice: $chosen • Tap Stop to interrupt"
+                        GlassToast.show(ctx, "Voice switched to $chosen")
+                    }
+                }
+            }.show(parentFragmentManager, "live_voice_picker")
         }
         binding.btnLiveVoiceStop.setOnClickListener {
             Haptics.nav(it, dragging = false)
@@ -913,6 +944,7 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         binding.btnLiveVoiceMode.text = "End Live"
         binding.liveVoiceBar.visibility = View.VISIBLE
         binding.tvLiveVoiceState.text = "Listening..."
+        binding.btnLiveVoicePicker.text = "${VoicePreferences.getSelectedVoice(requireContext())} ▾"
         binding.tvLiveVoiceHint.text = "Voice: ${VoicePreferences.getSelectedVoice(requireContext())} • Tap Stop to interrupt"
         startOrbPulse()
         startListeningInLiveMode()

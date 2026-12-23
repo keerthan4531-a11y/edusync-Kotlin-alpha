@@ -170,6 +170,23 @@
         </LinearLayout>
 
         <TextView
+            android:id="@+id/btnLiveVoicePicker"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="6dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="10dp"
+            android:text="marin ▾"
+            android:textColor="@color/edusync_accent"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <TextView
             android:id="@+id/btnLiveVoiceStop"
             android:layout_width="wrap_content"
             android:layout_height="32dp"
