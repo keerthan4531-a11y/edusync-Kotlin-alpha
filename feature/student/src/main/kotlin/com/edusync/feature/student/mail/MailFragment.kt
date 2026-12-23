@@ -434,15 +434,26 @@ class MailFragment : Fragment() {
     private fun selectHubTab(alerts: Boolean) {
         showAlertsTab = false
         binding.hubSwitcherRow.visibility = View.GONE
-        binding.tvHubTitle.text = "Mail"
-        binding.btnComposeMail.visibility = View.VISIBLE
         binding.btnMarkAllAlertsRead.visibility = View.GONE
         binding.mailFoldersRow.visibility = View.VISIBLE
         binding.rvMails.visibility = View.VISIBLE
         binding.rvHubAlerts.visibility = View.GONE
         binding.etSearchMail.hint = "Search messages, faculty, subjects..."
+        updateFolderChrome()
         updateSelectionBar()
         refreshCurrentTab()
+    }
+
+    private fun updateFolderChrome() {
+        if (_binding == null) return
+        binding.tvHubTitle.text = when (activeFolder) {
+            MailFolder.INBOX -> "Inbox"
+            MailFolder.SENT -> "Sent"
+            MailFolder.STARRED -> "Starred"
+            MailFolder.TRASH -> "Trash"
+        }
+        val showCompose = activeFolder == MailFolder.INBOX || activeFolder == MailFolder.SENT
+        binding.btnComposeMail.visibility = if (showCompose) View.VISIBLE else View.GONE
     }
 
     private fun syncHub(showToast: Boolean) {
@@ -477,41 +488,51 @@ class MailFragment : Fragment() {
         ).forEach { (tabView, f) ->
             ThemeManager.applySelectableTab(tabView, selected = f == folder)
         }
+        updateFolderChrome()
         updateSelectionBar()
         refreshCurrentTab()
     }
 
     private fun refreshCurrentTab() {
         if (_binding == null) return
-        if (showAlertsTab) {
-            val q = searchQuery.trim().lowercase()
-            val items = MailAndNotifRepository.notifications.value.filter { n ->
-                q.isEmpty() ||
-                    n.title.lowercase().contains(q) ||
-                    n.message.lowercase().contains(q) ||
-                    n.category.lowercase().contains(q)
-            }
-            notifAdapter.submitList(items)
-            binding.emptyMailState.configure(
-                badge = "ALL CAUGHT UP",
-                title = "No alerts yet",
-                subtitle = "Classroom updates, classwork, grades, and approvals appear here instantly."
+        val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
+        adapter.submitList(items)
+        updateSelectionBar()
+
+        val hasSearch = searchQuery.isNotBlank()
+        val (badge, title, subtitle) = when {
+            hasSearch -> Triple(
+                "SEARCH",
+                "No matching messages",
+                "Try a different keyword or clear the search bar."
             )
-            binding.emptyMailState.setEmptyVisible(items.isEmpty())
-        } else {
-            val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
-            adapter.submitList(items)
-            updateSelectionBar()
-            binding.emptyMailState.configure(
-                badge = "CAMPUS MAIL",
-                title = "No messages here",
-                subtitle = "Try another folder, clear your search, or compose a new campus message.",
-                actionLabel = "+ Compose"
-            ) {
-                ComposeMailBottomSheet.newInstance().show(parentFragmentManager, "compose_mail")
-            }
-            binding.emptyMailState.setEmptyVisible(items.isEmpty())
+            activeFolder == MailFolder.INBOX -> Triple(
+                "INBOX",
+                "Your inbox is clear",
+                "Messages and classroom invites from faculty will appear here."
+            )
+            activeFolder == MailFolder.SENT -> Triple(
+                "SENT",
+                "No sent messages yet",
+                "Messages you send to faculty or classmates will show up here."
+            )
+            activeFolder == MailFolder.STARRED -> Triple(
+                "STARRED",
+                "No starred messages",
+                "Swipe left on any message or tap ★ to keep important notes here."
+            )
+            else -> Triple(
+                "TRASH",
+                "Trash is empty",
+                "Messages moved to Trash stay here until deleted permanently."
+            )
         }
+        binding.emptyMailState.configure(
+            badge = badge,
+            title = title,
+            subtitle = subtitle
+        )
+        binding.emptyMailState.setEmptyVisible(items.isEmpty())
     }
 
     override fun onDestroyView() {
