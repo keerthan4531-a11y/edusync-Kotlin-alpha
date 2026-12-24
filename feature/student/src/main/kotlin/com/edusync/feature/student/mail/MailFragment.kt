@@ -285,26 +285,81 @@ class MailFragment : Fragment() {
         isSearchOpen = visible
         if (_binding == null) return
         val ctx = requireContext()
-        binding.etSearchMail.visibility = if (visible) View.VISIBLE else View.GONE
+        val btn = binding.btnSearchMail
+        val et = binding.etSearchMail
+
+        // Match Faculty / HOD / AI Admin header search visual state across all 5 themes
+        btn.setTag(DesignR.id.tag_neu_dark_applied, null)
+        btn.setTag(DesignR.id.tag_neu_light_applied, null)
+        btn.setBackgroundResource(
+            if (visible) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill
+        )
+        btn.imageTintList = ColorStateList.valueOf(
+            ContextCompat.getColor(
+                ctx,
+                if (visible) DesignR.color.mobile_color_on_inverse_surface else DesignR.color.mobile_color_on_surface
+            )
+        )
+        ThemeManager.applyAppearanceToTree(btn)
+        com.edusync.core.designsystem.glass.GlassRimHelper.applyToTree(btn)
+
+        // Subtle GPU-only pop on the search icon when toggled
+        btn.animate().cancel()
+        btn.scaleX = 0.88f
+        btn.scaleY = 0.88f
+        btn.animate()
+            .scaleX(1f)
+            .scaleY(1f)
+            .setDuration(180L)
+            .setInterpolator(com.edusync.core.designsystem.glass.Motion.EMPHASIZED_DECELERATE)
+            .start()
+
+        val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
+        et.animate().cancel()
         if (visible) {
-            binding.btnSearchMail.setBackgroundResource(DesignR.drawable.bg_accent_soft_pill)
-            binding.btnSearchMail.imageTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+            if (et.visibility != View.VISIBLE) {
+                val shiftPx = 8f * resources.displayMetrics.density
+                et.alpha = 0f
+                et.translationY = -shiftPx
+                et.visibility = View.VISIBLE
+                et.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(180L)
+                    .setInterpolator(com.edusync.core.designsystem.glass.Motion.EMPHASIZED_DECELERATE)
+                    .start()
+            } else {
+                et.alpha = 1f
+                et.translationY = 0f
+            }
             if (focus) {
-                binding.etSearchMail.requestFocus()
-                val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-                imm?.showSoftInput(binding.etSearchMail, InputMethodManager.SHOW_IMPLICIT)
+                et.requestFocus()
+                et.post { imm?.showSoftInput(et, InputMethodManager.SHOW_IMPLICIT) }
             }
         } else {
-            binding.btnSearchMail.setBackgroundResource(DesignR.drawable.bg_glass_pill)
-            binding.btnSearchMail.imageTintList =
-                ColorStateList.valueOf(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
-            val imm = ctx.getSystemService(Context.INPUT_METHOD_SERVICE) as? InputMethodManager
-            imm?.hideSoftInputFromWindow(binding.etSearchMail.windowToken, 0)
-            if (binding.etSearchMail.text.isNotEmpty()) {
-                binding.etSearchMail.setText("")
+            imm?.hideSoftInputFromWindow(et.windowToken, 0)
+            if (et.text.isNotEmpty()) {
+                et.setText("")
             }
             searchQuery = ""
+            if (et.visibility == View.VISIBLE) {
+                val shiftPx = 6f * resources.displayMetrics.density
+                et.animate()
+                    .alpha(0f)
+                    .translationY(-shiftPx)
+                    .setDuration(140L)
+                    .setInterpolator(com.edusync.core.designsystem.glass.Motion.EMPHASIZED_DECELERATE)
+                    .withEndAction {
+                        if (_binding != null && !isSearchOpen) {
+                            et.visibility = View.GONE
+                            et.alpha = 1f
+                            et.translationY = 0f
+                        }
+                    }
+                    .start()
+            } else {
+                et.visibility = View.GONE
+            }
             refreshCurrentTab()
         }
     }

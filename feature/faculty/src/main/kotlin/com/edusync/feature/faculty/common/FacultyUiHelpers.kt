@@ -553,14 +553,44 @@ object FacultyUiHelpers {
         btnSearch.setOnClickListener {
             Haptics.nav(it, dragging = false)
             val willExpand = etSearch.visibility != View.VISIBLE
+            btnSearch.animate().cancel()
+            btnSearch.scaleX = 0.88f
+            btnSearch.scaleY = 0.88f
+            btnSearch.animate()
+                .scaleX(1f)
+                .scaleY(1f)
+                .setDuration(180L)
+                .setInterpolator(com.edusync.core.designsystem.glass.Motion.EMPHASIZED_DECELERATE)
+                .start()
+
+            etSearch.animate().cancel()
+            val shiftPx = 8f * ctx.resources.displayMetrics.density
             if (willExpand) {
+                etSearch.alpha = 0f
+                etSearch.translationY = -shiftPx
                 etSearch.visibility = View.VISIBLE
+                etSearch.animate()
+                    .alpha(1f)
+                    .translationY(0f)
+                    .setDuration(180L)
+                    .setInterpolator(com.edusync.core.designsystem.glass.Motion.EMPHASIZED_DECELERATE)
+                    .start()
                 etSearch.requestFocus()
                 etSearch.post { imm?.showSoftInput(etSearch, InputMethodManager.SHOW_IMPLICIT) }
             } else {
                 imm?.hideSoftInputFromWindow(etSearch.windowToken, 0)
                 etSearch.setText("")
-                etSearch.visibility = View.GONE
+                etSearch.animate()
+                    .alpha(0f)
+                    .translationY(-shiftPx * 0.75f)
+                    .setDuration(140L)
+                    .setInterpolator(com.edusync.core.designsystem.glass.Motion.EMPHASIZED_DECELERATE)
+                    .withEndAction {
+                        etSearch.visibility = View.GONE
+                        etSearch.alpha = 1f
+                        etSearch.translationY = 0f
+                    }
+                    .start()
             }
             syncToggleVisual(willExpand)
         }

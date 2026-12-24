@@ -41,6 +41,7 @@ import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.ClassroomAnnouncement
 import com.edusync.core.model.ClassroomAssignment
 import com.edusync.core.model.ClassroomMaterialItem
+import com.edusync.core.model.FacultyClassroom
 import com.edusync.core.model.PendingClassroomInvite
 import com.edusync.feature.faculty.common.FacultyUiHelpers
 import com.edusync.feature.faculty.common.FacultyUiLogic
@@ -96,6 +97,10 @@ class FacultyClassroomDetailFragment : Fragment() {
                 cm?.setPrimaryClip(ClipData.newPlainText("EduSync Join Code", code))
                 GlassToast.show(ctx, "Copied join code: $code")
             }
+        }
+        binding.btnClassMenu.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            showClassroomOverflowMenu()
         }
         refreshMeta()
         renderTabs()
@@ -202,19 +207,186 @@ class FacultyClassroomDetailFragment : Fragment() {
             ThemeManager.applySelectableTab(tab, selected = selected)
             binding.tabContainer.addView(tab)
         }
-        binding.btnTabAction.text = when (selectedTab) {
-            0 -> "+ Announce"
-            1 -> if (workSubTab == 0) "+ Assignment" else "+ Material"
-            2 -> "Export CSV"
-            else -> "+ Invite"
-        }
-        binding.btnTabAction.setOnClickListener {
-            when (selectedTab) {
+    }
+
+    private fun showClassroomOverflowMenu() {
+        val cls = FacultyRepository.getClassroom(classroomId) ?: return
+        val archiveLabel = if (cls.archived) "Restore Class" else "Archive Class"
+        val options = listOf(
+            "Post Announcement",
+            "Create Assignment",
+            "Upload Material",
+            "Invite Student",
+            "Copy Join Code",
+            "Share Join Code",
+            "Edit Class Details",
+            "Regenerate Join Code",
+            "Export Grades (CSV)",
+            archiveLabel,
+            "Delete Class"
+        )
+        GlassOptionPickerBottomSheet.show(
+            fragmentManager = parentFragmentManager,
+            title = cls.name,
+            subtitle = "Code: ${cls.code}",
+            options = options
+        ) { idx, _ ->
+            if (!isAdded || _binding == null) return@show
+            when (idx) {
                 0 -> showAnnouncementSheet()
-                1 -> if (workSubTab == 0) showCreateAssignmentSheet() else showAddMaterialSheet()
-                2 -> exportGradesCsv()
-                else -> showAddStudentSheet()
+                1 -> showCreateAssignmentSheet()
+                2 -> showAddMaterialSheet()
+                3 -> showAddStudentSheet()
+                4 -> copyJoinCode(cls.code)
+                5 -> shareJoinCode(cls)
+                6 -> showEditClassSheet(cls)
+                7 -> regenerateCode(cls)
+                8 -> exportGradesCsv()
+                9 -> toggleArchive(cls)
+                10 -> showDeleteConfirmSheet(cls)
             }
+        }
+    }
+
+    private fun copyJoinCode(code: String) {
+        val ctx = requireContext()
+        val cm = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+        cm?.setPrimaryClip(ClipData.newPlainText("EduSync Join Code", code))
+        GlassToast.show(ctx, "Copied join code: $code")
+    }
+
+    private fun shareJoinCode(cls: FacultyClassroom) {
+        val text = "Join my EduSync classroom:\n${cls.name}\nJoin Code: ${cls.code}"
+        val send = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+        }
+        startActivity(Intent.createChooser(send, "Share Join Code"))
+    }
+
+    private fun showEditClassSheet(cls: FacultyClassroom) {
+        val ctx = requireContext()
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
+            title = "Edit Class Details",
+            subtitle = "Course Code: ${cls.code}",
+            confirmLabel = "Save Changes",
+            loadingLabel = "Saving...",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("name", "Classroom Name", "e.g., AI&DS", cls.name),
+                FacultyUiHelpers.ModalField.Text("dept", "Department Name", "e.g., AI&DS, CSE", cls.department.ifBlank { cls.subject }),
+                FacultyUiHelpers.ModalField.Text("semester", "Semester", "e.g., Semester 5", cls.semester),
+                FacultyUiHelpers.ModalField.Text("desc", "Description (optional)", "Short course overview", cls.description)
+            )
+        ) { values ->
+            val name = values["name"].orEmpty()
+            val dept = values["dept"].orEmpty()
+            val sem = values["semester"].orEmpty()
+            val desc = values["desc"].orEmpty()
+            if (name.length < 2 || dept.isBlank()) {
+                GlassToast.show(ctx, "Enter class name and department")
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Invalid input"))
+            }
+            if (!EduSyncApiClient.hasToken()) {
+                FacultyRepository.replaceClassroom(cls.copy(name = name, subject = dept, department = dept, semester = sem, description = desc))
+                refreshMeta()
+                GlassToast.show(ctx, "Class updated")
+                return@showAsyncFormSheet Result.success(Unit)
+            }
+            val res = ClassroomMgmtRemoteApi.updateClassroom(
+                classroomId = cls.id,
+                name = name,
+                subject = dept,
+                department = dept,
+                semester = sem,
+                description = desc
+            )
+            res.onSuccess { updated ->
+                FacultyRepository.replaceClassroom(updated)
+                if (_binding != null && isAdded) {
+                    refreshMeta()
+                    GlassToast.show(requireContext(), "Class updated")
+                }
+            }.onFailure { err ->
+                if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Update failed")
+            }
+            res.map { }
+        }
+    }
+
+    private fun regenerateCode(cls: FacultyClassroom) {
+        if (!EduSyncApiClient.hasToken()) {
+            GlassToast.show(requireContext(), "Sign in to regenerate join code")
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomMgmtRemoteApi.regenerateCode(cls.id).onSuccess { updated ->
+                FacultyRepository.replaceClassroom(updated)
+                if (_binding != null && isAdded) {
+                    refreshMeta()
+                    GlassToast.show(requireContext(), "New join code: ${updated.code}")
+                }
+            }.onFailure { err ->
+                if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Failed to regenerate code")
+            }
+        }
+    }
+
+    private fun toggleArchive(cls: FacultyClassroom) {
+        val target = !cls.archived
+        if (!EduSyncApiClient.hasToken()) {
+            FacultyRepository.replaceClassroom(cls.copy(archived = target))
+            refreshMeta()
+            GlassToast.show(requireContext(), if (target) "Class archived" else "Class restored")
+            return
+        }
+        viewLifecycleOwner.lifecycleScope.launch {
+            ClassroomMgmtRemoteApi.updateClassroom(classroomId = cls.id, archived = target).onSuccess { updated ->
+                FacultyRepository.replaceClassroom(updated)
+                if (_binding != null && isAdded) {
+                    refreshMeta()
+                    GlassToast.show(requireContext(), if (target) "Class archived" else "Class restored")
+                }
+            }.onFailure { err ->
+                if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Action failed")
+            }
+        }
+    }
+
+    private fun showDeleteConfirmSheet(cls: FacultyClassroom) {
+        val ctx = requireContext()
+        FacultyUiHelpers.showAsyncFormSheet(
+            fragment = this,
+            title = "Delete ${cls.name}?",
+            subtitle = "This permanently removes announcements, assignments & submissions. Type ${cls.code} to confirm.",
+            confirmLabel = "Delete Permanently",
+            loadingLabel = "Deleting...",
+            fields = listOf(
+                FacultyUiHelpers.ModalField.Text("confirm", "Type join code (${cls.code})", cls.code)
+            )
+        ) { values ->
+            val typed = values["confirm"].orEmpty().trim().uppercase()
+            if (typed != cls.code.uppercase()) {
+                GlassToast.show(ctx, "Join code does not match")
+                return@showAsyncFormSheet Result.failure(IllegalArgumentException("Code mismatch"))
+            }
+            if (!EduSyncApiClient.hasToken()) {
+                FacultyRepository.removeClassroomLocal(cls.id)
+                GlassToast.show(ctx, "Classroom deleted")
+                if (isAdded) parentFragmentManager.popBackStack()
+                return@showAsyncFormSheet Result.success(Unit)
+            }
+            val res = ClassroomMgmtRemoteApi.deleteClassroom(cls.id)
+            res.onSuccess {
+                FacultyRepository.removeClassroomLocal(cls.id)
+                if (isAdded) {
+                    GlassToast.show(requireContext(), "Classroom deleted")
+                    parentFragmentManager.popBackStack()
+                }
+            }.onFailure { err ->
+                if (isAdded) GlassToast.show(requireContext(), err.message?.substringAfter(": ") ?: "Delete failed")
+            }
+            res
         }
     }
 
