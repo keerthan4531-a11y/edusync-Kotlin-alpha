@@ -46,15 +46,17 @@
                 android:textAllCaps="true"
                 android:textColor="@color/edusync_accent"
                 android:textSize="10sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
 
             <TextView
                 android:id="@+id/tvClassName"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="2dp"
+                android:ellipsize="end"
                 android:fontFamily="@font/edusync_display"
                 android:letterSpacing="-0.02"
+                android:maxLines="2"
                 android:text="Data Structures &amp; Algorithms"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="16sp"
@@ -65,9 +67,11 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="2dp"
-                android:text="Dr. Priya Nair  •  48 students"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:text="Dr. Priya Nair"
                 android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12sp" />
+                android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>
 
@@ -90,29 +94,33 @@
             android:layout_height="wrap_content"
             android:fontFamily="@font/edusync_display"
             android:fontFeatureSettings="tnum"
-            android:text="92% Att."
+            android:text="92% Attendance"
             android:textColor="@color/stage_3_color"
             android:textSize="12sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
+            android:id="@+id/tvAttSeparator"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="8dp"
             android:text="·"
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="13sp"
-            android:textStyle="bold" />
+            android:textStyle="bold"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/tvDuePill"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:fontFamily="sans-serif-medium"
+            android:fontFamily="@font/edusync_display"
             android:fontFeatureSettings="tnum"
-            android:text="2 Active Tasks"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="12sp" />
+            android:text="1 Assignment"
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
 
         <View
             android:layout_width="0dp"

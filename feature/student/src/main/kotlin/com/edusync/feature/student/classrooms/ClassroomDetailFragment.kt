@@ -658,37 +658,78 @@ class ClassroomDetailFragment : Fragment() {
 
         binding.detailTabContent.removeAllViews()
 
-        // Assignment Instructions Card
-        val infoCard = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(DesignR.drawable.bg_glass_card)
-            setPadding(dp(18), dp(16), dp(18), dp(16))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { bottomMargin = dp(14) }
+        // Compact wrapping metadata chips row below title (Due Date, Points, XP)
+        val metaChips = mutableListOf<Pair<String, Boolean>>()
+        val formattedDue = formatDueChipLabel(asg.dueDate)
+        if (formattedDue.isNotBlank()) metaChips += formattedDue to false
+        if (asg.maxPoints > 0) metaChips += "${asg.maxPoints} pts" to false
+        if (asg.xpReward > 0) metaChips += "+${asg.xpReward} XP" to true
+        if (metaChips.isNotEmpty()) {
+            val chipContainer = android.widget.HorizontalScrollView(ctx).apply {
+                isHorizontalScrollBarEnabled = false
+                overScrollMode = View.OVER_SCROLL_NEVER
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(14) }
+            }
+            val chipRow = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+            }
+            metaChips.forEachIndexed { idx, (label, isAccent) ->
+                chipRow.addView(TextView(ctx).apply {
+                    text = label
+                    textSize = 11.5f
+                    setTypeface(typeface, android.graphics.Typeface.BOLD)
+                    setTextColor(if (isAccent) accent else onSurface)
+                    setBackgroundResource(
+                        if (isAccent) DesignR.drawable.bg_accent_soft_pill
+                        else DesignR.drawable.bg_glass_pill
+                    )
+                    setPadding(dp(11), dp(6), dp(11), dp(6))
+                    layoutParams = LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT
+                    ).apply {
+                        if (idx < metaChips.lastIndex) marginEnd = dp(8)
+                    }
+                })
+            }
+            chipContainer.addView(chipRow)
+            binding.detailTabContent.addView(chipContainer)
         }
-        infoCard.addView(TextView(ctx).apply {
-            text = "INSTRUCTIONS"
-            textSize = 10f
-            letterSpacing = 0.09f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(secondary)
-        })
-        infoCard.addView(TextView(ctx).apply {
-            text = "${asg.dueDate}  •  ${asg.maxPoints} points  •  +${asg.xpReward} XP"
-            textSize = 12.5f
-            setTypeface(typeface, android.graphics.Typeface.BOLD)
-            setTextColor(accent)
-            setPadding(0, dp(4), 0, dp(10))
-        })
-        infoCard.addView(TextView(ctx).apply {
-            text = asg.description.ifBlank { "Complete and submit your work below." }
-            textSize = 14f
-            setLineSpacing(0f, 1.25f)
-            setTextColor(onSurface)
-        })
-        binding.detailTabContent.addView(infoCard)
+
+        // Assignment Instructions Card (shown ONLY when a real, non-duplicate description exists)
+        val cleanDescription = asg.description.trim()
+        val hasDistinctDescription = cleanDescription.isNotEmpty() &&
+            !cleanDescription.equals(asg.title.trim(), ignoreCase = true)
+        if (hasDistinctDescription) {
+            val infoCard = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_card)
+                setPadding(dp(18), dp(16), dp(18), dp(16))
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = dp(14) }
+            }
+            infoCard.addView(TextView(ctx).apply {
+                text = "INSTRUCTIONS"
+                textSize = 10f
+                letterSpacing = 0.09f
+                setTypeface(typeface, android.graphics.Typeface.BOLD)
+                setTextColor(secondary)
+                setPadding(0, 0, 0, dp(8))
+            })
+            infoCard.addView(TextView(ctx).apply {
+                text = cleanDescription
+                textSize = 14f
+                setLineSpacing(0f, 1.25f)
+                setTextColor(onSurface)
+            })
+            binding.detailTabContent.addView(infoCard)
+        }
 
         // Your Work Card
         val workCard = LinearLayout(ctx).apply {
@@ -905,13 +946,17 @@ class ClassroomDetailFragment : Fragment() {
                     ).apply { topMargin = dp(10) }
                 }
                 val tvPreview = TextView(ctx).apply {
-                    text = if (attachedUri != null) "$attachedName  •  Tap to view ›" else "$attachedName"
+                    text = attachedName
                     textSize = 12.5f
+                    maxLines = 1
+                    ellipsize = android.text.TextUtils.TruncateAt.MIDDLE
                     setTypeface(typeface, android.graphics.Typeface.BOLD)
                     setTextColor(accent)
                     isClickable = attachedUri != null
                     isFocusable = attachedUri != null
-                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+                    layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                        marginEnd = dp(6)
+                    }
                     setOnClickListener {
                         if (attachedUri != null) {
                             Haptics.nav(it, dragging = false)
@@ -1225,6 +1270,23 @@ class ClassroomDetailFragment : Fragment() {
         (leaveHandle.container.layoutParams as? LinearLayout.LayoutParams)?.topMargin = dp(12)
         binding.detailTabContent.addView(leaveHandle.container)
         styleDynamicContent()
+    }
+
+    private fun formatDueChipLabel(rawDue: String): String {
+        val clean = rawDue.trim()
+        if (clean.isBlank()) return ""
+        val parsed = runCatching {
+            val iso = clean.take(10)
+            java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).apply {
+                isLenient = false
+            }.parse(iso)
+        }.getOrNull()
+        val display = if (parsed != null) {
+            java.text.SimpleDateFormat("MMM d, yyyy", java.util.Locale.US).format(parsed)
+        } else {
+            clean.removePrefix("Due ").removePrefix("due ").trim()
+        }
+        return if (display.isBlank()) "" else "Due $display"
     }
 
     override fun onDestroyView() {

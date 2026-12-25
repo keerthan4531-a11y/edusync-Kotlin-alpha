@@ -12,56 +12,248 @@ import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.NotificationItem
 import com.edusync.feature.student.databinding.ItemNotificationBinding
+import com.edusync.feature.student.databinding.ItemNotificationHeaderBinding
+import java.text.SimpleDateFormat
+import java.util.Calendar
+import java.util.Locale
+import java.util.TimeZone
 
+/**
+ * Visually distinguishes in-app EduSync Mail/Message notifications (subtle cyan tint,
+ * 3dp left accent bar, envelope icon, `Mail` tag, right `›` chevron) from standalone
+ * Alert notifications (standard flat dark glass card, clock/bell icon, `Due Alert`/`Grade`/`Alert` tag).
+ */
 class NotificationAdapter(
-    private var items: List<NotificationItem> = emptyList(),
     private val onItemClick: (NotificationItem) -> Unit = {}
-) : RecyclerView.Adapter<NotificationAdapter.Holder>() {
+) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
-    class Holder(val binding: ItemNotificationBinding) : RecyclerView.ViewHolder(binding.root)
+    sealed class Row {
+        data class Header(val title: String) : Row()
+        data class Entry(val item: NotificationItem) : Row()
+    }
 
-    fun submitList(newItems: List<NotificationItem>) {
-        items = newItems
+    private var rows: List<Row> = emptyList()
+
+    class HeaderHolder(val binding: ItemNotificationHeaderBinding) : RecyclerView.ViewHolder(binding.root)
+    class EntryHolder(val binding: ItemNotificationBinding) : RecyclerView.ViewHolder(binding.root)
+
+    fun submitNotifications(items: List<NotificationItem>) {
+        rows = buildGroupedRows(items)
         notifyDataSetChanged()
     }
 
-    fun getItemAt(position: Int): NotificationItem? = items.getOrNull(position)
+    fun submitList(items: List<NotificationItem>) = submitNotifications(items)
 
-    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
-        val binding = ItemNotificationBinding.inflate(LayoutInflater.from(parent.context), parent, false)
-        ThemeManager.applyAppearanceToTree(binding.root)
-        GlassRimHelper.applyToTree(binding.root)
-        return Holder(binding)
+    fun getItemAt(position: Int): NotificationItem? =
+        (rows.getOrNull(position) as? Row.Entry)?.item
+
+    fun isHeader(position: Int): Boolean = rows.getOrNull(position) is Row.Header
+
+    override fun getItemViewType(position: Int): Int =
+        if (rows[position] is Row.Header) TYPE_HEADER else TYPE_ENTRY
+
+    override fun getItemCount(): Int = rows.size
+
+    override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): RecyclerView.ViewHolder {
+        val inflater = LayoutInflater.from(parent.context)
+        return if (viewType == TYPE_HEADER) {
+            HeaderHolder(ItemNotificationHeaderBinding.inflate(inflater, parent, false))
+        } else {
+            val binding = ItemNotificationBinding.inflate(inflater, parent, false)
+            ThemeManager.applyAppearanceToTree(binding.root)
+            GlassRimHelper.applyToTree(binding.root)
+            EntryHolder(binding)
+        }
     }
 
-    override fun onBindViewHolder(holder: Holder, position: Int) {
-        val item = items[position]
-        val ctx = holder.itemView.context
+    override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) {
+        when (val row = rows[position]) {
+            is Row.Header -> {
+                (holder as HeaderHolder).binding.tvSectionHeader.text = row.title
+            }
+            is Row.Entry -> bindEntry((holder as EntryHolder).binding, row.item)
+        }
+    }
+
+    private fun bindEntry(b: ItemNotificationBinding, item: NotificationItem) {
+        val ctx = b.root.context
         val accent = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
         val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
         val green = ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
-        val gold = ContextCompat.getColor(ctx, DesignR.color.xp_gold)
-        val cat = item.category.uppercase().ifBlank { "SYSTEM" }
+        val amber = ContextCompat.getColor(ctx, DesignR.color.xp_gold)
 
-        holder.binding.tvNotifCategory.text = cat
-        holder.binding.tvNotifCategory.setTextColor(
-            when (cat) {
-                "CLASSROOM", "MAIL", "FORUM" -> accent
-                "APPROVAL", "BADGE", "CERT", "CERTIFICATE" -> green
-                "ATTENDANCE", "MARKS", "LEAVE", "EVENT" -> gold
-                else -> secondary
+        val isMail = isMailNotification(item)
+        val isDue = isDueAlert(item)
+        val isGrade = isGradeAlert(item)
+
+        if (isMail) {
+            b.notifCardRoot.setBackgroundResource(DesignR.drawable.bg_notif_mail_card)
+            b.viewMailAccentBar.visibility = View.VISIBLE
+            b.ivNotifTypeIcon.setImageResource(DesignR.drawable.ic_mail_outline_rounded)
+            b.ivNotifTypeIcon.setColorFilter(accent)
+            b.tvNotifCategory.text = "Mail"
+            b.tvNotifCategory.setTextColor(accent)
+            b.tvNotifChevron.visibility = View.VISIBLE
+        } else {
+            b.notifCardRoot.setBackgroundResource(DesignR.drawable.bg_glass_card)
+            b.viewMailAccentBar.visibility = View.GONE
+            b.tvNotifChevron.visibility = View.GONE
+
+            when {
+                isDue -> {
+                    b.ivNotifTypeIcon.setImageResource(DesignR.drawable.ic_schedule_rounded)
+                    b.ivNotifTypeIcon.setColorFilter(amber)
+                    b.tvNotifCategory.text = "Due Alert"
+                    b.tvNotifCategory.setTextColor(amber)
+                }
+                isGrade -> {
+                    b.ivNotifTypeIcon.setImageResource(DesignR.drawable.ic_notifications_rounded)
+                    b.ivNotifTypeIcon.setColorFilter(green)
+                    b.tvNotifCategory.text = "Grade"
+                    b.tvNotifCategory.setTextColor(green)
+                }
+                else -> {
+                    b.ivNotifTypeIcon.setImageResource(DesignR.drawable.ic_notifications_rounded)
+                    b.ivNotifTypeIcon.setColorFilter(onSurface)
+                    b.tvNotifCategory.text = "Alert"
+                    b.tvNotifCategory.setTextColor(secondary)
+                }
             }
-        )
-        holder.binding.tvNotifTitle.text = item.title
-        holder.binding.tvNotifTitle.setTypeface(null, if (item.isNew) Typeface.BOLD else Typeface.NORMAL)
-        holder.binding.tvNotifMessage.text = item.message
-        holder.binding.tvNotifTime.text = item.timeLabel
-        holder.binding.tvNotifBadge.visibility = if (item.isNew) View.VISIBLE else View.GONE
-        PageMotionBlueprint.attachUnreadDotPulse(holder.binding.tvNotifBadge, item.isNew)
-        holder.itemView.translationX = 0f
-        holder.itemView.alpha = if (item.isNew) 1f else 0.74f
-        holder.itemView.setOnClickListener { onItemClick(item) }
+        }
+
+        b.tvNotifTitle.text = item.title
+        b.tvNotifTitle.setTypeface(null, if (item.isNew) Typeface.BOLD else Typeface.NORMAL)
+        b.tvNotifMessage.text = item.message
+        b.tvNotifTime.text = formatRelativeTime(item.createdAtIso, item.timeLabel)
+        b.tvNotifBadge.visibility = if (item.isNew) View.VISIBLE else View.GONE
+        PageMotionBlueprint.attachUnreadDotPulse(b.tvNotifBadge, item.isNew)
+
+        b.root.translationX = 0f
+        b.root.alpha = if (item.isNew) 1f else 0.80f
+        b.root.setOnClickListener { onItemClick(item) }
     }
 
-    override fun getItemCount(): Int = items.size
+    private fun buildGroupedRows(items: List<NotificationItem>): List<Row> {
+        if (items.isEmpty()) return emptyList()
+        val nowMs = System.currentTimeMillis()
+        val startOfTodayMs = Calendar.getInstance().apply {
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+        val sevenDaysAgoMs = startOfTodayMs - 6L * 86_400_000L
+
+        val buckets = linkedMapOf(
+            "New" to mutableListOf<NotificationItem>(),
+            "Today" to mutableListOf<NotificationItem>(),
+            "This Week" to mutableListOf<NotificationItem>(),
+            "Earlier" to mutableListOf<NotificationItem>()
+        )
+
+        for (item in items) {
+            val ts = parseIsoUtcMillis(item.createdAtIso) ?: guessMillisFromLabel(item.timeLabel, nowMs)
+            val bucket = when {
+                item.isNew && ts >= startOfTodayMs -> "New"
+                ts >= startOfTodayMs -> "Today"
+                ts >= sevenDaysAgoMs -> "This Week"
+                else -> "Earlier"
+            }
+            buckets[bucket]?.add(item)
+        }
+
+        val out = mutableListOf<Row>()
+        for ((title, group) in buckets) {
+            if (group.isNotEmpty()) {
+                out += Row.Header(title)
+                group.forEach { out += Row.Entry(it) }
+            }
+        }
+        return out
+    }
+
+    private fun guessMillisFromLabel(label: String, nowMs: Long): Long {
+        val low = label.trim().lowercase()
+        return when {
+            low.contains("just now") || low.endsWith("m") || low.endsWith("h") || low.contains("hour") -> nowMs - 60_000L
+            low.contains("yesterday") -> nowMs - 26L * 3_600_000L
+            low.endsWith("d") || low.contains("day") -> nowMs - 3L * 86_400_000L
+            else -> nowMs - 10L * 86_400_000L
+        }
+    }
+
+    companion object {
+        private const val TYPE_HEADER = 0
+        private const val TYPE_ENTRY = 1
+
+        fun isMailNotification(item: NotificationItem): Boolean {
+            val tType = item.targetType.uppercase()
+            val type = item.type.uppercase()
+            val cat = item.category.uppercase()
+            return tType == "MESSAGE" ||
+                type == "DIRECT_FACULTY_MESSAGE" ||
+                type == "MAIL" ||
+                cat == "MAIL"
+        }
+
+        fun isDueAlert(item: NotificationItem): Boolean {
+            val type = item.type.uppercase()
+            val title = item.title.lowercase()
+            return type.contains("DUE") ||
+                type.contains("DEADLINE") ||
+                type == "ASSIGNMENT_POSTED" ||
+                title.contains("due") ||
+                title.contains("deadline")
+        }
+
+        fun isGradeAlert(item: NotificationItem): Boolean {
+            val type = item.type.uppercase()
+            val tType = item.targetType.uppercase()
+            return type.contains("GRADE") || type == "MARKS" || tType == "GRADE"
+        }
+
+        fun alertBadgeLabel(item: NotificationItem): String = when {
+            isMailNotification(item) -> "Mail"
+            isDueAlert(item) -> "Due Alert"
+            isGradeAlert(item) -> "Grade"
+            else -> "Alert"
+        }
+
+        fun formatRelativeTime(createdIso: String, fallbackLabel: String): String {
+            val ts = parseIsoUtcMillis(createdIso) ?: return fallbackLabel
+            val diffMs = (System.currentTimeMillis() - ts).coerceAtLeast(0L)
+            val minutes = diffMs / 60_000L
+            val hours = diffMs / 3_600_000L
+            val days = diffMs / 86_400_000L
+            return when {
+                minutes < 1 -> "Just now"
+                minutes < 60 -> "${minutes}m"
+                hours < 24 -> "${hours}h"
+                days < 7 -> "${days}d"
+                else -> "${days / 7}w"
+            }
+        }
+
+        private fun parseIsoUtcMillis(iso: String): Long? {
+            if (iso.isBlank()) return null
+            val normalized = iso.trim().replace(' ', 'T')
+            val patterns = listOf(
+                "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",
+                "yyyy-MM-dd'T'HH:mm:ssXXX",
+                "yyyy-MM-dd'T'HH:mm:ss.SSS'Z'",
+                "yyyy-MM-dd'T'HH:mm:ss'Z'",
+                "yyyy-MM-dd'T'HH:mm"
+            )
+            for (p in patterns) {
+                val parsed = runCatching {
+                    SimpleDateFormat(p, Locale.US).apply {
+                        timeZone = TimeZone.getTimeZone("UTC")
+                    }.parse(normalized)?.time
+                }.getOrNull()
+                if (parsed != null) return parsed
+            }
+            return null
+        }
+    }
 }

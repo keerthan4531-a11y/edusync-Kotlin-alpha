@@ -8,13 +8,14 @@
     android:paddingTop="106dp"
     android:paddingBottom="0dp">
 
-    <!-- Action Bar: unread count + Mark All Read & Clear All (page heading is in global top bar) -->
+    <!-- Action Bar: unread count + Mark All Read (shown when unread > 0) & Clear All -->
     <LinearLayout
         android:id="@+id/notifActionsRow"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:orientation="horizontal"
+        android:visibility="gone">
 
         <TextView
             android:id="@+id/tvNotifCount"
@@ -38,7 +39,7 @@
         <LinearLayout
             android:id="@+id/btnMarkAllRead"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="32dp"
             android:layout_marginEnd="8dp"
             android:background="@drawable/bg_accent_soft_pill"
             android:clickable="true"
@@ -46,12 +47,13 @@
             android:foreground="@drawable/glass_press"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:paddingHorizontal="11dp"
+            android:visibility="gone">
 
             <ImageView
-                android:layout_width="15dp"
-                android:layout_height="15dp"
-                android:layout_marginEnd="6dp"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginEnd="5dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_done_all_vec"
                 app:tint="@color/edusync_accent" />
@@ -70,19 +72,19 @@
         <LinearLayout
             android:id="@+id/btnClearAllNotifs"
             android:layout_width="wrap_content"
-            android:layout_height="34dp"
+            android:layout_height="32dp"
             android:background="@drawable/bg_glass_pill"
             android:clickable="true"
             android:focusable="true"
             android:foreground="@drawable/glass_press"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:paddingHorizontal="12dp">
+            android:paddingHorizontal="11dp">
 
             <ImageView
-                android:layout_width="14dp"
-                android:layout_height="14dp"
-                android:layout_marginEnd="6dp"
+                android:layout_width="13dp"
+                android:layout_height="13dp"
+                android:layout_marginEnd="5dp"
                 android:contentDescription="@null"
                 android:src="@drawable/ic_trash_vec"
                 app:tint="@color/color_danger_action" />
@@ -102,7 +104,7 @@
         android:id="@+id/ptrNotifications"
         android:layout_width="match_parent"
         android:layout_height="0dp"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="6dp"
         android:layout_weight="1">
 
         <FrameLayout
@@ -117,11 +119,76 @@
                 android:paddingBottom="116dp"
                 android:scrollbars="none" />
 
-            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-                android:id="@+id/emptyNotifState"
+            <!-- Centered viewport overlay accounting for floating bottom dock clearance -->
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
+                android:layout_height="match_parent"
+                android:paddingBottom="108dp">
+
+                <ProgressBar
+                    android:id="@+id/pbNotifLoading"
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="@color/edusync_accent"
+                    android:visibility="gone" />
+
+                <LinearLayout
+                    android:id="@+id/notifErrorCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginHorizontal="8dp"
+                    android:background="@drawable/bg_glass_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="24dp"
+                    android:paddingVertical="24dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvNotifErrorMsg"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Couldn't load notifications."
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:id="@+id/btnRetryNotifs"
+                        android:layout_width="wrap_content"
+                        android:layout_height="34dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="18dp"
+                        android:text="Retry"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                    android:id="@+id/emptyNotifState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:layout_marginHorizontal="8dp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <ProgressBar
+                android:id="@+id/pbNotifPaging"
+                style="?android:attr/progressBarStyleSmall"
+                android:layout_width="24dp"
+                android:layout_height="24dp"
+                android:layout_gravity="bottom|center_horizontal"
+                android:layout_marginBottom="96dp"
+                android:indeterminateTint="@color/edusync_accent"
                 android:visibility="gone" />
         </FrameLayout>
     </com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

@@ -128,6 +128,12 @@ class ClassroomsFragment : Fragment() {
             loadDailyAcademicsTab()
         }
 
+        binding.cardPendingInvitesBanner.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            filterIndex = 2
+            syncVisibilityAndEmptyState()
+        }
+
         binding.btnClassFilterDropdown.setOnClickListener { anchor ->
             Haptics.nav(anchor, dragging = false)
             val popup = PopupMenu(requireContext(), anchor)
@@ -191,13 +197,18 @@ class ClassroomsFragment : Fragment() {
             b.btnClassFilterDropdown.text = "${filterLabels[filterIndex]}  ▾"
 
             val inviteCount = ClassroomRepository.pendingInvites.value.size
+            val enrolledCount = ClassroomRepository.classrooms.value.size
+
+            // Smart visibility: show filter pill only when > 1 enrolled course, invites exist, or filtered
+            val showFilterPill = enrolledCount > 1 || inviteCount > 0 || filterIndex != 0
+            b.btnClassFilterDropdown.visibility = if (showFilterPill) View.VISIBLE else View.GONE
+
             val showInvites = (filterIndex == 0 || filterIndex == 2) && inviteCount > 0
             b.invitesSection.visibility = if (showInvites) View.VISIBLE else View.GONE
             val showEnrolled = filterIndex == 0 || filterIndex == 1
             b.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
             b.classroomsListContainer.visibility = if (showEnrolled) View.VISIBLE else View.GONE
 
-            val enrolledCount = ClassroomRepository.classrooms.value.size
             val isEmpty = when (filterIndex) {
                 1 -> enrolledCount == 0
                 2 -> inviteCount == 0
@@ -207,10 +218,15 @@ class ClassroomsFragment : Fragment() {
         }
     }
 
-    private fun updateSummaryText(enrolledCount: Int, pendingInvitesCount: Int) {
+    private fun updateSummaryText(@Suppress("UNUSED_PARAMETER") enrolledCount: Int, pendingInvitesCount: Int) {
         val b = _binding ?: return
-        val inviteLabel = if (pendingInvitesCount == 1) "Pending Invite" else "Pending Invites"
-        b.tvClassroomsSummary.text = "$enrolledCount Enrolled  •  $pendingInvitesCount $inviteLabel"
+        if (pendingInvitesCount > 0) {
+            val inviteLabel = if (pendingInvitesCount == 1) "Pending Invite" else "Pending Invites"
+            b.tvClassroomsSummary.text = "$pendingInvitesCount $inviteLabel"
+            b.cardPendingInvitesBanner.visibility = View.VISIBLE
+        } else {
+            b.cardPendingInvitesBanner.visibility = View.GONE
+        }
     }
 
     private fun renderClassrooms(list: List<ClassroomItem>) {
@@ -221,12 +237,11 @@ class ClassroomsFragment : Fragment() {
         if (list.isEmpty()) return
 
         val inflater = LayoutInflater.from(ctx)
-        list.forEachIndexed { position, item ->
+        list.forEach { item ->
             val cardBinding = ItemClassroomBinding.inflate(inflater, container, false)
             cardBinding.tvClassName.text = item.name
-            cardBinding.tvClassCode.text = item.code
-            val studentLabel = if (item.studentCount == 1) "student" else "students"
-            cardBinding.tvClassFaculty.text = "${item.facultyName}  •  ${item.studentCount} $studentLabel"
+            cardBinding.tvClassCode.visibility = View.GONE
+            cardBinding.tvClassFaculty.text = item.facultyName
 
             val initials = item.facultyName
                 .split(" ")
@@ -237,20 +252,36 @@ class ClassroomsFragment : Fragment() {
             cardBinding.tvFacultyAvatar.text = initials
 
             val attPct = item.attendancePercent
+            if (attPct != null) {
+                cardBinding.tvAttendancePill.text = "$attPct% Attendance"
+                cardBinding.tvAttendancePill.setTextColor(
+                    ContextCompat.getColor(
+                        ctx,
+                        when {
+                            attPct >= 75 -> DesignR.color.stage_3_color
+                            attPct >= 60 -> DesignR.color.xp_gold
+                            else -> DesignR.color.color_danger_action
+                        }
+                    )
+                )
+                cardBinding.tvAttendancePill.visibility = View.VISIBLE
+                cardBinding.tvAttSeparator.visibility = View.VISIBLE
+            } else {
+                cardBinding.tvAttendancePill.visibility = View.GONE
+                cardBinding.tvAttSeparator.visibility = View.GONE
+            }
+
             val taskCount = item.assignmentCount
             val taskLabel = if (taskCount == 1) "Assignment" else "Assignments"
-            cardBinding.tvAttendancePill.text = if (attPct != null) "$attPct% Att." else "No att. yet"
             cardBinding.tvDuePill.text = "$taskCount $taskLabel"
-
-            val accentColor = ContextCompat.getColor(
-                ctx,
-                when (position % 3) {
-                    0 -> DesignR.color.stage_1_color
-                    1 -> DesignR.color.stage_2_color
-                    else -> DesignR.color.stage_3_color
-                }
+            cardBinding.tvDuePill.setTextColor(
+                ContextCompat.getColor(
+                    ctx,
+                    if (taskCount > 0) DesignR.color.edusync_accent
+                    else DesignR.color.mobile_color_on_surface_secondary
+                )
             )
-            cardBinding.tvClassCode.setTextColor(accentColor)
+
             cardBinding.root.setOnClickListener {
                 Haptics.nav(it, dragging = false)
                 openClassroomDetail(item)

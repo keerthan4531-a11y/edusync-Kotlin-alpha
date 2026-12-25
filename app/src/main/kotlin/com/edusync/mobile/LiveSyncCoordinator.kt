@@ -60,21 +60,29 @@ object LiveSyncCoordinator {
             scope.launch {
                 MailAndNotifRepository.incomingAlerts.collect { item ->
                     val ctx = appContext ?: return@collect
-                    EduSyncSystemNotifier.show(ctx, item.id, item.title, item.message)
+                    EduSyncSystemNotifier.show(ctx, item.id, item.title, item.message, item.priority)
                 }
             }
             // Apply WS NOTIF_NEW payload immediately (<50ms UI & badge update).
             scope.launch {
                 EduSyncWsClient.notifications.collect { evt ->
                     if (evt.eventType == "NOTIF_NEW" && (evt.title.isNotBlank() || evt.message.isNotBlank())) {
+                        val effectiveId = evt.notifId.ifBlank {
+                            "ws-${evt.title.hashCode()}-${evt.message.hashCode()}-${System.currentTimeMillis() / 2000L}"
+                        }
                         MailAndNotifRepository.prependRealtimeAlert(
                             NotificationItem(
-                                id = "ws-${evt.title.hashCode()}-${evt.message.hashCode()}-${System.currentTimeMillis() / 2000L}",
+                                id = effectiveId,
                                 title = evt.title,
                                 message = evt.message,
                                 timeLabel = "Just now",
                                 category = evt.kind,
-                                isNew = true
+                                isNew = true,
+                                type = evt.type,
+                                priority = evt.priority,
+                                actorName = evt.actorName,
+                                targetType = evt.targetType,
+                                targetId = evt.targetId
                             )
                         )
                     }

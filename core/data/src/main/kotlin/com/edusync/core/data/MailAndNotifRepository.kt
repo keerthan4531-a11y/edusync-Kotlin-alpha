@@ -75,13 +75,16 @@ object MailAndNotifRepository {
 
     private val _notifications = MutableStateFlow(
         listOf(
-            NotificationItem("n1", "Daily Challenges Refreshed!", "Complete Easy, Medium & Hard challenges today for up to 100 XP.", "2 hours ago", "CHALLENGE", true),
-            NotificationItem("n2", "Level Up: Stage 1 Master", "You unlocked Stage 2 Coding Fundamentals with your XP!", "Yesterday", "STAGE", true),
-            NotificationItem("n3", "New Badge Earned", "Earned 'Speed Demon' badge for completing 3 challenges under 5 minutes.", "3 days ago", "BADGE", false),
-            NotificationItem("n4", "Profile Updated", "Your academic and contact details have been saved.", "1 week ago", "PROFILE", false)
+            NotificationItem("n1", "Daily Challenges Refreshed!", "Complete Easy, Medium & Hard challenges today for up to 100 XP.", "2h", "ACTIVITY", true, type = "DAILY_QUEST_COMPLETE", priority = "ROUTINE", targetType = "LEADERBOARD"),
+            NotificationItem("n2", "New Assignment: BST Lab", "Dr. Priya Nair posted a new assignment due Friday.", "Yesterday", "ACADEMIC", true, type = "ASSIGNMENT_POSTED", priority = "HIGH", actorName = "Dr. Priya Nair", targetType = "ASSIGNMENT"),
+            NotificationItem("n3", "Assignment Graded", "You scored 92/100 in Data Structures.", "3d", "ACADEMIC", false, type = "ASSIGNMENT_GRADED", priority = "ROUTINE", actorName = "Dr. Priya Nair", targetType = "GRADE"),
+            NotificationItem("n4", "Profile Updated", "Your academic and contact details have been saved.", "1w", "SYSTEM", false, type = "SECURITY_ACCOUNT_ALERT", priority = "ROUTINE", targetType = "SECURITY")
         )
     )
     val notifications: StateFlow<List<NotificationItem>> = _notifications.asStateFlow()
+
+    private val _unreadNotifCount = MutableStateFlow(2)
+    val unreadNotifCount: StateFlow<Int> = _unreadNotifCount.asStateFlow()
 
     private val _incomingAlerts = MutableSharedFlow<NotificationItem>(extraBufferCapacity = 16)
     val incomingAlerts: SharedFlow<NotificationItem> = _incomingAlerts.asSharedFlow()
@@ -271,9 +274,14 @@ object MailAndNotifRepository {
             } else it
         }
         if (changed) {
+            _unreadNotifCount.value = (_unreadNotifCount.value - 1).coerceAtLeast(0)
             persist()
             if (EduSyncApiClient.hasToken()) {
-                syncScope.launch { EduSyncApiClient.markNotificationRead(notifId) }
+                syncScope.launch {
+                    EduSyncApiClient.markNotificationRead(notifId).onSuccess { count ->
+                        if (count != null) _unreadNotifCount.value = count
+                    }
+                }
             }
         }
     }
@@ -294,11 +302,19 @@ object MailAndNotifRepository {
         }
     }
 
-    suspend fun markAllNotificationsReadRemote(): Result<Unit> {
-        _notifications.value = _notifications.value.map { it.copy(isNew = false) }
+    suspend fun markAllNotificationsReadRemote(category: String = "ALL"): Result<Unit> {
+        val cat = category.trim().uppercase()
+        _notifications.value = _notifications.value.map {
+            if (cat == "ALL" || cat.isBlank() || it.category.equals(cat, ignoreCase = true)) {
+                it.copy(isNew = false)
+            } else it
+        }
+        _unreadNotifCount.value = _notifications.value.count { it.isNew }
         persist()
         return if (EduSyncApiClient.hasToken()) {
-            EduSyncApiClient.markAllNotificationsRead()
+            EduSyncApiClient.markAllNotificationsRead(category).onSuccess { count ->
+                if (count != null) _unreadNotifCount.value = count
+            }.map { }
         } else {
             Result.success(Unit)
         }
@@ -306,23 +322,62 @@ object MailAndNotifRepository {
 
     fun markAllNotificationsRead() {
         _notifications.value = _notifications.value.map { it.copy(isNew = false) }
+        _unreadNotifCount.value = 0
         persist()
         if (EduSyncApiClient.hasToken()) {
-            syncScope.launch { EduSyncApiClient.markAllNotificationsRead() }
+            syncScope.launch {
+                EduSyncApiClient.markAllNotificationsRead().onSuccess { count ->
+                    if (count != null) _unreadNotifCount.value = count
+                }
+            }
+        }
+    }
+
+    fun removeNotificationLocally(notifId: String): Pair<NotificationItem, Int>? {
+        val current = _notifications.value
+        val idx = current.indexOfFirst { it.id == notifId }
+        if (idx < 0) return null
+        val removed = current[idx]
+        synchronized(dismissedNotifIds) {
+            dismissedNotifIds.add(notifId)
+            trimDismissedLocked()
+        }
+        _notifications.value = current.filterNot { it.id == notifId }
+        if (removed.isNew) {
+            _unreadNotifCount.value = (_unreadNotifCount.value - 1).coerceAtLeast(0)
+        }
+        persist()
+        return removed to idx
+    }
+
+    fun restoreNotificationLocally(item: NotificationItem, index: Int) {
+        synchronized(dismissedNotifIds) {
+            dismissedNotifIds.remove(item.id)
+        }
+        val list = _notifications.value.toMutableList()
+        if (list.any { it.id == item.id }) return
+        val safeIdx = index.coerceIn(0, list.size)
+        list.add(safeIdx, item)
+        _notifications.value = list
+        if (item.isNew) {
+            _unreadNotifCount.value = _unreadNotifCount.value + 1
+        }
+        persist()
+    }
+
+    fun commitDeleteNotificationRemote(notifId: String) {
+        if (notifId.isBlank() || !EduSyncApiClient.hasToken()) return
+        syncScope.launch {
+            EduSyncApiClient.deleteNotification(notifId).onSuccess { count ->
+                if (count != null) _unreadNotifCount.value = count
+            }
         }
     }
 
     fun deleteNotification(notifId: String) {
         if (notifId.isBlank()) return
-        synchronized(dismissedNotifIds) {
-            dismissedNotifIds.add(notifId)
-            trimDismissedLocked()
-        }
-        _notifications.value = _notifications.value.filterNot { it.id == notifId }
-        persist()
-        if (EduSyncApiClient.hasToken()) {
-            syncScope.launch { EduSyncApiClient.deleteNotification(notifId) }
-        }
+        removeNotificationLocally(notifId)
+        commitDeleteNotificationRemote(notifId)
     }
 
     fun clearAllNotifications() {
@@ -334,9 +389,54 @@ object MailAndNotifRepository {
             }
         }
         _notifications.value = emptyList()
+        _unreadNotifCount.value = 0
         persist()
         if (EduSyncApiClient.hasToken()) {
             syncScope.launch { EduSyncApiClient.clearAllNotifications() }
+        }
+    }
+
+    suspend fun refreshUnreadCount(): Result<Int> {
+        if (!EduSyncApiClient.hasToken()) {
+            val local = _notifications.value.count { it.isNew }
+            _unreadNotifCount.value = local
+            return Result.success(local)
+        }
+        return EduSyncApiClient.fetchUnreadNotificationCount().onSuccess { count ->
+            _unreadNotifCount.value = count
+        }
+    }
+
+    suspend fun fetchNotificationsPageRemote(
+        category: String = "ALL",
+        cursor: String? = null,
+        limit: Int = 20
+    ): Result<EduSyncApiClient.NotificationsPage> {
+        if (!EduSyncApiClient.hasToken()) {
+            val filtered = _notifications.value.filter { n ->
+                category.equals("ALL", ignoreCase = true) ||
+                    n.category.equals(category, ignoreCase = true)
+            }
+            return Result.success(
+                EduSyncApiClient.NotificationsPage(
+                    items = filtered,
+                    unreadCount = _notifications.value.count { it.isNew },
+                    nextCursor = null
+                )
+            )
+        }
+        return EduSyncApiClient.fetchNotificationsPage(category, cursor, limit).onSuccess { page ->
+            val visible = synchronized(dismissedNotifIds) {
+                page.items.filterNot { it.id in dismissedNotifIds }
+            }
+            if (cursor == null && category.equals("ALL", ignoreCase = true)) {
+                _notifications.value = visible
+                _unreadNotifCount.value = page.unreadCount
+                emitNewlyArrivedAlerts(visible)
+                persist()
+            } else if (cursor == null) {
+                _unreadNotifCount.value = page.unreadCount
+            }
         }
     }
 
@@ -367,6 +467,7 @@ object MailAndNotifRepository {
         if (!isNewId) return
         val normalized = item.copy(id = effectiveId, isNew = true)
         _notifications.value = listOf(normalized) + _notifications.value
+        _unreadNotifCount.value = _unreadNotifCount.value + 1
         _incomingAlerts.tryEmit(normalized)
         persist()
     }
@@ -374,6 +475,7 @@ object MailAndNotifRepository {
     fun clearMockDataForLiveSession() {
         _mails.value = emptyList()
         _notifications.value = emptyList()
+        _unreadNotifCount.value = 0
         synchronized(seenNotifIds) {
             seenNotifIds.clear()
             initialNotifSnapshotDone = false
@@ -398,13 +500,15 @@ object MailAndNotifRepository {
                 }
             }
             val notifDeferred = async {
-                EduSyncApiClient.fetchNotifications().onSuccess { fetched ->
-                    val visible = synchronized(dismissedNotifIds) {
-                        fetched.filterNot { it.id in dismissedNotifIds }
+                EduSyncApiClient.fetchNotificationsPage(category = "ALL", cursor = null, limit = 30)
+                    .onSuccess { page ->
+                        val visible = synchronized(dismissedNotifIds) {
+                            page.items.filterNot { it.id in dismissedNotifIds }
+                        }
+                        _notifications.value = visible
+                        _unreadNotifCount.value = page.unreadCount
+                        emitNewlyArrivedAlerts(visible)
                     }
-                    _notifications.value = visible
-                    emitNewlyArrivedAlerts(visible)
-                }
             }
             mailDeferred.await() to notifDeferred.await()
         }
@@ -454,7 +558,12 @@ object MailAndNotifRepository {
             )
         }
         _notifications.value.forEach { n ->
-            appendLine(PersistenceCodec.joinFields("NF", n.id, n.title, n.message, n.timeLabel, n.category, n.isNew))
+            appendLine(
+                PersistenceCodec.joinFields(
+                    "NF", n.id, n.title, n.message, n.timeLabel, n.category, n.isNew,
+                    n.type, n.priority, n.actorName, n.targetType, n.targetId, n.createdAtIso, n.groupKey
+                )
+            )
         }
         synchronized(dismissedNotifIds) {
             dismissedNotifIds.forEach { id ->
@@ -486,7 +595,21 @@ object MailAndNotifRepository {
                         )
                     }
                     "NF" -> if (p.size >= 7) {
-                        parsedNotifs += NotificationItem(p[1], p[2], p[3], p[4], p[5], p[6].toBoolean())
+                        parsedNotifs += NotificationItem(
+                            id = p[1],
+                            title = p[2],
+                            message = p[3],
+                            timeLabel = p[4],
+                            category = p[5],
+                            isNew = p[6].toBoolean(),
+                            type = p.getOrElse(7) { "" },
+                            priority = p.getOrElse(8) { "ROUTINE" }.ifBlank { "ROUTINE" },
+                            actorName = p.getOrElse(9) { "" },
+                            targetType = p.getOrElse(10) { "" },
+                            targetId = p.getOrElse(11) { "" },
+                            createdAtIso = p.getOrElse(12) { "" },
+                            groupKey = p.getOrElse(13) { "" }
+                        )
                     }
                     "DN" -> if (p.size >= 2 && p[1].isNotBlank()) {
                         parsedDismissed += p[1]
@@ -501,6 +624,9 @@ object MailAndNotifRepository {
             }
         }
         if (parsedMails.isNotEmpty()) _mails.value = parsedMails
-        if (parsedNotifs.isNotEmpty()) _notifications.value = parsedNotifs
+        if (parsedNotifs.isNotEmpty()) {
+            _notifications.value = parsedNotifs
+            _unreadNotifCount.value = parsedNotifs.count { it.isNew }
+        }
     }
 }

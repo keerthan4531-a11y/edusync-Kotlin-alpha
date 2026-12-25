@@ -109,7 +109,15 @@ class SmartEmptyStateView @JvmOverloads constructor(
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null
     ) {
-        tvBadge.text = badge.uppercase()
+        val d = resources.displayMetrics.density
+        if (badge.isBlank()) {
+            tvBadge.visibility = GONE
+            (tvTitle.layoutParams as? LayoutParams)?.topMargin = 0
+        } else {
+            tvBadge.text = badge.uppercase()
+            tvBadge.visibility = VISIBLE
+            (tvTitle.layoutParams as? LayoutParams)?.topMargin = (14 * d).toInt()
+        }
         tvTitle.text = title
         tvSubtitle.text = subtitle
         if (!actionLabel.isNullOrBlank() && onAction != null) {

@@ -4,9 +4,9 @@
     <corners android:radius="@dimen/mobile_card_corner_radius" />
     <gradient
         android:angle="270"
-        android:centerColor="#8A090D16"
-        android:centerY="0.52"
-        android:endColor="#EB070A12"
-        android:startColor="#26090D16"
+        android:centerColor="#7A090D16"
+        android:centerY="0.48"
+        android:endColor="#F2070A12"
+        android:startColor="#00090D16"
         android:type="linear" />
 </shape>

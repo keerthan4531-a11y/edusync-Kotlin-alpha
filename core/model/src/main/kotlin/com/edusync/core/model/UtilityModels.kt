@@ -82,8 +82,15 @@ data class NotificationItem(
     val title: String,
     val message: String,
     val timeLabel: String,
-    val category: String, // "CHALLENGE", "STAGE", "BADGE", "PROFILE"
-    val isNew: Boolean
+    val category: String, // "ACADEMIC", "NOTICES", "ACTIVITY", "SYSTEM" (plus legacy aliases)
+    val isNew: Boolean,
+    val type: String = "",
+    val priority: String = "ROUTINE", // "HIGH" or "ROUTINE"
+    val actorName: String = "",
+    val targetType: String = "", // "ASSIGNMENT", "NOTICE", "GRADE", "LEADERBOARD", "MESSAGE", "SECURITY"
+    val targetId: String = "",
+    val createdAtIso: String = "",
+    val groupKey: String = ""
 )
 
 data class StudentAcademicProfile(

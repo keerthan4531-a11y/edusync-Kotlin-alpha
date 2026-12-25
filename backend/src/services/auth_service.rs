@@ -15,7 +15,11 @@ use crate::models::user::{
     RefreshRequest, RegisterRequest, ResetPasswordWithTokenRequest, UserDoc, UserSessionDto,
 };
 use crate::repositories::{token_repo::TokenRepo, user_repo::UserRepo};
-use crate::services::{admin_service::AdminService, audit_service::AuditService};
+use crate::services::{
+    admin_service::AdminService,
+    audit_service::AuditService,
+    notif_service::{DispatchRequest, EmailContext, NotifService},
+};
 use mongodb::Database;
 
 pub struct AuthService;
@@ -308,6 +312,28 @@ impl AuthService {
             "RESET_PASSWORD_WITH_TOKEN",
             Some(user_id.clone()),
             "Password reset via one-time token; all sessions invalidated",
+        )
+        .await;
+        NotifService::dispatch_notification(
+            db,
+            None,
+            DispatchRequest {
+                recipient_ids: vec![user_id.clone()],
+                exclude_user_id: None,
+                event_type: "SECURITY_ACCOUNT_ALERT".to_string(),
+                title: "Password Reset Completed".to_string(),
+                body: "Your EduSync password was reset and active sessions were signed out. If this wasn't you, contact support immediately.".to_string(),
+                target_type: "SECURITY".to_string(),
+                target_id: user_id,
+                actor: None,
+                domain_event: "SECURITY_ACCOUNT_ALERT".to_string(),
+                ws_payload: serde_json::json!({}),
+                email_context: Some(EmailContext {
+                    subject: Some("Security Alert: EduSync Password Reset".to_string()),
+                    cta_label: Some("Review Account".to_string()),
+                    cta_path: Some("/settings/security".to_string()),
+                }),
+            },
         )
         .await;
         Ok(())

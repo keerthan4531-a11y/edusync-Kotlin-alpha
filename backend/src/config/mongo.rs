@@ -90,11 +90,20 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
 
     let notifs = db.collection::<NotificationDoc>("notifications");
     notifs
-        .create_index(
+        .create_indexes([
+            IndexModel::builder()
+                .keys(doc! { "recipient_id": 1, "created_at": -1 })
+                .build(),
+            IndexModel::builder()
+                .keys(doc! { "recipient_id": 1, "is_read": 1 })
+                .build(),
+            IndexModel::builder()
+                .keys(doc! { "recipient_id": 1, "type": 1, "target_id": 1, "created_at": -1 })
+                .build(),
             IndexModel::builder()
                 .keys(doc! { "user_id": 1, "is_read": 1, "created_at": -1 })
                 .build(),
-        )
+        ])
         .await?;
 
     let attendance = db.collection::<mongodb::bson::Document>("attendance_sessions");

@@ -175,17 +175,17 @@ class HomeCommunityBottomSheet : BottomSheetDialogFragment() {
             cb.tvPodium1Avatar.text = first.name.firstOrNull()?.uppercase() ?: "1"
             cb.tvPodium1Name.text = first.name.substringBefore(" ")
             cb.tvPodium1Xp.text = "${nf.format(first.xp)} XP"
-            cb.tvPodium1Meta.text = "${first.department} • Lv ${first.level}"
+            cb.tvPodium1Meta.text = "${shortDept(first.department)} • Lv ${first.level}"
 
             cb.tvPodium2Avatar.text = second.name.firstOrNull()?.uppercase() ?: "2"
             cb.tvPodium2Name.text = second.name.substringBefore(" ")
             cb.tvPodium2Xp.text = "${nf.format(second.xp)} XP"
-            cb.tvPodium2Meta.text = "${second.department} • Lv ${second.level}"
+            cb.tvPodium2Meta.text = "${shortDept(second.department)} • Lv ${second.level}"
 
             cb.tvPodium3Avatar.text = third.name.firstOrNull()?.uppercase() ?: "3"
             cb.tvPodium3Name.text = third.name.substringBefore(" ")
             cb.tvPodium3Xp.text = "${nf.format(third.xp)} XP"
-            cb.tvPodium3Meta.text = "${third.department} • Lv ${third.level}"
+            cb.tvPodium3Meta.text = "${shortDept(third.department)} • Lv ${third.level}"
 
             val rest = sorted.drop(3)
             cb.leaderboardListCard.visibility = if (rest.isNotEmpty()) View.VISIBLE else View.GONE
@@ -194,6 +194,28 @@ class HomeCommunityBottomSheet : BottomSheetDialogFragment() {
             cb.podiumCard.visibility = View.GONE
             cb.leaderboardListCard.visibility = if (sorted.isNotEmpty()) View.VISIBLE else View.GONE
             leaderboardAdapter.submitList(sorted)
+        }
+    }
+
+    private fun shortDept(raw: String): String {
+        val clean = raw.trim()
+        val lower = clean.lowercase()
+        return when {
+            lower.contains("computer science") || lower == "cse" -> "CSE"
+            lower.contains("information tech") || lower == "it" -> "IT"
+            lower.contains("data science") || lower.contains("ai&ds") || lower.contains("ai & ds") -> "AI&DS"
+            lower.contains("artificial intelligence") || lower.contains("aiml") -> "AI&ML"
+            lower.contains("electronics") && lower.contains("comm") -> "ECE"
+            lower.contains("electrical") -> "EEE"
+            lower.contains("mechanical") -> "MECH"
+            lower.contains("civil") -> "CIVIL"
+            lower.contains("cyber") -> "CYBER"
+            clean.length <= 7 -> clean.uppercase()
+            else -> clean.split(" ", "&", "-", "/")
+                .filter { it.isNotBlank() && it.lowercase() !in setOf("and", "of", "in", "engineering") }
+                .take(4)
+                .joinToString("") { it.first().uppercase() }
+                .ifBlank { clean.take(6).uppercase() }
         }
     }
 

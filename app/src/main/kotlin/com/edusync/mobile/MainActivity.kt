@@ -235,6 +235,9 @@ class MainActivity : AppCompatActivity() {
                     launch {
                         MailAndNotifRepository.notifications.collect { updateTopMailUnreadDot() }
                     }
+                    launch {
+                        MailAndNotifRepository.unreadNotifCount.collect { updateTopMailUnreadDot() }
+                    }
                 }
             }
             lifecycleScope.launch {
@@ -590,7 +593,10 @@ class MainActivity : AppCompatActivity() {
             val screen = bundle.getString("screen").orEmpty()
             val session = SessionRepository.session.value ?: return@setFragmentResultListener
             when (screen) {
-                "mail" -> openCampusMail()
+                "mail" -> {
+                    val mailId = bundle.getString("target_id").orEmpty().ifBlank { null }
+                    openCampusMail(openMailId = mailId)
+                }
                 "notifications" -> openNotifications()
                 "home" -> openTab(session, 0)
                 "stages" -> openTab(session, 1)
@@ -615,14 +621,14 @@ class MainActivity : AppCompatActivity() {
 
     private fun updateTopMailUnreadDot() {
         val hasUnreadMail = MailAndNotifRepository.mails.value.any { !it.isTrash && !it.isSentByMe && !it.isRead }
-        val hasUnreadNotif = MailAndNotifRepository.notifications.value.any { it.isNew }
+        val hasUnreadNotif = MailAndNotifRepository.unreadNotifCount.value > 0
         binding.dotTopMailUnread.visibility = if (hasUnreadMail) View.VISIBLE else View.GONE
         binding.dotTopNotifUnread.visibility = if (hasUnreadNotif) View.VISIBLE else View.GONE
     }
 
-    private fun openCampusMail() {
+    private fun openCampusMail(openMailId: String? = null) {
         setBottomDockHidden(hidden = false, animate = true)
-        val frag = MailFragment.newInstance(showAlerts = false)
+        val frag = MailFragment.newInstance(showAlerts = false, openMailId = openMailId)
         syncTopBarForFragment(frag)
         commitFluidPage(
             fragment = frag,

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/ptrClassrooms"
     android:layout_width="match_parent"
     android:layout_height="match_parent">
@@ -31,18 +32,42 @@
             android:clipToPadding="false"
             android:orientation="vertical">
 
+        <!-- Conditional Pending Invites Banner (hidden completely with zero gap when count == 0) -->
         <LinearLayout
+            android:id="@+id/cardPendingInvitesBanner"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="vertical">
+            android:layout_marginBottom="12dp"
+            android:background="@drawable/bg_glass_card"
+            android:clickable="true"
+            android:focusable="true"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="12dp"
+            android:visibility="gone">
 
             <TextView
                 android:id="@+id/tvClassroomsSummary"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFamily="@font/edusync_display"
+                android:fontFeatureSettings="tnum"
+                android:text="1 Pending Invite"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="2 Enrolled  •  1 Pending Invite"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12.5sp" />
+                android:fontFamily="@font/edusync_display"
+                android:text="View  ›"
+                android:textColor="@color/edusync_accent"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
         <!-- First Full-Width Card: Daily Academics -->
@@ -50,7 +75,6 @@
             android:id="@+id/cardDailyAcademics"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
             android:clickable="true"
             android:focusable="true"
@@ -59,6 +83,14 @@
             android:orientation="horizontal"
             android:paddingHorizontal="18dp"
             android:paddingVertical="16dp">
+
+            <ImageView
+                android:layout_width="20dp"
+                android:layout_height="20dp"
+                android:layout_marginEnd="12dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_calendar_rounded"
+                app:tint="@color/mobile_color_on_surface" />
 
             <TextView
                 android:layout_width="0dp"
@@ -122,7 +154,6 @@
                 android:id="@+id/btnJoinClass"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
-                android:layout_marginEnd="8dp"
                 android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
@@ -130,7 +161,7 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
-                android:text="+ Join Code"
+                android:text="+ Join Class"
                 android:textColor="@color/mobile_color_on_inverse_surface"
                 android:textSize="11.5sp"
                 android:textStyle="bold" />
@@ -139,6 +170,7 @@
                 android:id="@+id/btnClassFilterDropdown"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
+                android:layout_marginStart="8dp"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
@@ -149,7 +181,8 @@
                 android:text="All  ▾"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="11.5sp"
-                android:textStyle="bold" />
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
 
         <LinearLayout

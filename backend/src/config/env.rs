@@ -24,6 +24,15 @@ pub struct AppConfig {
     pub storage_public_base_url: Option<String>,
     pub resend_api_key: Option<String>,
     pub resend_from_email: String,
+    pub smtp_host: String,
+    pub smtp_port: u16,
+    pub smtp_user: Option<String>,
+    pub smtp_password: Option<String>,
+    pub from_email: String,
+    pub from_name: String,
+    pub smtp_starttls: bool,
+    pub smtp_ssl_tls: bool,
+    pub app_deep_link_base: String,
 }
 
 impl AppConfig {
@@ -116,6 +125,27 @@ impl AppConfig {
         let storage_region = opt_env("STORAGE_REGION").unwrap_or_else(|| "auto".to_string());
         let resend_from_email =
             opt_env("RESEND_FROM_EMAIL").unwrap_or_else(|| "no-reply@edusync.edu".to_string());
+        let smtp_host = opt_env("SMTP_HOST").unwrap_or_else(|| "smtp.gmail.com".to_string());
+        let smtp_port = env::var("SMTP_PORT")
+            .ok()
+            .and_then(|v| v.parse::<u16>().ok())
+            .filter(|p| *p > 0)
+            .unwrap_or(587);
+        let from_email = opt_env("FROM_EMAIL").unwrap_or_else(|| resend_from_email.clone());
+        let from_name = opt_env("FROM_NAME").unwrap_or_else(|| "EduSync".to_string());
+        let bool_env = |key: &str, default_val: bool| {
+            env::var(key)
+                .ok()
+                .map(|v| {
+                    let low = v.trim().to_lowercase();
+                    low == "true" || low == "1" || low == "yes"
+                })
+                .unwrap_or(default_val)
+        };
+        let smtp_starttls = bool_env("MAIL_STARTTLS", true);
+        let smtp_ssl_tls = bool_env("MAIL_SSL_TLS", false);
+        let app_deep_link_base =
+            opt_env("APP_DEEP_LINK_BASE").unwrap_or_else(|| "https://edusync.edu".to_string());
 
         Ok(Self {
             port,
@@ -140,6 +170,15 @@ impl AppConfig {
             storage_public_base_url: opt_env("STORAGE_PUBLIC_BASE_URL"),
             resend_api_key: opt_env("RESEND_API_KEY"),
             resend_from_email,
+            smtp_host,
+            smtp_port,
+            smtp_user: opt_env("SMTP_USER"),
+            smtp_password: opt_env("SMTP_PASSWORD"),
+            from_email,
+            from_name,
+            smtp_starttls,
+            smtp_ssl_tls,
+            app_deep_link_base,
         })
     }
 }

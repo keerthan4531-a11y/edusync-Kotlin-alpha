@@ -26,9 +26,15 @@ import javax.net.ssl.SSLSocketFactory
 
 data class WsNotificationEvent(
     val eventType: String,
+    val notifId: String = "",
     val title: String = "",
     val message: String = "",
     val kind: String = "SYSTEM",
+    val type: String = "",
+    val priority: String = "ROUTINE",
+    val actorName: String = "",
+    val targetType: String = "",
+    val targetId: String = "",
     val domainEvent: String = ""
 )
 
@@ -152,9 +158,17 @@ object EduSyncWsClient {
                         _notifications.tryEmit(
                             WsNotificationEvent(
                                 eventType = eventType,
+                                notifId = payloadObj?.str("notif_id").orEmpty(),
                                 title = payloadObj?.str("title").orEmpty(),
-                                message = payloadObj?.str("message").orEmpty(),
-                                kind = payloadObj?.str("kind", "SYSTEM").orEmpty().ifBlank { "SYSTEM" },
+                                message = payloadObj?.str("body").orEmpty().ifBlank { payloadObj?.str("message").orEmpty() },
+                                kind = payloadObj?.str("category", "SYSTEM").orEmpty().ifBlank {
+                                    payloadObj?.str("kind", "SYSTEM").orEmpty().ifBlank { "SYSTEM" }
+                                },
+                                type = payloadObj?.str("type").orEmpty(),
+                                priority = payloadObj?.str("priority", "ROUTINE").orEmpty().ifBlank { "ROUTINE" },
+                                actorName = payloadObj?.str("actor_name").orEmpty(),
+                                targetType = payloadObj?.str("target_type").orEmpty(),
+                                targetId = payloadObj?.str("target_id").orEmpty(),
                                 domainEvent = payloadObj?.str("domain_event").orEmpty()
                             )
                         )

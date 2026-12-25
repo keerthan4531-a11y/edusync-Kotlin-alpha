@@ -274,6 +274,19 @@ class MailFragment : Fragment() {
         setSearchVisible(isSearchOpen, focus = false)
         selectHubTab(alerts = false)
         syncHub(showToast = false)
+
+        if (savedInstanceState == null) {
+            val openMailId = arguments?.getString(ARG_OPEN_MAIL_ID).orEmpty().trim()
+            if (openMailId.isNotBlank()) {
+                view.post {
+                    if (_binding != null && isAdded) {
+                        MailAndNotifRepository.markRead(openMailId)
+                        MailDetailBottomSheet.newInstance(openMailId)
+                            .show(parentFragmentManager, "mail_detail")
+                    }
+                }
+            }
+        }
     }
 
     override fun onResume() {
@@ -598,9 +611,13 @@ class MailFragment : Fragment() {
     companion object {
         private const val ARG_SHOW_ALERTS = "arg_show_alerts"
         private const val ARG_SEARCH_OPEN = "arg_search_open"
+        private const val ARG_OPEN_MAIL_ID = "arg_open_mail_id"
 
-        fun newInstance(showAlerts: Boolean = false) = MailFragment().apply {
-            arguments = bundleOf(ARG_SHOW_ALERTS to showAlerts)
+        fun newInstance(showAlerts: Boolean = false, openMailId: String? = null) = MailFragment().apply {
+            arguments = bundleOf(
+                ARG_SHOW_ALERTS to showAlerts,
+                ARG_OPEN_MAIL_ID to openMailId.orEmpty()
+            )
         }
     }
 }

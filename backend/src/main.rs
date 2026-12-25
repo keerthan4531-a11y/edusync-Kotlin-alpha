@@ -80,6 +80,8 @@ async fn main() {
         .build()
         .unwrap_or_else(|_| reqwest::Client::new());
 
+    services::email_provider::init_email_runtime(&config, http_client.clone());
+
     let state = AppState {
         config,
         db,

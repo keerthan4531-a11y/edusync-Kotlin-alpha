@@ -37,6 +37,7 @@ object TopBarTitleResolver {
         "LearningPathFragment" to "Learning Path",
         "ClassroomsFragment" to "Classrooms",
         "ClassroomDetailFragment" to "Classroom",
+        "PendingClassworkFragment" to "Pending Classworks",
 
         // Faculty portal
         "FacultyClassroomsFragment" to "Classrooms",

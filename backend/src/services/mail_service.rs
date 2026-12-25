@@ -1,10 +1,12 @@
 use mongodb::Database;
 use uuid::Uuid;
 
-use crate::core::{error::AppError, time::now_utc};
+use crate::core::{error::AppError, rbac::UserRole, time::now_utc};
 use crate::models::mail_notif::{MailDoc, SendMailRequest};
 use crate::repositories::{mail_repo::MailRepo, user_repo::UserRepo};
-use crate::services::notif_service::NotifService;
+use crate::services::notif_service::{
+    DispatchRequest, EmailContext, NotifService, NotificationActor,
+};
 use crate::ws::hub::WsHub;
 
 pub struct MailService;
@@ -34,9 +36,11 @@ impl MailService {
             .ok_or_else(|| AppError::NotFound("Recipient email not found".to_string()))?;
 
         let now = now_utc();
+        let sender_role = sender.role;
+        let recipient_role = recipient.role;
         let mail = MailDoc {
             id: format!("m-{}", Uuid::new_v4()),
-            sender_id: sender.id,
+            sender_id: sender.id.clone(),
             sender_name: sender.name.clone(),
             sender_email: sender.email,
             recipient_id: recipient.id.clone(),
@@ -56,15 +60,45 @@ impl MailService {
 
         MailRepo::insert(db, &mail).await?;
 
-        NotifService::notify_user(
+        let is_direct_staff_to_student = matches!(
+            sender_role,
+            UserRole::Faculty | UserRole::Hod | UserRole::AiAdmin
+        ) && recipient_role == UserRole::Student;
+
+        let event_type = if is_direct_staff_to_student {
+            "DIRECT_FACULTY_MESSAGE"
+        } else {
+            "MAIL"
+        };
+
+        NotifService::dispatch_notification(
             db,
-            ws_hub,
-            &recipient.id,
-            format!("New Mail from {}", sender.name),
-            mail.subject.clone(),
-            "MAIL",
-            "MAIL_NEW",
-            serde_json::json!({ "mail_id": mail.id, "subject": mail.subject }),
+            Some(ws_hub),
+            DispatchRequest {
+                recipient_ids: vec![recipient.id.clone()],
+                exclude_user_id: None,
+                event_type: event_type.to_string(),
+                title: format!("Message from {}", sender.name),
+                body: mail.subject.clone(),
+                target_type: "MESSAGE".to_string(),
+                target_id: mail.id.clone(),
+                actor: Some(NotificationActor {
+                    id: Some(sender.id),
+                    name: Some(sender.name.clone()),
+                    avatar_url: None,
+                }),
+                domain_event: "MAIL_NEW".to_string(),
+                ws_payload: serde_json::json!({ "mail_id": mail.id, "subject": mail.subject }),
+                email_context: if is_direct_staff_to_student {
+                    Some(EmailContext {
+                        subject: Some(format!("Direct Message from {}: {}", sender.name, mail.subject)),
+                        cta_label: Some("Open Message".to_string()),
+                        cta_path: Some(format!("/mail/{}", mail.id)),
+                    })
+                } else {
+                    None
+                },
+            },
         )
         .await;
 

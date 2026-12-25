@@ -83,7 +83,7 @@ class PromoSliderAdapter(
             holder.binding.ivPromoArt,
             artRes,
             reqWidthDp = 340,
-            reqHeightDp = 180,
+            reqHeightDp = 200,
             opaque = true
         )
 

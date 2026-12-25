@@ -15,4 +15,5 @@
     <item name="tag_animator_detach_guard" type="id" />
     <item name="tag_pulse_animator" type="id" />
     <item name="tag_tactile_press_attached" type="id" />
+    <item name="tag_elastic_overscroll_attached" type="id" />
 </resources>

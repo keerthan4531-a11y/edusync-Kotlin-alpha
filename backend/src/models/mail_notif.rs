@@ -40,10 +40,80 @@ pub struct SendMailRequest {
 pub struct NotificationDoc {
     #[serde(rename = "_id")]
     pub id: String,
+    /// Strictly one recipient per document (mirrors legacy `user_id` for backwards compatibility).
+    #[serde(default)]
+    pub recipient_id: String,
+    #[serde(default)]
     pub user_id: String,
+    #[serde(default)]
+    pub actor_id: Option<String>,
+    #[serde(default)]
+    pub actor_name: Option<String>,
+    #[serde(default)]
+    pub actor_avatar_url: Option<String>,
+    #[serde(rename = "type", default)]
+    pub event_type: String,
+    #[serde(default)]
+    pub category: String,
+    #[serde(default = "default_routine")]
+    pub priority: String,
     pub title: String,
+    #[serde(default)]
+    pub body: String,
+    /// Legacy alias mirrored with `body`.
+    #[serde(default)]
     pub message: String,
+    /// Legacy alias mirrored with `category` / `type`.
+    #[serde(default)]
     pub kind: String,
+    #[serde(default)]
+    pub target_type: String,
+    #[serde(default)]
+    pub target_id: String,
+    #[serde(default)]
+    pub group_key: Option<String>,
     pub is_read: bool,
+    #[serde(default)]
+    pub read_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub email_required: bool,
+    #[serde(default = "default_skipped")]
+    pub email_status: String,
+    #[serde(default)]
+    pub email_sent_at: Option<DateTime<Utc>>,
+    #[serde(default)]
+    pub email_error: Option<String>,
     pub created_at: DateTime<Utc>,
+}
+
+fn default_routine() -> String {
+    "ROUTINE".to_string()
+}
+
+fn default_skipped() -> String {
+    "SKIPPED".to_string()
+}
+
+#[derive(Debug, Deserialize)]
+pub struct NotificationListQuery {
+    pub category: Option<String>,
+    pub cursor: Option<String>,
+    pub limit: Option<i64>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct ReadAllQuery {
+    pub category: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct NotificationsPageResponse {
+    pub items: Vec<NotificationDoc>,
+    pub unread_count: u64,
+    pub next_cursor: Option<String>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct UnreadCountResponse {
+    pub unread_count: u64,
 }

@@ -25,15 +25,14 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
+import com.edusync.core.designsystem.UIengine.ElasticOverscrollHelper
 import com.edusync.core.designsystem.UIengine.LazySectionInflator
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
-import com.edusync.core.designsystem.UIengine.neumorphism2.Neumorph2SurfaceDrawable
 import com.edusync.core.designsystem.glass.Haptics
-import com.edusync.core.model.LeaderboardEntry
 import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.classrooms.ClassroomsFragment
 import com.edusync.feature.student.common.StudentUiLogic
@@ -51,10 +50,11 @@ class StudentHomeFragment : Fragment() {
     private val binding get() = _binding!!
     private var _belowFoldBinding: LayoutStudentHomeBelowFoldBinding? = null
 
-    private val badgesAdapter = BadgesAdapter()
-    private var latestBadgeCount = 0
-    private var latestLeaderboard: List<LeaderboardEntry> = emptyList()
     private var renderedActiveDays = -1
+    private var latestXp = 0
+    private var latestStreak = 0
+    private var latestDailyDone = 0
+    private var renderedMomentumKey = ""
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -100,7 +100,8 @@ class StudentHomeFragment : Fragment() {
                 .start()
         }
 
-        // Crystal telemetry icon blending (Liquid Glass vs Neumorphism safe)
+        // Crystal telemetry icon blending (Liquid Glass vs Neumorphism safe).
+        // Note: ivMyCoursesIcon and ivNoticesIcon are true-alpha transparent WebPs — zero blend layer needed.
         if (ThemeManager.isLiquidGlass(ctx)) {
             val screenPaint = Paint().apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
@@ -136,16 +137,16 @@ class StudentHomeFragment : Fragment() {
         UiSafeInsetsHelper.applySafeScrollPadding(
             binding.scrollHome,
             minTopPad = (106 * density).toInt(),
-            minBottomPad = (116 * density).toInt()
+            minBottomPad = (16 * density).toInt()
         )
         binding.ptrHome.setOnRefreshListener {
-            binding.ptrHome.postDelayed({
+            viewLifecycleOwner.lifecycleScope.launch {
+                MailAndNotifRepository.refreshUnreadCount()
                 if (_binding != null && isAdded) {
-                    updateCommunityPreview()
                     binding.ptrHome.finishRefreshing()
                     GlassToast.show(ctx, "Home telemetry refreshed")
                 }
-            }, 340L)
+            }
         }
 
         // Apple iOS 26 touch-reactive specular gloss + spring gel-press on Hero Glass Pedestal
@@ -177,7 +178,7 @@ class StudentHomeFragment : Fragment() {
             }
         }
 
-        // Deferred below-the-fold inflation after first frame (Campus Standings, Badges carousel, Spotlight)
+        // Deferred below-the-fold inflation after first frame (Leaderboard card, Spotlight)
         LazySectionInflator.inflateAfterFirstFrame(binding.root, binding.stubHomeBelowFold) { inflated ->
             if (_binding == null || !isAdded) return@inflateAfterFirstFrame
             val below = LayoutStudentHomeBelowFoldBinding.bind(inflated)
@@ -188,15 +189,6 @@ class StudentHomeFragment : Fragment() {
                 Haptics.nav(it, dragging = false)
                 openCommunitySheet()
             }
-            below.btnSeeAllBadges.setOnClickListener {
-                Haptics.nav(it, dragging = false)
-                openCommunitySheet()
-            }
-
-            below.rvHomeBadges.apply {
-                layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
-                adapter = badgesAdapter
-            }
 
             below.rvPromoSlider.apply {
                 layoutManager = LinearLayoutManager(ctx, LinearLayoutManager.HORIZONTAL, false)
@@ -206,13 +198,13 @@ class StudentHomeFragment : Fragment() {
                 }
                 onFlingListener = null
                 PagerSnapHelper().attachToRecyclerView(this)
+                ElasticOverscrollHelper.attach(this)
             }
             below.promoPageIndicator.attachToRecyclerView(
                 below.rvPromoSlider,
                 StudentRepository.promoSlides.size
             )
             PageMotionBlueprint.attachPromoScaleFocus(below.rvPromoSlider)
-            updateCommunityPreview()
         }
 
         // Interactive Daily Challenges (confetti burst + spring pop + XP/Coins reward)
@@ -257,7 +249,7 @@ class StudentHomeFragment : Fragment() {
         }
         binding.bentoAlerts.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            navigate(com.edusync.feature.student.mail.MailFragment.newInstance(showAlerts = true), "alerts")
+            navigate(com.edusync.feature.student.classrooms.PendingClassworkFragment(), "pending_classwork")
         }
         binding.focusTaskAssignment.setOnClickListener {
             Haptics.nav(it, dragging = false)
@@ -273,6 +265,15 @@ class StudentHomeFragment : Fragment() {
             binding.dayPill5,
             binding.dayPill6
         )
+        val dayLabels = listOf(
+            binding.tvDayLabel0,
+            binding.tvDayLabel1,
+            binding.tvDayLabel2,
+            binding.tvDayLabel3,
+            binding.tvDayLabel4,
+            binding.tvDayLabel5,
+            binding.tvDayLabel6
+        )
 
         // Lifecycle-aware live collectors: automatically pause when fragment moves to backstack
         viewLifecycleOwner.lifecycleScope.launch {
@@ -281,7 +282,6 @@ class StudentHomeFragment : Fragment() {
                 launch {
                     SessionRepository.session.collect { session ->
                         if (session != null) {
-                            val nf = NumberFormat.getInstance()
                             val firstName = session.name.substringBefore(" ").ifBlank { session.name }
                             val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
                             val greeting = when {
@@ -314,41 +314,9 @@ class StudentHomeFragment : Fragment() {
                                 useGrouping = false
                             )
 
-                            // Weekly Momentum progress & 7-day capsule strip
-                            val weekly = (session.xp % 1000).coerceAtLeast(250)
-                            binding.tvWeeklyGoalValue.text = "${nf.format(weekly)} / 1,000 XP"
-                            PageMotionBlueprint.animateProgressFill(binding.pbWeeklyGoal, (weekly * 100) / 1000)
-
-                            binding.tvStreakStatusPill.text = when {
-                                session.currentStreak >= 7 -> "Perfect Week"
-                                session.currentStreak >= 3 -> "On Fire"
-                                session.currentStreak > 0 -> "Active"
-                                else -> "Start Today"
-                            }
-                            val activeDays = session.currentStreak.coerceIn(0, 7)
-                            if (activeDays != renderedActiveDays) {
-                                renderedActiveDays = activeDays
-                                val isNeu2 = ThemeManager.isNeumorphism2Dark(ctx)
-                                val density = resources.displayMetrics.density
-                                dayPills.forEachIndexed { idx, pill ->
-                                    val active = idx < activeDays
-                                    if (isNeu2) {
-                                        pill.background = Neumorph2SurfaceDrawable(
-                                            if (active) Neumorph2SurfaceDrawable.Style.NEON_ORB else Neumorph2SurfaceDrawable.Style.RECESSED,
-                                            999f * density,
-                                            density
-                                        )
-                                        pill.alpha = 1f
-                                    } else {
-                                        pill.setBackgroundResource(
-                                            if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_neu_inset
-                                        )
-                                        pill.alpha = if (active) 1f else 0.45f
-                                    }
-                                }
-                            }
-
-                            updateCommunityPreview()
+                            latestXp = session.xp
+                            latestStreak = session.currentStreak
+                            updateWeeklyMomentum(dayPills, dayLabels)
                         }
                     }
                 }
@@ -367,14 +335,13 @@ class StudentHomeFragment : Fragment() {
                 }
 
                 launch {
-                    MailAndNotifRepository.notifications.collect { items ->
-                        val unread = items.count { it.isNew }
-                        binding.dotAlertsUnread.visibility = if (unread > 0) View.VISIBLE else View.INVISIBLE
-                        binding.tvBentoAlertsMeta.text = if (unread > 0) "$unread unread updates" else "All caught up ✓"
+                    MailAndNotifRepository.notifications.collect {
+                        binding.dotAlertsUnread.visibility = View.GONE
+                        binding.tvBentoAlertsMeta.text = "All caught up ✓"
                         binding.tvBentoAlertsMeta.setTextColor(
                             ContextCompat.getColor(
                                 requireContext(),
-                                if (unread > 0) DesignR.color.xp_gold else DesignR.color.mobile_color_on_surface_secondary
+                                DesignR.color.mobile_color_on_surface_secondary
                             )
                         )
                     }
@@ -393,9 +360,10 @@ class StudentHomeFragment : Fragment() {
                         if (pending != null) {
                             binding.tvFocusAssignmentTitle.text = pending.title
                             binding.tvFocusAssignmentMeta.text = "${pending.dueDate}  •  Classroom  •  +${pending.xpReward} XP"
+                            binding.tvFocusAssignmentMeta.visibility = View.VISIBLE
                         } else {
-                            binding.tvFocusAssignmentTitle.text = "All Classroom Tasks Submitted ✓"
-                            binding.tvFocusAssignmentMeta.text = "Check grades & announcements"
+                            binding.tvFocusAssignmentTitle.text = "All Classroom Tasks"
+                            binding.tvFocusAssignmentMeta.visibility = View.GONE
                         }
                     }
                 }
@@ -404,102 +372,86 @@ class StudentHomeFragment : Fragment() {
                 launch {
                     StudentRepository.dailyChallenges.collect { status ->
                         val done = status.doneCount
+                        latestDailyDone = done
                         binding.tvChallengeProgress.text =
                             if (status.allComplete) "+${status.xpAwarded} XP!" else "$done/3 done"
                         PageMotionBlueprint.animateProgressFill(binding.pbChallenges, (done * 100) / 3)
-                        binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
-                        binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
-                        binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
+                        binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 points"
+                        binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 points"
+                        binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 points"
                         binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.62f else 1f
                         binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.62f else 1f
                         binding.challengeHardRow.alpha = if (status.hard.isDone) 0.62f else 1f
-                    }
-                }
-
-                // 5. Live Recent Badges Carousel + Standings Preview
-                launch {
-                    StudentRepository.badges.collect { list ->
-                        latestBadgeCount = list.count { it.earned }.takeIf { it > 0 } ?: list.size
-                        badgesAdapter.submitList(list)
-                        updateCommunityPreview()
-                    }
-                }
-
-                launch {
-                    StudentRepository.leaderboard.collect { list ->
-                        latestLeaderboard = list
-                        updateCommunityPreview()
+                        updateWeeklyMomentum(dayPills, dayLabels)
                     }
                 }
             }
         }
     }
 
-    private fun updateCommunityPreview() {
-        val b = _belowFoldBinding ?: return
-        val session = SessionRepository.session.value
-        val synced = if (session != null) {
-            latestLeaderboard.map { entry ->
-                if (entry.id == session.id) {
-                    entry.copy(xp = session.xp, level = SessionRepository.levelForXp(session.xp))
-                } else {
-                    entry
-                }
-            }
-        } else {
-            latestLeaderboard
-        }.sortedByDescending { it.xp }.mapIndexed { idx, entry -> entry.copy(rank = idx + 1) }
-
-        val myId = session?.id ?: "stu-1"
-        val myEntry = synced.find { it.id == myId }
+    private fun updateWeeklyMomentum(dayPills: List<View>, dayLabels: List<android.widget.TextView>) {
+        val b = _binding ?: return
+        val ctx = context ?: return
         val nf = NumberFormat.getInstance()
 
-        val badgeLabel = if (latestBadgeCount > 0) "$latestBadgeCount Badges" else "Badges"
-        if (myEntry != null) {
-            b.tvTeaserRankBadge.text = "#${myEntry.rank}"
-            val deltaText = when {
-                myEntry.rank == 1 -> "Leading #1 🏆"
-                myEntry.rank <= 3 -> {
-                    val above = synced[myEntry.rank - 2]
-                    val gap = (above.xp - myEntry.xp + 1).coerceAtLeast(1)
-                    "${nf.format(gap)} XP to #${myEntry.rank - 1}"
-                }
-                synced.size >= 3 -> {
-                    val third = synced[2]
-                    val gap = (third.xp - myEntry.xp + 1).coerceAtLeast(1)
-                    "${nf.format(gap)} XP to Top 3"
-                }
-                else -> "${nf.format(myEntry.xp)} XP"
-            }
-            b.tvTeaserRankSub.text = "$badgeLabel  •  $deltaText"
-        } else {
-            b.tvTeaserRankBadge.text = "🏆"
-            b.tvTeaserRankSub.text = "$badgeLabel  •  Tap to view campus standings"
+        val weekly = when {
+            latestXp <= 0 -> 0
+            latestXp % 1000 == 0 -> 1000
+            else -> latestXp % 1000
         }
+        val effectiveStreak = if (latestStreak > 0) latestStreak else if (latestDailyDone > 0) 1 else 0
+        val cal = java.util.Calendar.getInstance()
+        val todayIdx = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 // Mon=0 .. Sun=6
+        val key = "$weekly|$effectiveStreak|$todayIdx"
+        if (key == renderedMomentumKey) return
+        renderedMomentumKey = key
 
-        if (synced.size >= 3) {
-            b.miniPodiumRow.visibility = View.VISIBLE
-            val first = synced[0]
-            val second = synced[1]
-            val third = synced[2]
+        b.tvWeeklyGoalValue.text = "${nf.format(weekly)} / 1,000 XP"
+        PageMotionBlueprint.animateProgressFill(b.pbWeeklyGoal, (weekly * 100) / 1000)
 
-            b.tvMiniLeader1Avatar.text = first.name.firstOrNull()?.uppercase() ?: "1"
-            b.tvMiniLeader1Name.text = "#1 ${first.name.substringBefore(" ")}"
-            b.tvMiniLeader1Xp.text = "${nf.format(first.xp)} XP"
+        val (pillLabel, pillColorRes) = when {
+            effectiveStreak >= 7 -> "Perfect Week" to DesignR.color.stage_3_color
+            effectiveStreak >= 3 -> "On Fire" to DesignR.color.streak_flame
+            effectiveStreak == 1 -> "Active Today" to DesignR.color.edusync_accent
+            effectiveStreak > 1 -> "${effectiveStreak}d Streak" to DesignR.color.edusync_accent
+            else -> "Start Today" to DesignR.color.mobile_color_on_surface_secondary
+        }
+        b.tvStreakStatusPill.text = pillLabel
+        b.tvStreakStatusPill.setTextColor(ContextCompat.getColor(ctx, pillColorRes))
 
-            b.tvMiniLeader2Avatar.text = second.name.firstOrNull()?.uppercase() ?: "2"
-            b.tvMiniLeader2Name.text = "#2 ${second.name.substringBefore(" ")}"
-            b.tvMiniLeader2Xp.text = "${nf.format(second.xp)} XP"
+        val activeCount = effectiveStreak.coerceIn(0, 7)
+        val startIdx = if (activeCount in 1..6) {
+            if (todayIdx + 1 >= activeCount) todayIdx - activeCount + 1 else 0
+        } else 0
+        val endIdx = if (activeCount in 1..6) startIdx + activeCount - 1 else -1
 
-            b.tvMiniLeader3Avatar.text = third.name.firstOrNull()?.uppercase() ?: "3"
-            b.tvMiniLeader3Name.text = "#3 ${third.name.substringBefore(" ")}"
-            b.tvMiniLeader3Xp.text = "${nf.format(third.xp)} XP"
-        } else {
-            b.miniPodiumRow.visibility = View.GONE
+        val activeTextColor = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val mutedTextColor = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+
+        dayPills.forEachIndexed { idx, pill ->
+            val active = activeCount >= 7 || (activeCount in 1..6 && idx in startIdx..endIdx)
+            pill.setBackgroundResource(
+                if (active) DesignR.drawable.bg_day_pill_complete
+                else DesignR.drawable.bg_day_pill_incomplete
+            )
+            pill.alpha = 1f
+            dayLabels.getOrNull(idx)?.setTextColor(
+                if (active || idx == todayIdx) activeTextColor else mutedTextColor
+            )
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        if (isAdded) {
+            viewLifecycleOwner.lifecycleScope.launch {
+                MailAndNotifRepository.refreshUnreadCount()
+            }
         }
     }
 
     override fun onDestroyView() {
+        renderedMomentumKey = ""
         renderedActiveDays = -1
         super.onDestroyView()
         _belowFoldBinding = null

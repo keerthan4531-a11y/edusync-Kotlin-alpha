@@ -12,7 +12,9 @@ use crate::models::mail_notif::MailDoc;
 use crate::repositories::{
     classroom_repo::ClassroomRepo, mail_repo::MailRepo, user_repo::UserRepo,
 };
-use crate::services::notif_service::NotifService;
+use crate::services::notif_service::{
+    DispatchRequest, EmailContext, NotifService, NotificationActor,
+};
 use crate::ws::hub::{WsEvent, WsHub};
 
 pub struct ClassroomSocialService;
@@ -363,20 +365,34 @@ impl ClassroomSocialService {
         ClassroomRepo::insert_announcement(db, &ann).await?;
 
         let preview: String = ann.message.chars().take(120).collect();
-        NotifService::notify_many(
+        NotifService::dispatch_notification(
             db,
-            ws_hub,
-            &cls.student_ids,
-            Some(faculty_id),
-            format!("Announcement: {}", cls.name),
-            format!("{}: {preview}", cls.faculty_name),
-            "CLASSROOM",
-            "ANNOUNCEMENT_NEW",
-            serde_json::json!({
-                "classroom_id": classroom_id,
-                "announcement_id": ann.id,
-                "message": ann.message
-            }),
+            Some(ws_hub),
+            DispatchRequest {
+                recipient_ids: cls.student_ids.clone(),
+                exclude_user_id: Some(faculty_id.to_string()),
+                event_type: "OFFICIAL_NOTICE".to_string(),
+                title: format!("Notice: {}", cls.name),
+                body: format!("{}: {preview}", cls.faculty_name),
+                target_type: "NOTICE".to_string(),
+                target_id: ann.id.clone(),
+                actor: Some(NotificationActor {
+                    id: Some(cls.faculty_id.clone()),
+                    name: Some(cls.faculty_name.clone()),
+                    avatar_url: None,
+                }),
+                domain_event: "ANNOUNCEMENT_NEW".to_string(),
+                ws_payload: serde_json::json!({
+                    "classroom_id": classroom_id,
+                    "announcement_id": ann.id,
+                    "message": ann.message
+                }),
+                email_context: Some(EmailContext {
+                    subject: Some(format!("Official Notice — {}", cls.name)),
+                    cta_label: Some("Read Notice".to_string()),
+                    cta_path: Some(format!("/classrooms/{}/notices/{}", classroom_id, ann.id)),
+                }),
+            },
         )
         .await;
         Ok(ann)

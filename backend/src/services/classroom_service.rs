@@ -12,9 +12,11 @@ use crate::repositories::{
     assignment_repo::AssignmentRepo, classroom_repo::ClassroomRepo, user_repo::UserRepo,
 };
 use crate::services::classroom_mgmt_service::ClassroomMgmtService;
-use crate::services::classroom_social_service::{ClassroomEventNotice, ClassroomSocialService};
+use crate::services::classroom_social_service::ClassroomSocialService;
 use crate::services::gamification_service::GamificationService;
-use crate::services::notif_service::NotifService;
+use crate::services::notif_service::{
+    DispatchRequest, EmailContext, NotifService, NotificationActor,
+};
 use crate::ws::hub::WsHub;
 
 pub struct ClassroomService;
@@ -125,29 +127,30 @@ impl ClassroomService {
             .ok_or_else(|| AppError::NotFound(format!("Classroom '{clean}' not found")))?;
 
         ClassroomRepo::enroll_student(db, &cls.id, student_id).await?;
+        // In-app notification ONLY — never send a "student joined" email to faculty.
         if let Ok(Some(student)) = UserRepo::find_by_id(db, student_id).await {
-            ClassroomSocialService::notify_event(
+            NotifService::dispatch_notification(
                 db,
-                ws_hub,
-                ClassroomEventNotice {
-                    sender_id: &student.id,
-                    sender_name: &student.name,
-                    sender_email: &student.email,
-                    recipient_id: &cls.faculty_id,
-                    recipient_name: &cls.faculty_name,
-                    recipient_email: &cls.faculty_email,
-                    notif_title: format!("Student Joined: {}", cls.name),
-                    notif_message: format!(
-                        "{} ({}) joined your classroom ({})",
+                Some(ws_hub),
+                DispatchRequest {
+                    recipient_ids: vec![cls.faculty_id.clone()],
+                    exclude_user_id: Some(student.id.clone()),
+                    event_type: "STUDENT_JOINED_CLASS".to_string(),
+                    title: format!("Student Joined: {}", cls.name),
+                    body: format!(
+                        "{} ({}) joined your classroom ({}).",
                         student.name, student.email, cls.code
                     ),
-                    mail_subject: format!("Student Joined {}", cls.name),
-                    mail_body: format!(
-                        "{} ({}) has joined your classroom {} (Code: {}).",
-                        student.name, student.email, cls.name, cls.code
-                    ),
-                    domain_event: "CLASSROOM_JOINED",
+                    target_type: "NOTICE".to_string(),
+                    target_id: cls.id.clone(),
+                    actor: Some(NotificationActor {
+                        id: Some(student.id),
+                        name: Some(student.name),
+                        avatar_url: None,
+                    }),
+                    domain_event: "CLASSROOM_JOINED".to_string(),
                     ws_payload: serde_json::json!({ "classroom_id": cls.id }),
+                    email_context: None,
                 },
             )
             .await;
@@ -178,30 +181,36 @@ impl ClassroomService {
         if accept {
             ClassroomRepo::enroll_student(db, &inv.classroom_id, student_id).await?;
         }
+        // In-app notification ONLY — never send a "student joined / invite accepted" email to faculty.
         if let (Ok(Some(cls)), Ok(Some(student))) = (
             ClassroomRepo::find_by_id(db, &inv.classroom_id).await,
             UserRepo::find_by_id(db, student_id).await,
         ) {
             let status_word = if accept { "accepted" } else { "declined" };
-            ClassroomSocialService::notify_event(
+            let event_type = if accept {
+                "INVITE_ACCEPTED"
+            } else {
+                "INVITE_DECLINED"
+            };
+            NotifService::dispatch_notification(
                 db,
-                ws_hub,
-                ClassroomEventNotice {
-                    sender_id: &student.id,
-                    sender_name: &student.name,
-                    sender_email: &student.email,
-                    recipient_id: &cls.faculty_id,
-                    recipient_name: &cls.faculty_name,
-                    recipient_email: &cls.faculty_email,
-                    notif_title: format!("Invite {}: {}", status_word, cls.name),
-                    notif_message: format!("{} {} your classroom invite.", student.name, status_word),
-                    mail_subject: format!("Classroom Invite {}: {}", status_word, cls.name),
-                    mail_body: format!(
-                        "{} ({}) {} your invitation to join {}.",
-                        student.name, student.email, status_word, cls.name
-                    ),
-                    domain_event: "CLASSROOM_JOINED",
+                Some(ws_hub),
+                DispatchRequest {
+                    recipient_ids: vec![cls.faculty_id.clone()],
+                    exclude_user_id: Some(student.id.clone()),
+                    event_type: event_type.to_string(),
+                    title: format!("Invite {}: {}", status_word, cls.name),
+                    body: format!("{} {} your classroom invite.", student.name, status_word),
+                    target_type: "NOTICE".to_string(),
+                    target_id: cls.id.clone(),
+                    actor: Some(NotificationActor {
+                        id: Some(student.id),
+                        name: Some(student.name),
+                        avatar_url: None,
+                    }),
+                    domain_event: "CLASSROOM_JOINED".to_string(),
                     ws_payload: serde_json::json!({ "classroom_id": cls.id }),
+                    email_context: None,
                 },
             )
             .await;
@@ -288,16 +297,33 @@ impl ClassroomService {
         };
         AssignmentRepo::insert_assignment(db, &asg).await?;
 
-        NotifService::notify_many(
+        NotifService::dispatch_notification(
             db,
-            ws_hub,
-            &cls.student_ids,
-            Some(faculty_id),
-            format!("New Classwork: {}", asg.title),
-            format!("{} posted an assignment in {} (Due: {}).", cls.faculty_name, cls.name, asg.due_date),
-            "CLASSROOM",
-            "ASSIGNMENT_NEW",
-            serde_json::json!({ "classroom_id": classroom_id, "assignment_id": asg.id }),
+            Some(ws_hub),
+            DispatchRequest {
+                recipient_ids: cls.student_ids.clone(),
+                exclude_user_id: Some(faculty_id.to_string()),
+                event_type: "ASSIGNMENT_POSTED".to_string(),
+                title: format!("New Assignment: {}", asg.title),
+                body: format!(
+                    "{} posted an assignment in {} (Due: {}).",
+                    cls.faculty_name, cls.name, asg.due_date
+                ),
+                target_type: "ASSIGNMENT".to_string(),
+                target_id: asg.id.clone(),
+                actor: Some(NotificationActor {
+                    id: Some(cls.faculty_id.clone()),
+                    name: Some(cls.faculty_name.clone()),
+                    avatar_url: None,
+                }),
+                domain_event: "ASSIGNMENT_NEW".to_string(),
+                ws_payload: serde_json::json!({ "classroom_id": classroom_id, "assignment_id": asg.id }),
+                email_context: Some(EmailContext {
+                    subject: Some(format!("New Assignment in {}: {}", cls.name, asg.title)),
+                    cta_label: Some("View Assignment".to_string()),
+                    cta_path: Some(format!("/classrooms/{}/assignments/{}", classroom_id, asg.id)),
+                }),
+            },
         )
         .await;
         Ok(asg)
@@ -517,19 +543,31 @@ impl ClassroomService {
         }
 
         let score_val = graded.score.unwrap_or(0);
-        NotifService::notify_user(
+        // ASSIGNMENT_GRADED is explicitly routed as IN-APP ONLY (email_required = false)
+        NotifService::dispatch_notification(
             db,
-            ws_hub,
-            &graded.student_id,
-            format!("Assignment Graded: {asg_title}"),
-            format!("You scored {score_val}/{max_pts} in {}.", cls.name),
-            "CLASSROOM",
-            "ASSIGNMENT_GRADED",
-            serde_json::json!({
-                "classroom_id": cls.id,
-                "assignment_id": graded.assignment_id,
-                "score": graded.score
-            }),
+            Some(ws_hub),
+            DispatchRequest {
+                recipient_ids: vec![graded.student_id.clone()],
+                exclude_user_id: None,
+                event_type: "ASSIGNMENT_GRADED".to_string(),
+                title: format!("Assignment Graded: {asg_title}"),
+                body: format!("You scored {score_val}/{max_pts} in {}.", cls.name),
+                target_type: "GRADE".to_string(),
+                target_id: graded.assignment_id.clone(),
+                actor: Some(NotificationActor {
+                    id: Some(cls.faculty_id.clone()),
+                    name: Some(cls.faculty_name.clone()),
+                    avatar_url: None,
+                }),
+                domain_event: "ASSIGNMENT_GRADED".to_string(),
+                ws_payload: serde_json::json!({
+                    "classroom_id": cls.id,
+                    "assignment_id": graded.assignment_id,
+                    "score": graded.score
+                }),
+                email_context: None,
+            },
         )
         .await;
 

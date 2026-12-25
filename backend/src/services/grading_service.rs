@@ -7,6 +7,7 @@ use crate::core::error::AppError;
 use crate::models::classroom::SubmissionDoc;
 use crate::repositories::{assignment_repo::AssignmentRepo, classroom_repo::ClassroomRepo};
 use crate::services::gamification_service::GamificationService;
+use crate::services::notif_service::{DispatchRequest, NotifService, NotificationActor};
 
 #[derive(Debug, Deserialize)]
 pub struct BulkGradeItem {
@@ -107,6 +108,10 @@ impl GradingService {
 
             if let Some(sub) = updated {
                 graded_count += 1;
+                let asg_title = asg_opt
+                    .as_ref()
+                    .map(|a| a.title.clone())
+                    .unwrap_or_else(|| "Assignment".to_string());
                 if was_ungraded {
                     if let Some(asg) = asg_opt {
                         let _ = GamificationService::award(
@@ -115,11 +120,38 @@ impl GradingService {
                             asg.xp_reward,
                             asg.coin_reward,
                             &format!("Graded assignment: {}", asg.title),
-                            Some(sub.id),
+                            Some(sub.id.clone()),
                         )
                         .await;
                     }
                 }
+                // ASSIGNMENT_GRADED is explicitly routed as IN-APP ONLY (email_required = false)
+                NotifService::dispatch_notification(
+                    db,
+                    None,
+                    DispatchRequest {
+                        recipient_ids: vec![sub.student_id.clone()],
+                        exclude_user_id: None,
+                        event_type: "ASSIGNMENT_GRADED".to_string(),
+                        title: format!("Assignment Graded: {asg_title}"),
+                        body: format!("You scored {clamped_score}/{max_pts} in {}.", cls.name),
+                        target_type: "GRADE".to_string(),
+                        target_id: sub.assignment_id.clone(),
+                        actor: Some(NotificationActor {
+                            id: Some(cls.faculty_id.clone()),
+                            name: Some(cls.faculty_name.clone()),
+                            avatar_url: None,
+                        }),
+                        domain_event: "ASSIGNMENT_GRADED".to_string(),
+                        ws_payload: serde_json::json!({
+                            "classroom_id": cls.id,
+                            "assignment_id": sub.assignment_id,
+                            "score": clamped_score
+                        }),
+                        email_context: None,
+                    },
+                )
+                .await;
             } else {
                 skipped_count += 1;
             }

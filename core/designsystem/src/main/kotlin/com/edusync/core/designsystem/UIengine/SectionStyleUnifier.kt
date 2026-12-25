@@ -28,6 +28,7 @@ object SectionStyleUnifier {
                 view.clipChildren = true
                 view.isVerticalScrollBarEnabled = false
                 view.isHorizontalScrollBarEnabled = false
+                ElasticOverscrollHelper.attach(view)
             }
             is RecyclerView -> {
                 view.clipToPadding = false
@@ -37,10 +38,12 @@ object SectionStyleUnifier {
                 }
                 view.isVerticalScrollBarEnabled = false
                 view.isHorizontalScrollBarEnabled = false
+                ElasticOverscrollHelper.attach(view)
             }
             is HorizontalScrollView -> {
                 view.clipToPadding = false
                 view.isHorizontalScrollBarEnabled = false
+                ElasticOverscrollHelper.attach(view)
             }
         }
         if (view is ViewGroup) {

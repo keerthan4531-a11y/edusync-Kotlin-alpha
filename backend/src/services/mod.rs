@@ -9,6 +9,7 @@ pub mod certificate_service;
 pub mod classroom_mgmt_service;
 pub mod classroom_service;
 pub mod classroom_social_service;
+pub mod email_provider;
 pub mod events_service;
 pub mod feedback_service;
 pub mod forum_service;

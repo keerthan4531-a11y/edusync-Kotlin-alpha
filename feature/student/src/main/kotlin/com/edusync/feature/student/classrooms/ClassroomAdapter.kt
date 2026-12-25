@@ -1,6 +1,7 @@
 package com.edusync.feature.student.classrooms
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
@@ -35,9 +36,8 @@ class ClassroomAdapter(
         val item = items[position]
         val ctx = holder.itemView.context
         holder.binding.tvClassName.text = item.name
-        holder.binding.tvClassCode.text = item.code
-        val studentLabel = if (item.studentCount == 1) "student" else "students"
-        holder.binding.tvClassFaculty.text = "${item.facultyName}  •  ${item.studentCount} $studentLabel"
+        holder.binding.tvClassCode.visibility = View.GONE
+        holder.binding.tvClassFaculty.text = item.facultyName
 
         val initials = item.facultyName
             .split(" ")
@@ -48,20 +48,35 @@ class ClassroomAdapter(
         holder.binding.tvFacultyAvatar.text = initials
 
         val attPct = item.attendancePercent
+        if (attPct != null) {
+            holder.binding.tvAttendancePill.text = "$attPct% Attendance"
+            holder.binding.tvAttendancePill.setTextColor(
+                ContextCompat.getColor(
+                    ctx,
+                    when {
+                        attPct >= 75 -> DesignR.color.stage_3_color
+                        attPct >= 60 -> DesignR.color.xp_gold
+                        else -> DesignR.color.color_danger_action
+                    }
+                )
+            )
+            holder.binding.tvAttendancePill.visibility = View.VISIBLE
+            holder.binding.tvAttSeparator.visibility = View.VISIBLE
+        } else {
+            holder.binding.tvAttendancePill.visibility = View.GONE
+            holder.binding.tvAttSeparator.visibility = View.GONE
+        }
+
         val taskCount = item.assignmentCount
         val taskLabel = if (taskCount == 1) "Assignment" else "Assignments"
-        holder.binding.tvAttendancePill.text = if (attPct != null) "$attPct% Att." else "No att. yet"
         holder.binding.tvDuePill.text = "$taskCount $taskLabel"
-
-        val accentColor = ContextCompat.getColor(
-            ctx,
-            when (position % 3) {
-                0 -> DesignR.color.stage_1_color
-                1 -> DesignR.color.stage_2_color
-                else -> DesignR.color.stage_3_color
-            }
+        holder.binding.tvDuePill.setTextColor(
+            ContextCompat.getColor(
+                ctx,
+                if (taskCount > 0) DesignR.color.edusync_accent
+                else DesignR.color.mobile_color_on_surface_secondary
+            )
         )
-        holder.binding.tvClassCode.setTextColor(accentColor)
         holder.itemView.setOnClickListener {
             Haptics.nav(it, dragging = false)
             onClick(item)

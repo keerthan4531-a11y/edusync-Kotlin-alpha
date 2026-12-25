@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/promoCardRoot"
     android:layout_width="match_parent"
-    android:layout_height="144dp"
+    android:layout_height="192dp"
     android:layout_marginHorizontal="2dp"
     android:background="@drawable/bg_glass_card"
     android:clickable="true"
@@ -33,7 +33,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:padding="15dp">
+            android:padding="18dp">
 
             <TextView
                 android:id="@+id/tvPromoBadge"
@@ -70,15 +70,14 @@
 
                     <TextView
                         android:id="@+id/tvPromoTitle"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:ellipsize="end"
                         android:fontFamily="@font/edusync_display"
                         android:letterSpacing="-0.02"
-                        android:maxLines="1"
+                        android:maxLines="2"
                         android:text="Stage 2 Coding Arena Unlocked"
                         android:textColor="@color/color_on_scrim_primary"
-                        android:textSize="17sp"
+                        android:textSize="17.5sp"
                         android:textStyle="bold" />
 
                     <TextView

@@ -128,9 +128,9 @@
         android:clipChildren="false"
         android:clipToPadding="false"
         android:orientation="vertical"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="20dp"
-        android:paddingBottom="16dp">
+        android:paddingHorizontal="12dp"
+        android:paddingTop="18dp"
+        android:paddingBottom="14dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -184,11 +184,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="58dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="9dp"
                     android:background="@drawable/bg_podium_silver"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:minHeight="74dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -201,9 +204,13 @@
 
                     <TextView
                         android:id="@+id/tvPodium2Meta"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="CSE • Lv 5"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="IT • Lv 5"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10sp" />
                 </LinearLayout>
@@ -263,11 +270,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="78dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="9dp"
                     android:background="@drawable/bg_podium_gold"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:minHeight="94dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -280,9 +290,13 @@
 
                     <TextView
                         android:id="@+id/tvPodium1Meta"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="CSE • Lv 7"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="CSE • Lv 6"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10.5sp" />
                 </LinearLayout>
@@ -333,11 +347,14 @@
 
                 <LinearLayout
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
+                    android:layout_height="wrap_content"
                     android:layout_marginTop="9dp"
                     android:background="@drawable/bg_podium_bronze"
                     android:gravity="center"
-                    android:orientation="vertical">
+                    android:minHeight="62dp"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="6dp"
+                    android:paddingVertical="10dp">
 
                     <TextView
                         android:layout_width="wrap_content"
@@ -350,9 +367,13 @@
 
                     <TextView
                         android:id="@+id/tvPodium3Meta"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="ECE • Lv 5"
+                        android:layout_marginTop="2dp"
+                        android:ellipsize="end"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="AI&amp;DS • Lv 4"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="10sp" />
                 </LinearLayout>

@@ -1,5 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/notifCardRoot"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:layout_marginBottom="10dp"
@@ -7,71 +9,128 @@
     android:clickable="true"
     android:focusable="true"
     android:foreground="@drawable/glass_press"
-    android:orientation="vertical"
-    android:padding="15dp">
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="13dp"
+    android:paddingStart="10dp"
+    android:paddingEnd="14dp">
 
+    <!-- 3dp #38BDF8 left accent bar (VISIBLE strictly for in-app Mail / Message notifications) -->
+    <View
+        android:id="@+id/viewMailAccentBar"
+        android:layout_width="3dp"
+        android:layout_height="match_parent"
+        android:layout_marginEnd="10dp"
+        android:background="@drawable/bg_notif_mail_accent_bar"
+        android:minHeight="44dp"
+        android:visibility="gone" />
+
+    <!-- Left monochrome icon badge (Envelope for Mail, Clock for Due Alerts, Bell for Alerts) -->
+    <FrameLayout
+        android:id="@+id/notifIconFrame"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_bento_icon_flat">
+
+        <ImageView
+            android:id="@+id/ivNotifTypeIcon"
+            android:layout_width="18dp"
+            android:layout_height="18dp"
+            android:layout_gravity="center"
+            android:contentDescription="@null"
+            android:src="@drawable/ic_notifications_rounded"
+            app:tint="@color/mobile_color_on_surface" />
+    </FrameLayout>
+
+    <!-- Main Content Column -->
     <LinearLayout
-        android:layout_width="match_parent"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/tvNotifCategory"
-            android:layout_width="wrap_content"
-            android:layout_height="19dp"
-            android:layout_marginEnd="7dp"
-            android:background="@drawable/bg_glass_pill"
-            android:gravity="center"
-            android:letterSpacing="0.05"
-            android:paddingHorizontal="7dp"
-            android:text="CLASSROOM"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="9sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/tvNotifTime"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:fontFeatureSettings="tnum"
-            android:text="2 hours ago"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11sp" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvNotifCategory"
+                android:layout_width="wrap_content"
+                android:layout_height="19dp"
+                android:layout_marginEnd="7dp"
+                android:background="@drawable/bg_glass_pill"
+                android:gravity="center"
+                android:letterSpacing="0.04"
+                android:paddingHorizontal="7dp"
+                android:text="Alert"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="9.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvNotifTime"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:fontFeatureSettings="tnum"
+                android:text="2h"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="11sp" />
+
+            <TextView
+                android:id="@+id/tvNotifBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="19dp"
+                android:background="@drawable/bg_accent_soft_pill"
+                android:gravity="center"
+                android:letterSpacing="0.05"
+                android:paddingHorizontal="7dp"
+                android:text="NEW"
+                android:textColor="@color/edusync_accent"
+                android:textSize="9sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
 
         <TextView
-            android:id="@+id/tvNotifBadge"
-            android:layout_width="wrap_content"
-            android:layout_height="20dp"
-            android:background="@drawable/bg_accent_soft_pill"
-            android:gravity="center"
-            android:letterSpacing="0.05"
-            android:paddingHorizontal="8dp"
-            android:text="NEW"
-            android:textColor="@color/edusync_accent"
-            android:textSize="9.5sp"
+            android:id="@+id/tvNotifTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/edusync_display"
+            android:maxLines="1"
+            android:text="Notification"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="14sp"
             android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvNotifMessage"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:lineSpacingExtra="1.5dp"
+            android:maxLines="2"
+            android:text="Details"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="12sp" />
     </LinearLayout>
 
+    <!-- Chevron (shown strictly on in-app Mail / Message rows) -->
     <TextView
-        android:id="@+id/tvNotifTitle"
-        android:layout_width="match_parent"
+        android:id="@+id/tvNotifChevron"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginStart="8dp"
         android:fontFamily="@font/edusync_display"
-        android:text="Notification"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="14.5sp"
-        android:textStyle="bold" />
-
-    <TextView
-        android:id="@+id/tvNotifMessage"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="3dp"
-        android:lineSpacingExtra="1dp"
-        android:text="Details"
-        android:textColor="@color/mobile_color_on_surface_secondary"
-        android:textSize="12.5sp" />
+        android:text="›"
+        android:textColor="@color/edusync_accent"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
 </LinearLayout>

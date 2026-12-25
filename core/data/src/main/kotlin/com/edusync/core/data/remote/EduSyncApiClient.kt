@@ -21,6 +21,7 @@ import java.io.InputStreamReader
 import java.io.OutputStreamWriter
 import java.net.HttpURLConnection
 import java.net.URI
+import java.net.URLEncoder
 
 data class AuthTokens(
     val accessToken: String,
@@ -408,31 +409,92 @@ object EduSyncApiClient {
         executeAuthed("DELETE", "/api/mail/$mailId", null).map { }
     }
 
-    suspend fun fetchNotifications(): Result<List<NotificationItem>> = withContext(Dispatchers.IO) {
-        executeAuthed("GET", "/api/notifications", null).mapCatching { root ->
-            root.arr("data").map { n ->
-                NotificationItem(
-                    id = n.str("_id").ifBlank { n.str("id") },
-                    title = n.str("title"),
-                    message = n.str("message"),
-                    timeLabel = n.str("created_at").take(16).replace('T', ' '),
-                    category = n.str("kind", "SYSTEM").ifBlank { "SYSTEM" },
-                    isNew = !n.bool("is_read")
-                )
+    data class NotificationsPage(
+        val items: List<NotificationItem>,
+        val unreadCount: Int,
+        val nextCursor: String?
+    )
+
+    suspend fun fetchNotifications(): Result<List<NotificationItem>> =
+        fetchNotificationsPage(category = "ALL", cursor = null, limit = 30).map { it.items }
+
+    suspend fun fetchNotificationsPage(
+        category: String = "ALL",
+        cursor: String? = null,
+        limit: Int = 20
+    ): Result<NotificationsPage> = withContext(Dispatchers.IO) {
+        val cat = URLEncoder.encode(category.trim().uppercase().ifBlank { "ALL" }, "UTF-8")
+        val cursorParam = if (!cursor.isNullOrBlank()) {
+            "&cursor=${URLEncoder.encode(cursor, "UTF-8")}"
+        } else {
+            ""
+        }
+        executeAuthed("GET", "/api/notifications?category=$cat&limit=${limit.coerceIn(1, 60)}$cursorParam", null)
+            .mapCatching { root ->
+                val dataObj = root.obj("data")
+                if (dataObj != null && dataObj.containsKey("items")) {
+                    val items = dataObj.arr("items").map { parseNotification(it) }
+                    val unread = dataObj.intVal("unread_count", items.count { it.isNew })
+                    val next = dataObj.str("next_cursor").ifBlank { null }
+                    NotificationsPage(items, unread, next)
+                } else {
+                    // Fallback for legacy backend returning `data: [ ... ]`
+                    val items = root.arr("data").map { parseNotification(it) }
+                    NotificationsPage(items, items.count { it.isNew }, null)
+                }
             }
+    }
+
+    suspend fun fetchUnreadNotificationCount(): Result<Int> = withContext(Dispatchers.IO) {
+        executeAuthed("GET", "/api/notifications/unread-count", null).mapCatching { root ->
+            val dataObj = root.obj("data")
+            dataObj?.intVal("unread_count", 0) ?: 0
         }
     }
 
-    suspend fun markNotificationRead(id: String): Result<Unit> = withContext(Dispatchers.IO) {
-        executeAuthed("POST", "/api/notifications/$id/read", "{}").map { }
+    private fun parseNotification(n: Map<String, Any?>): NotificationItem {
+        val createdIso = n.str("created_at")
+        val body = n.str("body").ifBlank { n.str("message") }
+        val category = n.str("category").ifBlank { n.str("kind", "SYSTEM") }.ifBlank { "SYSTEM" }
+        val type = n.str("type").ifBlank { category }
+        val resolvedTargetId = n.str("target_id")
+            .ifBlank { n.str("mail_id") }
+            .ifBlank { n.str("message_id") }
+            .ifBlank { n.str("thread_id") }
+        return NotificationItem(
+            id = n.str("_id").ifBlank { n.str("id") },
+            title = n.str("title"),
+            message = body,
+            timeLabel = createdIso.take(16).replace('T', ' '),
+            category = category,
+            isNew = !n.bool("is_read"),
+            type = type,
+            priority = n.str("priority", "ROUTINE").ifBlank { "ROUTINE" },
+            actorName = n.str("actor_name"),
+            targetType = n.str("target_type"),
+            targetId = resolvedTargetId,
+            createdAtIso = createdIso,
+            groupKey = n.str("group_key")
+        )
     }
 
-    suspend fun markAllNotificationsRead(): Result<Unit> = withContext(Dispatchers.IO) {
-        executeAuthed("POST", "/api/notifications/read-all", "{}").map { }
+    suspend fun markNotificationRead(id: String): Result<Int?> = withContext(Dispatchers.IO) {
+        executeAuthed("POST", "/api/notifications/$id/read", "{}").map { root ->
+            root.obj("data")?.let { d -> if (d.containsKey("unread_count")) d.intVal("unread_count", 0) else null }
+        }
     }
 
-    suspend fun deleteNotification(id: String): Result<Unit> = withContext(Dispatchers.IO) {
-        executeAuthed("DELETE", "/api/notifications/$id", null).map { }
+    suspend fun markAllNotificationsRead(category: String = "ALL"): Result<Int?> = withContext(Dispatchers.IO) {
+        val cat = URLEncoder.encode(category.trim().uppercase().ifBlank { "ALL" }, "UTF-8")
+        executeAuthed("POST", "/api/notifications/read-all?category=$cat", "{}").map { root ->
+            root.obj("data")?.let { d -> if (d.containsKey("unread_count")) d.intVal("unread_count", 0) else null }
+        }
+    }
+
+    suspend fun deleteNotification(id: String): Result<Int?> = withContext(Dispatchers.IO) {
+        executeAuthed("DELETE", "/api/notifications/$id", null).map { root ->
+            root.obj("data")?.let { d -> if (d.containsKey("unread_count")) d.intVal("unread_count", 0) else null }
+        }
     }
 
     suspend fun clearAllNotifications(): Result<Unit> = withContext(Dispatchers.IO) {
