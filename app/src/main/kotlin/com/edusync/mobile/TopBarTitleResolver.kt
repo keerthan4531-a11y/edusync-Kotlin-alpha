@@ -25,6 +25,7 @@ object TopBarTitleResolver {
         "MailFragment" to "Mail",
         "NotificationsFragment" to "Notifications",
         "StaffProfileFragment" to "Profile",
+        "EditStaffProfileFragment" to "Edit Profile",
         "ProfileFragment" to "Profile",
         "EditProfileFragment" to "Edit Profile",
         "EduSyncCertificatesFragment" to "EduSync Certificates",
