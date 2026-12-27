@@ -24,12 +24,18 @@
                 android:paddingBottom="116dp"
                 android:scrollbars="none" />
 
-            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-                android:id="@+id/emptyPendingState"
+            <FrameLayout
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="24dp"
-                android:visibility="gone" />
+                android:layout_height="match_parent"
+                android:paddingBottom="108dp">
+
+                <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                    android:id="@+id/emptyPendingState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
+            </FrameLayout>
         </FrameLayout>
     </com.edusync.core.designsystem.UIengine.PullToRefreshLayout>
 </LinearLayout>

@@ -71,7 +71,15 @@ pub struct LeaderboardEntryDto {
 #[derive(Debug, Deserialize)]
 pub struct UpdateProfileRequest {
     pub name: Option<String>,
+    pub email: Option<String>,
     pub department_name: Option<String>,
+    pub register_number: Option<String>,
+    pub year: Option<String>,
+    pub phone: Option<String>,
+    pub bio: Option<String>,
+    pub skills: Option<Vec<String>>,
+    pub github_url: Option<String>,
+    pub linkedin_url: Option<String>,
 }
 
 #[derive(Debug, Serialize)]

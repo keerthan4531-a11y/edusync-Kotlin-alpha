@@ -36,7 +36,14 @@ struct PublicKeyDto {
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/api/users/profile", get(get_profile).put(update_profile))
+        .route(
+            "/api/users/profile",
+            get(get_profile).put(update_profile).patch(update_profile),
+        )
+        .route(
+            "/api/users/me",
+            get(get_profile).put(update_profile).patch(update_profile),
+        )
         .route("/api/users/search", get(search_users))
         .route(
             "/api/users/public-key",

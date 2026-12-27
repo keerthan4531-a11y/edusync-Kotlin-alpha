@@ -70,6 +70,14 @@ impl AuthService {
                 .map(|d| d.trim().to_string())
                 .filter(|d| !d.is_empty())
                 .unwrap_or_else(|| "Computer Science".to_string()),
+            register_number: None,
+            year: None,
+            phone: None,
+            bio: None,
+            skills: Vec::new(),
+            github_url: None,
+            linkedin_url: None,
+            profile_share_slug: None,
             is_active: true,
             e2ee_public_key: None,
             token_version: 0,

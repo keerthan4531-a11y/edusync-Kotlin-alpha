@@ -4,6 +4,7 @@ import com.edusync.core.data.remote.E2eeCrypto
 import com.edusync.core.data.remote.EduSyncApiClient
 import com.edusync.core.data.remote.EduSyncWsClient
 import com.edusync.core.data.remote.MiniJson
+import com.edusync.core.data.remote.ProfilePortfolioRemoteApi
 import com.edusync.core.model.StudentAcademicProfile
 import com.edusync.core.model.UserRole
 import com.edusync.core.model.UserSession
@@ -119,7 +120,7 @@ object SessionRepository {
                 val xp = savedStudentXp ?: 1450
                 UserSession(
                     id = "stu-1",
-                    name = savedStudentName ?: "Aarav Kumar",
+                    name = savedStudentName ?: "Student",
                     email = email,
                     role = UserRole.STUDENT,
                     xp = xp,
@@ -185,21 +186,105 @@ object SessionRepository {
         bio: String,
         github: String,
         linkedin: String,
-        skills: String
+        skills: String,
+        email: String = _session.value?.email.orEmpty(),
+        registerNumber: String = _academicProfile.value.registerNumber,
+        year: String = _academicProfile.value.year,
+        department: String = _academicProfile.value.department.ifBlank { _session.value?.departmentName.orEmpty() },
+        shareSlug: String = _academicProfile.value.shareSlug
     ) {
         val current = _session.value
-        _session.value = current?.copy(name = name)
+        val cleanReg = registerNumber.trim().uppercase()
+        val cleanDept = department.trim()
+        val cleanEmail = email.trim().lowercase()
+        _session.value = current?.copy(
+            name = name,
+            email = cleanEmail.ifBlank { current.email },
+            departmentName = cleanDept.ifBlank { current.departmentName }
+        )
         _academicProfile.value = _academicProfile.value.copy(
+            studentId = cleanReg,
             phone = phone,
             bio = bio,
             github = github,
             linkedin = linkedin,
-            skills = skills
+            skills = skills,
+            registerNumber = cleanReg,
+            year = year.trim(),
+            department = cleanDept,
+            shareSlug = shareSlug.ifBlank { cleanReg.lowercase().ifBlank { current?.id.orEmpty() } }
         )
         if (current == null || current.role == UserRole.STUDENT) {
             savedStudentName = name
         }
         persist()
+    }
+
+    suspend fun updateProfileRemote(
+        name: String,
+        email: String = _session.value?.email.orEmpty(),
+        registerNumber: String,
+        year: String,
+        department: String,
+        phone: String,
+        bio: String,
+        skills: List<String>,
+        github: String,
+        linkedin: String
+    ): Result<Unit> {
+        val cleanReg = registerNumber.trim().uppercase()
+        val cleanEmail = email.trim().lowercase()
+        val cleanSkills = skills.map { it.trim() }.filter { it.isNotEmpty() }.distinctBy { it.lowercase() }.take(25)
+        if (!EduSyncApiClient.hasToken()) {
+            updateProfile(
+                name = name,
+                phone = phone,
+                bio = bio,
+                github = github,
+                linkedin = linkedin,
+                skills = cleanSkills.joinToString(", "),
+                email = cleanEmail,
+                registerNumber = cleanReg,
+                year = year,
+                department = department
+            )
+            return Result.success(Unit)
+        }
+        return ProfilePortfolioRemoteApi.updateProfile(
+            name = name,
+            email = cleanEmail,
+            registerNumber = cleanReg,
+            year = year,
+            departmentName = department,
+            phone = phone,
+            bio = bio,
+            skills = cleanSkills,
+            githubUrl = github,
+            linkedinUrl = linkedin
+        ).map { snap ->
+            _session.value = snap.user
+            _academicProfile.value = snap.academic
+            if (snap.user.role == UserRole.STUDENT) {
+                savedStudentName = snap.user.name
+            }
+            persist()
+        }
+    }
+
+    suspend fun refreshExtendedProfileIfPresent() {
+        if (!EduSyncApiClient.hasToken()) return
+        ProfilePortfolioRemoteApi.fetchProfile().onSuccess { snap ->
+            _session.value = snap.user
+            _academicProfile.value = snap.academic
+            if (snap.user.role == UserRole.STUDENT) {
+                savedStudentName = snap.user.name
+                savedStudentXp = snap.user.xp
+                savedStudentCoins = snap.user.coins
+                savedCurrentStreak = snap.user.currentStreak
+                savedLongestStreak = snap.user.longestStreak
+            }
+            persist()
+        }
     }
 
     fun signOut() {
@@ -218,6 +303,7 @@ object SessionRepository {
             savedStudentCoins = null
             savedCurrentStreak = null
             savedLongestStreak = null
+            _academicProfile.value = StudentAcademicProfile()
             StudentRepository.clearMockDataForLiveSession()
             ClassroomRepository.clearMockDataForLiveSession()
             MailAndNotifRepository.clearMockDataForLiveSession()
@@ -267,19 +353,21 @@ object SessionRepository {
         E2eeCrypto.publicKeyBase64()?.let { pub ->
             EduSyncApiClient.registerPublicKey(pub)
         }
+        refreshExtendedProfileIfPresent()
         return Result.success(payload.user)
     }
 
     suspend fun restoreRemoteSessionIfPresent() {
         if (!EduSyncApiClient.hasToken()) return
-        EduSyncApiClient.fetchMe().onSuccess { user ->
-            _session.value = user
-            if (user.role == UserRole.STUDENT) {
-                savedStudentName = user.name
-                savedStudentXp = user.xp
-                savedStudentCoins = user.coins
-                savedCurrentStreak = user.currentStreak
-                savedLongestStreak = user.longestStreak
+        ProfilePortfolioRemoteApi.fetchProfile().onSuccess { snap ->
+            _session.value = snap.user
+            _academicProfile.value = snap.academic
+            if (snap.user.role == UserRole.STUDENT) {
+                savedStudentName = snap.user.name
+                savedStudentXp = snap.user.xp
+                savedStudentCoins = snap.user.coins
+                savedCurrentStreak = snap.user.currentStreak
+                savedLongestStreak = snap.user.longestStreak
             }
             persist()
         }.onFailure { err ->
@@ -287,6 +375,11 @@ object SessionRepository {
                 EduSyncApiClient.clearTokens()
                 _session.value = null
                 persist()
+            } else {
+                EduSyncApiClient.fetchMe().onSuccess { user ->
+                    _session.value = user
+                    persist()
+                }
             }
         }
     }
@@ -319,18 +412,19 @@ object SessionRepository {
         appendLine(
             PersistenceCodec.joinFields(
                 "ST",
-                student?.name ?: savedStudentName ?: "Aarav Kumar",
-                student?.xp ?: savedStudentXp ?: 1450,
-                student?.coins ?: savedStudentCoins ?: 320,
-                student?.currentStreak ?: savedCurrentStreak ?: 7,
-                student?.longestStreak ?: savedLongestStreak ?: 14
+                student?.name ?: savedStudentName ?: "Student",
+                student?.xp ?: savedStudentXp ?: 0,
+                student?.coins ?: savedStudentCoins ?: 0,
+                student?.currentStreak ?: savedCurrentStreak ?: 0,
+                student?.longestStreak ?: savedLongestStreak ?: 0
             )
         )
         appendLine(
             PersistenceCodec.joinFields(
                 "AP",
                 acad.studentId, acad.batch, acad.semester,
-                acad.phone, acad.bio, acad.github, acad.linkedin, acad.skills
+                acad.phone, acad.bio, acad.github, acad.linkedin, acad.skills,
+                acad.registerNumber, acad.year, acad.department, acad.shareSlug
             )
         )
     }
@@ -364,15 +458,24 @@ object SessionRepository {
                         savedLongestStreak = p[5].toInt()
                     }
                     "AP" -> if (p.size >= 9) {
+                        val legacyStudentId = p[1]
+                        val reg = if (p.size >= 10) p[9] else legacyStudentId
+                        val year = if (p.size >= 11) p[10] else ""
+                        val dept = if (p.size >= 12) p[11] else ""
+                        val slug = if (p.size >= 13) p[12] else reg.lowercase()
                         _academicProfile.value = StudentAcademicProfile(
-                            studentId = p[1],
+                            studentId = legacyStudentId,
                             batch = p[2],
-                            semester = p[3].toInt(),
+                            semester = p[3].toIntOrNull() ?: 0,
                             phone = p[4],
                             bio = p[5],
                             github = p[6],
                             linkedin = p[7],
-                            skills = p[8]
+                            skills = p[8],
+                            registerNumber = reg,
+                            year = year,
+                            department = dept,
+                            shareSlug = slug
                         )
                     }
                 }

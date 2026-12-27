@@ -21,7 +21,7 @@ struct SeedAccount {
 pub async fn ensure_seed_users(db: &Database) {
     let accounts = [
         // 5 Students
-        SeedAccount { id: "test-stu-1", name: "Aarav Kumar", email: "student1@edusync.edu", password: "Student@101", role: UserRole::Student, xp: 1450, coins: 320, streak: 7, longest_streak: 14, dept: "Computer Science" },
+        SeedAccount { id: "test-stu-1", name: "Arjun Menon", email: "student1@edusync.edu", password: "Student@101", role: UserRole::Student, xp: 1450, coins: 320, streak: 7, longest_streak: 14, dept: "Computer Science" },
         SeedAccount { id: "test-stu-2", name: "Divya Sharma", email: "student2@edusync.edu", password: "Student@102", role: UserRole::Student, xp: 2840, coins: 510, streak: 12, longest_streak: 18, dept: "Computer Science" },
         SeedAccount { id: "test-stu-3", name: "Rohan Verma", email: "student3@edusync.edu", password: "Student@103", role: UserRole::Student, xp: 2390, coins: 410, streak: 5, longest_streak: 10, dept: "Information Technology" },
         SeedAccount { id: "test-stu-4", name: "Sneha Iyer", email: "student4@edusync.edu", password: "Student@104", role: UserRole::Student, xp: 1920, coins: 290, streak: 4, longest_streak: 9, dept: "AI & Data Science" },
@@ -74,6 +74,14 @@ pub async fn ensure_seed_users(db: &Database) {
             current_streak: acc.streak,
             longest_streak: acc.longest_streak,
             department_name: acc.dept.to_string(),
+            register_number: None,
+            year: None,
+            phone: None,
+            bio: None,
+            skills: Vec::new(),
+            github_url: None,
+            linkedin_url: None,
+            profile_share_slug: None,
             is_active: true,
             e2ee_public_key: None,
             token_version: 0,

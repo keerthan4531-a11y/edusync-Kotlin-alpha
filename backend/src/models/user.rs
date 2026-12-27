@@ -26,6 +26,22 @@ pub struct UserDoc {
     pub longest_streak: i64,
     #[serde(default)]
     pub department_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub register_number: Option<String>,
+    #[serde(default)]
+    pub year: Option<String>,
+    #[serde(default)]
+    pub phone: Option<String>,
+    #[serde(default)]
+    pub bio: Option<String>,
+    #[serde(default)]
+    pub skills: Vec<String>,
+    #[serde(default)]
+    pub github_url: Option<String>,
+    #[serde(default)]
+    pub linkedin_url: Option<String>,
+    #[serde(default)]
+    pub profile_share_slug: Option<String>,
     #[serde(default = "default_true")]
     pub is_active: bool,
     #[serde(default)]
@@ -57,10 +73,28 @@ pub struct UserSessionDto {
     pub current_streak: i64,
     pub longest_streak: i64,
     pub department_name: String,
+    pub register_number: Option<String>,
+    pub year: Option<String>,
+    pub phone: Option<String>,
+    pub bio: Option<String>,
+    pub skills: Vec<String>,
+    pub github_url: Option<String>,
+    pub linkedin_url: Option<String>,
+    pub profile_share_slug: String,
 }
 
 impl From<UserDoc> for UserSessionDto {
     fn from(u: UserDoc) -> Self {
+        let fallback_slug = u
+            .register_number
+            .as_deref()
+            .filter(|s| !s.trim().is_empty())
+            .map(|s| s.trim().to_lowercase())
+            .unwrap_or_else(|| u.id.clone());
+        let share_slug = u
+            .profile_share_slug
+            .filter(|s| !s.trim().is_empty())
+            .unwrap_or(fallback_slug);
         Self {
             level: level_for_xp(u.xp),
             id: u.id,
@@ -72,6 +106,14 @@ impl From<UserDoc> for UserSessionDto {
             current_streak: u.current_streak,
             longest_streak: u.longest_streak,
             department_name: u.department_name,
+            register_number: u.register_number,
+            year: u.year,
+            phone: u.phone,
+            bio: u.bio,
+            skills: u.skills,
+            github_url: u.github_url,
+            linkedin_url: u.linkedin_url,
+            profile_share_slug: share_slug,
         }
     }
 }

@@ -510,6 +510,12 @@ object EduSyncApiClient {
     internal fun authedPut(path: String, body: String): Result<Map<String, Any?>> =
         executeAuthed("PUT", path, body)
 
+    internal fun authedPatch(path: String, body: String): Result<Map<String, Any?>> =
+        executeAuthed("PATCH", path, body)
+
+    internal fun authedDelete(path: String): Result<Map<String, Any?>> =
+        executeAuthed("DELETE", path, null)
+
     private fun parseClassroom(m: Map<String, Any?>): ClassroomItem {
         val rawAtt = m["attendance_percent"]
         val attPct = if (rawAtt is Number) rawAtt.toInt() else null

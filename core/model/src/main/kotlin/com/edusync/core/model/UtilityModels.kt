@@ -94,12 +94,40 @@ data class NotificationItem(
 )
 
 data class StudentAcademicProfile(
-    val studentId: String = "EDU2026-CS042",
-    val batch: String = "2024-2028",
-    val semester: Int = 5,
-    val phone: String = "+91 98765 43210",
-    val bio: String = "Building full-stack & mobile skills step by step.",
-    val github: String = "https://github.com/aarav-dev",
-    val linkedin: String = "https://linkedin.com/in/aarav-kumar",
-    val skills: String = "Kotlin, Python, Data Structures, SQL"
+    val studentId: String = "",
+    val batch: String = "",
+    val semester: Int = 0,
+    val phone: String = "",
+    val bio: String = "",
+    val github: String = "",
+    val linkedin: String = "",
+    val skills: String = "",
+    val registerNumber: String = "",
+    val year: String = "",
+    val department: String = "",
+    val shareSlug: String = ""
+)
+
+data class OtherCertificateItem(
+    val id: String,
+    val title: String,
+    val issuer: String,
+    val issueDate: String = "",
+    val credentialUrl: String = ""
+)
+
+data class ExperienceItem(
+    val id: String,
+    val roleTitle: String,
+    val organization: String,
+    val duration: String = "",
+    val description: String = ""
+)
+
+data class StudentProjectItem(
+    val id: String,
+    val title: String,
+    val techStack: String = "",
+    val summary: String = "",
+    val projectUrl: String = ""
 )

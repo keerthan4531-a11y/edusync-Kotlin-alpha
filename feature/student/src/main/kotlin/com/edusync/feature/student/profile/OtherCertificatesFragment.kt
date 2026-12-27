@@ -1,0 +1,197 @@
+package com.edusync.feature.student.profile
+
+import android.content.Intent
+import android.graphics.Typeface
+import android.net.Uri
+import android.os.Bundle
+import android.view.Gravity
+import android.view.LayoutInflater
+import android.view.View
+import android.view.ViewGroup
+import android.widget.LinearLayout
+import android.widget.TextView
+import androidx.core.content.ContextCompat
+import androidx.core.content.res.ResourcesCompat
+import androidx.fragment.app.Fragment
+import androidx.lifecycle.lifecycleScope
+import com.edusync.core.data.remote.ProfilePortfolioRemoteApi
+import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.UIengine.GlassFormBottomSheet
+import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
+import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.model.OtherCertificateItem
+import com.edusync.feature.student.common.StudentUiLogic
+import com.edusync.feature.student.databinding.FragmentPortfolioListBinding
+import kotlinx.coroutines.launch
+
+class OtherCertificatesFragment : Fragment() {
+
+    private var _binding: FragmentPortfolioListBinding? = null
+    private val binding get() = _binding!!
+
+    override fun onCreateView(
+        inflater: LayoutInflater,
+        container: ViewGroup?,
+        savedInstanceState: Bundle?
+    ): View {
+        _binding = FragmentPortfolioListBinding.inflate(inflater, container, false)
+        return binding.root
+    }
+
+    override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
+        super.onViewCreated(view, savedInstanceState)
+        val density = resources.displayMetrics.density
+        LowRamRenderGuard.optimizeScrollTree(binding.scrollPortfolio)
+        UiSafeInsetsHelper.applySafeScrollPadding(
+            binding.scrollPortfolio,
+            minTopPad = (106 * density).toInt(),
+            minBottomPad = (120 * density).toInt()
+        )
+        binding.btnAddPortfolioItem.visibility = View.VISIBLE
+        binding.btnAddPortfolioItem.text = "+ Add Certificate"
+        binding.btnAddPortfolioItem.setOnClickListener { openAddDialog() }
+
+        binding.emptyPortfolioState.configure(
+            badge = "",
+            title = "No external certificates yet",
+            subtitle = "Add course, hackathon, or cloud certifications to showcase your profile.",
+            actionLabel = "+ Add Certificate",
+            onAction = { openAddDialog() }
+        )
+        loadItems()
+    }
+
+    private fun openAddDialog() {
+        val ctx = context ?: return
+        GlassFormBottomSheet.newInstance(
+            title = "Add Certificate",
+            fields = listOf(
+                GlassFormBottomSheet.FieldSpec("title", "Certificate title"),
+                GlassFormBottomSheet.FieldSpec("issuer", "Issuing organization"),
+                GlassFormBottomSheet.FieldSpec("date", "Issue date (optional, e.g. Dec 2026)"),
+                GlassFormBottomSheet.FieldSpec("url", "Credential URL (optional, https://...)")
+            ),
+            primaryLabel = "Save"
+        ).apply {
+            onSubmit = { values ->
+                val title = values["title"].orEmpty().trim()
+                val issuer = values["issuer"].orEmpty().trim()
+                val date = values["date"].orEmpty().trim()
+                val url = values["url"].orEmpty().trim()
+                when {
+                    title.isEmpty() || issuer.isEmpty() -> {
+                        GlassToast.show(ctx, "Title and issuer are required")
+                        false
+                    }
+                    !StudentUiLogic.isValidOptionalHttpsUrl(url) -> {
+                        GlassToast.show(ctx, "URL must start with https://")
+                        false
+                    }
+                    else -> {
+                        viewLifecycleOwner.lifecycleScope.launch {
+                            ProfilePortfolioRemoteApi.createOtherCertificate(title, issuer, date, url)
+                                .onSuccess {
+                                    GlassToast.show(ctx, "Certificate added")
+                                    loadItems()
+                                }
+                                .onFailure { err ->
+                                    GlassToast.show(ctx, err.message ?: "Unable to save")
+                                }
+                        }
+                        true
+                    }
+                }
+            }
+        }.show(parentFragmentManager, "add_other_cert")
+    }
+
+    private fun loadItems() {
+        binding.pbPortfolioLoading.visibility = View.VISIBLE
+        binding.emptyPortfolioState.setEmptyVisible(false)
+        binding.portfolioItemsContainer.removeAllViews()
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = ProfilePortfolioRemoteApi.fetchOtherCertificates()
+            if (_binding == null) return@launch
+            binding.pbPortfolioLoading.visibility = View.GONE
+            val items = res.getOrDefault(emptyList())
+            if (items.isEmpty()) {
+                binding.portfolioStateContainer.visibility = View.VISIBLE
+                binding.emptyPortfolioState.setEmptyVisible(true)
+            } else {
+                binding.portfolioStateContainer.visibility = View.GONE
+                renderItems(items)
+            }
+        }
+    }
+
+    private fun renderItems(items: List<OtherCertificateItem>) {
+        val ctx = context ?: return
+        val density = resources.displayMetrics.density
+        val displayFont = ResourcesCompat.getFont(ctx, DesignR.font.edusync_display)
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val danger = ContextCompat.getColor(ctx, DesignR.color.color_danger_action)
+
+        binding.portfolioItemsContainer.removeAllViews()
+        items.forEach { item ->
+            val card = LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_card)
+                setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply { bottomMargin = (10 * density).toInt() }
+                if (item.credentialUrl.isNotBlank() && StudentUiLogic.isValidOptionalHttpsUrl(item.credentialUrl)) {
+                    setOnClickListener {
+                        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.credentialUrl))) }
+                    }
+                }
+            }
+            val info = LinearLayout(ctx).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            info.addView(TextView(ctx).apply {
+                text = item.title
+                textSize = 14.5f
+                typeface = displayFont
+                setTypeface(typeface, Typeface.BOLD)
+                setTextColor(onSurface)
+            })
+            val meta = listOf(item.issuer, item.issueDate).filter { it.isNotBlank() }.joinToString(" • ")
+            info.addView(TextView(ctx).apply {
+                text = meta
+                textSize = 12f
+                setTextColor(secondary)
+                setPadding(0, (3 * density).toInt(), 0, 0)
+            })
+            val delBtn = TextView(ctx).apply {
+                text = "Remove"
+                textSize = 11.5f
+                setTextColor(danger)
+                setPadding((10 * density).toInt(), (6 * density).toInt(), (4 * density).toInt(), (6 * density).toInt())
+                setOnClickListener {
+                    Haptics.confirm(it)
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        ProfilePortfolioRemoteApi.deleteOtherCertificate(item.id)
+                            .onSuccess { loadItems() }
+                            .onFailure { err -> GlassToast.show(ctx, err.message ?: "Delete failed") }
+                    }
+                }
+            }
+            card.addView(info)
+            card.addView(delBtn)
+            binding.portfolioItemsContainer.addView(card)
+        }
+    }
+
+    override fun onDestroyView() {
+        super.onDestroyView()
+        _binding = null
+    }
+}

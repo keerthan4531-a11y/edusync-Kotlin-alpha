@@ -9,6 +9,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipToPadding="false"
+    android:fillViewport="true"
     android:overScrollMode="always"
     android:paddingHorizontal="16dp"
     android:paddingTop="106dp"
@@ -133,13 +134,6 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-            android:id="@+id/emptyStateClassroomDetail"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:visibility="gone" />
-
         <LinearLayout
             android:id="@+id/detailTabContent"
             android:layout_width="match_parent"
@@ -148,6 +142,19 @@
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical" />
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                android:id="@+id/emptyStateClassroomDetail"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 </ScrollView>
 

@@ -10,6 +10,7 @@
         android:layout_height="match_parent"
         android:clipChildren="true"
         android:clipToPadding="false"
+        android:fillViewport="true"
         android:overScrollMode="always"
         android:paddingHorizontal="20dp"
         android:paddingTop="106dp"
@@ -27,7 +28,8 @@
         <LinearLayout
             android:id="@+id/classroomsMainContent"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:layout_height="0dp"
+            android:layout_weight="1"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical">
@@ -194,12 +196,18 @@
             android:orientation="vertical"
             android:paddingVertical="4dp" />
 
-        <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-            android:id="@+id/emptyClassroomsState"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:visibility="gone" />
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                android:id="@+id/emptyClassroomsState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
         </LinearLayout>
 
         <!-- Full-Screen Daily Academics View (shown when Daily Academics card is tapped) -->

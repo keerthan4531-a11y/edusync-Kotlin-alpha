@@ -27,6 +27,20 @@ impl UserRepo {
         Ok(user)
     }
 
+    pub async fn find_by_register_number(
+        db: &Database,
+        register_number: &str,
+    ) -> Result<Option<UserDoc>, AppError> {
+        let normalized = register_number.trim().to_uppercase();
+        if normalized.is_empty() {
+            return Ok(None);
+        }
+        let user = Self::collection(db)
+            .find_one(doc! { "register_number": normalized })
+            .await?;
+        Ok(user)
+    }
+
     pub async fn list_ids_by_role(
         db: &Database,
         role: &str,
@@ -233,20 +247,17 @@ impl UserRepo {
     pub async fn update_profile(
         db: &Database,
         user_id: &str,
-        name: Option<&str>,
-        department_name: Option<&str>,
+        set_fields: mongodb::bson::Document,
+        unset_fields: mongodb::bson::Document,
     ) -> Result<Option<UserDoc>, AppError> {
-        let mut set_doc = doc! {
-            "updated_at": bson::DateTime::from_chrono(now_utc())
-        };
-        if let Some(n) = name {
-            set_doc.insert("name", n);
-        }
-        if let Some(d) = department_name {
-            set_doc.insert("department_name", d);
+        let mut set_doc = set_fields;
+        set_doc.insert("updated_at", bson::DateTime::from_chrono(now_utc()));
+        let mut update_doc = doc! { "$set": set_doc };
+        if !unset_fields.is_empty() {
+            update_doc.insert("$unset", unset_fields);
         }
         let updated = Self::collection(db)
-            .find_one_and_update(doc! { "_id": user_id }, doc! { "$set": set_doc })
+            .find_one_and_update(doc! { "_id": user_id }, update_doc)
             .return_document(mongodb::options::ReturnDocument::After)
             .await?;
         Ok(updated)

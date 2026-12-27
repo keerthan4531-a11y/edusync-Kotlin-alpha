@@ -33,26 +33,20 @@ class SmartEmptyStateView @JvmOverloads constructor(
     init {
         val d = resources.displayMetrics.density
         orientation = VERTICAL
-        gravity = Gravity.CENTER_HORIZONTAL
+        gravity = Gravity.CENTER
         clipChildren = false
         clipToPadding = false
         setBackgroundResource(R.drawable.bg_glass_card)
         val padH = (24 * d).toInt()
-        val padV = (28 * d).toInt()
+        val padV = (26 * d).toInt()
         setPadding(padH, padV, padH, padV)
 
         val displayFont = ResourcesCompat.getFont(context, R.font.edusync_display)
         val bodyFont = ResourcesCompat.getFont(context, R.font.edusync_body)
 
+        // Top pill badge permanently hidden app-wide for clean, centered empty/status cards
         tvBadge = TextView(context).apply {
-            text = "ALL CAUGHT UP"
-            textSize = 10.5f
-            letterSpacing = 0.09f
-            typeface = displayFont
-            setTextColor(ContextCompat.getColor(context, R.color.edusync_accent))
-            setBackgroundResource(R.drawable.bg_accent_soft_pill)
-            gravity = Gravity.CENTER
-            setPadding((14 * d).toInt(), (6 * d).toInt(), (14 * d).toInt(), (6 * d).toInt())
+            visibility = GONE
         }
         addView(tvBadge)
 
@@ -64,9 +58,7 @@ class SmartEmptyStateView @JvmOverloads constructor(
             setTypeface(typeface, android.graphics.Typeface.BOLD)
             setTextColor(ContextCompat.getColor(context, R.color.mobile_color_on_surface))
             gravity = Gravity.CENTER
-            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT).apply {
-                topMargin = (14 * d).toInt()
-            }
+            layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
         }
         addView(tvTitle)
 
@@ -103,21 +95,14 @@ class SmartEmptyStateView @JvmOverloads constructor(
     }
 
     fun configure(
-        badge: String,
+        @Suppress("UNUSED_PARAMETER") badge: String,
         title: String,
         subtitle: String,
         actionLabel: String? = null,
         onAction: (() -> Unit)? = null
     ) {
-        val d = resources.displayMetrics.density
-        if (badge.isBlank()) {
-            tvBadge.visibility = GONE
-            (tvTitle.layoutParams as? LayoutParams)?.topMargin = 0
-        } else {
-            tvBadge.text = badge.uppercase()
-            tvBadge.visibility = VISIBLE
-            (tvTitle.layoutParams as? LayoutParams)?.topMargin = (14 * d).toInt()
-        }
+        tvBadge.visibility = GONE
+        (tvTitle.layoutParams as? LayoutParams)?.topMargin = 0
         tvTitle.text = title
         tvSubtitle.text = subtitle
         if (!actionLabel.isNullOrBlank() && onAction != null) {

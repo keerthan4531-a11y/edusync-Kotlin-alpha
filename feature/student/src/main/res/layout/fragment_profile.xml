@@ -8,7 +8,7 @@
     android:overScrollMode="always"
     android:paddingHorizontal="20dp"
     android:paddingTop="106dp"
-    android:paddingBottom="116dp"
+    android:paddingBottom="120dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -58,7 +58,7 @@
                         android:background="@drawable/bg_avatar_circle"
                         android:fontFamily="@font/edusync_display"
                         android:gravity="center"
-                        android:text="A"
+                        android:text="S"
                         android:textColor="@color/edusync_accent"
                         android:textSize="31sp"
                         android:textStyle="bold" />
@@ -71,7 +71,7 @@
                     android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
                     android:letterSpacing="-0.03"
-                    android:text="Aarav Kumar"
+                    android:text="Student"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="25sp"
                     android:textStyle="bold" />
@@ -81,7 +81,6 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="3dp"
-                    android:text="Student  •  Computer Science"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="13sp" />
 
@@ -92,11 +91,9 @@
                     android:layout_marginTop="8dp"
                     android:gravity="center"
                     android:lineSpacingExtra="2dp"
-                    android:text="Building Android &amp; AI projects"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="12.5sp" />
 
-                <!-- Crisp Hairline Divider -->
                 <View
                     android:layout_width="match_parent"
                     android:layout_height="1dp"
@@ -124,7 +121,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/edusync_display"
                             android:fontFeatureSettings="tnum"
-                            android:text="1,450"
+                            android:text="0"
                             android:textColor="@color/edusync_accent"
                             android:textSize="19.5sp"
                             android:textStyle="bold" />
@@ -158,7 +155,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/edusync_display"
                             android:fontFeatureSettings="tnum"
-                            android:text="320"
+                            android:text="0"
                             android:textColor="@color/xp_gold"
                             android:textSize="19.5sp"
                             android:textStyle="bold" />
@@ -192,7 +189,7 @@
                             android:layout_height="wrap_content"
                             android:fontFamily="@font/edusync_display"
                             android:fontFeatureSettings="tnum"
-                            android:text="7d"
+                            android:text="0d"
                             android:textColor="@color/streak_flame"
                             android:textSize="19.5sp"
                             android:textStyle="bold" />
@@ -222,7 +219,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Level 4"
+                        android:text="Level 1"
                         android:textColor="@color/mobile_color_on_surface"
                         android:textSize="12.5sp"
                         android:textStyle="bold" />
@@ -232,7 +229,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:fontFeatureSettings="tnum"
-                        android:text="450 / 500 XP to Lv 5"
+                        android:text="0 / 500 XP to Lv 2"
                         android:textColor="@color/mobile_color_on_surface_secondary"
                         android:textSize="11.5sp" />
                 </LinearLayout>
@@ -244,75 +241,14 @@
                     android:layout_height="7dp"
                     android:layout_marginTop="8dp"
                     android:max="100"
-                    android:progress="45"
+                    android:progress="6"
                     android:progressTint="@color/edusync_accent" />
             </LinearLayout>
         </FrameLayout>
 
-        <!-- Quick Action Pills -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnEditProfile"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginEnd="6dp"
-                android:layout_weight="1.15"
-                android:background="@drawable/bg_primary_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:text="Edit Profile"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnOpenNotifications"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginHorizontal="4dp"
-                android:layout_weight="0.9"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:text="Alerts"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/btnOpenLearningPath"
-                android:layout_width="0dp"
-                android:layout_height="44dp"
-                android:layout_marginStart="6dp"
-                android:layout_weight="0.95"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:text="My Path"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold"
-                android:visibility="gone" />
-        </LinearLayout>
-
-        <!-- Section: Appearance & Preferences (Apple Account Grouped Rows) -->
+        <!-- ======================================================= -->
+        <!-- 1) ACADEMIC DETAILS                                     -->
+        <!-- ======================================================= -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -321,227 +257,7 @@
             android:layout_marginBottom="9dp"
             android:fontFamily="@font/edusync_display"
             android:letterSpacing="0.09"
-            android:text="PREFERENCES"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="4dp">
-
-            <LinearLayout
-                android:id="@+id/btnOpenShopCerts"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="13dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Coding Shop &amp; Certificates"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
-
-            <LinearLayout
-                android:id="@+id/btnOpenCampusExtras"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="13dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Campus Events &amp; Polls"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
-
-            <LinearLayout
-                android:id="@+id/btnActiveSessions"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="13dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Active Sessions &amp; Devices"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
-
-            <LinearLayout
-                android:id="@+id/btnOpenAppearance"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp"
-                android:visibility="gone">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="13dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="UI Engine &amp; Appearance"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:id="@+id/tvCurrentEngineMeta"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:visibility="gone" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="›"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider"
-                android:visibility="gone" />
-
-            <LinearLayout
-                android:id="@+id/btnOpenSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="14dp">
-
-                <ImageView
-                    android:layout_width="20dp"
-                    android:layout_height="20dp"
-                    android:layout_marginEnd="13dp"
-                    android:src="@drawable/ic_target_vec"
-                    app:tint="@color/stage_2_color" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Settings"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="›"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="18sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Section 1: Academic Identity -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="9dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.09"
-            android:text="ACADEMIC IDENTITY"
+            android:text="ACADEMIC DETAILS"
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="10.5sp"
             android:textStyle="bold" />
@@ -562,20 +278,22 @@
                 android:paddingVertical="13dp">
 
                 <TextView
-                    android:layout_width="104dp"
+                    android:layout_width="124dp"
                     android:layout_height="wrap_content"
-                    android:text="Student ID"
+                    android:text="Register Number"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="13sp" />
 
                 <TextView
-                    android:id="@+id/tvProfileStudentId"
+                    android:id="@+id/tvProfileRegisterNumber"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:fontFeatureSettings="tnum"
                     android:gravity="end"
+                    android:maxLines="1"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="13.5sp" />
             </LinearLayout>
@@ -593,24 +311,61 @@
                 android:paddingVertical="13dp">
 
                 <TextView
-                    android:layout_width="104dp"
+                    android:layout_width="124dp"
                     android:layout_height="wrap_content"
-                    android:text="Batch &amp; Sem"
+                    android:text="Year / Department"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="13sp" />
 
                 <TextView
-                    android:id="@+id/tvProfileBatch"
+                    android:id="@+id/tvProfileYearDept"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
+                    android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
                     android:gravity="end"
+                    android:maxLines="1"
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="13.5sp" />
             </LinearLayout>
 
             <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowProfilePhone"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <TextView
+                    android:layout_width="84dp"
+                    android:layout_height="wrap_content"
+                    android:text="Phone"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvProfilePhone"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="sans-serif-medium"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="end"
+                    android:maxLines="1"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="13.5sp" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/dividerProfilePhone"
                 android:layout_width="match_parent"
                 android:layout_height="1dp"
                 android:background="@color/mobile_color_divider" />
@@ -623,9 +378,9 @@
                 android:paddingVertical="13dp">
 
                 <TextView
-                    android:layout_width="76dp"
+                    android:layout_width="64dp"
                     android:layout_height="wrap_content"
-                    android:text="Email"
+                    android:text="Mail"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="13sp" />
 
@@ -641,40 +396,11 @@
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="13.5sp" />
             </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="13dp">
-
-                <TextView
-                    android:layout_width="76dp"
-                    android:layout_height="wrap_content"
-                    android:text="Phone"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="13sp" />
-
-                <TextView
-                    android:id="@+id/tvProfilePhone"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:fontFamily="sans-serif-medium"
-                    android:fontFeatureSettings="tnum"
-                    android:gravity="end"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13.5sp" />
-            </LinearLayout>
         </LinearLayout>
 
-        <!-- Section 2: Skills & Portfolio Links -->
+        <!-- ======================================================= -->
+        <!-- 2) SKILLS & LINKS                                       -->
+        <!-- ======================================================= -->
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -683,7 +409,7 @@
             android:layout_marginBottom="9dp"
             android:fontFamily="@font/edusync_display"
             android:letterSpacing="0.09"
-            android:text="SKILLS &amp; PORTFOLIO"
+            android:text="SKILLS &amp; LINKS"
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="10.5sp"
             android:textStyle="bold" />
@@ -696,43 +422,36 @@
             android:paddingHorizontal="18dp"
             android:paddingVertical="4dp">
 
+            <!-- i) Top Skills: Bordered 5x5 Table View -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingVertical="13dp">
+                android:paddingVertical="14dp">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="Top Skills"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
+                    android:textSize="12.5sp" />
 
                 <HorizontalScrollView
-                    android:id="@+id/hsvSkillChips"
+                    android:id="@+id/hsvSkillsTable"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_skill_table_container"
+                    android:clipToPadding="false"
                     android:overScrollMode="never"
                     android:scrollbars="none">
 
-                    <LinearLayout
-                        android:id="@+id/skillChipsContainer"
+                    <TableLayout
+                        android:id="@+id/tableTopSkills"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal" />
+                        android:stretchColumns="*" />
                 </HorizontalScrollView>
-
-                <TextView
-                    android:id="@+id/tvProfileSkills"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:fontFamily="sans-serif-medium"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13.5sp"
-                    android:visibility="gone" />
             </LinearLayout>
 
             <View
@@ -740,9 +459,14 @@
                 android:layout_height="1dp"
                 android:background="@color/mobile_color_divider" />
 
+            <!-- ii) GitHub -->
             <LinearLayout
+                android:id="@+id/rowProfileGithub"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingVertical="13dp">
@@ -758,6 +482,7 @@
                     android:id="@+id/tvProfileGithub"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
@@ -765,6 +490,15 @@
                     android:maxLines="1"
                     android:textColor="@color/edusync_accent"
                     android:textSize="13.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <View
@@ -772,9 +506,14 @@
                 android:layout_height="1dp"
                 android:background="@color/mobile_color_divider" />
 
+            <!-- iii) LinkedIn -->
             <LinearLayout
+                android:id="@+id/rowProfileLinkedin"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingVertical="13dp">
@@ -790,6 +529,7 @@
                     android:id="@+id/tvProfileLinkedin"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
                     android:ellipsize="end"
                     android:fontFamily="sans-serif-medium"
@@ -797,24 +537,547 @@
                     android:maxLines="1"
                     android:textColor="@color/edusync_accent"
                     android:textSize="13.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <!-- iv) EduSync (Share Profile) -->
+            <LinearLayout
+                android:id="@+id/rowShareEduSyncProfile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="EduSync"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13sp" />
+
+                <ImageView
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="6dp"
+                    android:src="@drawable/ic_share_rounded"
+                    app:tint="@color/edusync_accent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="sans-serif-medium"
+                    android:text="Share Profile"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="13.5sp" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Clean Sign Out Row -->
+        <!-- ======================================================= -->
+        <!-- 3) CAMPUS & REWARDS                                     -->
+        <!-- ======================================================= -->
         <TextView
-            android:id="@+id/btnSignOutProfile"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="20dp"
-            android:background="@drawable/bg_glass_card"
-            android:clickable="true"
-            android:focusable="true"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="9dp"
             android:fontFamily="@font/edusync_display"
-            android:foreground="@drawable/glass_press"
-            android:gravity="center"
-            android:text="Sign Out"
-            android:textColor="@color/streak_flame"
-            android:textSize="14sp"
+            android:letterSpacing="0.09"
+            android:text="CAMPUS &amp; REWARDS"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="10.5sp"
             android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="4dp">
+
+            <LinearLayout
+                android:id="@+id/rowEduSyncCertificates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_workspace_premium_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="EduSync Certificates"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowOtherCertificates"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_description_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Other Certificates"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowExperience"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_work_outline_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Experience"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowProjects"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_code_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Projects"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ======================================================= -->
+        <!-- 4) SETTINGS                                             -->
+        <!-- ======================================================= -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="24dp"
+            android:layout_marginBottom="9dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.09"
+            android:text="SETTINGS"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="10.5sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="4dp">
+
+            <LinearLayout
+                android:id="@+id/rowSettingsEditProfile"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_edit_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Edit Profile"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowSettingsAppearance"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_palette_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Appearance"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowSettingsAssistant"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_assistant_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Assistant"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowSettingsAbout"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_info_rounded"
+                        app:tint="@color/mobile_color_on_surface" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="About"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:background="@color/mobile_color_divider" />
+
+            <LinearLayout
+                android:id="@+id/rowSettingsSignOut"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="13dp">
+
+                <FrameLayout
+                    android:layout_width="34dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="13dp"
+                    android:background="@drawable/bg_profile_icon_box">
+
+                    <ImageView
+                        android:layout_width="18dp"
+                        android:layout_height="18dp"
+                        android:layout_gravity="center"
+                        android:src="@drawable/ic_logout_rounded"
+                        app:tint="@color/color_danger_action" />
+                </FrameLayout>
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Sign Out"
+                    android:textColor="@color/color_danger_action"
+                    android:textSize="14.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="›"
+                    android:textColor="@color/color_danger_action"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

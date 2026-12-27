@@ -11,12 +11,10 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
-import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.AppCacheCleaner
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
-import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.voice.EduSyncVoiceController
 import com.edusync.core.designsystem.voice.OpenAiFmTtsEngine
@@ -52,16 +50,9 @@ class AppSettingsFragment : Fragment() {
             minTopPad = (106 * density).toInt(),
             minBottomPad = (108 * density).toInt()
         )
-        PageMotionBlueprint.attachTactileScalePress(binding.rowOpenUi)
         PageMotionBlueprint.attachTactileScalePress(binding.rowClearAppCache)
         PageMotionBlueprint.attachTactileScalePress(binding.rowSelectVoice)
         PageMotionBlueprint.attachTactileScalePress(binding.btnTestVoice)
-        binding.rowOpenUi.setOnClickListener {
-            UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
-                .replace((requireView().parent as ViewGroup).id, UiAppearanceFragment())
-                .addToBackStack("ui_appearance")
-                .commit()
-        }
         binding.rowToggleOpenAiTts.setOnClickListener {
             val ctx = requireContext()
             val next = !VoicePreferences.isOpenAiFmEnabled(ctx)
@@ -200,10 +191,6 @@ class AppSettingsFragment : Fragment() {
 
     private fun updateSummary() {
         val ctx = requireContext()
-        val style = ThemeManager.getUiStyle(ctx).title
-        val font = ThemeManager.getFontChoice(ctx).label
-        val scale = ThemeManager.getFontScale(ctx).label
-        binding.tvCurrentUiSummary.text = "$style • $font • $scale"
         val cacheKb = AppCacheCleaner.measureTemporaryCacheBytes(ctx) / 1024
         binding.tvCacheSizeMeta.text = "Temp disk cache: ${cacheKb} KB • Tap to purge RAM & disk caches"
     }

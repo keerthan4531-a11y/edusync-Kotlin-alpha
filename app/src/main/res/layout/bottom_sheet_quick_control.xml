@@ -56,7 +56,7 @@
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/edusync_display"
                 android:letterSpacing="-0.02"
-                android:text="Aarav Sharma"
+                android:text="Student"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textSize="18sp"
                 android:textStyle="bold" />

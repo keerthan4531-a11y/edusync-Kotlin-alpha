@@ -138,11 +138,17 @@
             android:clipToPadding="false"
             android:orientation="vertical" />
 
-        <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-            android:id="@+id/emptyProblemsState"
+        <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:visibility="gone" />
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
+            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                android:id="@+id/emptyProblemsState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:visibility="gone" />
+        </FrameLayout>
     </LinearLayout>
 </ScrollView>

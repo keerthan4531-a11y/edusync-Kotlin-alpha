@@ -6,7 +6,7 @@
     android:overScrollMode="always"
     android:paddingHorizontal="16dp"
     android:paddingTop="106dp"
-    android:paddingBottom="104dp"
+    android:paddingBottom="120dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -54,13 +54,6 @@
                     android:textColor="@color/mobile_color_on_surface"
                     android:textSize="21sp"
                     android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Update bio, links &amp; verified skills"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
             </LinearLayout>
         </LinearLayout>
 
@@ -72,6 +65,7 @@
             android:orientation="vertical"
             android:padding="18dp">
 
+            <!-- Full Name -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -90,11 +84,111 @@
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_neu_inset"
                 android:hint="Full Name"
+                android:inputType="textPersonName"
                 android:paddingHorizontal="14dp"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
                 android:textSize="14sp" />
 
+            <!-- Register Number (right after Full Name) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="REGISTER NUMBER"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etRegisterNumber"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="e.g. 921023243001"
+                android:inputType="textCapCharacters|textNoSuggestions"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+
+            <!-- Year / Department -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="0.85"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.08"
+                        android:text="YEAR"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/etYear"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_neu_inset"
+                        android:hint="e.g. 3rd Year"
+                        android:inputType="text"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textColorHint="@color/mobile_color_on_surface_secondary"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1.15"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="4dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.08"
+                        android:text="DEPARTMENT"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <EditText
+                        android:id="@+id/etDepartment"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:layout_marginTop="6dp"
+                        android:background="@drawable/bg_neu_inset"
+                        android:hint="e.g. AI&amp;DS"
+                        android:inputType="text"
+                        android:paddingHorizontal="12dp"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textColorHint="@color/mobile_color_on_surface_secondary"
+                        android:textSize="13.5sp" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Phone -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -120,6 +214,33 @@
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
                 android:textSize="14sp" />
 
+            <!-- Mail -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="MAIL"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10sp"
+                android:textStyle="bold" />
+
+            <EditText
+                android:id="@+id/etEmail"
+                android:layout_width="match_parent"
+                android:layout_height="46dp"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="Email address"
+                android:inputType="textEmailAddress"
+                android:paddingHorizontal="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+
+            <!-- Bio -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -145,6 +266,51 @@
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
                 android:textSize="14sp" />
 
+            <!-- Skills (up to 25) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="4dp"
+                android:layout_marginTop="14dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="SKILLS (COMMA SEPARATED)"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvSkillsCount"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFeatureSettings="tnum"
+                    android:text="0 / 25"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/etSkills"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_neu_inset"
+                android:gravity="top|start"
+                android:hint="Kotlin, Python, SQL, System Design..."
+                android:minHeight="68dp"
+                android:padding="14dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="14sp" />
+
+            <!-- GitHub -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -152,7 +318,7 @@
                 android:layout_marginTop="14dp"
                 android:fontFamily="@font/edusync_display"
                 android:letterSpacing="0.08"
-                android:text="GITHUB URL"
+                android:text="GITHUB"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -164,11 +330,13 @@
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_neu_inset"
                 android:hint="https://github.com/username"
+                android:inputType="textUri"
                 android:paddingHorizontal="14dp"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textColorHint="@color/mobile_color_on_surface_secondary"
                 android:textSize="14sp" />
 
+            <!-- LinkedIn -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
@@ -176,7 +344,7 @@
                 android:layout_marginTop="14dp"
                 android:fontFamily="@font/edusync_display"
                 android:letterSpacing="0.08"
-                android:text="LINKEDIN URL"
+                android:text="LINKEDIN"
                 android:textColor="@color/mobile_color_on_surface_secondary"
                 android:textSize="10sp"
                 android:textStyle="bold" />
@@ -188,30 +356,7 @@
                 android:layout_marginTop="6dp"
                 android:background="@drawable/bg_neu_inset"
                 android:hint="https://linkedin.com/in/username"
-                android:paddingHorizontal="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
-                android:textSize="14sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="14dp"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
-                android:text="SKILLS"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
-                android:textStyle="bold" />
-
-            <EditText
-                android:id="@+id/etSkills"
-                android:layout_width="match_parent"
-                android:layout_height="46dp"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/bg_neu_inset"
-                android:hint="Kotlin, System Design, Python..."
+                android:inputType="textUri"
                 android:paddingHorizontal="14dp"
                 android:textColor="@color/mobile_color_on_surface"
                 android:textColorHint="@color/mobile_color_on_surface_secondary"

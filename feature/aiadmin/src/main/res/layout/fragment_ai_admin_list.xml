@@ -140,6 +140,7 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:clipToPadding="false"
+            android:fillViewport="true"
             android:overScrollMode="always"
             android:paddingBottom="116dp"
             android:scrollbars="none">
@@ -161,12 +162,18 @@
                     android:clipToPadding="false"
                     android:orientation="vertical" />
 
-                <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-                    android:id="@+id/emptyStateView"
+                <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:visibility="gone" />
+                    android:layout_height="0dp"
+                    android:layout_weight="1">
+
+                    <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                        android:id="@+id/emptyStateView"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:visibility="gone" />
+                </FrameLayout>
             </LinearLayout>
         </ScrollView>
     </com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

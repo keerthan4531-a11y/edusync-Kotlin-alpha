@@ -35,9 +35,13 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         .build();
     let role_idx = IndexModel::builder().keys(doc! { "role": 1 }).build();
     let xp_idx = IndexModel::builder().keys(doc! { "xp": -1 }).build();
+    let reg_no_idx = IndexModel::builder()
+        .keys(doc! { "register_number": 1 })
+        .options(IndexOptions::builder().unique(true).sparse(true).build())
+        .build();
 
     users
-        .create_indexes([email_idx, role_idx, xp_idx])
+        .create_indexes([email_idx, role_idx, xp_idx, reg_no_idx])
         .await?;
 
     let daily = db.collection::<DailyCompletionDoc>("daily_completions");
@@ -267,6 +271,21 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
                 .options(IndexOptions::builder().unique(true).build())
                 .build(),
         )
+        .await?;
+
+    let other_certs = db.collection::<mongodb::bson::Document>("other_certificates");
+    other_certs
+        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
+        .await?;
+
+    let experiences = db.collection::<mongodb::bson::Document>("student_experiences");
+    experiences
+        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
+        .await?;
+
+    let projects = db.collection::<mongodb::bson::Document>("student_projects");
+    projects
+        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "created_at": -1 }).build())
         .await?;
 
     Ok(())
