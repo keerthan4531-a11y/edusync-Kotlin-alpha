@@ -11,7 +11,8 @@ import kotlinx.coroutines.withContext
 
 data class RemoteProfileSnapshot(
     val user: UserSession,
-    val academic: StudentAcademicProfile
+    val academic: StudentAcademicProfile,
+    val hasExtendedFields: Boolean = true
 )
 
 /**
@@ -111,7 +112,12 @@ object ProfilePortfolioRemoteApi {
             department = dept,
             shareSlug = shareSlug.ifBlank { regNo.lowercase().ifBlank { user.id } }
         )
-        return RemoteProfileSnapshot(user = user, academic = academic)
+        val hasExtended = u.containsKey("profile_share_slug") || u.containsKey("register_number") || u.containsKey("skills")
+        return RemoteProfileSnapshot(
+            user = user,
+            academic = academic,
+            hasExtendedFields = hasExtended
+        )
     }
 
     // ---- Other Certificates ----

@@ -37,7 +37,7 @@ impl UserService {
                 && email.len() <= 120
                 && !email.contains(' ')
                 && email.split('@').count() == 2
-                && email.split('@').nth(1).is_some_and(|d| d.contains('.'));
+                && email.split('@').nth(1).map(|d| d.contains('.')).unwrap_or(false);
             if !valid_email {
                 return Err(AppError::BadRequest(
                     "Enter a valid email address".to_string(),

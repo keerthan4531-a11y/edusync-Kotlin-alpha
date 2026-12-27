@@ -262,10 +262,26 @@ object SessionRepository {
             githubUrl = github,
             linkedinUrl = linkedin
         ).map { snap ->
-            _session.value = snap.user
-            _academicProfile.value = snap.academic
+            if (snap.hasExtendedFields) {
+                _session.value = snap.user
+                _academicProfile.value = snap.academic
+            } else {
+                // Fallback if remote server hasn't deployed extended profile fields yet
+                updateProfile(
+                    name = name,
+                    phone = phone,
+                    bio = bio,
+                    github = github,
+                    linkedin = linkedin,
+                    skills = cleanSkills.joinToString(", "),
+                    email = cleanEmail,
+                    registerNumber = cleanReg,
+                    year = year,
+                    department = department
+                )
+            }
             if (snap.user.role == UserRole.STUDENT) {
-                savedStudentName = snap.user.name
+                savedStudentName = _session.value?.name ?: snap.user.name
             }
             persist()
         }
@@ -275,7 +291,9 @@ object SessionRepository {
         if (!EduSyncApiClient.hasToken()) return
         ProfilePortfolioRemoteApi.fetchProfile().onSuccess { snap ->
             _session.value = snap.user
-            _academicProfile.value = snap.academic
+            if (snap.hasExtendedFields) {
+                _academicProfile.value = snap.academic
+            }
             if (snap.user.role == UserRole.STUDENT) {
                 savedStudentName = snap.user.name
                 savedStudentXp = snap.user.xp
@@ -361,7 +379,9 @@ object SessionRepository {
         if (!EduSyncApiClient.hasToken()) return
         ProfilePortfolioRemoteApi.fetchProfile().onSuccess { snap ->
             _session.value = snap.user
-            _academicProfile.value = snap.academic
+            if (snap.hasExtendedFields) {
+                _academicProfile.value = snap.academic
+            }
             if (snap.user.role == UserRole.STUDENT) {
                 savedStudentName = snap.user.name
                 savedStudentXp = snap.user.xp
