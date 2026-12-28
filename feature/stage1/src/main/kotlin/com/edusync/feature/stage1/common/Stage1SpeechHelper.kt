@@ -1,15 +1,22 @@
 package com.edusync.feature.stage1.common
 
 import android.content.Context
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.speech.tts.Voice
 import java.util.Locale
 
 class Stage1SpeechHelper(context: Context) {
+    private val mainHandler = Handler(Looper.getMainLooper())
     private var tts: TextToSpeech? = null
-    private var isReady = false
+    @Volatile var isReady = false
+        private set
     private var englishFemaleVoice: Voice? = null
     private var tamilFemaleVoice: Voice? = null
+    private var onReadyCallback: (() -> Unit)? = null
+    private var onPlaybackStateListener: ((playing: Boolean) -> Unit)? = null
 
     init {
         tts = TextToSpeech(context.applicationContext) { status ->
@@ -33,13 +40,50 @@ class Stage1SpeechHelper(context: Context) {
                 englishFemaleVoice?.let { engine.voice = it }
                 engine.setSpeechRate(0.96f)
                 engine.setPitch(1.03f)
+                engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
+                    override fun onStart(utteranceId: String?) {
+                        mainHandler.post { onPlaybackStateListener?.invoke(true) }
+                    }
+
+                    override fun onDone(utteranceId: String?) {
+                        mainHandler.post { onPlaybackStateListener?.invoke(false) }
+                    }
+
+                    @Deprecated("Deprecated in Java")
+                    override fun onError(utteranceId: String?) {
+                        mainHandler.post { onPlaybackStateListener?.invoke(false) }
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        mainHandler.post { onPlaybackStateListener?.invoke(false) }
+                    }
+                })
                 isReady = true
+                mainHandler.post {
+                    onReadyCallback?.invoke()
+                    onReadyCallback = null
+                }
             }
         }
     }
 
+    fun setOnReadyListener(callback: () -> Unit) {
+        if (isReady) {
+            callback()
+        } else {
+            onReadyCallback = callback
+        }
+    }
+
+    fun setOnPlaybackStateListener(listener: ((playing: Boolean) -> Unit)?) {
+        onPlaybackStateListener = listener
+    }
+
     fun speak(text: String) {
-        if (!isReady) return
+        if (!isReady) {
+            onPlaybackStateListener?.invoke(false)
+            return
+        }
         val engine = tts ?: return
         val hasTamil = text.any { it in '\u0B80'..'\u0BFF' }
         if (hasTamil) {
@@ -47,14 +91,17 @@ class Stage1SpeechHelper(context: Context) {
         } else {
             englishFemaleVoice?.let { engine.voice = it } ?: run { engine.language = Locale.US }
         }
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "stage1_tts")
+        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "stage1_tts_${System.nanoTime()}")
     }
 
     fun stop() {
         tts?.stop()
+        mainHandler.post { onPlaybackStateListener?.invoke(false) }
     }
 
     fun release() {
+        onReadyCallback = null
+        onPlaybackStateListener = null
         tts?.stop()
         tts?.shutdown()
         tts = null

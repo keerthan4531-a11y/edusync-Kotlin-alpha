@@ -1,36 +1,61 @@
 package com.edusync.feature.stage1.reading
 
+import android.animation.ObjectAnimator
+import android.animation.ValueAnimator
+import android.content.res.ColorStateList
+import android.graphics.Color
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.os.CountDownTimer
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
-import com.edusync.core.data.Stage1Repository
-import com.edusync.core.designsystem.GlassToast
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
-import com.edusync.core.designsystem.glass.GlassRimHelper
+import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
+import com.edusync.core.designsystem.UIengine.UiMotionKit
+import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.ReadingChallenge
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.databinding.FragmentReadingBinding
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
+/**
+ * Clean Stage 1 Reading Passage screen:
+ * - Zero overlap: sticky header row + progress bar strictly ABOVE clipped ScrollView + pinned bottom slot
+ * - Highlighted countdown timer per level: Easy = 120s (02:00), Normal = 60s (01:00), Hard = 30s (00:30)
+ * - Auto-navigates to Quiz when countdown ends at 00:00
+ * - Strict 10-second gate: "Ready ›" stays completely hidden from 0s–9s, unlocks at >= 10s so fast readers can proceed early
+ */
 class ReadingFragment : Fragment() {
 
     private var _binding: FragmentReadingBinding? = null
     private val binding get() = _binding!!
 
-    private var timer: CountDownTimer? = null
-    private val selectedAnswers = mutableMapOf<String, Int>()
-    private lateinit var challenge: ReadingChallenge
+    private var difficulty: Stage1Difficulty = Stage1Difficulty.MEDIUM
+    private var totalLimitSeconds: Int = 60
+    private var remainingSeconds: Int = 60
+    private var elapsedSeconds: Int = 0
+    private var challenge: ReadingChallenge? = null
+    private var exerciseNumber: Int = 1
+    private var requestGeneration: Int = 0
+    private var isReadyUnlocked: Boolean = false
+    private var isPassageLoaded: Boolean = false
+    private var navigatedToQuiz: Boolean = false
+
+    private var loadJob: Job? = null
+    private var timerJob: Job? = null
+    private val shimmerAnimators = mutableListOf<ObjectAnimator>()
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -45,143 +70,347 @@ class ReadingFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         val diffName = arguments?.getString(ARG_DIFF) ?: Stage1Difficulty.MEDIUM.name
-        val difficulty = runCatching { Stage1Difficulty.valueOf(diffName) }.getOrDefault(Stage1Difficulty.MEDIUM)
-        challenge = Stage1Repository.readingChallengeFor(difficulty)
+        difficulty = runCatching { Stage1Difficulty.valueOf(diffName) }.getOrDefault(Stage1Difficulty.MEDIUM)
+        totalLimitSeconds = readingLimitSeconds(difficulty)
 
-        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackReading)
-        binding.tvPassageTitle.text = "Generating AI Passage (${difficulty.label})..."
-        binding.tvPassageBody.text = "Creating a fresh comprehension exercise with AI..."
-        binding.btnReadyQuestions.isEnabled = false
+        // Hide redundant inline back button when MainActivity top bar already shows back
+        if (parentFragmentManager.backStackEntryCount > 0) {
+            binding.btnBackReading.visibility = View.GONE
+        } else {
+            binding.btnBackReading.visibility = View.VISIBLE
+            binding.btnBackReading.setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                parentFragmentManager.popBackStack()
+            }
+        }
 
-        binding.btnReadyQuestions.setOnClickListener { showQuestions() }
-        binding.btnSubmitReading.setOnClickListener { gradeReading() }
+        binding.tvReadingLevelPill.text = difficultyLabel(difficulty)
+        PageMotionBlueprint.attachTactileScalePress(binding.btnReadyQuestions)
+        PageMotionBlueprint.attachTactileScalePress(binding.btnRetryReading)
 
-        viewLifecycleOwner.lifecycleScope.launch {
-            val generated = Stage1AiHarness.generateReadingChallenge(difficulty)
-            if (_binding == null) return@launch
-            challenge = generated
-            binding.tvPassageTitle.text = "${challenge.title} (${difficulty.label})"
-            binding.tvPassageBody.text = challenge.passage
-            binding.btnReadyQuestions.isEnabled = true
-            startTimer(difficulty.readingSeconds)
+        binding.btnRetryReading.setOnClickListener {
+            Haptics.confirm(it)
+            startGeneration(isFreshRegen = exerciseNumber > 1)
+        }
+
+        binding.btnReadyQuestions.setOnClickListener {
+            if (!isReadyUnlocked) return@setOnClickListener
+            Haptics.confirm(it)
+            openQuizPage()
+        }
+
+        parentFragmentManager.setFragmentResultListener(RESULT_NEW_EXERCISE, viewLifecycleOwner) { _, _ ->
+            exerciseNumber += 1
+            startGeneration(isFreshRegen = true)
+        }
+
+        val existing = challenge
+        if (existing != null && isPassageLoaded && !navigatedToQuiz) {
+            showPassageContent(existing, restartTimer = false)
+            if (isReadyUnlocked) {
+                revealReadyButton(animate = false)
+            }
+            startCountdownTimer()
+        } else {
+            navigatedToQuiz = false
+            startGeneration(isFreshRegen = false)
         }
     }
 
-    private fun startTimer(seconds: Int) {
-        timer?.cancel()
-        timer = object : CountDownTimer(seconds * 1000L, 1000L) {
-            override fun onTick(millisUntilFinished: Long) {
-                _binding?.tvReadingTimer?.text = "${millisUntilFinished / 1000}s"
-            }
-
-            override fun onFinish() {
-                if (_binding != null) showQuestions()
-            }
-        }.start()
+    override fun onPause() {
+        super.onPause()
+        stopReadingTimer()
     }
 
-    private fun showQuestions() {
-        timer?.cancel()
-        binding.passageCard.visibility = View.GONE
-        binding.tvReadingTimer.text = "Quiz"
-        binding.questionsContainer.visibility = View.VISIBLE
-        binding.btnSubmitReading.visibility = View.VISIBLE
+    override fun onResume() {
+        super.onResume()
+        if (_binding != null && isPassageLoaded && challenge != null && !navigatedToQuiz && remainingSeconds > 0) {
+            startCountdownTimer()
+        }
+    }
 
-        val ctx = requireContext()
-        val density = resources.displayMetrics.density
-        val onSurface = ContextCompat.getColor(ctx, com.edusync.core.designsystem.R.color.mobile_color_on_surface)
-        binding.questionsContainer.removeAllViews()
+    private fun openQuizPage() {
+        val loaded = challenge ?: return
+        if (!isAdded || _binding == null || navigatedToQuiz) return
+        navigatedToQuiz = true
+        stopReadingTimer()
+        val timeSpent = elapsedSeconds.coerceIn(0, totalLimitSeconds)
+        ReadingSessionBridge.activeChallenge = loaded
+        ReadingSessionBridge.readingTimeSeconds = timeSpent
+        val containerId = (requireView().parent as ViewGroup).id
+        UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
+            .replace(containerId, ReadingQuizFragment.newInstance(difficulty, timeSpent))
+            .addToBackStack("reading_quiz")
+            .commit()
+    }
 
-        challenge.questions.forEachIndexed { qIdx, q ->
-            val card = LinearLayout(ctx).apply {
-                orientation = LinearLayout.VERTICAL
-                setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_glass_card)
-                setPadding((16 * density).toInt(), (14 * density).toInt(), (16 * density).toInt(), (14 * density).toInt())
+    private fun startGeneration(isFreshRegen: Boolean) {
+        loadJob?.cancel()
+        stopReadingTimer()
+
+        val gen = ++requestGeneration
+        challenge = null
+        isPassageLoaded = false
+        isReadyUnlocked = false
+        navigatedToQuiz = false
+        elapsedSeconds = 0
+        remainingSeconds = totalLimitSeconds
+
+        val levelName = difficultyLabel(difficulty)
+        binding.tvReadingExerciseBadge.text = "Exercise $exerciseNumber"
+        binding.tvReadingTimer.text = "--:--"
+        applyTimerAccent(Color.parseColor("#38BDF8"))
+        binding.pbReadingCountdownBar.progress = 1000
+
+        binding.readingBottomSlot.visibility = View.GONE
+        binding.btnReadyQuestions.visibility = View.GONE
+        binding.readyCountdownGroup.visibility = View.GONE
+
+        binding.readingContentGroup.visibility = View.GONE
+        binding.readingErrorGroup.visibility = View.GONE
+        binding.readingGeneratingGroup.visibility = View.VISIBLE
+        binding.tvGeneratingTitle.text = if (isFreshRegen) {
+            "Generating new $levelName passage..."
+        } else {
+            "Generating $levelName passage..."
+        }
+        binding.tvGeneratingHelper.text = if (isFreshRegen) {
+            "Previous paragraph cleared. Creating a fresh exercise."
+        } else {
+            "Preparing your reading paragraph. Please wait."
+        }
+
+        binding.scrollReadingPassage.post { _binding?.scrollReadingPassage?.scrollTo(0, 0) }
+        startShimmer()
+
+        loadJob = viewLifecycleOwner.lifecycleScope.launch {
+            try {
+                val generated = Stage1AiHarness.generateReadingChallenge(difficulty)
+                if (_binding == null || !isAdded || gen != requestGeneration) return@launch
+                stopShimmer()
+                challenge = generated
+                isPassageLoaded = true
+                showPassageContent(generated, restartTimer = true)
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                // Cancelled cleanly
+            } catch (_: Throwable) {
+                if (_binding != null && isAdded && gen == requestGeneration) {
+                    stopShimmer()
+                    binding.readingGeneratingGroup.visibility = View.GONE
+                    binding.readingContentGroup.visibility = View.GONE
+                    binding.readingBottomSlot.visibility = View.GONE
+                    binding.readingErrorGroup.visibility = View.VISIBLE
+                }
+            }
+        }
+    }
+
+    private fun showPassageContent(loaded: ReadingChallenge, restartTimer: Boolean) {
+        val b = _binding ?: return
+        b.readingGeneratingGroup.visibility = View.GONE
+        b.readingErrorGroup.visibility = View.GONE
+
+        val cleanTitle = loaded.title
+            .replace(Regex("\\s*\\((easy|medium|normal|hard)\\)\\s*$", RegexOption.IGNORE_CASE), "")
+            .trim()
+        b.tvPassageTitle.text = cleanTitle
+
+        renderParagraphs(loaded.passage)
+
+        b.readingContentGroup.alpha = 0f
+        b.readingContentGroup.visibility = View.VISIBLE
+        b.readingContentGroup.animate().alpha(1f).setDuration(240L).start()
+
+        b.readingBottomSlot.visibility = View.GONE
+        if (restartTimer) {
+            elapsedSeconds = 0
+            remainingSeconds = totalLimitSeconds
+            isReadyUnlocked = false
+            b.btnReadyQuestions.visibility = View.GONE
+            b.readyCountdownGroup.visibility = View.GONE
+            b.pbReadingCountdownBar.progress = 1000
+            updateTimerVisuals()
+            startCountdownTimer()
+        } else {
+            updateTimerVisuals()
+            if (isReadyUnlocked) {
+                revealReadyButton(animate = false)
+            }
+        }
+    }
+
+    private fun renderParagraphs(rawPassage: String) {
+        val ctx = context ?: return
+        val container = binding.passageParagraphsContainer
+        container.removeAllViews()
+        val d = resources.displayMetrics.density
+
+        val isDark = ThemeManager.isDarkMode(ctx)
+        val textColor = if (isDark) {
+            Color.parseColor("#E2E8F0")
+        } else {
+            ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        }
+
+        val paragraphs = rawPassage
+            .replace("\r\n", "\n")
+            .split(Regex("\n+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .ifEmpty { listOf(rawPassage.trim()) }
+
+        paragraphs.forEachIndexed { idx, para ->
+            val tv = TextView(ctx).apply {
+                text = para
+                textSize = 15.5f
+                setTextColor(textColor)
+                setLineSpacing(7f * d, 1f)
+                gravity = Gravity.START
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (10 * density).toInt() }
-            }
-            card.addView(TextView(ctx).apply {
-                text = "${qIdx + 1}. ${q.question}"
-                textSize = 14.5f
-                setTextColor(onSurface)
-                setTypeface(typeface, android.graphics.Typeface.BOLD)
-            })
-
-            val rg = RadioGroup(ctx).apply {
-                orientation = RadioGroup.VERTICAL
-                setPadding(0, (8 * density).toInt(), 0, 0)
-            }
-            q.options.forEachIndexed { oIdx, opt ->
-                val rb = RadioButton(ctx).apply {
-                    text = opt
-                    textSize = 13.5f
-                    setTextColor(onSurface)
-                    id = View.generateViewId()
-                    setOnClickListener { selectedAnswers[q.id] = oIdx }
+                ).apply {
+                    if (idx > 0) topMargin = (12 * d).toInt()
                 }
-                rg.addView(rb)
             }
-            card.addView(rg)
-            binding.questionsContainer.addView(card)
+            container.addView(tv)
         }
-        binding.questionsContainer.post {
-            if (_binding != null) {
-                ThemeManager.applyAppearanceToTree(binding.questionsContainer)
-                GlassRimHelper.applyToTree(binding.questionsContainer)
+    }
+
+    private fun startCountdownTimer() {
+        stopReadingTimer()
+        val startGen = requestGeneration
+        timerJob = viewLifecycleOwner.lifecycleScope.launch {
+            while (_binding != null && isAdded && startGen == requestGeneration && isPassageLoaded && !navigatedToQuiz) {
+                updateTimerVisuals()
+
+                if (elapsedSeconds >= READY_GATE_SECONDS && !isReadyUnlocked) {
+                    revealReadyButton(animate = true)
+                }
+
+                if (remainingSeconds <= 0) {
+                    openQuizPage()
+                    break
+                }
+
+                delay(1000L)
+                elapsedSeconds += 1
+                remainingSeconds = (totalLimitSeconds - elapsedSeconds).coerceAtLeast(0)
             }
         }
     }
 
-    private fun gradeReading() {
-        var correctCount = 0
-        challenge.questions.forEach { q ->
-            if (selectedAnswers[q.id] == q.correctIndex) correctCount++
+    private fun updateTimerVisuals() {
+        val b = _binding ?: return
+        b.tvReadingTimer.text = formatMmSs(remainingSeconds)
+        val pct = if (totalLimitSeconds > 0) {
+            (remainingSeconds * 1000) / totalLimitSeconds
+        } else 0
+        b.pbReadingCountdownBar.progress = pct.coerceIn(0, 1000)
+
+        val accentColor = when {
+            remainingSeconds <= 5 -> Color.parseColor("#EF4444")
+            remainingSeconds <= 15 -> Color.parseColor("#F59E0B")
+            else -> Color.parseColor("#38BDF8")
         }
-        val total = challenge.questions.size
-        val scorePct = (correctCount * 100) / total.coerceAtLeast(1)
-        val xp = 30 + (correctCount * 20)
-        Stage1Repository.recordStage1Completion(challenge.difficulty, xp, 15)
+        applyTimerAccent(accentColor)
+    }
 
-        binding.tvReadingResult.visibility = View.VISIBLE
-        binding.tvReadingResult.text = "Score: $correctCount/$total ($scorePct%) • Earned +$xp XP & +15 Coins!\n\nChecking mistakes with AI (English & தமிழ்)..."
-        binding.btnSubmitReading.isEnabled = false
-        GlassToast.show(requireContext(), "+$xp XP earned!")
+    private fun applyTimerAccent(color: Int) {
+        val b = _binding ?: return
+        val d = resources.displayMetrics.density
+        b.tvReadingTimer.setTextColor(color)
+        b.ivTimerIcon.imageTintList = ColorStateList.valueOf(color)
+        b.pbReadingCountdownBar.progressTintList = ColorStateList.valueOf(color)
+        val fillColor = Color.argb(42, Color.red(color), Color.green(color), Color.blue(color))
+        b.readingTimerPill.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 18f * d
+            setColor(fillColor)
+            setStroke((1.5f * d).toInt().coerceAtLeast(2), color)
+        }
+    }
 
-        val accentColor = ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.edusync_accent)
-        viewLifecycleOwner.lifecycleScope.launch {
-            val explanation = Stage1AiHarness.explainMcqMistakesStream(
-                moduleName = "Reading",
-                passageOrScript = challenge.passage,
-                questions = challenge.questions,
-                selectedIndices = selectedAnswers
-            ) { live ->
-                if (_binding != null) {
-                    binding.tvReadingResult.text = com.edusync.core.designsystem.MarkdownFormatter.format(
-                        "**Score: $correctCount/$total ($scorePct%)** • +$xp XP\n\n$live",
-                        accentColor
-                    )
-                }
+    private fun revealReadyButton(animate: Boolean) {
+        val b = _binding ?: return
+        isReadyUnlocked = true
+        b.readyCountdownGroup.visibility = View.GONE
+        b.readingBottomSlot.visibility = View.VISIBLE
+        b.btnReadyQuestions.visibility = View.VISIBLE
+        if (animate) {
+            b.btnReadyQuestions.alpha = 0f
+            b.btnReadyQuestions.translationY = 12f
+            b.btnReadyQuestions.animate()
+                .alpha(1f)
+                .translationY(0f)
+                .setDuration(260L)
+                .start()
+        } else {
+            b.btnReadyQuestions.alpha = 1f
+            b.btnReadyQuestions.translationY = 0f
+        }
+    }
+
+    private fun stopReadingTimer() {
+        timerJob?.cancel()
+        timerJob = null
+    }
+
+    private fun startShimmer() {
+        stopShimmer()
+        val container = binding.shimmerSkeletonLines
+        for (i in 0 until container.childCount) {
+            val line = container.getChildAt(i)
+            val anim = ObjectAnimator.ofFloat(line, View.ALPHA, 0.30f, 0.85f).apply {
+                duration = 900L
+                startDelay = (i * 70L)
+                repeatCount = ValueAnimator.INFINITE
+                repeatMode = ValueAnimator.REVERSE
+                start()
             }
-            if (_binding == null) return@launch
-            binding.tvReadingResult.text = com.edusync.core.designsystem.MarkdownFormatter.format(
-                "**Score: $correctCount/$total ($scorePct%)** • +$xp XP\n\n$explanation",
-                accentColor
-            )
+            shimmerAnimators.add(anim)
         }
+    }
+
+    private fun stopShimmer() {
+        shimmerAnimators.forEach { it.cancel() }
+        shimmerAnimators.clear()
     }
 
     override fun onDestroyView() {
-        timer?.cancel()
+        loadJob?.cancel()
+        stopReadingTimer()
+        stopShimmer()
         super.onDestroyView()
         _binding = null
     }
 
     companion object {
-        private const val ARG_DIFF = "arg_diff"
+        const val ARG_DIFF = "arg_diff"
+        const val RESULT_NEW_EXERCISE = "reading_new_exercise"
+        private const val READY_GATE_SECONDS = 10
+
+        fun readingLimitSeconds(difficulty: Stage1Difficulty): Int = when (difficulty) {
+            Stage1Difficulty.EASY -> 120
+            Stage1Difficulty.MEDIUM -> 60
+            Stage1Difficulty.HARD -> 30
+        }
+
         fun newInstance(difficulty: Stage1Difficulty) = ReadingFragment().apply {
             arguments = bundleOf(ARG_DIFF to difficulty.name)
+        }
+
+        fun difficultyLabel(difficulty: Stage1Difficulty): String = when (difficulty) {
+            Stage1Difficulty.EASY -> "Easy"
+            Stage1Difficulty.MEDIUM -> "Normal"
+            Stage1Difficulty.HARD -> "Hard"
+        }
+
+        fun formatMmSs(totalSeconds: Int): String {
+            val safe = totalSeconds.coerceAtLeast(0)
+            val mins = safe / 60
+            val secs = safe % 60
+            return String.format(Locale.US, "%02d:%02d", mins, secs)
         }
     }
 }

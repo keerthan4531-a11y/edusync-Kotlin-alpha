@@ -1,0 +1,274 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:clipChildren="true"
+    android:clipToPadding="true"
+    android:orientation="vertical"
+    android:paddingTop="108dp">
+
+    <TextView
+        android:id="@+id/btnBackWriteEditor"
+        android:layout_width="wrap_content"
+        android:layout_height="32dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginBottom="8dp"
+        android:background="@drawable/bg_glass_pill"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/edusync_display"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center"
+        android:paddingHorizontal="11dp"
+        android:text="← Back"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <!-- Pinned Collapsible Prompt Reference Bar -->
+    <LinearLayout
+        android:id="@+id/promptReferenceCard"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="12dp">
+
+        <LinearLayout
+            android:id="@+id/promptReferenceToggle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clickable="true"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/tvPromptPreviewLine"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="10dp"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/tvPromptToggleLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="View Prompt ▾"
+                android:textColor="@color/edusync_accent"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:id="@+id/promptExpandedGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvPromptExpandedText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:lineSpacingExtra="5dp"
+                android:textColor="#E2E8F0"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/tvPromptExpandedBanned"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:textColor="@color/edusync_accent"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/ivPromptExpandedScene"
+                android:layout_width="match_parent"
+                android:layout_height="150dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_neu_inset"
+                android:contentDescription="Scene reference"
+                android:scaleType="centerCrop"
+                android:visibility="gone" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Scrollable Spacious Editor / Evaluating / Result Area -->
+    <ScrollView
+        android:id="@+id/scrollWriteEditor"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="true"
+        android:clipToPadding="false"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="118dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <!-- Editor Group -->
+            <LinearLayout
+                android:id="@+id/writeEditorGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <EditText
+                    android:id="@+id/etWriteResponse"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glass_card"
+                    android:gravity="top|start"
+                    android:hint="Start writing your response here..."
+                    android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+                    android:lineSpacingExtra="6dp"
+                    android:minHeight="220dp"
+                    android:padding="18dp"
+                    android:textColor="#E2E8F0"
+                    android:textColorHint="@color/mobile_color_on_surface_secondary"
+                    android:textSize="15.5sp" />
+
+                <!-- Live Word & Character Count Row -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:paddingHorizontal="6dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvWriteWordCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
+                        android:text="0 words"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="12sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvWriteCharCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="10dp"
+                        android:fontFeatureSettings="tnum"
+                        android:text="0 chars"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12sp" />
+                </LinearLayout>
+
+                <!-- Inline error banner if evaluation fails (draft preserved!) -->
+                <LinearLayout
+                    android:id="@+id/writeEvalErrorCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_glass_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvWriteEvalErrorMsg"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Couldn't evaluate your writing. Your draft is safe—please retry."
+                        android:textColor="#F59E0B"
+                        android:textSize="12.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvEvaluateCue"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:gravity="center"
+                    android:text="Write your answer to enable Evaluate"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btnEvaluateWriting"
+                    android:layout_width="match_parent"
+                    android:layout_height="50dp"
+                    android:layout_marginTop="8dp"
+                    android:alpha="0.45"
+                    android:background="@drawable/bg_primary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:text="Evaluate"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="15sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Evaluating Loading Card -->
+            <LinearLayout
+                android:id="@+id/writeEvaluatingGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="28dp"
+                android:visibility="gone">
+
+                <ProgressBar
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:indeterminateTint="@color/edusync_accent" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Evaluating your writing..."
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:gravity="center"
+                    android:text="Checking grammar, clarity &amp; relevance"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
+
+            <!-- Clean Result View -->
+            <LinearLayout
+                android:id="@+id/writeResultContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

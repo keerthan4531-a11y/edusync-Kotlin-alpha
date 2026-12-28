@@ -535,6 +535,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun applySafeScrollPadding(fragmentRoot: View) {
         if (binding.topBarWrapper.visibility != View.VISIBLE) return
+        if (fragmentRoot.tag == "custom_chat_insets") return
         val density = resources.displayMetrics.density
         val titleH = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.mobile_title_bar_height)
         val navH = resources.getDimensionPixelSize(com.edusync.core.designsystem.R.dimen.meetube_nav_height)

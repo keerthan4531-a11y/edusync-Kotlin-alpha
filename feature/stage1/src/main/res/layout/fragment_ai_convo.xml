@@ -1,186 +1,236 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/aiConvoRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:clipChildren="false"
-    android:clipToPadding="false"
-    android:orientation="vertical"
-    android:paddingHorizontal="20dp"
+    android:clipChildren="true"
+    android:clipToPadding="true"
     android:paddingTop="104dp"
-    android:paddingBottom="112dp">
+    android:paddingBottom="102dp"
+    android:tag="custom_chat_insets">
+
+    <!-- Hidden Reset icon lifted straight into the unified global top bar by TopBarActionsController -->
+    <ImageView
+        android:id="@+id/btnClearChat"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:background="@drawable/bg_glass_pill"
+        android:clickable="true"
+        android:contentDescription="New chat session"
+        android:focusable="true"
+        android:foreground="@drawable/glass_press"
+        android:padding="8dp"
+        android:src="@drawable/ic_refresh_rounded"
+        android:visibility="gone"
+        app:tint="@color/mobile_color_on_surface" />
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipChildren="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/btnBackAiConvo"
-            android:layout_width="wrap_content"
-            android:layout_height="36dp"
-            android:layout_marginEnd="12dp"
-            android:background="@drawable/bg_glass_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/edusync_display"
-            android:foreground="@drawable/glass_press"
-            android:gravity="center"
-            android:paddingStart="13dp"
-            android:paddingEnd="15dp"
-            android:text="‹  Back"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+        <!-- Main Chat Stage (centered fresh-session empty state OR live bottom-anchored list) -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
 
-        <LinearLayout
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:orientation="vertical">
+            <!-- Centered Fresh-Session Empty State with Wrapping Starter Chips (zero clipping!) -->
+            <ScrollView
+                android:id="@+id/aiEmptyState"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:fillViewport="true"
+                android:scrollbars="none">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:layout_marginEnd="7dp"
-                    android:background="@drawable/bg_status_dot_live" />
-
-                <TextView
-                    android:layout_width="wrap_content"
+                <LinearLayout
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="AI English Coach"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="24dp"
+                    android:paddingVertical="16dp">
+
+                    <FrameLayout
+                        android:layout_width="56dp"
+                        android:layout_height="56dp"
+                        android:background="@drawable/bg_profile_icon_box">
+
+                        <ImageView
+                            android:layout_width="26dp"
+                            android:layout_height="26dp"
+                            android:layout_gravity="center"
+                            android:contentDescription="@null"
+                            android:src="@drawable/ic_chat_bubble_outline_rounded"
+                            app:tint="#38BDF8" />
+                    </FrameLayout>
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="16dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:letterSpacing="-0.02"
+                        android:text="Start practicing English"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="Type or tap the mic to chat naturally."
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="13.5sp" />
+
+                    <!-- Wrapping Starter Chips (populated dynamically in balanced rows — zero horizontal clipping!) -->
+                    <LinearLayout
+                        android:id="@+id/quickStartersWrap"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="20dp"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical" />
+                </LinearLayout>
+            </ScrollView>
+
+            <!-- Bottom-anchored Chat List -->
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvChatMessages"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingHorizontal="14dp"
+                android:paddingTop="8dp"
+                android:paddingBottom="10dp"
+                android:scrollbars="none"
+                android:visibility="gone" />
+
+            <!-- Floating "↓" Scroll-to-Bottom Chip (shown only when scrolled up) -->
+            <ImageView
+                android:id="@+id/btnScrollToBottom"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_gravity="bottom|end"
+                android:layout_marginEnd="16dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Scroll to latest message"
+                android:elevation="6dp"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="9dp"
+                android:src="@drawable/ic_arrow_downward_rounded"
+                android:visibility="gone"
+                app:tint="@color/mobile_color_on_surface" />
+        </FrameLayout>
+
+        <!-- Slim Listening Status Pill above Composer -->
+        <LinearLayout
+            android:id="@+id/listeningStatusBar"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_gravity="center_horizontal"
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_glass_pill"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="14dp"
+            android:visibility="gone">
+
+            <com.edusync.core.designsystem.AudioWaveformView
+                android:id="@+id/chatMicWaveform"
+                android:layout_width="42dp"
+                android:layout_height="18dp"
+                android:layout_marginEnd="8dp" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Live fluency &amp; natural phrasing partner"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="11.5sp" />
+                android:text="Listening... tap stop when done"
+                android:textColor="#F87171"
+                android:textSize="12sp"
+                android:textStyle="bold" />
         </LinearLayout>
 
+        <!-- Graceful Mic Permission / Fallback Notice -->
         <TextView
-            android:id="@+id/tvAiTyping"
-            android:layout_width="wrap_content"
+            android:id="@+id/tvChatMicNotice"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:fontFamily="@font/edusync_display"
-            android:text="Typing…"
-            android:textColor="@color/edusync_accent"
+            android:layout_marginHorizontal="20dp"
+            android:layout_marginBottom="6dp"
+            android:gravity="center"
+            android:textColor="#F59E0B"
             android:textSize="12sp"
-            android:textStyle="bold"
             android:visibility="gone" />
 
-        <TextView
-            android:id="@+id/btnClearChat"
-            android:layout_width="wrap_content"
-            android:layout_height="32dp"
-            android:background="@drawable/bg_glass_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/edusync_display"
-            android:foreground="@drawable/glass_press"
-            android:gravity="center"
-            android:paddingHorizontal="12dp"
-            android:text="Clear"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12sp"
-            android:textStyle="bold" />
-    </LinearLayout>
-
-    <!-- Quick Starters -->
-    <HorizontalScrollView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingVertical="4dp"
-        android:scrollbars="none">
-
+        <!-- Spacious Ergonomic Single-Pill Composer Bar -->
         <LinearLayout
-            android:id="@+id/quickStartersRow"
-            android:layout_width="wrap_content"
+            android:id="@+id/chatComposerDock"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="horizontal" />
-    </HorizontalScrollView>
+            android:layout_marginHorizontal="12dp"
+            android:background="@drawable/bg_glass_card"
+            android:gravity="bottom"
+            android:orientation="horizontal"
+            android:paddingStart="16dp"
+            android:paddingTop="6dp"
+            android:paddingEnd="6dp"
+            android:paddingBottom="6dp">
 
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/rvChatMessages"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="8dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        android:paddingVertical="6dp"
-        android:scrollbars="none" />
+            <EditText
+                android:id="@+id/etChatMessage"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:hint="Message or tap mic..."
+                android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+                android:lineSpacingExtra="3dp"
+                android:maxLines="5"
+                android:minHeight="40dp"
+                android:paddingVertical="8dp"
+                android:paddingEnd="8dp"
+                android:scrollbars="vertical"
+                android:singleLine="false"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="15sp" />
 
-    <!-- Elevated Studio Composer Dock -->
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_glass_card"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingHorizontal="10dp"
-        android:paddingVertical="8dp">
+            <!-- Compact Circular Mic / Stop Button (42dp visual, comfortable touch target) -->
+            <ImageView
+                android:id="@+id/btnChatMic"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Speak message"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="10dp"
+                android:src="@drawable/ic_mic_vec"
+                app:tint="#E2E8F0" />
 
-        <Button
-            android:id="@+id/btnChatMic"
-            android:layout_width="wrap_content"
-            android:layout_height="42dp"
-            android:layout_marginEnd="8dp"
-            android:background="@drawable/bg_glass_pill"
-            android:fontFamily="@font/edusync_display"
-            android:minWidth="50dp"
-            android:paddingHorizontal="12dp"
-            android:text="Mic"
-            android:textAllCaps="false"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="12.5sp"
-            android:textStyle="bold" />
-
-        <EditText
-            android:id="@+id/etChatMessage"
-            android:layout_width="0dp"
-            android:layout_height="42dp"
-            android:layout_marginEnd="8dp"
-            android:layout_weight="1"
-            android:background="@drawable/bg_neu_inset"
-            android:hint="Type or speak in English…"
-            android:paddingHorizontal="14dp"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="14sp" />
-
-        <Button
-            android:id="@+id/btnSendChat"
-            android:layout_width="wrap_content"
-            android:layout_height="42dp"
-            android:background="@drawable/bg_primary_pill"
-            android:fontFamily="@font/edusync_display"
-            android:paddingHorizontal="16dp"
-            android:text="Send"
-            android:textAllCaps="false"
-            android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            <!-- Compact Circular Send Button -->
+            <ImageView
+                android:id="@+id/btnSendChat"
+                android:layout_width="42dp"
+                android:layout_height="42dp"
+                android:alpha="0.4"
+                android:clickable="true"
+                android:contentDescription="Send message"
+                android:focusable="true"
+                android:padding="10dp"
+                android:src="@drawable/ic_arrow_upward_rounded"
+                app:tint="#090D16" />
+        </LinearLayout>
     </LinearLayout>
-</LinearLayout>
+</FrameLayout>

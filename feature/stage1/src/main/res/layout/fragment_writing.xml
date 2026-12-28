@@ -1,292 +1,346 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
-    android:clipToPadding="false"
-    android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="108dp"
-    android:scrollbars="none">
+    android:clipToPadding="true"
+    android:orientation="vertical"
+    android:paddingTop="110dp"
+    android:paddingBottom="108dp">
 
+    <!-- Pinned Header Meta Row -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="12dp">
+
+        <TextView
+            android:id="@+id/btnBackWriting"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="11dp"
+            android:text="← Back"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvWriteExerciseBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_glass_pill"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Exercise 1"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvWriteLevelPill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Normal"
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Scrollable Prompt Card Area -->
+    <ScrollView
+        android:id="@+id/scrollWritingPrompt"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="true"
+        android:clipToPadding="true"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="10dp"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card"
+                android:tag="neu_hero">
+
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:background="@drawable/bg_hero_aura_overlay" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:padding="20dp">
+
+                    <!-- State 1: GENERATING Shimmer Skeleton -->
+                    <LinearLayout
+                        android:id="@+id/writeGeneratingGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="visible">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <ProgressBar
+                                android:layout_width="16dp"
+                                android:layout_height="16dp"
+                                android:layout_marginEnd="8dp"
+                                android:indeterminateTint="@color/edusync_accent" />
+
+                            <TextView
+                                android:id="@+id/tvWriteGenTitle"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:fontFamily="@font/edusync_display"
+                                android:text="Generating prompt..."
+                                android:textColor="@color/mobile_color_on_surface"
+                                android:textSize="15sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvWriteGenHelper"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:text="Preparing your topic. Please wait."
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="12.5sp" />
+
+                        <LinearLayout
+                            android:id="@+id/writeShimmerLines"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="18dp"
+                            android:orientation="vertical">
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="14dp"
+                                android:background="@drawable/bg_shimmer_line" />
+
+                            <View
+                                android:layout_width="match_parent"
+                                android:layout_height="14dp"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_shimmer_line" />
+
+                            <View
+                                android:layout_width="240dp"
+                                android:layout_height="14dp"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_shimmer_line" />
+
+                            <View
+                                android:layout_width="150dp"
+                                android:layout_height="14dp"
+                                android:layout_marginTop="10dp"
+                                android:background="@drawable/bg_shimmer_line" />
+                        </LinearLayout>
+                    </LinearLayout>
+
+                    <!-- State 2: ERROR -->
+                    <LinearLayout
+                        android:id="@+id/writeErrorGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_horizontal"
+                        android:orientation="vertical"
+                        android:paddingVertical="16dp"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:gravity="center"
+                            android:text="Couldn't generate the prompt"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="16sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="6dp"
+                            android:gravity="center"
+                            android:text="Couldn't generate the prompt. Check your connection and try again."
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="13sp" />
+
+                        <TextView
+                            android:id="@+id/btnRetryWritePrompt"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@drawable/bg_primary_pill"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:fontFamily="@font/edusync_display"
+                            android:foreground="@drawable/glass_press"
+                            android:gravity="center"
+                            android:paddingHorizontal="24dp"
+                            android:text="Retry"
+                            android:textColor="@color/mobile_color_on_inverse_surface"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- State 3: READY_TO_START -->
+                    <LinearLayout
+                        android:id="@+id/writePromptReadyGroup"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:visibility="gone">
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:letterSpacing="0.1"
+                            android:text="PROMPT"
+                            android:textColor="@color/stage_1_color"
+                            android:textSize="11sp"
+                            android:textStyle="bold" />
+
+                        <!-- Clean neutral prompt surface (NO thick left cyan stripe!) -->
+                        <TextView
+                            android:id="@+id/tvWritingPrompt"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:background="@drawable/bg_reading_surface"
+                            android:lineSpacingExtra="6dp"
+                            android:padding="18dp"
+                            android:textColor="#E2E8F0"
+                            android:textSize="16.5sp" />
+
+                        <!-- Banned words hint (Write Out mode) -->
+                        <TextView
+                            android:id="@+id/tvWritingHint"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_accent_soft_pill"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="8dp"
+                            android:textColor="@color/edusync_accent"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:visibility="gone" />
+
+                        <!-- Scene preview (Write About mode) -->
+                        <LinearLayout
+                            android:id="@+id/writeAboutImageBox"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="14dp"
+                            android:orientation="vertical"
+                            android:visibility="gone">
+
+                            <ImageView
+                                android:id="@+id/ivWriteAboutScene"
+                                android:layout_width="match_parent"
+                                android:layout_height="196dp"
+                                android:background="@drawable/bg_neu_inset"
+                                android:contentDescription="Writing scene illustration"
+                                android:scaleType="centerCrop"
+                                android:visibility="gone" />
+
+                            <LinearLayout
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:gravity="center_vertical"
+                                android:orientation="horizontal">
+
+                                <TextView
+                                    android:id="@+id/tvWriteAboutImageStatus"
+                                    android:layout_width="0dp"
+                                    android:layout_height="wrap_content"
+                                    android:layout_weight="1"
+                                    android:text="Generating scene image..."
+                                    android:textColor="@color/mobile_color_on_surface_secondary"
+                                    android:textSize="11.5sp" />
+
+                                <TextView
+                                    android:id="@+id/btnRegenerateImage"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="30dp"
+                                    android:background="@drawable/bg_accent_soft_pill"
+                                    android:clickable="true"
+                                    android:focusable="true"
+                                    android:fontFamily="@font/edusync_display"
+                                    android:gravity="center"
+                                    android:paddingHorizontal="12dp"
+                                    android:text="New Image"
+                                    android:textColor="@color/edusync_accent"
+                                    android:textSize="11sp"
+                                    android:textStyle="bold" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="12dp"
+                            android:text="Read the prompt, then tap Ready to start writing."
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </LinearLayout>
+            </FrameLayout>
+
+            <!-- Prominent White "Ready ›" Pill (hidden while generating/error) -->
             <TextView
-                android:id="@+id/btnBackWriting"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
+                android:id="@+id/btnWriteReady"
+                android:layout_width="match_parent"
+                android:layout_height="50dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_primary_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.028"
-                    android:text="Writing Studio"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Editorial prompts, scene essays &amp; AI critique"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Segmented 3-Mode Track: Write In, Write About, Write Out -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_neu_inset"
-            android:orientation="horizontal"
-            android:padding="4dp">
-
-            <TextView
-                android:id="@+id/tabWriteIn"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_primary_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:gravity="center"
-                android:text="Write In"
+                android:text="Ready  ›"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tabWriteAbout"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_marginEnd="4dp"
-                android:layout_weight="1"
-                android:background="@android:color/transparent"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:gravity="center"
-                android:text="Write About"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tabWriteOut"
-                android:layout_width="0dp"
-                android:layout_height="36dp"
-                android:layout_weight="1"
-                android:background="@android:color/transparent"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:gravity="center"
-                android:text="Write Out"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
         </LinearLayout>
-
-        <!-- Editorial Writing Desk Hero Card -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="0.09"
-                        android:text="WRITING PROMPT"
-                        android:textColor="@color/stage_1_color"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="24dp"
-                        android:background="@drawable/bg_accent_soft_pill"
-                        android:fontFamily="@font/edusync_display"
-                        android:gravity="center"
-                        android:paddingHorizontal="10dp"
-                        android:text="AI Grammar Review"
-                        android:textColor="@color/edusync_accent"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tvWritingPrompt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_editorial_paper"
-                    android:fontFamily="@font/edusync_display"
-                    android:lineSpacingExtra="4dp"
-                    android:paddingStart="18dp"
-                    android:paddingTop="14dp"
-                    android:paddingEnd="14dp"
-                    android:paddingBottom="14dp"
-                    android:text="Prompt"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvWritingHint"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="12.5sp"
-                    android:visibility="gone" />
-
-                <LinearLayout
-                    android:id="@+id/writeAboutImageBox"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:orientation="vertical"
-                    android:visibility="gone">
-
-                    <ImageView
-                        android:id="@+id/ivWriteAboutScene"
-                        android:layout_width="match_parent"
-                        android:layout_height="200dp"
-                        android:background="@drawable/bg_neu_inset"
-                        android:scaleType="centerCrop"
-                        android:visibility="gone" />
-
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="8dp"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/tvWriteAboutImageStatus"
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="Generating scene image..."
-                            android:textColor="@color/mobile_color_on_surface_secondary"
-                            android:textSize="11.5sp" />
-
-                        <TextView
-                            android:id="@+id/btnRegenerateImage"
-                            android:layout_width="wrap_content"
-                            android:layout_height="30dp"
-                            android:background="@drawable/bg_accent_soft_pill"
-                            android:clickable="true"
-                            android:focusable="true"
-                            android:fontFamily="@font/edusync_display"
-                            android:gravity="center"
-                            android:paddingHorizontal="12dp"
-                            android:text="New Image"
-                            android:textColor="@color/edusync_accent"
-                            android:textSize="11sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </LinearLayout>
-
-                <EditText
-                    android:id="@+id/etWritingInput"
-                    android:layout_width="match_parent"
-                    android:layout_height="156dp"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:gravity="top|start"
-                    android:hint="Compose your response here..."
-                    android:lineSpacingExtra="4dp"
-                    android:padding="16dp"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textColorHint="@color/mobile_color_on_surface_secondary"
-                    android:textSize="14.5sp" />
-
-                <Button
-                    android:id="@+id/btnSubmitWriting"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_primary_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Evaluate Writing  ›"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvWritingFeedback"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:lineSpacingExtra="3.5dp"
-                    android:padding="14dp"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13.5sp"
-                    android:visibility="gone" />
-            </LinearLayout>
-        </FrameLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</LinearLayout>

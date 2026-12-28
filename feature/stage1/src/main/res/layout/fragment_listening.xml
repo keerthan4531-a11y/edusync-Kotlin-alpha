@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrollListening"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
@@ -7,7 +8,7 @@
     android:overScrollMode="always"
     android:paddingHorizontal="20dp"
     android:paddingTop="106dp"
-    android:paddingBottom="108dp"
+    android:paddingBottom="124dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,6 +18,24 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <TextView
+            android:id="@+id/btnBackListening"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="← Back"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <!-- Top compact row: Exercise counter pill + Difficulty selector pill -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -24,10 +43,42 @@
             android:orientation="horizontal">
 
             <TextView
-                android:id="@+id/btnBackListening"
+                android:id="@+id/tvExerciseCounter"
                 android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
+                android:layout_height="28dp"
+                android:background="@drawable/bg_glass_pill"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:paddingHorizontal="12dp"
+                android:text="Exercise 1"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvNewAudioReadyTag"
+                android:layout_width="wrap_content"
+                android:layout_height="26dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_accent_soft_pill"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:paddingHorizontal="10dp"
+                android:text="New audio ready"
+                android:textColor="@color/edusync_accent"
+                android:textSize="10.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <TextView
+                android:id="@+id/btnDifficultyBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="28dp"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
@@ -35,127 +86,18 @@
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
                 android:paddingHorizontal="12dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp"
+                android:text="Medium ▾"
+                android:textColor="@color/edusync_accent"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.028"
-                    android:text="Listening Lab"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Audio comprehension, directions &amp; tone"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
         </LinearLayout>
 
-        <!-- 4 Sub-feature Pills -->
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingVertical="4dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:id="@+id/tabListenMcq"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_primary_pill"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/edusync_display"
-                    android:foreground="@drawable/glass_press"
-                    android:gravity="center"
-                    android:paddingHorizontal="16dp"
-                    android:text="MCQ"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tabListenFill"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/edusync_display"
-                    android:foreground="@drawable/glass_press"
-                    android:gravity="center"
-                    android:paddingHorizontal="16dp"
-                    android:text="Fill Blanks"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tabListenDir"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:layout_marginEnd="8dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/edusync_display"
-                    android:foreground="@drawable/glass_press"
-                    android:gravity="center"
-                    android:paddingHorizontal="16dp"
-                    android:text="Directions"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tabListenTone"
-                    android:layout_width="wrap_content"
-                    android:layout_height="36dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:clickable="true"
-                    android:focusable="true"
-                    android:fontFamily="@font/edusync_display"
-                    android:foreground="@drawable/glass_press"
-                    android:gravity="center"
-                    android:paddingHorizontal="16dp"
-                    android:text="Tone Analysis"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </HorizontalScrollView>
-
-        <!-- Audio Studio Deck Hero Card -->
+        <!-- Explicit 5-State Audio Studio Card -->
         <FrameLayout
+            android:id="@+id/audioStudioCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
@@ -172,50 +114,68 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
+                <!-- Status Header Row -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <ProgressBar
+                        android:id="@+id/pbAudioStatusSpinner"
+                        android:layout_width="16dp"
+                        android:layout_height="16dp"
+                        android:layout_marginEnd="8dp"
+                        android:indeterminateTint="@color/edusync_accent"
+                        android:visibility="gone" />
+
                     <TextView
+                        android:id="@+id/tvAudioStatusTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="0.09"
-                        android:text="AUDIO BRIEFING"
-                        android:textColor="@color/stage_1_color"
-                        android:textSize="10.5sp"
+                        android:text="Creating your exercise..."
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvAudioDuration"
                         android:layout_width="wrap_content"
-                        android:layout_height="24dp"
-                        android:background="@drawable/bg_accent_soft_pill"
-                        android:fontFamily="@font/edusync_display"
-                        android:gravity="center"
-                        android:paddingHorizontal="10dp"
-                        android:text="HD Studio Voice"
+                        android:layout_height="wrap_content"
+                        android:fontFeatureSettings="tnum"
                         android:textColor="@color/edusync_accent"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
+                <TextView
+                    android:id="@+id/tvAudioStatusHelper"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:lineSpacingExtra="2dp"
+                    android:text="Please wait — playback will unlock automatically."
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12.5sp" />
+
+                <!-- Speaker context (Tone Analysis mode) -->
                 <TextView
                     android:id="@+id/tvListenContext"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:lineSpacingExtra="3dp"
-                    android:text="Tap Play Audio and answer below"
+                    android:lineSpacingExtra="2dp"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="14sp" />
+                    android:textSize="13sp"
+                    android:visibility="gone" />
 
                 <!-- Recessed Studio Waveform Visualizer -->
                 <FrameLayout
                     android:layout_width="match_parent"
-                    android:layout_height="54dp"
+                    android:layout_height="56dp"
                     android:layout_marginTop="14dp"
                     android:background="@drawable/bg_neu_inset"
                     android:paddingHorizontal="14dp"
@@ -227,28 +187,168 @@
                         android:layout_height="match_parent" />
                 </FrameLayout>
 
-                <Button
-                    android:id="@+id/btnPlayAudio"
+                <!-- Playback Progress Bar (Playing / Paused / Completed) -->
+                <LinearLayout
+                    android:id="@+id/playbackProgressGroup"
                     android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="16dp"
-                    android:background="@drawable/bg_primary_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="▶  Play Studio Audio"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:id="@+id/pbAudioPlayback"
+                        style="@style/Widget.EduSync.ProgressBar.Capsule"
+                        android:layout_width="match_parent"
+                        android:layout_height="6dp"
+                        android:max="1000"
+                        android:progress="0"
+                        android:progressTint="@color/edusync_accent" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="5dp"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvAudioElapsed"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0:00"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="11sp" />
+
+                        <TextView
+                            android:id="@+id/tvAudioTotal"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0:00"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Action Buttons Row -->
+                <LinearLayout
+                    android:id="@+id/audioControlsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <!-- Non-interactive Loading Pill (GENERATING) -->
+                    <LinearLayout
+                        android:id="@+id/pillPreparingAudio"
+                        android:layout_width="match_parent"
+                        android:layout_height="46dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:gravity="center"
+                        android:orientation="horizontal"
+                        android:visibility="visible">
+
+                        <ProgressBar
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="8dp"
+                            android:indeterminateTint="@color/edusync_accent" />
+
+                        <TextView
+                            android:id="@+id/tvPreparingAudioLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:text="Preparing Audio..."
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="13.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <!-- Interactive Primary Audio Button (READY / PLAYING / PAUSED / COMPLETED / ERROR) -->
+                    <TextView
+                        android:id="@+id/btnPlayAudio"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:text="▶  Tap to Play Audio"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+
+                    <!-- Secondary Replay Button (shown when PAUSED) -->
+                    <TextView
+                        android:id="@+id/btnSecondaryReplay"
+                        android:layout_width="wrap_content"
+                        android:layout_height="46dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="16dp"
+                        android:text="↻  Replay"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="13sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
             </LinearLayout>
         </FrameLayout>
 
+        <!-- Step Guide Line (READY / COMPLETED_AUDIO) -->
+        <TextView
+            android:id="@+id/tvStepGuide"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="14dp"
+            android:fontFamily="@font/edusync_display"
+            android:text="Step 1: Listen  •  Step 2: Answer below"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="12sp"
+            android:visibility="gone" />
+
+        <!-- Skeleton Placeholder Area (shown while GENERATING) -->
+        <LinearLayout
+            android:id="@+id/listeningSkeletonContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:orientation="vertical"
+            android:visibility="gone" />
+
+        <!-- Interactive Exercise Questions Container -->
         <LinearLayout
             android:id="@+id/listeningDynamicContent"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="12dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical" />
+
+        <!-- Clean Result Summary Card (shown after Check Answer) -->
+        <LinearLayout
+            android:id="@+id/listeningResultContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical"
+            android:visibility="gone" />
     </LinearLayout>
 </ScrollView>

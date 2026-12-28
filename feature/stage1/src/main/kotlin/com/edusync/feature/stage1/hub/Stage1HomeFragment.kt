@@ -4,16 +4,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.updatePadding
 import androidx.fragment.app.Fragment
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.feature.stage1.aichat.AiConvoFragment
 import com.edusync.feature.stage1.common.DifficultyPickerBottomSheet
 import com.edusync.feature.stage1.databinding.FragmentStage1HomeBinding
-import com.edusync.feature.stage1.listening.ListeningFragment
-import com.edusync.feature.stage1.reading.ReadingFragment
-import com.edusync.feature.stage1.speaking.SpeakingFragment
+import com.edusync.feature.stage1.listening.ListeningHubFragment
+import com.edusync.feature.stage1.reading.ReadingHubFragment
+import com.edusync.feature.stage1.speaking.SpeakingHubFragment
 import com.edusync.feature.stage1.vocabulary.VocabularyFragment
-import com.edusync.feature.stage1.writing.WritingFragment
+import com.edusync.feature.stage1.writing.WritingHubFragment
 
 class Stage1HomeFragment : Fragment() {
 
@@ -33,19 +36,23 @@ class Stage1HomeFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
 
         binding.stage1FluencyRing.setStrokeWidthDp(6.5f)
+        binding.stage1FluencyRing.setShowTipDot(false)
         binding.stage1FluencyRing.setProgressPercent(76, animate = true)
+
+        val baseBottomPx = (140 * resources.displayMetrics.density).toInt()
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { v, insets ->
+            val nav = insets.getInsets(WindowInsetsCompat.Type.systemBars()).bottom
+            v.updatePadding(bottom = baseBottomPx + nav)
+            insets
+        }
 
         com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackFromStage1)
         binding.btnHeroAiConvo.setOnClickListener { openModule(AiConvoFragment()) }
 
-        binding.cardListening.setOnClickListener { openModule(ListeningFragment()) }
-        binding.cardReading.setOnClickListener {
-            val picker = DifficultyPickerBottomSheet.newInstance("Read & Answer")
-            picker.onSelect = { diff -> openModule(ReadingFragment.newInstance(diff)) }
-            picker.show(parentFragmentManager, "diff_reading")
-        }
-        binding.cardWriting.setOnClickListener { openModule(WritingFragment()) }
-        binding.cardSpeaking.setOnClickListener { openModule(SpeakingFragment()) }
+        binding.cardListening.setOnClickListener { openModule(ListeningHubFragment()) }
+        binding.cardReading.setOnClickListener { openModule(ReadingHubFragment()) }
+        binding.cardWriting.setOnClickListener { openModule(WritingHubFragment()) }
+        binding.cardSpeaking.setOnClickListener { openModule(SpeakingHubFragment()) }
         binding.cardVocabulary.setOnClickListener { openModule(VocabularyFragment()) }
         binding.cardAiConvo.setOnClickListener { openModule(AiConvoFragment()) }
     }

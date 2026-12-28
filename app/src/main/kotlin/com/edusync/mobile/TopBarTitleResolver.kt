@@ -71,12 +71,25 @@ object TopBarTitleResolver {
 
         // Stage 1 — Communication
         "Stage1HomeFragment" to "Stage 1",
+        "ListeningHubFragment" to "Listening",
         "ListeningFragment" to "Listening",
+        "SpeakingHubFragment" to "Speaking",
+        "SpeakingLevelHubFragment" to "Speaking",
         "SpeakingFragment" to "Speaking",
+        "SpeakingPracticeFragment" to "Speaking",
+        "ReadingHubFragment" to "Reading",
         "ReadingFragment" to "Reading",
+        "ReadingQuizFragment" to "Quiz",
+        "WritingHubFragment" to "Writing",
+        "WritingLevelHubFragment" to "Writing",
         "WritingFragment" to "Writing",
+        "WritingEditorFragment" to "Write",
         "VocabularyFragment" to "Vocabulary",
-        "AiConvoFragment" to "AI Conversation",
+        "DailyWordFragment" to "Daily Word",
+        "WordListFragment" to "Word List",
+        "FlashcardsFragment" to "Flashcards",
+        "VocabQuizFragment" to "Quiz",
+        "AiConvoFragment" to "AI English Coach",
 
         // Stage 2 — Coding
         "Stage2HomeFragment" to "Stage 2",
@@ -125,6 +138,58 @@ object TopBarTitleResolver {
         val simpleName = fragment::class.java.simpleName
         if (simpleName in HOME_FRAGMENTS) {
             return HeaderState(isHome = true, title = "EduSync")
+        }
+        if (simpleName == "SpeakingLevelHubFragment" || simpleName == "SpeakingFragment") {
+            val modeTitle = when (fragment.arguments?.getString("arg_speak_mode")) {
+                "shadowing" -> "Listen & Speak"
+                "practice" -> "Practice"
+                else -> "Speak It"
+            }
+            return HeaderState(isHome = false, title = modeTitle)
+        }
+        if (simpleName == "SpeakingPracticeFragment") {
+            val modeTitle = when (fragment.arguments?.getString("arg_speak_mode")) {
+                "shadowing" -> "Listen & Speak"
+                "practice" -> "Practice"
+                else -> "Speak It"
+            }
+            val levelTitle = when (fragment.arguments?.getString("arg_speak_diff")) {
+                "EASY" -> "Easy"
+                "HARD" -> "Hard"
+                else -> "Normal"
+            }
+            return HeaderState(isHome = false, title = "$modeTitle • $levelTitle")
+        }
+        if (simpleName == "WritingLevelHubFragment" || simpleName == "WritingFragment") {
+            val modeTitle = when (fragment.arguments?.getString("arg_write_mode")) {
+                "out" -> "Write Out"
+                "about" -> "Write About"
+                else -> "Write In"
+            }
+            return HeaderState(isHome = false, title = modeTitle)
+        }
+        if (simpleName == "WritingEditorFragment") {
+            val modeTitle = when (fragment.arguments?.getString("arg_write_mode")) {
+                "out" -> "Write Out"
+                "about" -> "Write About"
+                else -> "Write In"
+            }
+            val levelTitle = when (fragment.arguments?.getString("arg_write_diff")) {
+                "EASY" -> "Easy"
+                "HARD" -> "Hard"
+                else -> "Normal"
+            }
+            return HeaderState(isHome = false, title = "$modeTitle • $levelTitle")
+        }
+        if (simpleName == "ListeningFragment") {
+            val modeTitle = when (fragment.arguments?.getString("arg_listening_mode")) {
+                "MCQ" -> "MCQ"
+                "FILL_BLANKS" -> "Fill Blanks"
+                "DIRECTIONS" -> "Directions"
+                "TONE_ANALYSIS" -> "Tone Analysis"
+                else -> "Listening"
+            }
+            return HeaderState(isHome = false, title = modeTitle)
         }
         val mapped = TITLES[simpleName] ?: humanizeFragmentName(simpleName)
         return HeaderState(isHome = false, title = mapped)

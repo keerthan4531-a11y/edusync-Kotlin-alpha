@@ -35,6 +35,11 @@ class DifficultyPickerBottomSheet : BottomSheetDialogFragment() {
         super.onViewCreated(view, savedInstanceState)
         GlassBottomSheetStyler.styleSheetRoot(view) { _binding != null && isAdded }
         binding.tvPickerTitle.text = arguments?.getString(ARG_TITLE) ?: "Select Difficulty"
+        if (arguments?.getBoolean(ARG_CLEAN_LABELS, false) == true) {
+            binding.btnDiffEasy.text = "Easy"
+            binding.btnDiffMedium.text = "Normal"
+            binding.btnDiffHard.text = "Hard"
+        }
 
         binding.btnDiffEasy.setOnClickListener {
             onSelect?.invoke(Stage1Difficulty.EASY)
@@ -57,8 +62,13 @@ class DifficultyPickerBottomSheet : BottomSheetDialogFragment() {
 
     companion object {
         private const val ARG_TITLE = "arg_title"
-        fun newInstance(title: String) = DifficultyPickerBottomSheet().apply {
-            arguments = bundleOf(ARG_TITLE to title)
-        }
+        private const val ARG_CLEAN_LABELS = "arg_clean_labels"
+        fun newInstance(title: String, useCleanLevelLabels: Boolean = false) =
+            DifficultyPickerBottomSheet().apply {
+                arguments = bundleOf(
+                    ARG_TITLE to title,
+                    ARG_CLEAN_LABELS to useCleanLevelLabels
+                )
+            }
     }
 }

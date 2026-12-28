@@ -32,10 +32,93 @@ class OpenAiFmTtsEngine(
         val sampleRate: Int,
         val dataOffset: Int,
         val dataLength: Int
+    ) {
+        val durationMs: Long
+            get() {
+                val bytesPerSecond = sampleRate.toLong() * channels.toLong() * 2L
+                return if (bytesPerSecond <= 0L) 0L else (dataLength.toLong() * 1000L) / bytesPerSecond
+            }
+    }
+
+    data class PreparedWav(
+        val bytes: ByteArray,
+        val wavInfo: WavInfo,
+        val durationMs: Long
     )
 
     private val activeTrack = AtomicReference<AudioTrack?>(null)
     private val stopRequested = AtomicBoolean(false)
+
+    suspend fun synthesizeToWav(
+        text: String,
+        voice: String = DEFAULT_VOICE,
+        languageSetting: String = "en-US"
+    ): Result<PreparedWav> = withContext(Dispatchers.IO) {
+        val sanitized = sanitizeForSpeech(text)
+        if (sanitized.isBlank()) {
+            return@withContext Result.failure(IllegalArgumentException("No speakable text"))
+        }
+
+        val resolvedVoice = resolveVoice(voice)
+        val prompt = buildVoicePrompt(sanitized, languageSetting)
+        val params = buildFormParams(
+            input = sanitized,
+            prompt = prompt,
+            voice = resolvedVoice,
+            generation = UUID.randomUUID().toString()
+        )
+
+        val formBuilder = FormBody.Builder(Charsets.UTF_8)
+        params.forEach { (k, v) -> formBuilder.add(k, v) }
+
+        val request = Request.Builder()
+            .url(ENDPOINT_URL)
+            .post(formBuilder.build())
+            .header("Accept", "*/*")
+            .header("Accept-Language", "en-US,en;q=0.9")
+            .header("Content-Type", "application/x-www-form-urlencoded;charset=UTF-8")
+            .header("Origin", "https://www.openai.fm")
+            .header("Priority", "u=1, i")
+            .header("Referer", "https://www.openai.fm/")
+            .header(
+                "Sec-CH-UA",
+                "\"Microsoft Edge\";v=\"159\", \"Not/A)Brand\";v=\"8\", \"Chromium\";v=\"159\""
+            )
+            .header("Sec-CH-UA-Mobile", "?0")
+            .header("Sec-CH-UA-Platform", "\"Windows\"")
+            .header("Sec-Fetch-Dest", "empty")
+            .header("Sec-Fetch-Mode", "cors")
+            .header("Sec-Fetch-Site", "same-origin")
+            .header(
+                "User-Agent",
+                "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 Edg/159.0.0.0"
+            )
+            .build()
+
+        val bytes = try {
+            currentCoroutineContext().ensureActive()
+            httpClient.newCall(request).execute().use { response ->
+                if (!response.isSuccessful) {
+                    return@withContext Result.failure(
+                        IOException("openai.fm HTTP ${response.code}")
+                    )
+                }
+                response.body?.bytes()
+                    ?: return@withContext Result.failure(IOException("Empty TTS response body"))
+            }
+        } catch (t: Throwable) {
+            return@withContext Result.failure(t)
+        }
+
+        if (!isValidWav(bytes)) {
+            return@withContext Result.failure(IOException("Invalid WAV payload (${bytes.size} bytes)"))
+        }
+
+        val wavInfo = parseWavHeader(bytes)
+            ?: return@withContext Result.failure(IOException("Unable to parse WAV header"))
+
+        Result.success(PreparedWav(bytes = bytes, wavInfo = wavInfo, durationMs = wavInfo.durationMs))
+    }
 
     suspend fun synthesizeAndPlay(
         text: String,

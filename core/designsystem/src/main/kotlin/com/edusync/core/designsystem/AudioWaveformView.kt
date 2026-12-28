@@ -28,10 +28,15 @@ class AudioWaveformView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : View(context, attrs, defStyleAttr) {
 
+    enum class WaveMode { IDLE, LOADING, READY, PLAYING, PAUSED }
+
     private val density = resources.displayMetrics.density
     private val barCount get() = AdaptiveUiEngine.capabilities(context).waveformBarCount
     private var phase = 0f
     private var active = false
+    private var mode: WaveMode = WaveMode.IDLE
+    private var liveAmplitude = 0f
+    private var hasLiveAmplitude = false
     private var lastFrameUptimeMs = 0L
     private var animator: ValueAnimator? = null
 
@@ -40,15 +45,37 @@ class AudioWaveformView @JvmOverloads constructor(
     }
     private val barRect = RectF()
 
-    fun setActive(isActive: Boolean) {
-        if (active == isActive) return
-        active = isActive
-        if (isActive && isAttachedToWindow && windowVisibility == VISIBLE) {
+    fun setWaveMode(newMode: WaveMode) {
+        if (mode == newMode) return
+        mode = newMode
+        if (newMode != WaveMode.PLAYING) {
+            hasLiveAmplitude = false
+            liveAmplitude = 0f
+        }
+        val shouldAnimate = newMode == WaveMode.LOADING || newMode == WaveMode.PLAYING
+        active = shouldAnimate
+        if (shouldAnimate && isAttachedToWindow && windowVisibility == VISIBLE) {
             startAnimation()
         } else {
             stopAnimation()
+        }
+        invalidate()
+    }
+
+    /**
+     * Feeds normalized live microphone level (rmsDb usually -2..10f) for real-time bar height.
+     */
+    fun setLiveAmplitude(rmsDb: Float) {
+        val norm = ((rmsDb + 2f) / 12f).coerceIn(0f, 1f)
+        liveAmplitude = liveAmplitude * 0.45f + norm * 0.55f
+        hasLiveAmplitude = true
+        if (mode == WaveMode.PLAYING) {
             invalidate()
         }
+    }
+
+    fun setActive(isActive: Boolean) {
+        setWaveMode(if (isActive) WaveMode.PLAYING else WaveMode.IDLE)
     }
 
     override fun onAttachedToWindow() {
@@ -123,16 +150,41 @@ class AudioWaveformView @JvmOverloads constructor(
         val midY = h / 2f
         val maxHalfH = (h * 0.44f).coerceAtLeast(4f * density)
         val minHalfH = 2.6f * density
-        val speedMul = if (active) 2.0f else 1.0f
-        val ampScale = if (active) 0.96f else 0.34f
+        val speedMul = when (mode) {
+            WaveMode.PLAYING -> 2.1f
+            WaveMode.LOADING -> 1.45f
+            WaveMode.PAUSED -> 1.0f
+            WaveMode.READY -> 1.0f
+            WaveMode.IDLE -> 1.0f
+        }
+        val ampScale = when (mode) {
+            WaveMode.PLAYING -> 0.96f
+            WaveMode.LOADING -> 0.72f
+            WaveMode.PAUSED -> 0.56f
+            WaveMode.READY -> 0.44f
+            WaveMode.IDLE -> 0.34f
+        }
 
-        barPaint.alpha = if (active) 245 else 150
+        barPaint.alpha = when (mode) {
+            WaveMode.PLAYING -> 245
+            WaveMode.LOADING -> 225
+            WaveMode.PAUSED -> 195
+            WaveMode.READY -> 185
+            WaveMode.IDLE -> 150
+        }
         for (i in 0 until count) {
             val norm = i.toFloat() / (count - 1)
             val envelope = sin(norm * PI).toFloat()
             val wave1 = sin(phase * speedMul + i * 0.55f).toFloat()
             val wave2 = sin(phase * speedMul * 1.6f - i * 0.38f).toFloat()
-            val energy = abs(wave1 * 0.62f + wave2 * 0.38f)
+            val energy = when {
+                mode == WaveMode.READY -> 0.45f + 0.35f * abs(sin(i * 0.65f).toFloat())
+                mode == WaveMode.PLAYING && hasLiveAmplitude -> {
+                    val base = abs(wave1 * 0.62f + wave2 * 0.38f)
+                    (0.20f + 0.80f * liveAmplitude) * (0.45f + 0.55f * base)
+                }
+                else -> abs(wave1 * 0.62f + wave2 * 0.38f)
+            }
             val halfH = (minHalfH + (maxHalfH - minHalfH) * envelope * (0.28f + 0.72f * energy) * ampScale)
                 .coerceAtLeast(minHalfH)
 

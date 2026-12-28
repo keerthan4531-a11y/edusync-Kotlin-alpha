@@ -32,6 +32,7 @@ class XpRingView @JvmOverloads constructor(
     private val density = resources.displayMetrics.density
     private var strokeWidthPx = 8f * density
     private var progressFraction = 0.65f
+    private var showTipDot = true
     private var animator: ValueAnimator? = null
 
     private val arcRect = RectF()
@@ -105,6 +106,12 @@ class XpRingView @JvmOverloads constructor(
         grooveDarkPaint.strokeWidth = strokeWidthPx * 0.92f
         grooveLightPaint.strokeWidth = strokeWidthPx * 0.92f
         updateBounds(width, height)
+        invalidate()
+    }
+
+    fun setShowTipDot(show: Boolean) {
+        if (showTipDot == show) return
+        showTipDot = show
         invalidate()
     }
 
@@ -234,14 +241,16 @@ class XpRingView @JvmOverloads constructor(
             canvas.drawArc(arcRect, 0f, sweep, false, progressPaint)
             canvas.restore()
 
-            // Subtle specular pinpoint highlight on active arc cap
-            val rad = Math.toRadians((sweep - 90f).toDouble())
-            val rx = arcRect.width() / 2f
-            val ry = arcRect.height() / 2f
-            val tipX = arcRect.centerX() + (rx * cos(rad)).toFloat()
-            val tipY = arcRect.centerY() + (ry * sin(rad)).toFloat()
-            tipDotPaint.alpha = 230
-            canvas.drawCircle(tipX, tipY, strokeWidthPx * 0.24f, tipDotPaint)
+            if (showTipDot) {
+                // Subtle specular pinpoint highlight on active arc cap
+                val rad = Math.toRadians((sweep - 90f).toDouble())
+                val rx = arcRect.width() / 2f
+                val ry = arcRect.height() / 2f
+                val tipX = arcRect.centerX() + (rx * cos(rad)).toFloat()
+                val tipY = arcRect.centerY() + (ry * sin(rad)).toFloat()
+                tipDotPaint.alpha = 230
+                canvas.drawCircle(tipX, tipY, strokeWidthPx * 0.24f, tipDotPaint)
+            }
         }
     }
 

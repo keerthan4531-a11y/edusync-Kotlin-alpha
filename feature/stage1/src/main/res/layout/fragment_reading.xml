@@ -1,93 +1,137 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/readingRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
-    android:clipToPadding="false"
-    android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="108dp"
-    android:scrollbars="none">
+    android:clipToPadding="true"
+    android:orientation="vertical"
+    android:paddingTop="110dp"
+    android:paddingBottom="108dp">
 
+    <!-- Pinned Top Controls Row (strictly separated above the scrollable passage) -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp">
 
+        <TextView
+            android:id="@+id/btnBackReading"
+            android:layout_width="wrap_content"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="11dp"
+            android:text="← Back"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="11.5sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/tvReadingExerciseBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_glass_pill"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Exercise 1"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvReadingLevelPill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:layout_marginStart="8dp"
+            android:background="@drawable/bg_accent_soft_pill"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Easy"
+            android:textColor="@color/edusync_accent"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <View
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- Highlighted Countdown Timer Pill -->
         <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            android:id="@+id/readingTimerPill"
+            android:layout_width="wrap_content"
+            android:layout_height="34dp"
+            android:background="@drawable/bg_timer_highlight"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:paddingHorizontal="13dp">
 
-            <TextView
-                android:id="@+id/btnBackReading"
-                android:layout_width="wrap_content"
-                android:layout_height="34dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.028"
-                    android:text="Read &amp; Answer"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="22sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Editorial comprehension &amp; speed recall"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+            <ImageView
+                android:id="@+id/ivTimerIcon"
+                android:layout_width="15dp"
+                android:layout_height="15dp"
+                android:layout_marginEnd="6dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_schedule_rounded"
+                app:tint="#38BDF8" />
 
             <TextView
                 android:id="@+id/tvReadingTimer"
                 android:layout_width="wrap_content"
-                android:layout_height="32dp"
-                android:background="@drawable/bg_accent_soft_pill"
+                android:layout_height="wrap_content"
                 android:fontFamily="monospace"
                 android:fontFeatureSettings="tnum"
-                android:gravity="center"
-                android:paddingHorizontal="13dp"
-                android:text="60s"
-                android:textColor="@color/edusync_accent"
-                android:textSize="12.5sp"
+                android:text="--:--"
+                android:textColor="#38BDF8"
+                android:textSize="13.5sp"
                 android:textStyle="bold" />
         </LinearLayout>
+    </LinearLayout>
 
-        <!-- Flagship Editorial Reader Hero Card -->
+    <!-- Thin Highlighted Remaining-Time Progress Bar -->
+    <ProgressBar
+        android:id="@+id/pbReadingCountdownBar"
+        style="@style/Widget.EduSync.ProgressBar.Capsule"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginHorizontal="16dp"
+        android:layout_marginBottom="12dp"
+        android:max="1000"
+        android:progress="1000"
+        android:progressTint="#38BDF8" />
+
+    <!-- Scrollable Passage Frame (clipToPadding=true & clipChildren=true prevents ANY overlap!) -->
+    <ScrollView
+        android:id="@+id/scrollReadingPassage"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:clipChildren="true"
+        android:clipToPadding="true"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="0dp"
+        android:paddingBottom="8dp"
+        android:scrollbars="none">
+
         <FrameLayout
             android:id="@+id/passageCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
             android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
             android:tag="neu_hero">
 
             <View
@@ -101,116 +145,215 @@
                 android:orientation="vertical"
                 android:padding="20dp">
 
+                <!-- State 1: GENERATING Shimmer Skeleton -->
                 <LinearLayout
+                    android:id="@+id/readingGeneratingGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:orientation="vertical"
+                    android:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <ProgressBar
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="8dp"
+                            android:indeterminateTint="@color/edusync_accent" />
+
+                        <TextView
+                            android:id="@+id/tvGeneratingTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/edusync_display"
+                            android:text="Generating passage..."
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
 
                     <TextView
-                        android:layout_width="0dp"
+                        android:id="@+id/tvGeneratingHelper"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="0.09"
-                        android:text="EDITORIAL PASSAGE"
-                        android:textColor="@color/stage_1_color"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
+                        android:layout_marginTop="4dp"
+                        android:text="Preparing your reading paragraph. Please wait."
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="12.5sp" />
+
+                    <LinearLayout
+                        android:id="@+id/shimmerSkeletonLines"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="18dp"
+                        android:orientation="vertical">
+
+                        <View
+                            android:layout_width="190dp"
+                            android:layout_height="20dp"
+                            android:background="@drawable/bg_shimmer_line" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="13dp"
+                            android:layout_marginTop="16dp"
+                            android:background="@drawable/bg_shimmer_line" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="13dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_shimmer_line" />
+
+                        <View
+                            android:layout_width="240dp"
+                            android:layout_height="13dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_shimmer_line" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="13dp"
+                            android:layout_marginTop="18dp"
+                            android:background="@drawable/bg_shimmer_line" />
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="13dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_shimmer_line" />
+
+                        <View
+                            android:layout_width="160dp"
+                            android:layout_height="13dp"
+                            android:layout_marginTop="10dp"
+                            android:background="@drawable/bg_shimmer_line" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- State 2: ERROR -->
+                <LinearLayout
+                    android:id="@+id/readingErrorGroup"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingVertical="16dp"
+                    android:visibility="gone">
 
                     <TextView
                         android:layout_width="wrap_content"
-                        android:layout_height="24dp"
-                        android:background="@drawable/bg_neu_inset"
+                        android:layout_height="wrap_content"
                         android:fontFamily="@font/edusync_display"
                         android:gravity="center"
-                        android:paddingHorizontal="10dp"
-                        android:text="Focus Mode"
+                        android:text="Couldn't load the passage"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="16sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:gravity="center"
+                        android:text="Couldn't load the passage. Check your connection and try again."
                         android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="10.5sp"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btnRetryReading"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:layout_marginTop="16dp"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="24dp"
+                        android:text="Retry"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="13.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvPassageTitle"
+                <!-- State 3: READY_TO_READ -->
+                <LinearLayout
+                    android:id="@+id/readingContentGroup"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.022"
-                    android:text="Title"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="20sp"
-                    android:textStyle="bold" />
+                    android:orientation="vertical"
+                    android:visibility="gone">
 
-                <!-- Framed Editorial Paper Surface -->
-                <TextView
-                    android:id="@+id/tvPassageBody"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_editorial_paper"
-                    android:lineSpacingExtra="7dp"
-                    android:paddingStart="18dp"
-                    android:paddingTop="16dp"
-                    android:paddingEnd="16dp"
-                    android:paddingBottom="16dp"
-                    android:text="Passage"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp" />
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.1"
+                        android:text="PASSAGE"
+                        android:textColor="@color/stage_1_color"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
 
-                <Button
-                    android:id="@+id/btnReadyQuestions"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="18dp"
-                    android:background="@drawable/bg_primary_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Answer Questions  ›"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="14sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/tvPassageTitle"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="-0.022"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/passageParagraphsContainer"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_reading_surface"
+                        android:orientation="vertical"
+                        android:padding="18dp" />
+                </LinearLayout>
             </LinearLayout>
         </FrameLayout>
+    </ScrollView>
 
-        <!-- Questions Container -->
+    <!-- Bottom Action Slot: 10s Gate Progress (0-9s) OR White "Ready ›" Pill (>=10s) -->
+    <FrameLayout
+        android:id="@+id/readingBottomSlot"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="10dp"
+        android:visibility="gone">
+
         <LinearLayout
-            android:id="@+id/questionsContainer"
+            android:id="@+id/readyCountdownGroup"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btnSubmitReading"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_primary_pill"
-            android:fontFamily="@font/edusync_display"
-            android:text="Submit Answers"
-            android:textAllCaps="false"
-            android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="14sp"
-            android:textStyle="bold"
             android:visibility="gone" />
 
         <TextView
-            android:id="@+id/tvReadingResult"
+            android:id="@+id/btnReadyQuestions"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
+            android:layout_height="50dp"
+            android:background="@drawable/bg_primary_pill"
+            android:clickable="true"
+            android:focusable="true"
             android:fontFamily="@font/edusync_display"
-            android:lineSpacingExtra="4dp"
-            android:padding="20dp"
-            android:textColor="@color/stage_3_color"
-            android:textSize="14.5sp"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:text="Ready  ›"
+            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textSize="15sp"
             android:textStyle="bold"
             android:visibility="gone" />
-    </LinearLayout>
-</ScrollView>
+    </FrameLayout>
+</LinearLayout>

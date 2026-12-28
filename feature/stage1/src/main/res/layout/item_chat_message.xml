@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/bubbleWrapper"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginBottom="10dp"
-    android:clipChildren="false"
-    android:clipToPadding="false"
+    android:layout_marginBottom="12dp"
     android:orientation="vertical">
 
+    <!-- Message Bubble Container -->
     <LinearLayout
         android:id="@+id/bubbleBox"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:background="@drawable/bg_glass_card"
-        android:maxWidth="300dp"
         android:orientation="vertical"
         android:paddingHorizontal="15dp"
         android:paddingVertical="11dp">
@@ -23,20 +21,125 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:fontFamily="@font/edusync_body"
-            android:lineSpacingExtra="2.5dp"
-            android:text="Hello!"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="14sp" />
+            android:lineSpacingExtra="4.5dp"
+            android:textColor="#E2E8F0"
+            android:textSize="15sp" />
+
+        <!-- Lightweight 3-dot Typing Indicator (AI "Thinking..." state) -->
+        <LinearLayout
+            android:id="@+id/typingDotsRow"
+            android:layout_width="wrap_content"
+            android:layout_height="22dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingHorizontal="4dp"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/typingDot1"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_status_dot_live" />
+
+            <View
+                android:id="@+id/typingDot2"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:layout_marginEnd="6dp"
+                android:background="@drawable/bg_status_dot_live" />
+
+            <View
+                android:id="@+id/typingDot3"
+                android:layout_width="7dp"
+                android:layout_height="7dp"
+                android:background="@drawable/bg_status_dot_live" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Footer Row Below Bubble: Timestamp + AI Listen/Copy OR User Error/Retry -->
+    <LinearLayout
+        android:id="@+id/bubbleFooterRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="4dp">
+
+        <!-- AI Actions (shown only for AI replies) -->
+        <LinearLayout
+            android:id="@+id/aiActionsGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/btnAiListen"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:background="@drawable/glass_press"
+                android:clickable="true"
+                android:contentDescription="Listen to reply"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_volume_up_rounded"
+                app:tint="#94A3B8" />
+
+            <ImageView
+                android:id="@+id/btnAiCopy"
+                android:layout_width="32dp"
+                android:layout_height="32dp"
+                android:layout_marginStart="2dp"
+                android:background="@drawable/glass_press"
+                android:clickable="true"
+                android:contentDescription="Copy reply"
+                android:focusable="true"
+                android:padding="7dp"
+                android:src="@drawable/ic_copy_rounded"
+                app:tint="#94A3B8" />
+        </LinearLayout>
+
+        <!-- Inline Error + Retry (shown only if sending failed) -->
+        <LinearLayout
+            android:id="@+id/errorRetryGroup"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Failed • "
+                android:textColor="#F87171"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/btnRetryMessage"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:text="Retry"
+                android:textColor="#38BDF8"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvChatTime"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
             android:fontFamily="@font/edusync_display"
             android:text="Now"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10sp"
-            android:textStyle="bold" />
+            android:textColor="#7D8CA3"
+            android:textSize="10.5sp" />
     </LinearLayout>
 </LinearLayout>

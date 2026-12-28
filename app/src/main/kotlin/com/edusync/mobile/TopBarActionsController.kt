@@ -30,6 +30,7 @@ object TopBarActionsController {
         "btnSearchMail",
         "btnMarkAllRead",
         "btnClearAllNotifs",
+        "btnClearChat",
         "btnJoinClass",
         "btnOpenLearningPath"
     )
@@ -105,8 +106,13 @@ object TopBarActionsController {
             if (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) {
                 compactToIconPill(v, size36)
             }
+            if (idName == "btnClearChat") {
+                v.visibility = View.VISIBLE
+            }
 
-            val isSquareIcon = v is ImageView || (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs"))
+            val isSquareIcon = v is ImageView ||
+                (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) ||
+                idName == "btnClearChat"
             val lp = LinearLayout.LayoutParams(
                 if (isSquareIcon) size36 else ViewGroup.LayoutParams.WRAP_CONTENT,
                 size36
