@@ -7,6 +7,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.MotionMicroPack
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.ClassroomItem
@@ -37,6 +38,7 @@ class ClassroomAdapter(
         val ctx = holder.itemView.context
         holder.binding.tvClassName.text = item.name
         holder.binding.tvClassCode.visibility = View.GONE
+        MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
         holder.binding.tvClassFaculty.text = item.facultyName
 
         val initials = item.facultyName

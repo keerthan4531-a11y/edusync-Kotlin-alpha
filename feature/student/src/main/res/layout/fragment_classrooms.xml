@@ -196,6 +196,13 @@
             android:orientation="vertical"
             android:paddingVertical="4dp" />
 
+        <include
+            android:id="@+id/classroomsSkeletonOverlay"
+            layout="@layout/layout_skeleton_list_cards"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:visibility="gone" />
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"

@@ -8,6 +8,7 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.MotionMicroPack
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.model.NotificationItem
@@ -71,7 +72,10 @@ class NotificationAdapter(
             is Row.Header -> {
                 (holder as HeaderHolder).binding.tvSectionHeader.text = row.title
             }
-            is Row.Entry -> bindEntry((holder as EntryHolder).binding, row.item)
+            is Row.Entry -> {
+                bindEntry((holder as EntryHolder).binding, row.item)
+                MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+            }
         }
     }
 

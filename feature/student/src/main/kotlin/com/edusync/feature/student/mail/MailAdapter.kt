@@ -11,6 +11,7 @@ import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
+import com.edusync.core.designsystem.UIengine.MotionMicroPack
 import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.MailItem
@@ -120,6 +121,7 @@ class MailAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
         val ctx = holder.itemView.context
+        MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
         val accent = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
         val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
         val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)

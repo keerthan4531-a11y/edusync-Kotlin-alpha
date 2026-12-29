@@ -100,7 +100,22 @@ class ClassroomsFragment : Fragment() {
                 if (isDailyAcademicsMode) {
                     loadDailyAcademicsTab()
                 } else {
+                    val showSkeleton = ClassroomRepository.classrooms.value.isEmpty()
+                    if (showSkeleton) {
+                        com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper.setLoading(
+                            binding.classroomsSkeletonOverlay.root,
+                            loading = true,
+                            contentView = binding.classroomsListContainer
+                        )
+                    }
                     runCatching { ClassroomRepository.syncFromBackend() }
+                    if (_binding != null) {
+                        com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper.setLoading(
+                            binding.classroomsSkeletonOverlay.root,
+                            loading = false,
+                            contentView = binding.classroomsListContainer
+                        )
+                    }
                 }
                 if (_binding != null && isAdded) {
                     syncVisibilityAndEmptyState()
