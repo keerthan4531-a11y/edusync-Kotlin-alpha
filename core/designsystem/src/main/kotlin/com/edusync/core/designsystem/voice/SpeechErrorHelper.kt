@@ -1,5 +1,6 @@
 package com.edusync.core.designsystem.voice
 
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -9,8 +10,8 @@ import android.speech.RecognizerIntent
 import android.speech.SpeechRecognizer
 
 /**
- * Clean SpeechRecognizer error classifier, fallback coordinator, and permission settings launcher.
- * Fully compatible from Android 7.0 (API 24) through Android 16 (API 36).
+ * Clean SpeechRecognizer error classifier, intent builder, service resolver, and fallback coordinator.
+ * Fully compatible from Android 7.0 (API 24) through Android 16 (API 36), including OEM ROMs.
  */
 object SpeechErrorHelper {
 
@@ -18,13 +19,18 @@ object SpeechErrorHelper {
     private const val ERR_LANGUAGE_NOT_SUPPORTED = 12
     private const val ERR_LANGUAGE_UNAVAILABLE = 13
 
+    private const val COMPLETE_SILENCE_MS = 3500L
+    private const val POSSIBLY_COMPLETE_SILENCE_MS = 2500L
+    private const val MINIMUM_SPEECH_MS = 1500L
+
     data class SpeechErrorOutcome(
         val message: String,
         val isPermissionError: Boolean = false,
         val isNetworkError: Boolean = false,
         val fellBackToFreeCloud: Boolean = false,
         val preservedText: String = "",
-        val shouldRetryInLiveMode: Boolean = false
+        val shouldRetryInLiveMode: Boolean = false,
+        val shouldTrySystemFallback: Boolean = false
     )
 
     fun handleError(
@@ -44,10 +50,10 @@ object SpeechErrorHelper {
         if (isLanguageUnavailable) {
             VoicePreferences.setSttEngine(context, VoicePreferences.ENGINE_FREE_CLOUD)
             return SpeechErrorOutcome(
-                message = "Language pack unavailable — switched to Free Cloud fallback.",
+                message = "Language pack unavailable — switching to cloud voice input.",
                 fellBackToFreeCloud = true,
                 preservedText = preserved,
-                shouldRetryInLiveMode = false
+                shouldTrySystemFallback = preserved.isEmpty()
             )
         }
 
@@ -55,8 +61,7 @@ object SpeechErrorHelper {
             SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> SpeechErrorOutcome(
                 message = "Microphone permission needed — tap to open app permissions.",
                 isPermissionError = true,
-                preservedText = preserved,
-                shouldRetryInLiveMode = false
+                preservedText = preserved
             )
 
             SpeechRecognizer.ERROR_NETWORK,
@@ -67,8 +72,7 @@ object SpeechErrorHelper {
                     "Network error during voice capture — check connection and retry."
                 },
                 isNetworkError = true,
-                preservedText = preserved,
-                shouldRetryInLiveMode = false
+                preservedText = preserved
             )
 
             SpeechRecognizer.ERROR_NO_MATCH,
@@ -76,22 +80,33 @@ object SpeechErrorHelper {
                 message = if (preserved.isNotEmpty()) {
                     "Stopped listening — kept what you said."
                 } else {
-                    "Didn't catch clear speech — tap to speak again or type."
+                    "Didn't catch clear speech — speak closer to the mic or tap again."
                 },
                 preservedText = preserved,
                 shouldRetryInLiveMode = preserved.isEmpty()
             )
 
             SpeechRecognizer.ERROR_AUDIO -> SpeechErrorOutcome(
-                message = "Audio recording issue — tap to try again.",
+                message = "Audio input issue — opening system voice capture.",
                 preservedText = preserved,
-                shouldRetryInLiveMode = false
+                shouldTrySystemFallback = preserved.isEmpty()
             )
 
             SpeechRecognizer.ERROR_RECOGNIZER_BUSY -> SpeechErrorOutcome(
-                message = "Mic is busy — wait a moment and tap again.",
+                message = "Mic is resetting — try again in a moment.",
                 preservedText = preserved,
-                shouldRetryInLiveMode = false
+                shouldTrySystemFallback = preserved.isEmpty()
+            )
+
+            SpeechRecognizer.ERROR_CLIENT,
+            SpeechRecognizer.ERROR_SERVER -> SpeechErrorOutcome(
+                message = if (preserved.isNotEmpty()) {
+                    "Voice capture ended — kept what you said."
+                } else {
+                    "Inline voice unavailable — opening system voice capture."
+                },
+                preservedText = preserved,
+                shouldTrySystemFallback = preserved.isEmpty()
             )
 
             else -> SpeechErrorOutcome(
@@ -101,24 +116,34 @@ object SpeechErrorHelper {
                     "Couldn't capture speech — tap to retry or type below."
                 },
                 preservedText = preserved,
-                shouldRetryInLiveMode = false
+                shouldTrySystemFallback = preserved.isEmpty()
             )
         }
     }
 
     /**
-     * Builds a RecognizerIntent compatible with Android 7.0 (API 24) through Android 16 (API 36),
-     * including OEM ROMs (Samsung/Xiaomi/OnePlus) that require EXTRA_CALLING_PACKAGE.
+     * Builds a rock-solid RecognizerIntent compatible with Android 7–16 and OEM ROMs:
+     * includes EXTRA_CALLING_PACKAGE, EXTRA_PREFER_OFFLINE=false, and generous silence timeouts
+     * so normal pauses don't abort with ERROR_NO_MATCH prematurely.
      */
-    fun buildRecognizeIntent(context: Context, prompt: String? = null): Intent {
-        val langTag = VoicePreferences.resolveSttLanguageTag(context)
+    fun buildRecognizeIntent(
+        context: Context,
+        prompt: String? = null,
+        languageOverride: String? = null
+    ): Intent {
+        val langTag = languageOverride?.takeIf { it.isNotBlank() }
+            ?: VoicePreferences.resolveSttLanguageTag(context)
         return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, context.packageName)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, langTag)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_PREFERENCE, langTag)
+            putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, false)
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 3)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, COMPLETE_SILENCE_MS)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, POSSIBLY_COMPLETE_SILENCE_MS)
+            putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, MINIMUM_SPEECH_MS)
             if (!prompt.isNullOrBlank()) {
                 putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
             }
@@ -126,11 +151,43 @@ object SpeechErrorHelper {
     }
 
     /**
-     * Safely creates a SpeechRecognizer across API 24–36 devices, returning null if unavailable.
+     * Resolves the best available RecognitionService ComponentName (preferring Google's service
+     * if multiple apps register RecognitionService) and creates a safe SpeechRecognizer bound
+     * to applicationContext so Activity/Fragment views never leak.
      */
     fun createSafeSpeechRecognizer(context: Context): SpeechRecognizer? {
-        if (!SpeechRecognizer.isRecognitionAvailable(context)) return null
-        return runCatching { SpeechRecognizer.createSpeechRecognizer(context) }.getOrNull()
+        val appCtx = context.applicationContext
+        if (!SpeechRecognizer.isRecognitionAvailable(appCtx)) return null
+
+        val preferredComponent = resolvePreferredRecognitionComponent(appCtx)
+        if (preferredComponent != null) {
+            val bound = runCatching {
+                SpeechRecognizer.createSpeechRecognizer(appCtx, preferredComponent)
+            }.getOrNull()
+            if (bound != null) return bound
+        }
+        return runCatching { SpeechRecognizer.createSpeechRecognizer(appCtx) }.getOrNull()
+    }
+
+    private fun resolvePreferredRecognitionComponent(context: Context): ComponentName? {
+        return runCatching {
+            val defaultSetting = Settings.Secure.getString(
+                context.contentResolver,
+                "voice_recognition_service"
+            )
+            if (!defaultSetting.isNullOrBlank()) {
+                ComponentName.unflattenFromString(defaultSetting)?.let { return it }
+            }
+            val queryIntent = Intent("android.speech.RecognitionService")
+            @Suppress("DEPRECATION")
+            val services = context.packageManager.queryIntentServices(queryIntent, 0)
+            val googleSvc = services.firstOrNull {
+                it.serviceInfo.packageName == "com.google.android.googlequicksearchbox"
+            } ?: services.firstOrNull {
+                it.serviceInfo.packageName.contains("google", ignoreCase = true)
+            }
+            googleSvc?.serviceInfo?.let { ComponentName(it.packageName, it.name) }
+        }.getOrNull()
     }
 
     fun openAppPermissionSettings(context: Context) {

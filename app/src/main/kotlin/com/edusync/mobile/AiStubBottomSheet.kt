@@ -1138,6 +1138,12 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                         return
                     }
 
+                    if (outcome.shouldTrySystemFallback) {
+                        stopLiveVoiceMode()
+                        launchVoiceInput()
+                        return
+                    }
+
                     if (outcome.shouldRetryInLiveMode && isLiveVoiceMode && !isSending &&
                         !EduSyncVoiceController.isSpeaking.value && liveRetryCount < 2
                     ) {
@@ -1193,7 +1199,14 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
             val intent = SpeechErrorHelper.buildRecognizeIntent(ctx)
-            sr.startListening(intent)
+            binding.liveVoiceBar.postDelayed({
+                if (isLiveVoiceMode && !isSending && _binding != null && speechRecognizer === sr) {
+                    runCatching { sr.startListening(intent) }.onFailure {
+                        stopLiveVoiceMode()
+                        launchVoiceInput()
+                    }
+                }
+            }, 220L)
         } catch (_: Throwable) {
             stopLiveVoiceMode()
             launchVoiceInput()

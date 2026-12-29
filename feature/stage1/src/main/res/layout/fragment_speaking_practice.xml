@@ -75,15 +75,14 @@
                     <TextView
                         android:id="@+id/tvTopPromptDiffPill"
                         android:layout_width="wrap_content"
-                        android:layout_height="22dp"
-                        android:background="@drawable/bg_accent_soft_pill"
+                        android:layout_height="30dp"
                         android:fontFamily="@font/edusync_display"
                         android:gravity="center"
-                        android:paddingHorizontal="9dp"
+                        android:paddingHorizontal="13dp"
                         android:text="Normal"
-                        android:textColor="@color/edusync_accent"
-                        android:textSize="10.5sp"
-                        android:textStyle="bold" />
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
                 </LinearLayout>
 
                 <TextView
@@ -298,10 +297,15 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="10dp"
                         android:background="@drawable/bg_neu_inset"
+                        android:clickable="false"
+                        android:cursorVisible="false"
+                        android:focusable="false"
+                        android:focusableInTouchMode="false"
                         android:gravity="top|start"
-                        android:hint="Your spoken text appears here — or type if needed"
-                        android:inputType="textMultiLine|textCapSentences|textAutoCorrect"
+                        android:hint="Your Speech"
+                        android:inputType="none"
                         android:lineSpacingExtra="5dp"
+                        android:longClickable="false"
                         android:minHeight="104dp"
                         android:padding="14dp"
                         android:textColor="#E2E8F0"
@@ -330,22 +334,12 @@
                         android:textSize="12.5sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvCheckCue"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:gravity="center"
-                    android:text="Record your voice or type your response to check"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-
                 <!-- Inline Primary Action Pill (NEVER overlaps floating nav bar!) -->
                 <TextView
                     android:id="@+id/btnCheckPronunciation"
                     android:layout_width="match_parent"
                     android:layout_height="50dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="16dp"
                     android:alpha="0.45"
                     android:background="@drawable/bg_primary_pill"
                     android:clickable="true"

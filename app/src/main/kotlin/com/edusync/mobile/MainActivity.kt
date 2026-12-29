@@ -568,22 +568,26 @@ class MainActivity : AppCompatActivity() {
             openNotifications()
         }
 
-        // Detached iOS 26 Circular INIXA AI Orb: specular gloss + tap/drag/long-press in one listener
-        com.edusync.core.designsystem.voice.FloatingOrbTouchHelper.attach(
-            orb = binding.aiOrbContainer,
-            onTap = {
-                Haptics.nav(binding.aiOrbContainer, dragging = false)
-                AiStubBottomSheet.newInstance(startInLiveVoice = true)
-                    .show(supportFragmentManager, "ai_stub_live")
-            },
-            onLongPress = {
-                Haptics.confirm(binding.aiOrbContainer)
-                AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
-            },
-            onTouchSpecular = { x, y, strength ->
-                binding.aiOrbContainer.setTouchSpecular(x, y, strength)
-            }
-        )
+        // Detached iOS 26 Circular INIXA AI Orb: reliable click opens INIXA AI page; long-press starts Live Voice
+        binding.aiOrbContainer.translationX = 0f
+        binding.aiOrbContainer.translationY = 0f
+        LiquidGlassShaderKit.attachGelPressAndSpecular(binding.aiOrbContainer) { x, y, strength ->
+            binding.aiOrbContainer.setTouchSpecular(x, y, strength)
+        }
+        binding.aiOrbContainer.setOnClickListener { orb ->
+            if (isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return@setOnClickListener
+            if (supportFragmentManager.findFragmentByTag("ai_stub") != null) return@setOnClickListener
+            Haptics.nav(orb, dragging = false)
+            AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
+        }
+        binding.aiOrbContainer.setOnLongClickListener { orb ->
+            if (isFinishing || isDestroyed || supportFragmentManager.isStateSaved) return@setOnLongClickListener false
+            if (supportFragmentManager.findFragmentByTag("ai_stub_live") != null) return@setOnLongClickListener true
+            Haptics.confirm(orb)
+            AiStubBottomSheet.newInstance(startInLiveVoice = true)
+                .show(supportFragmentManager, "ai_stub_live")
+            true
+        }
 
         supportFragmentManager.setFragmentResultListener(
             "edusync_open_live_voice",

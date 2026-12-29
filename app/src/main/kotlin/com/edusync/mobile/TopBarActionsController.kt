@@ -31,6 +31,7 @@ object TopBarActionsController {
         "btnMarkAllRead",
         "btnClearAllNotifs",
         "btnClearChat",
+        "tvTopPromptDiffPill",
         "btnJoinClass",
         "btnOpenLearningPath"
     )
@@ -106,16 +107,17 @@ object TopBarActionsController {
             if (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) {
                 compactToIconPill(v, size36)
             }
-            if (idName == "btnClearChat") {
+            if (idName == "btnClearChat" || idName == "tvTopPromptDiffPill") {
                 v.visibility = View.VISIBLE
             }
 
             val isSquareIcon = v is ImageView ||
                 (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) ||
                 idName == "btnClearChat"
+            val isBadge = idName == "tvTopPromptDiffPill"
             val lp = LinearLayout.LayoutParams(
                 if (isSquareIcon) size36 else ViewGroup.LayoutParams.WRAP_CONTENT,
-                size36
+                if (isBadge) (30f * density + 0.5f).toInt() else size36
             ).apply {
                 if (container.childCount > 0) {
                     marginStart = gap8
@@ -124,8 +126,13 @@ object TopBarActionsController {
             }
             v.layoutParams = lp
             if (v is TextView) {
-                v.minHeight = size36
+                v.minHeight = if (isBadge) (30f * density + 0.5f).toInt() else size36
                 v.maxLines = 1
+                if (isBadge) {
+                    v.gravity = android.view.Gravity.CENTER
+                    val hPad = (13f * density + 0.5f).toInt()
+                    v.setPadding(hPad, 0, hPad, 0)
+                }
             }
             container.addView(v)
 

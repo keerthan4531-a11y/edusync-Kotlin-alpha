@@ -153,12 +153,7 @@ object TopBarTitleResolver {
                 "practice" -> "Practice"
                 else -> "Speak It"
             }
-            val levelTitle = when (fragment.arguments?.getString("arg_speak_diff")) {
-                "EASY" -> "Easy"
-                "HARD" -> "Hard"
-                else -> "Normal"
-            }
-            return HeaderState(isHome = false, title = "$modeTitle • $levelTitle")
+            return HeaderState(isHome = false, title = modeTitle)
         }
         if (simpleName == "WritingLevelHubFragment" || simpleName == "WritingFragment") {
             val modeTitle = when (fragment.arguments?.getString("arg_write_mode")) {

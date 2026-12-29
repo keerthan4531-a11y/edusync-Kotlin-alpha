@@ -3,15 +3,13 @@ package com.edusync.feature.stage1.speaking
 import android.Manifest
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
-import android.content.Intent
+import android.app.Activity
 import android.content.pm.PackageManager
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.speech.RecognitionListener
 import android.speech.RecognizerIntent
-import android.speech.SpeechRecognizer
 import android.text.Editable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
@@ -40,7 +38,9 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.designsystem.voice.EduSyncSpeechSession
 import com.edusync.core.designsystem.voice.SpeechErrorHelper
+import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.common.Stage1SpeechHelper
@@ -74,17 +74,15 @@ class SpeakingPracticeFragment : Fragment() {
     private val binding get() = _binding!!
 
     private var speech: Stage1SpeechHelper? = null
-    private var recognizer: SpeechRecognizer? = null
+    private var speechSession: EduSyncSpeechSession? = null
     private var isModelPlaying = false
     private var voiceState: VoiceState = VoiceState.IDLE
     private var recordingDotAnim: ObjectAnimator? = null
     private var timerJob: Job? = null
-    private var transcribeTimeoutJob: Job? = null
     private var evalJob: Job? = null
     private var recordedSeconds = 0
     private var isEvaluating = false
     private var hasTranscriptFromMic = false
-    private var lastPartialText = ""
 
     private var mode: String = SpeakingFragment.MODE_SPEAK_IT
     private var difficulty: Stage1Difficulty = Stage1Difficulty.MEDIUM
@@ -98,9 +96,33 @@ class SpeakingPracticeFragment : Fragment() {
             binding.tvMicNotice.visibility = View.GONE
             startSpeechRecording()
         } else {
-            binding.tvMicNotice.text = "Microphone permission denied — you can type your response below."
+            binding.tvMicNotice.text = "Microphone permission denied — tap to open app permissions."
             binding.tvMicNotice.visibility = View.VISIBLE
+            binding.tvMicNotice.setOnClickListener {
+                context?.let { c -> SpeechErrorHelper.openAppPermissionSettings(c) }
+            }
         }
+    }
+
+    private val speechFallbackLauncher = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) { result ->
+        if (_binding == null || !isAdded) return@registerForActivityResult
+        if (result.resultCode == Activity.RESULT_OK) {
+            val best = result.data
+                ?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)
+                ?.firstOrNull { it.isNotBlank() }
+                ?.trim()
+                .orEmpty()
+            if (best.isNotEmpty()) {
+                hasTranscriptFromMic = true
+                binding.tvMicNotice.visibility = View.GONE
+                binding.etSpokenResponse.setText(best)
+                applyVoiceState(VoiceState.RECORDED)
+                return@registerForActivityResult
+            }
+        }
+        applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
     }
 
     override fun onCreateView(
@@ -142,9 +164,9 @@ class SpeakingPracticeFragment : Fragment() {
             }
         }
 
-        // Always-visible prompt header card at top
+        // Always-visible prompt header card at top + highlighted top-right level badge
         binding.tvTopPromptLabel.text = SpeakingFragment.promptHeaderLabel(mode)
-        binding.tvTopPromptDiffPill.text = SpeakingFragment.difficultyLabel(difficulty)
+        styleTopRightLevelBadge(difficulty)
         val bodyColor = if (ThemeManager.isDarkMode(requireContext())) {
             Color.parseColor("#E2E8F0")
         } else {
@@ -153,6 +175,10 @@ class SpeakingPracticeFragment : Fragment() {
         binding.tvTopPromptBody.setTextColor(bodyColor)
         binding.tvTopPromptBody.text = targetPrompt
         binding.etSpokenResponse.setTextColor(bodyColor)
+        binding.etSpokenResponse.keyListener = null
+        binding.etSpokenResponse.isCursorVisible = false
+        binding.etSpokenResponse.isFocusable = false
+        binding.etSpokenResponse.isFocusableInTouchMode = false
 
         // Setup TTS model voice helper
         speech = Stage1SpeechHelper(requireContext()).apply {
@@ -221,7 +247,7 @@ class SpeakingPracticeFragment : Fragment() {
             speech?.stop()
             val response = binding.etSpokenResponse.text?.toString()?.trim().orEmpty()
             if (response.isBlank()) {
-                GlassToast.show(requireContext(), "Record your voice or type your response first")
+                GlassToast.show(requireContext(), "Record your speech first")
                 return@setOnClickListener
             }
             Haptics.confirm(it)
@@ -331,153 +357,124 @@ class SpeakingPracticeFragment : Fragment() {
         }
     }
 
+    private fun styleTopRightLevelBadge(level: Stage1Difficulty) {
+        val d = resources.displayMetrics.density
+        val (label, bgHex, strokeHex, textHex) = when (level) {
+            Stage1Difficulty.EASY -> arrayOf("Easy", "#2B22C55E", "#804ADE80", "#4ADE80")
+            Stage1Difficulty.MEDIUM -> arrayOf("Normal", "#2B38BDF8", "#8038BDF8", "#7DD3FC")
+            Stage1Difficulty.HARD -> arrayOf("Hard", "#38EF4444", "#99F87171", "#FCA5A5")
+        }
+        binding.tvTopPromptDiffPill.text = label
+        binding.tvTopPromptDiffPill.setTextColor(Color.parseColor(textHex))
+        binding.tvTopPromptDiffPill.background = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 16f * d
+            setColor(Color.parseColor(bgHex))
+            setStroke((1.2f * d).toInt().coerceAtLeast(1), Color.parseColor(strokeHex))
+        }
+    }
+
     private fun startSpeechRecording() {
         val ctx = context ?: return
-        releaseRecognizer()
+        val wasModelPlaying = isModelPlaying
         speech?.stop()
-        lastPartialText = ""
-
-        val sr = SpeechErrorHelper.createSafeSpeechRecognizer(ctx)
-        if (sr == null) {
-            binding.tvMicNotice.text = "Speech recognition unavailable — type your response below."
-            binding.tvMicNotice.visibility = View.VISIBLE
-            return
-        }
-
-        sr.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) {
-                if (_binding != null && voiceState != VoiceState.RECORDING) {
-                    applyVoiceState(VoiceState.RECORDING)
+        if (speechSession == null) {
+            speechSession = EduSyncSpeechSession(object : EduSyncSpeechSession.Callbacks {
+                override fun onListeningStarted() {
+                    if (_binding != null && isAdded) applyVoiceState(VoiceState.RECORDING)
                 }
-            }
 
-            override fun onBeginningOfSpeech() = Unit
-
-            override fun onRmsChanged(rmsdB: Float) {
-                if (_binding != null && voiceState == VoiceState.RECORDING) {
-                    binding.practiceWaveform.setLiveAmplitude(rmsdB)
+                override fun onTranscribing() {
+                    if (_binding != null && isAdded && voiceState == VoiceState.RECORDING) {
+                        applyVoiceState(VoiceState.TRANSCRIBING)
+                    }
                 }
-            }
 
-            override fun onBufferReceived(buffer: ByteArray?) = Unit
-
-            override fun onEndOfSpeech() {
-                if (_binding != null && voiceState == VoiceState.RECORDING) {
-                    applyVoiceState(VoiceState.TRANSCRIBING)
-                    startTranscribeTimeout()
+                override fun onRmsChanged(rmsDb: Float) {
+                    if (_binding != null && voiceState == VoiceState.RECORDING) {
+                        binding.practiceWaveform.setLiveAmplitude(rmsDb)
+                    }
                 }
-            }
 
-            override fun onError(error: Int) {
-                cancelTranscribeTimeout()
-                val safeCtx = context ?: return
-                if (_binding == null || !isAdded) return
-                val outcome = SpeechErrorHelper.handleError(safeCtx, error, lastPartialText)
-                if (outcome.preservedText.isNotEmpty()) {
-                    hasTranscriptFromMic = true
-                    binding.etSpokenResponse.setText(outcome.preservedText)
-                    binding.etSpokenResponse.setSelection(outcome.preservedText.length)
+                override fun onPartialResult(text: String) {
+                    if (_binding != null && isAdded) {
+                        hasTranscriptFromMic = true
+                        binding.etSpokenResponse.setText(text)
+                    }
                 }
-                binding.tvMicNotice.text = outcome.message
-                binding.tvMicNotice.visibility = View.VISIBLE
-                applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
-            }
 
-            override fun onResults(results: Bundle?) {
-                cancelTranscribeTimeout()
-                if (_binding == null || !isAdded) return
-                val best = results
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
-                    ?.trim()
-                    .orEmpty()
-                    .ifBlank { lastPartialText.trim() }
-                lastPartialText = ""
-                if (best.isNotEmpty()) {
+                override fun onFinalResult(text: String) {
+                    if (_binding == null || !isAdded) return
                     hasTranscriptFromMic = true
                     binding.tvMicNotice.visibility = View.GONE
-                    binding.etSpokenResponse.setText(best)
-                    binding.etSpokenResponse.setSelection(best.length)
+                    binding.etSpokenResponse.setText(text)
                     applyVoiceState(VoiceState.RECORDED)
-                } else {
-                    binding.tvMicNotice.text = "No words recognized — tap Speak Now to retry or type below."
+                }
+
+                override fun onError(message: String, isPermissionError: Boolean) {
+                    if (_binding == null || !isAdded) return
+                    binding.tvMicNotice.text = message
                     binding.tvMicNotice.visibility = View.VISIBLE
-                    applyVoiceState(VoiceState.IDLE)
+                    if (isPermissionError) {
+                        binding.tvMicNotice.setOnClickListener {
+                            context?.let { c -> SpeechErrorHelper.openAppPermissionSettings(c) }
+                        }
+                    } else {
+                        binding.tvMicNotice.setOnClickListener(null)
+                    }
+                    applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
                 }
-            }
 
-            override fun onPartialResults(partialResults: Bundle?) {
-                if (_binding == null || !isAdded) return
-                val partial = partialResults
-                    ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
-                    ?.firstOrNull()
-                    ?.trim()
-                    .orEmpty()
-                if (partial.isNotEmpty()) {
-                    lastPartialText = partial
-                    binding.etSpokenResponse.setText(partial)
-                    binding.etSpokenResponse.setSelection(partial.length)
+                override fun onFallbackToSystemPrompt() {
+                    launchSystemSpeechFallback()
                 }
-            }
+            })
+        }
+        val langTag = if (VoicePreferences.getLanguageSetting(ctx) == VoicePreferences.LANG_TAMIL) {
+            VoicePreferences.LANG_TAMIL
+        } else {
+            "en-IN"
+        }
+        speechSession?.start(
+            context = ctx,
+            languageOverride = langTag,
+            prompt = "Read the phrase aloud clearly",
+            settleDelayMs = if (wasModelPlaying) 280L else 180L
+        )
+    }
 
-            override fun onEvent(eventType: Int, params: Bundle?) = Unit
-        })
-
-        recognizer = sr
-        val intent = SpeechErrorHelper.buildRecognizeIntent(ctx)
+    private fun launchSystemSpeechFallback() {
+        val ctx = context ?: return
+        val langTag = if (VoicePreferences.getLanguageSetting(ctx) == VoicePreferences.LANG_TAMIL) {
+            VoicePreferences.LANG_TAMIL
+        } else {
+            "en-IN"
+        }
+        val intent = SpeechErrorHelper.buildRecognizeIntent(
+            context = ctx,
+            prompt = "Read the phrase aloud clearly",
+            languageOverride = langTag
+        )
         try {
-            applyVoiceState(VoiceState.RECORDING)
-            sr.startListening(intent)
+            speechFallbackLauncher.launch(intent)
         } catch (_: Exception) {
-            releaseRecognizer()
-            applyVoiceState(VoiceState.IDLE)
-            binding.tvMicNotice.text = "Mic unavailable — type your response below."
+            applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
+            binding.tvMicNotice.text = "Mic unavailable — please try again."
             binding.tvMicNotice.visibility = View.VISIBLE
         }
     }
 
     private fun stopSpeechRecording() {
-        applyVoiceState(VoiceState.TRANSCRIBING)
-        startTranscribeTimeout()
-        try {
-            recognizer?.stopListening()
-        } catch (_: Exception) {
-            cancelTranscribeTimeout()
+        val session = speechSession
+        if (session == null) {
             applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
+            return
         }
-    }
-
-    private fun startTranscribeTimeout() {
-        cancelTranscribeTimeout()
-        transcribeTimeoutJob = viewLifecycleOwner.lifecycleScope.launch {
-            delay(4000L)
-            if (_binding != null && isAdded && voiceState == VoiceState.TRANSCRIBING) {
-                val kept = lastPartialText.trim()
-                if (kept.isNotEmpty()) {
-                    hasTranscriptFromMic = true
-                    binding.etSpokenResponse.setText(kept)
-                    binding.etSpokenResponse.setSelection(kept.length)
-                }
-                releaseRecognizer()
-                applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
-            }
-        }
-    }
-
-    private fun cancelTranscribeTimeout() {
-        transcribeTimeoutJob?.cancel()
-        transcribeTimeoutJob = null
+        session.stop()
     }
 
     private fun releaseRecognizer() {
-        cancelTranscribeTimeout()
-        try {
-            recognizer?.cancel()
-            recognizer?.destroy()
-        } catch (_: Exception) {
-            // Safe cleanup
-        }
-        recognizer = null
+        speechSession?.cancel()
     }
 
     private fun startTimer() {
@@ -518,7 +515,6 @@ class SpeakingPracticeFragment : Fragment() {
     private fun updateCheckButtonState(raw: String) {
         val ready = raw.trim().isNotEmpty()
         binding.btnCheckPronunciation.alpha = if (ready) 1f else 0.45f
-        binding.tvCheckCue.visibility = if (ready) View.GONE else View.VISIBLE
     }
 
     private fun runEvaluation(spokenText: String) {
