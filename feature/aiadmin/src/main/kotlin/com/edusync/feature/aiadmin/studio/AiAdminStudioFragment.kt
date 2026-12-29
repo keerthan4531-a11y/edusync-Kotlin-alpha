@@ -197,16 +197,17 @@ class AiAdminStudioFragment : Fragment() {
         }
 
         binding.btnMic.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
             Haptics.nav(it, dragging = false)
             setAttachmentTrayVisible(false)
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak Admin Studio command...")
-            }
+            val intent = com.edusync.core.designsystem.voice.SpeechErrorHelper.buildRecognizeIntent(
+                ctx,
+                "Speak Admin Studio command..."
+            )
             try {
                 speechLauncher.launch(intent)
             } catch (_: Exception) {
-                GlassToast.show(requireContext(), "Live mic unavailable — pick an audio clip")
+                GlassToast.show(ctx, "Live mic unavailable — pick an audio clip")
                 pickAudioLauncher.launch(arrayOf("audio/*"))
             }
         }

@@ -284,8 +284,19 @@ class ListeningAudioPlayer(context: Context) {
                     }
 
                     if (!paused && !stopRequested.get() && offset >= end) {
-                        completed = true
-                        currentByteOffset = info.dataOffset
+                        val frameBytes = (info.channels * 2).coerceAtLeast(2)
+                        val totalFrames = (offset - info.dataOffset) / frameBytes
+                        val deadline = System.currentTimeMillis() + 600L
+                        while (!paused && !stopRequested.get() && System.currentTimeMillis() < deadline) {
+                            currentCoroutineContext().ensureActive()
+                            val head = runCatching { track.playbackHeadPosition }.getOrDefault(totalFrames)
+                            if (head >= totalFrames) break
+                            delay(25L)
+                        }
+                        if (!paused && !stopRequested.get()) {
+                            completed = true
+                            currentByteOffset = info.dataOffset
+                        }
                     }
                 }
             } catch (_: CancellationException) {
@@ -352,6 +363,15 @@ class ListeningAudioPlayer(context: Context) {
 
             @Deprecated("Deprecated in Java")
             override fun onError(id: String?) {
+                if (id != utteranceId) return
+                scope.launch {
+                    if (activeRequestId.get() != reqId) return@launch
+                    timerJob.cancel()
+                    listener?.onPlaybackStateChanged(isPlaying = false, isPaused = false, completed = false)
+                }
+            }
+
+            override fun onError(id: String?, errorCode: Int) {
                 if (id != utteranceId) return
                 scope.launch {
                     if (activeRequestId.get() != reqId) return@launch

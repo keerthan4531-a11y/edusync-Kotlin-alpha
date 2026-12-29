@@ -568,10 +568,7 @@ class MainActivity : AppCompatActivity() {
             openNotifications()
         }
 
-        // Detached iOS 26 Circular INIXA AI Orb with live touch-reactive specular gloss + spring gel-press
-        LiquidGlassShaderKit.attachGelPressAndSpecular(binding.aiOrbContainer) { x, y, strength ->
-            binding.aiOrbContainer.setTouchSpecular(x, y, strength)
-        }
+        // Detached iOS 26 Circular INIXA AI Orb: specular gloss + tap/drag/long-press in one listener
         com.edusync.core.designsystem.voice.FloatingOrbTouchHelper.attach(
             orb = binding.aiOrbContainer,
             onTap = {
@@ -582,6 +579,9 @@ class MainActivity : AppCompatActivity() {
             onLongPress = {
                 Haptics.confirm(binding.aiOrbContainer)
                 AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
+            },
+            onTouchSpecular = { x, y, strength ->
+                binding.aiOrbContainer.setTouchSpecular(x, y, strength)
             }
         )
 

@@ -29,9 +29,16 @@ class MockInterviewFragment : Fragment() {
     private val micLauncher = registerForActivityResult(
         ActivityResultContracts.StartActivityForResult()
     ) { result ->
-        if (result.resultCode == Activity.RESULT_OK && _binding != null) {
-            val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
-            if (spoken.isNotEmpty()) binding.etInterviewAnswer.setText(spoken)
+        _binding?.let { b ->
+            b.interviewWaveform.setActive(false)
+            PageMotionBlueprint.stopPulse(b.btnInterviewMic)
+            if (result.resultCode == Activity.RESULT_OK) {
+                val spoken = result.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull().orEmpty()
+                if (spoken.isNotEmpty()) {
+                    b.etInterviewAnswer.setText(spoken)
+                    b.etInterviewAnswer.setSelection(spoken.length)
+                }
+            }
         }
     }
 
@@ -61,25 +68,19 @@ class MockInterviewFragment : Fragment() {
         }
 
         binding.btnInterviewMic.setOnClickListener {
+            val ctx = context ?: return@setOnClickListener
             binding.interviewWaveform.setActive(true)
             PageMotionBlueprint.startMicPulseRing(binding.btnInterviewMic)
-            viewLifecycleOwner.lifecycleScope.launch {
-                kotlinx.coroutines.delay(4000L)
-                _binding?.let { b ->
-                    b.interviewWaveform.setActive(false)
-                    PageMotionBlueprint.stopPulse(b.btnInterviewMic)
-                }
-            }
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, "en-US")
-            }
+            val intent = com.edusync.core.designsystem.voice.SpeechErrorHelper.buildRecognizeIntent(
+                ctx,
+                "Speak your interview answer..."
+            )
             try {
                 micLauncher.launch(intent)
             } catch (_: Exception) {
                 binding.interviewWaveform.setActive(false)
                 PageMotionBlueprint.stopPulse(binding.btnInterviewMic)
-                GlassToast.show(requireContext(), "Voice unavailable — type your answer")
+                GlassToast.show(ctx, "Voice unavailable — type your answer")
             }
         }
 

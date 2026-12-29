@@ -15,6 +15,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.UUID
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * Unified voice output controller used by AI Assistant and Settings "Test Voice".
@@ -28,11 +29,15 @@ object EduSyncVoiceController {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
     private val openAiEngine = OpenAiFmTtsEngine()
     private var activeSpeakJob: Job? = null
+    private val speakGeneration = AtomicInteger(0)
 
     @Volatile
     private var systemTts: TextToSpeech? = null
     @Volatile
     private var systemTtsReady = false
+    @Volatile
+    private var pendingUtteranceId: String? = null
+    @Volatile
     private var pendingFallbackCompletion: (() -> Unit)? = null
 
     private val _isSpeaking = MutableStateFlow(false)
@@ -57,6 +62,7 @@ object EduSyncVoiceController {
 
         // Always interrupt previous playback first
         stop()
+        val myGen = speakGeneration.incrementAndGet()
 
         val voice = OpenAiFmTtsEngine.resolveVoice(
             voiceOverride ?: VoicePreferences.getSelectedVoice(appContext)
@@ -66,8 +72,10 @@ object EduSyncVoiceController {
 
         _isSpeaking.value = true
         val reportStatus: (String) -> Unit = { s ->
-            _statusText.value = s
-            onStatusChanged?.invoke(s)
+            if (speakGeneration.get() == myGen) {
+                _statusText.value = s
+                onStatusChanged?.invoke(s)
+            }
         }
 
         activeSpeakJob = scope.launch {
@@ -82,6 +90,7 @@ object EduSyncVoiceController {
                             scope.launch { reportStatus(s) }
                         }
                     )
+                    if (speakGeneration.get() != myGen) return@launch
                     if (result.isSuccess) {
                         _isSpeaking.value = false
                         reportStatus("Ready")
@@ -96,8 +105,10 @@ object EduSyncVoiceController {
                     context = appContext,
                     text = sanitized,
                     languageSetting = lang,
+                    myGen = myGen,
                     onFinished = {
                         scope.launch {
+                            if (speakGeneration.get() != myGen) return@launch
                             _isSpeaking.value = false
                             reportStatus("Ready")
                             onFinished?.invoke()
@@ -107,17 +118,21 @@ object EduSyncVoiceController {
             } catch (_: CancellationException) {
                 // Interrupted cleanly
             } catch (_: Throwable) {
-                _isSpeaking.value = false
-                reportStatus("Ready")
-                onFinished?.invoke()
+                if (speakGeneration.get() == myGen) {
+                    _isSpeaking.value = false
+                    reportStatus("Ready")
+                    onFinished?.invoke()
+                }
             }
         }
     }
 
     fun stop() {
+        speakGeneration.incrementAndGet()
         activeSpeakJob?.cancel()
         activeSpeakJob = null
         openAiEngine.stop()
+        pendingUtteranceId = null
         pendingFallbackCompletion = null
         try {
             systemTts?.stop()
@@ -128,29 +143,42 @@ object EduSyncVoiceController {
         _statusText.value = "Idle"
     }
 
+    private fun finishFallbackUtterance(utteranceId: String?) {
+        val expected = pendingUtteranceId ?: return
+        if (utteranceId != null && utteranceId != expected) return
+        pendingUtteranceId = null
+        val cb = pendingFallbackCompletion
+        pendingFallbackCompletion = null
+        cb?.invoke()
+    }
+
     private fun speakWithSystemTts(
         context: Context,
         text: String,
         languageSetting: String,
+        myGen: Int,
         onFinished: () -> Unit
     ) {
         val invokeSpeak: (TextToSpeech) -> Unit = { tts ->
-            try {
-                val targetLocale = when {
-                    OpenAiFmTtsEngine.containsTamilScript(text) ||
-                        languageSetting.equals("ta-IN", ignoreCase = true) -> Locale("ta", "IN")
-                    else -> Locale("en", "IN")
+            if (speakGeneration.get() == myGen) {
+                try {
+                    val targetLocale = when {
+                        OpenAiFmTtsEngine.containsTamilScript(text) ||
+                            languageSetting.equals("ta-IN", ignoreCase = true) -> Locale("ta", "IN")
+                        else -> Locale("en", "IN")
+                    }
+                    val res = tts.setLanguage(targetLocale)
+                    if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
+                        tts.setLanguage(Locale.US)
+                    }
+                    val utteranceId = UUID.randomUUID().toString()
+                    pendingUtteranceId = utteranceId
+                    pendingFallbackCompletion = onFinished
+                    val params = Bundle()
+                    tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
+                } catch (_: Throwable) {
+                    onFinished()
                 }
-                val res = tts.setLanguage(targetLocale)
-                if (res == TextToSpeech.LANG_MISSING_DATA || res == TextToSpeech.LANG_NOT_SUPPORTED) {
-                    tts.setLanguage(Locale.US)
-                }
-                pendingFallbackCompletion = onFinished
-                val utteranceId = UUID.randomUUID().toString()
-                val params = Bundle()
-                tts.speak(text, TextToSpeech.QUEUE_FLUSH, params, utteranceId)
-            } catch (_: Throwable) {
-                onFinished()
             }
         }
 
@@ -169,22 +197,26 @@ object EduSyncVoiceController {
                     }
 
                     override fun onDone(utteranceId: String?) {
-                        val cb = pendingFallbackCompletion
-                        pendingFallbackCompletion = null
-                        cb?.invoke()
+                        finishFallbackUtterance(utteranceId)
                     }
 
                     @Deprecated("Deprecated in Java")
                     override fun onError(utteranceId: String?) {
-                        val cb = pendingFallbackCompletion
-                        pendingFallbackCompletion = null
-                        cb?.invoke()
+                        finishFallbackUtterance(utteranceId)
+                    }
+
+                    override fun onError(utteranceId: String?, errorCode: Int) {
+                        finishFallbackUtterance(utteranceId)
                     }
                 })
-                systemTts?.let(invokeSpeak)
+                if (speakGeneration.get() == myGen) {
+                    systemTts?.let(invokeSpeak)
+                }
             } else {
                 systemTtsReady = false
-                onFinished()
+                if (speakGeneration.get() == myGen) {
+                    onFinished()
+                }
             }
         }
     }

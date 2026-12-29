@@ -19,7 +19,8 @@ object FloatingOrbTouchHelper {
     fun attach(
         orb: View,
         onTap: () -> Unit,
-        onLongPress: () -> Unit
+        onLongPress: () -> Unit,
+        onTouchSpecular: ((x: Float, y: Float, strength: Float) -> Unit)? = null
     ) {
         val touchSlop = ViewConfiguration.get(orb.context).scaledTouchSlop
         val longPressTimeout = ViewConfiguration.getLongPressTimeout().toLong()
@@ -41,6 +42,8 @@ object FloatingOrbTouchHelper {
         }
 
         orb.setOnTouchListener { v, event ->
+            val nx = if (v.width > 0) (event.x / v.width).coerceIn(0f, 1f) else 0.5f
+            val ny = if (v.height > 0) (event.y / v.height).coerceIn(0f, 1f) else 0.5f
             when (event.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
                     downRawX = event.rawX
@@ -49,6 +52,7 @@ object FloatingOrbTouchHelper {
                     startTransY = v.translationY
                     isDragging = false
                     longPressFired = false
+                    onTouchSpecular?.invoke(nx, ny, 1f)
                     handler.postDelayed(longPressRunnable, longPressTimeout)
                     true
                 }
@@ -56,6 +60,7 @@ object FloatingOrbTouchHelper {
                 MotionEvent.ACTION_MOVE -> {
                     val dx = event.rawX - downRawX
                     val dy = event.rawY - downRawY
+                    onTouchSpecular?.invoke(nx, ny, 1f)
                     if (!isDragging && (abs(dx) > touchSlop || abs(dy) > touchSlop)) {
                         isDragging = true
                         handler.removeCallbacks(longPressRunnable)
@@ -80,6 +85,7 @@ object FloatingOrbTouchHelper {
 
                 MotionEvent.ACTION_UP -> {
                     handler.removeCallbacks(longPressRunnable)
+                    onTouchSpecular?.invoke(nx, ny, 0f)
                     if (!isDragging && !longPressFired) {
                         v.performClick()
                         onTap()
@@ -89,6 +95,7 @@ object FloatingOrbTouchHelper {
 
                 MotionEvent.ACTION_CANCEL -> {
                     handler.removeCallbacks(longPressRunnable)
+                    onTouchSpecular?.invoke(nx, ny, 0f)
                     true
                 }
 

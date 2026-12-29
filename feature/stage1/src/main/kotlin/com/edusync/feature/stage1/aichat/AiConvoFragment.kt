@@ -45,6 +45,7 @@ import com.edusync.core.designsystem.AudioWaveformView
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.designsystem.voice.SpeechErrorHelper
 import com.edusync.core.model.AiFeature
 import com.edusync.core.model.AiRequest
 import com.edusync.core.model.Stage1ChatMessage
@@ -77,6 +78,8 @@ class AiConvoFragment : Fragment() {
     private var micPulseAnim: ObjectAnimator? = null
     private var confirmDialog: Dialog? = null
     private var userScrolledUp = false
+    private var baseInputText = ""
+    private var lastPartialText = ""
 
     private val adapter = ChatMessageAdapter(
         onListenClick = { msg -> toggleSpeakMessage(msg) },
@@ -402,15 +405,18 @@ class AiConvoFragment : Fragment() {
 
     private fun startVoiceInput() {
         val ctx = context ?: return
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+        releaseRecognizer()
+        speech?.stop()
+        baseInputText = binding.etChatMessage.text?.toString()?.trim().orEmpty()
+        lastPartialText = ""
+
+        val sr = SpeechErrorHelper.createSafeSpeechRecognizer(ctx)
+        if (sr == null) {
             binding.tvChatMicNotice.text = "Voice input unavailable — please type below."
             binding.tvChatMicNotice.visibility = View.VISIBLE
             return
         }
-        releaseRecognizer()
-        speech?.stop()
 
-        val sr = SpeechRecognizer.createSpeechRecognizer(ctx)
         sr.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) = Unit
             override fun onBeginningOfSpeech() = Unit
@@ -421,28 +427,35 @@ class AiConvoFragment : Fragment() {
             }
             override fun onBufferReceived(buffer: ByteArray?) = Unit
             override fun onEndOfSpeech() {
-                if (_binding != null && isListening) applyListeningUi(false)
+                if (_binding != null && isListening) {
+                    binding.chatMicWaveform.setWaveMode(AudioWaveformView.WaveMode.LOADING)
+                }
             }
             override fun onError(error: Int) {
+                val safeCtx = context ?: return
                 if (_binding == null || !isAdded) return
                 applyListeningUi(false)
-                val msg = when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH,
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Didn't catch clear speech — tap mic again or type."
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission required — you can type below."
-                    else -> "Voice input error — please try again or type below."
+                val outcome = SpeechErrorHelper.handleError(safeCtx, error, lastPartialText)
+                if (outcome.preservedText.isNotEmpty()) {
+                    val combined = if (baseInputText.isEmpty()) outcome.preservedText else "$baseInputText ${outcome.preservedText}"
+                    binding.etChatMessage.setText(combined)
+                    binding.etChatMessage.setSelection(combined.length)
                 }
-                binding.tvChatMicNotice.text = msg
+                binding.tvChatMicNotice.text = outcome.message
                 binding.tvChatMicNotice.visibility = View.VISIBLE
             }
             override fun onResults(results: Bundle?) {
                 if (_binding == null || !isAdded) return
                 applyListeningUi(false)
-                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
+                val text = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                    ?.firstOrNull()
+                    ?.trim()
+                    .orEmpty()
+                    .ifBlank { lastPartialText.trim() }
+                lastPartialText = ""
                 if (text.isNotEmpty()) {
                     binding.tvChatMicNotice.visibility = View.GONE
-                    val existing = binding.etChatMessage.text?.toString()?.trim().orEmpty()
-                    val combined = if (existing.isEmpty()) text else "$existing $text"
+                    val combined = if (baseInputText.isEmpty()) text else "$baseInputText $text"
                     binding.etChatMessage.setText(combined)
                     binding.etChatMessage.setSelection(combined.length)
                 }
@@ -451,20 +464,17 @@ class AiConvoFragment : Fragment() {
                 if (_binding == null || !isAdded) return
                 val partial = partialResults?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull()?.trim().orEmpty()
                 if (partial.isNotEmpty()) {
-                    binding.etChatMessage.setText(partial)
-                    binding.etChatMessage.setSelection(partial.length)
+                    lastPartialText = partial
+                    val combined = if (baseInputText.isEmpty()) partial else "$baseInputText $partial"
+                    binding.etChatMessage.setText(combined)
+                    binding.etChatMessage.setSelection(combined.length)
                 }
             }
             override fun onEvent(eventType: Int, params: Bundle?) = Unit
         })
 
         recognizer = sr
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.US.toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
+        val intent = SpeechErrorHelper.buildRecognizeIntent(ctx)
         try {
             applyListeningUi(true)
             sr.startListening(intent)

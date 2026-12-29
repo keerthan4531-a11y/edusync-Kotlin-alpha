@@ -40,6 +40,7 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.glass.Haptics
+import com.edusync.core.designsystem.voice.SpeechErrorHelper
 import com.edusync.core.model.Stage1Difficulty
 import com.edusync.feature.stage1.common.Stage1AiHarness
 import com.edusync.feature.stage1.common.Stage1SpeechHelper
@@ -78,10 +79,12 @@ class SpeakingPracticeFragment : Fragment() {
     private var voiceState: VoiceState = VoiceState.IDLE
     private var recordingDotAnim: ObjectAnimator? = null
     private var timerJob: Job? = null
+    private var transcribeTimeoutJob: Job? = null
     private var evalJob: Job? = null
     private var recordedSeconds = 0
     private var isEvaluating = false
     private var hasTranscriptFromMic = false
+    private var lastPartialText = ""
 
     private var mode: String = SpeakingFragment.MODE_SPEAK_IT
     private var difficulty: Stage1Difficulty = Stage1Difficulty.MEDIUM
@@ -330,16 +333,17 @@ class SpeakingPracticeFragment : Fragment() {
 
     private fun startSpeechRecording() {
         val ctx = context ?: return
-        if (!SpeechRecognizer.isRecognitionAvailable(ctx)) {
+        releaseRecognizer()
+        speech?.stop()
+        lastPartialText = ""
+
+        val sr = SpeechErrorHelper.createSafeSpeechRecognizer(ctx)
+        if (sr == null) {
             binding.tvMicNotice.text = "Speech recognition unavailable — type your response below."
             binding.tvMicNotice.visibility = View.VISIBLE
             return
         }
 
-        releaseRecognizer()
-        speech?.stop()
-
-        val sr = SpeechRecognizer.createSpeechRecognizer(ctx)
         sr.setRecognitionListener(object : RecognitionListener {
             override fun onReadyForSpeech(params: Bundle?) {
                 if (_binding != null && voiceState != VoiceState.RECORDING) {
@@ -360,32 +364,35 @@ class SpeakingPracticeFragment : Fragment() {
             override fun onEndOfSpeech() {
                 if (_binding != null && voiceState == VoiceState.RECORDING) {
                     applyVoiceState(VoiceState.TRANSCRIBING)
+                    startTranscribeTimeout()
                 }
             }
 
             override fun onError(error: Int) {
+                cancelTranscribeTimeout()
+                val safeCtx = context ?: return
                 if (_binding == null || !isAdded) return
-                val msg = when (error) {
-                    SpeechRecognizer.ERROR_NO_MATCH,
-                    SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "Didn't catch clear speech — tap Record Again or type below."
-                    SpeechRecognizer.ERROR_AUDIO -> "Audio recording issue — try again or type below."
-                    SpeechRecognizer.ERROR_NETWORK,
-                    SpeechRecognizer.ERROR_NETWORK_TIMEOUT -> "Voice network error — type your response below or retry."
-                    SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission needed — type your response below."
-                    else -> "Couldn't capture speech — tap Record Again or type below."
+                val outcome = SpeechErrorHelper.handleError(safeCtx, error, lastPartialText)
+                if (outcome.preservedText.isNotEmpty()) {
+                    hasTranscriptFromMic = true
+                    binding.etSpokenResponse.setText(outcome.preservedText)
+                    binding.etSpokenResponse.setSelection(outcome.preservedText.length)
                 }
-                binding.tvMicNotice.text = msg
+                binding.tvMicNotice.text = outcome.message
                 binding.tvMicNotice.visibility = View.VISIBLE
                 applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
             }
 
             override fun onResults(results: Bundle?) {
+                cancelTranscribeTimeout()
                 if (_binding == null || !isAdded) return
                 val best = results
                     ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                     ?.firstOrNull()
                     ?.trim()
                     .orEmpty()
+                    .ifBlank { lastPartialText.trim() }
+                lastPartialText = ""
                 if (best.isNotEmpty()) {
                     hasTranscriptFromMic = true
                     binding.tvMicNotice.visibility = View.GONE
@@ -407,6 +414,7 @@ class SpeakingPracticeFragment : Fragment() {
                     ?.trim()
                     .orEmpty()
                 if (partial.isNotEmpty()) {
+                    lastPartialText = partial
                     binding.etSpokenResponse.setText(partial)
                     binding.etSpokenResponse.setSelection(partial.length)
                 }
@@ -416,12 +424,7 @@ class SpeakingPracticeFragment : Fragment() {
         })
 
         recognizer = sr
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.US.toLanguageTag())
-            putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
-        }
+        val intent = SpeechErrorHelper.buildRecognizeIntent(ctx)
         try {
             applyVoiceState(VoiceState.RECORDING)
             sr.startListening(intent)
@@ -435,14 +438,39 @@ class SpeakingPracticeFragment : Fragment() {
 
     private fun stopSpeechRecording() {
         applyVoiceState(VoiceState.TRANSCRIBING)
+        startTranscribeTimeout()
         try {
             recognizer?.stopListening()
         } catch (_: Exception) {
+            cancelTranscribeTimeout()
             applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
         }
     }
 
+    private fun startTranscribeTimeout() {
+        cancelTranscribeTimeout()
+        transcribeTimeoutJob = viewLifecycleOwner.lifecycleScope.launch {
+            delay(4000L)
+            if (_binding != null && isAdded && voiceState == VoiceState.TRANSCRIBING) {
+                val kept = lastPartialText.trim()
+                if (kept.isNotEmpty()) {
+                    hasTranscriptFromMic = true
+                    binding.etSpokenResponse.setText(kept)
+                    binding.etSpokenResponse.setSelection(kept.length)
+                }
+                releaseRecognizer()
+                applyVoiceState(if (hasTranscriptFromMic) VoiceState.RECORDED else VoiceState.IDLE)
+            }
+        }
+    }
+
+    private fun cancelTranscribeTimeout() {
+        transcribeTimeoutJob?.cancel()
+        transcribeTimeoutJob = null
+    }
+
     private fun releaseRecognizer() {
+        cancelTranscribeTimeout()
         try {
             recognizer?.cancel()
             recognizer?.destroy()

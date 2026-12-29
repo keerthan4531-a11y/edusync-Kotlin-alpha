@@ -15,7 +15,7 @@ import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicReference
 
 /**
@@ -47,7 +47,7 @@ class OpenAiFmTtsEngine(
     )
 
     private val activeTrack = AtomicReference<AudioTrack?>(null)
-    private val stopRequested = AtomicBoolean(false)
+    private val playGeneration = AtomicInteger(0)
 
     suspend fun synthesizeToWav(
         text: String,
@@ -126,7 +126,7 @@ class OpenAiFmTtsEngine(
         languageSetting: String = "en-US",
         onStatusChanged: ((String) -> Unit)? = null
     ): Result<Unit> = withContext(Dispatchers.IO) {
-        stopRequested.set(false)
+        val myGen = playGeneration.incrementAndGet()
         val sanitized = sanitizeForSpeech(text)
         if (sanitized.isBlank()) {
             return@withContext Result.failure(IllegalArgumentException("No speakable text"))
@@ -192,15 +192,15 @@ class OpenAiFmTtsEngine(
         val wavInfo = parseWavHeader(bytes)
             ?: return@withContext Result.failure(IOException("Unable to parse WAV header"))
 
-        if (stopRequested.get()) {
+        if (playGeneration.get() != myGen) {
             return@withContext Result.success(Unit)
         }
 
         onStatusChanged?.invoke("Speaking...")
-        return@withContext playPcm16(bytes, wavInfo)
+        return@withContext playPcm16(bytes, wavInfo, myGen)
     }
 
-    private suspend fun playPcm16(wavBytes: ByteArray, wavInfo: WavInfo): Result<Unit> {
+    private suspend fun playPcm16(wavBytes: ByteArray, wavInfo: WavInfo, myGen: Int): Result<Unit> {
         val channelConfig = if (wavInfo.channels <= 1) {
             AudioFormat.CHANNEL_OUT_MONO
         } else {
@@ -216,7 +216,7 @@ class OpenAiFmTtsEngine(
             AudioTrack.Builder()
                 .setAudioAttributes(
                     AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_ACCESSIBILITY)
+                        .setUsage(AudioAttributes.USAGE_MEDIA)
                         .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
                         .build()
                 )
@@ -243,7 +243,7 @@ class OpenAiFmTtsEngine(
             val end = (wavInfo.dataOffset + wavInfo.dataLength).coerceAtMost(wavBytes.size)
             val chunkSize = minBuf.coerceAtLeast(2048)
 
-            while (offset < end && !stopRequested.get()) {
+            while (offset < end && playGeneration.get() == myGen) {
                 currentCoroutineContext().ensureActive()
                 val toWrite = (end - offset).coerceAtMost(chunkSize)
                 val written = audioTrack.write(wavBytes, offset, toWrite)
@@ -252,6 +252,19 @@ class OpenAiFmTtsEngine(
                 }
                 if (written == 0) break
                 offset += written
+            }
+
+            // Drain final buffered frames so the last 100-300ms aren't cut off on release()
+            if (playGeneration.get() == myGen && offset >= end) {
+                val frameBytes = (wavInfo.channels * 2).coerceAtLeast(2)
+                val totalFrames = (offset - wavInfo.dataOffset) / frameBytes
+                val deadline = System.currentTimeMillis() + 600L
+                while (playGeneration.get() == myGen && System.currentTimeMillis() < deadline) {
+                    currentCoroutineContext().ensureActive()
+                    val head = runCatching { audioTrack.playbackHeadPosition }.getOrDefault(totalFrames)
+                    if (head >= totalFrames) break
+                    kotlinx.coroutines.delay(25L)
+                }
             }
             Result.success(Unit)
         } catch (t: Throwable) {
@@ -263,10 +276,10 @@ class OpenAiFmTtsEngine(
     }
 
     /**
-     * Thread-safe immediate interruption: pauses, flushes, stops, and releases active AudioTrack.
+     * Thread-safe immediate interruption: bumps generation, pauses, flushes, stops, and releases active AudioTrack.
      */
     fun stop() {
-        stopRequested.set(true)
+        playGeneration.incrementAndGet()
         stopAndRelease(activeTrack.getAndSet(null))
     }
 
@@ -337,7 +350,14 @@ class OpenAiFmTtsEngine(
             return if (cleaned.length <= MAX_SPEECH_CHARS) {
                 cleaned
             } else {
-                cleaned.substring(0, MAX_SPEECH_CHARS).trimEnd()
+                val slice = cleaned.substring(0, MAX_SPEECH_CHARS)
+                val sentenceCut = slice.lastIndexOfAny(charArrayOf('.', '!', '?', '।'))
+                val wordCut = slice.lastIndexOf(' ')
+                when {
+                    sentenceCut >= MAX_SPEECH_CHARS / 2 -> slice.substring(0, sentenceCut + 1).trimEnd()
+                    wordCut > 0 -> slice.substring(0, wordCut).trimEnd()
+                    else -> slice.trimEnd()
+                }
             }
         }
 
