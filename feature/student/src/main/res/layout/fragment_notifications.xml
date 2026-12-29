@@ -119,6 +119,13 @@
                 android:paddingBottom="116dp"
                 android:scrollbars="none" />
 
+            <include
+                android:id="@+id/notifSkeletonOverlay"
+                layout="@layout/layout_skeleton_list_cards"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
             <!-- Centered viewport overlay accounting for floating bottom dock clearance -->
             <FrameLayout
                 android:layout_width="match_parent"

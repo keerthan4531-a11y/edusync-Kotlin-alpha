@@ -24,6 +24,7 @@ import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
+import com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.MailFolder
@@ -526,9 +527,15 @@ class MailFragment : Fragment() {
 
     private fun syncHub(showToast: Boolean) {
         if (!isAdded || _binding == null) return
+        val showSkeleton = !showAlertsTab &&
+            MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery).isEmpty()
+        if (showSkeleton) {
+            SkeletonCrossfadeHelper.setLoading(binding.mailSkeletonOverlay.root, loading = true, contentView = binding.rvMails)
+        }
         viewLifecycleOwner.lifecycleScope.launch {
             val result = MailAndNotifRepository.syncFromBackend()
             if (_binding == null || !isAdded) return@launch
+            SkeletonCrossfadeHelper.setLoading(binding.mailSkeletonOverlay.root, loading = false, contentView = binding.rvMails)
             binding.ptrMail.finishRefreshing()
             updateHubTabCounts()
             refreshCurrentTab()

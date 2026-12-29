@@ -341,6 +341,13 @@
                 android:paddingBottom="116dp"
                 android:scrollbars="none" />
 
+            <include
+                android:id="@+id/mailSkeletonOverlay"
+                layout="@layout/layout_skeleton_list_cards"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:visibility="gone" />
+
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvHubAlerts"
                 android:layout_width="match_parent"

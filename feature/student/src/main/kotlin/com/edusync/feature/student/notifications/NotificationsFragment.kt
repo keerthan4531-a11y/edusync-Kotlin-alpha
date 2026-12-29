@@ -26,6 +26,7 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.UIengine.ElasticOverscrollHelper
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.NotificationItem
@@ -412,7 +413,12 @@ class NotificationsFragment : Fragment() {
             nextCursor = null
             binding.notifErrorCard.visibility = View.GONE
             if (!isInitialLoadDone || displayedItems.isEmpty()) {
-                binding.pbNotifLoading.visibility = View.VISIBLE
+                binding.pbNotifLoading.visibility = View.GONE
+                SkeletonCrossfadeHelper.setLoading(
+                    binding.notifSkeletonOverlay.root,
+                    loading = true,
+                    contentView = binding.rvNotifications
+                )
             }
         }
         viewLifecycleOwner.lifecycleScope.launch {
@@ -424,6 +430,11 @@ class NotificationsFragment : Fragment() {
             if (_binding == null || !isAdded) return@launch
             isInitialLoadDone = true
             binding.pbNotifLoading.visibility = View.GONE
+            SkeletonCrossfadeHelper.setLoading(
+                binding.notifSkeletonOverlay.root,
+                loading = false,
+                contentView = binding.rvNotifications
+            )
             binding.ptrNotifications.finishRefreshing()
 
             result.onSuccess { page ->
