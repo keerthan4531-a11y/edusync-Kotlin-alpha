@@ -245,7 +245,7 @@
                             android:background="@drawable/bg_reading_surface"
                             android:lineSpacingExtra="6dp"
                             android:padding="18dp"
-                            android:textColor="#E2E8F0"
+                            android:textColor="@color/mobile_color_on_surface"
                             android:textSize="16.5sp" />
 
                         <!-- Banned words hint (Write Out mode) -->

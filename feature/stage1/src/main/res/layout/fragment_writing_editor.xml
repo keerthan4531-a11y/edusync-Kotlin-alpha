@@ -82,7 +82,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:lineSpacingExtra="5dp"
-                android:textColor="#E2E8F0"
+                android:textColor="@color/mobile_color_on_surface"
                 android:textSize="14sp" />
 
             <TextView
@@ -143,7 +143,7 @@
                     android:lineSpacingExtra="6dp"
                     android:minHeight="220dp"
                     android:padding="18dp"
-                    android:textColor="#E2E8F0"
+                    android:textColor="@color/mobile_color_on_surface"
                     android:textColorHint="@color/mobile_color_on_surface_secondary"
                     android:textSize="15.5sp" />
 
@@ -194,7 +194,7 @@
                         android:layout_height="wrap_content"
                         android:gravity="center"
                         android:text="Couldn't evaluate your writing. Your draft is safe—please retry."
-                        android:textColor="#F59E0B"
+                        android:textColor="@color/status_warning"
                         android:textSize="12.5sp" />
                 </LinearLayout>
 

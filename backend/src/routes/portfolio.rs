@@ -140,11 +140,14 @@ async fn delete_other_cert(
     auth: AuthUser,
     Path(id): Path<String>,
 ) -> Result<ApiResponse<serde_json::Value>, AppError> {
-    state
+    let result = state
         .db
         .collection::<mongodb::bson::Document>("other_certificates")
         .delete_one(doc! { "_id": id, "user_id": auth.user_id })
         .await?;
+    if result.deleted_count == 0 {
+        return Err(AppError::NotFound("Certificate not found".to_string()));
+    }
     Ok(ApiResponse::ok(serde_json::json!({ "deleted": true })))
 }
 
@@ -225,11 +228,14 @@ async fn delete_experience(
     auth: AuthUser,
     Path(id): Path<String>,
 ) -> Result<ApiResponse<serde_json::Value>, AppError> {
-    state
+    let result = state
         .db
         .collection::<mongodb::bson::Document>("student_experiences")
         .delete_one(doc! { "_id": id, "user_id": auth.user_id })
         .await?;
+    if result.deleted_count == 0 {
+        return Err(AppError::NotFound("Experience not found".to_string()));
+    }
     Ok(ApiResponse::ok(serde_json::json!({ "deleted": true })))
 }
 
@@ -305,10 +311,13 @@ async fn delete_project(
     auth: AuthUser,
     Path(id): Path<String>,
 ) -> Result<ApiResponse<serde_json::Value>, AppError> {
-    state
+    let result = state
         .db
         .collection::<mongodb::bson::Document>("student_projects")
         .delete_one(doc! { "_id": id, "user_id": auth.user_id })
         .await?;
+    if result.deleted_count == 0 {
+        return Err(AppError::NotFound("Project not found".to_string()));
+    }
     Ok(ApiResponse::ok(serde_json::json!({ "deleted": true })))
 }

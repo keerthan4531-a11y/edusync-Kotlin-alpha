@@ -154,7 +154,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Listening... tap stop when done"
-                android:textColor="#F87171"
+                android:textColor="@color/color_danger_action"
                 android:textSize="12sp"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -167,7 +167,7 @@
             android:layout_marginHorizontal="20dp"
             android:layout_marginBottom="6dp"
             android:gravity="center"
-            android:textColor="#F59E0B"
+            android:textColor="@color/status_warning"
             android:textSize="12sp"
             android:visibility="gone" />
 
@@ -201,8 +201,8 @@
                 android:paddingEnd="8dp"
                 android:scrollbars="vertical"
                 android:singleLine="false"
-                android:textColor="#FFFFFF"
-                android:textColorHint="#94A3B8"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
                 android:textSize="15sp" />
 
             <!-- Compact Circular Mic / Stop Button (42dp visual, comfortable touch target) -->

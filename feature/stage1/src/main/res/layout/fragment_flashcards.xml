@@ -219,7 +219,7 @@
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
                         android:lineSpacingExtra="4dp"
-                        android:textColor="#E2E8F0"
+                        android:textColor="@color/mobile_color_on_surface"
                         android:textSize="16sp"
                         android:textStyle="bold" />
 
@@ -246,7 +246,7 @@
                             android:layout_height="wrap_content"
                             android:layout_marginTop="4dp"
                             android:lineSpacingExtra="4dp"
-                            android:textColor="#E2E8F0"
+                            android:textColor="@color/mobile_color_on_surface"
                             android:textSize="15sp" />
                     </LinearLayout>
 
@@ -275,7 +275,7 @@
                             android:background="@drawable/bg_reading_surface"
                             android:lineSpacingExtra="4dp"
                             android:padding="12dp"
-                            android:textColor="#CBD5E1"
+                            android:textColor="@color/mobile_color_on_surface_secondary"
                             android:textSize="13.5sp"
                             android:textStyle="italic" />
                     </LinearLayout>
@@ -335,7 +335,7 @@
             android:foreground="@drawable/glass_press"
             android:gravity="center"
             android:text="←"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/mobile_color_on_surface"
             android:textSize="18sp"
             android:textStyle="bold" />
 
@@ -354,7 +354,7 @@
                 android:layout_width="18dp"
                 android:layout_height="18dp"
                 android:layout_gravity="center"
-                android:indeterminateTint="#FFFFFF"
+                android:indeterminateTint="@color/mobile_color_on_surface"
                 android:visibility="gone" />
 
             <ImageView
@@ -364,7 +364,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Pronounce word"
                 android:src="@drawable/ic_volume_up_rounded"
-                app:tint="#FFFFFF" />
+                app:tint="@color/mobile_color_on_surface" />
         </FrameLayout>
 
         <FrameLayout
@@ -384,7 +384,7 @@
                 android:layout_gravity="center"
                 android:contentDescription="Star word"
                 android:src="@drawable/ic_star_outline_rounded"
-                app:tint="#CBD5E1" />
+                app:tint="@color/mobile_color_on_surface_secondary" />
         </FrameLayout>
 
         <TextView
@@ -399,7 +399,7 @@
             android:foreground="@drawable/glass_press"
             android:gravity="center"
             android:text="Got It  ✓"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/mobile_color_on_surface"
             android:textSize="13.5sp"
             android:textStyle="bold" />
 
@@ -414,7 +414,7 @@
             android:foreground="@drawable/glass_press"
             android:gravity="center"
             android:text="→"
-            android:textColor="#FFFFFF"
+            android:textColor="@color/mobile_color_on_surface"
             android:textSize="18sp"
             android:textStyle="bold" />
     </LinearLayout>
