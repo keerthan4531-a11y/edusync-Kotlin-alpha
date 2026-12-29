@@ -238,6 +238,234 @@
             android:layout_marginBottom="10dp"
             android:fontFamily="@font/edusync_display"
             android:letterSpacing="0.08"
+            android:text="SPEECH INPUT (STT)"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="11sp"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Voice Input Language"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnLangTamil"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:text="தமிழ் (ta-IN)"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnLangEnglish"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_primary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:text="English (en-IN)"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnLangAuto"
+                    android:layout_width="0dp"
+                    android:layout_height="36dp"
+                    android:layout_weight="0.7"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:text="Auto"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="14dp"
+                android:alpha="0.16"
+                android:background="@color/mobile_color_on_surface_secondary" />
+
+            <LinearLayout
+                android:id="@+id/rowSelectSttEngine"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="4dp">
+
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="STT Engine"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="14.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvActiveSttProvider"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="2dp"
+                        android:text="Active: Free Cloud (Auto)"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="11.5sp" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="28dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:text="Select ›"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginVertical="14dp"
+                android:alpha="0.16"
+                android:background="@color/mobile_color_on_surface_secondary" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Optional Provider API Keys"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="2dp"
+                android:text="Stored locally on this device only. Never uploaded or hardcoded."
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="11sp" />
+
+            <EditText
+                android:id="@+id/etSarvamApiKey"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="Sarvam API Key (optional)"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/etGeminiApiKey"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="Gemini API Key (optional)"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="13sp" />
+
+            <EditText
+                android:id="@+id/etGroqApiKey"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_neu_inset"
+                android:hint="Groq API Key (optional)"
+                android:importantForAutofill="no"
+                android:inputType="textPassword"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnSaveSttKeys"
+                android:layout_width="match_parent"
+                android:layout_height="38dp"
+                android:layout_marginTop="10dp"
+                android:background="@drawable/bg_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:text="Save API Keys Locally"
+                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:textSize="12.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="22dp"
+            android:layout_marginBottom="10dp"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="0.08"
             android:text="PERFORMANCE &amp; STORAGE"
             android:textColor="@color/mobile_color_on_surface_secondary"
             android:textSize="11sp"

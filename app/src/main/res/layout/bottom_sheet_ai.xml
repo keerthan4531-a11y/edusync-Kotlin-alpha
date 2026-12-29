@@ -203,6 +203,48 @@
             android:textStyle="bold" />
     </LinearLayout>
 
+    <!-- Expandable Live Transcript Pill (WRAP_CONTENT capped at 160dp, auto-scrolls, never truncated) -->
+    <com.edusync.core.designsystem.UIengine.MaxHeightScrollView
+        android:id="@+id/svLiveTranscript"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_neu_inset"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/tvLiveTranscript"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_body"
+            android:lineSpacingExtra="3dp"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13.5sp" />
+    </com.edusync.core.designsystem.UIengine.MaxHeightScrollView>
+
+    <!-- Tap-to-dismiss Voice Error / Permission Bubble -->
+    <TextView
+        android:id="@+id/tvVoiceErrorBubble"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_glass_card"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/edusync_body"
+        android:foreground="@drawable/glass_press"
+        android:lineSpacingExtra="2dp"
+        android:paddingHorizontal="14dp"
+        android:paddingVertical="10dp"
+        android:textColor="@color/color_danger_action"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
     <!-- Quick Prompt Suggestion Chips -->
     <HorizontalScrollView
         android:id="@+id/hsQuickPrompts"
@@ -532,7 +574,7 @@
                 android:hint="Ask INIXA anything..."
                 android:imeOptions="actionSend"
                 android:inputType="textCapSentences|textMultiLine"
-                android:maxLines="4"
+                android:maxLines="6"
                 android:minHeight="40dp"
                 android:paddingHorizontal="8dp"
                 android:paddingVertical="6dp"

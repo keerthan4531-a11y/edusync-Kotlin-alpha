@@ -131,6 +131,50 @@ class AppSettingsFragment : Fragment() {
                 )
             }
         }
+        binding.btnLangTamil.setOnClickListener {
+            VoicePreferences.setLanguageSetting(requireContext(), VoicePreferences.LANG_TAMIL)
+            updateVoiceSummary()
+            GlassToast.show(requireContext(), "Language set to தமிழ் (ta-IN)")
+        }
+        binding.btnLangEnglish.setOnClickListener {
+            VoicePreferences.setLanguageSetting(requireContext(), VoicePreferences.LANG_ENGLISH)
+            updateVoiceSummary()
+            GlassToast.show(requireContext(), "Language set to English (en-IN)")
+        }
+        binding.btnLangAuto.setOnClickListener {
+            VoicePreferences.setLanguageSetting(requireContext(), VoicePreferences.LANG_AUTO)
+            updateVoiceSummary()
+            GlassToast.show(requireContext(), "Language set to Auto")
+        }
+        binding.rowSelectSttEngine.setOnClickListener {
+            val ctx = requireContext()
+            val engines = VoicePreferences.SUPPORTED_STT_ENGINES
+            val current = VoicePreferences.getSttEngine(ctx)
+            GlassOptionPickerBottomSheet.newInstance(
+                title = "Choose STT Engine",
+                subtitle = "Active: ${VoicePreferences.getActiveSttProviderLabel(ctx)}",
+                options = engines.map { (id, label) ->
+                    if (id == current) "$label (Selected)" else label
+                }
+            ).apply {
+                onOptionSelected = { idx, _ ->
+                    val chosen = engines.getOrNull(idx)
+                    if (chosen != null) {
+                        VoicePreferences.setSttEngine(ctx, chosen.first)
+                        updateVoiceSummary()
+                        GlassToast.show(ctx, "STT engine: ${chosen.second}")
+                    }
+                }
+            }.show(parentFragmentManager, "stt_engine_picker")
+        }
+        binding.btnSaveSttKeys.setOnClickListener {
+            val ctx = requireContext()
+            VoicePreferences.setSarvamApiKey(ctx, binding.etSarvamApiKey.text?.toString().orEmpty())
+            VoicePreferences.setGeminiApiKey(ctx, binding.etGeminiApiKey.text?.toString().orEmpty())
+            VoicePreferences.setGroqApiKey(ctx, binding.etGroqApiKey.text?.toString().orEmpty())
+            updateVoiceSummary()
+            GlassToast.show(ctx, "API keys saved locally")
+        }
         binding.rowClearAppCache.setOnClickListener {
             val ctx = requireContext()
             AppCacheCleaner.clearTemporaryCachesNow(ctx) { freedBytes ->
@@ -140,6 +184,13 @@ class AppSettingsFragment : Fragment() {
                     updateSummary()
                 }
             }
+        }
+
+        // Populate locally stored optional API keys into masked password fields
+        requireContext().let { ctx ->
+            binding.etSarvamApiKey.setText(VoicePreferences.getSarvamApiKey(ctx))
+            binding.etGeminiApiKey.setText(VoicePreferences.getGeminiApiKey(ctx))
+            binding.etGroqApiKey.setText(VoicePreferences.getGroqApiKey(ctx))
         }
 
         viewLifecycleOwner.lifecycleScope.launch {
@@ -174,19 +225,24 @@ class AppSettingsFragment : Fragment() {
         val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
 
         binding.tvSelectedVoiceSummary.text = "$voice • 13 natural voices"
-        binding.btnVoiceLanguage.text = "Lang: $lang"
+        binding.btnVoiceLanguage.text = "Lang: ${VoicePreferences.getLanguageDisplayLabel(lang)}"
+        binding.tvActiveSttProvider.text = "Active: ${VoicePreferences.getActiveSttProviderLabel(ctx)}"
+
+        fun styleTogglePill(view: android.widget.TextView, active: Boolean) {
+            view.setBackgroundResource(
+                if (active) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill
+            )
+            view.setTextColor(if (active) onInverse else onSurface)
+        }
+        styleTogglePill(binding.btnLangTamil, lang == VoicePreferences.LANG_TAMIL)
+        styleTogglePill(binding.btnLangEnglish, lang == VoicePreferences.LANG_ENGLISH)
+        styleTogglePill(binding.btnLangAuto, lang == VoicePreferences.LANG_AUTO)
 
         binding.tvOpenAiTtsState.text = if (openAiOn) "ON" else "OFF"
-        binding.tvOpenAiTtsState.setBackgroundResource(
-            if (openAiOn) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill
-        )
-        binding.tvOpenAiTtsState.setTextColor(if (openAiOn) onInverse else onSurface)
+        styleTogglePill(binding.tvOpenAiTtsState, openAiOn)
 
         binding.tvAutoSpeakState.text = if (autoSpeak) "ON" else "OFF"
-        binding.tvAutoSpeakState.setBackgroundResource(
-            if (autoSpeak) DesignR.drawable.bg_primary_pill else DesignR.drawable.bg_glass_pill
-        )
-        binding.tvAutoSpeakState.setTextColor(if (autoSpeak) onInverse else onSurface)
+        styleTogglePill(binding.tvAutoSpeakState, autoSpeak)
     }
 
     private fun updateSummary() {

@@ -572,10 +572,18 @@ class MainActivity : AppCompatActivity() {
         LiquidGlassShaderKit.attachGelPressAndSpecular(binding.aiOrbContainer) { x, y, strength ->
             binding.aiOrbContainer.setTouchSpecular(x, y, strength)
         }
-        binding.aiOrbContainer.setOnClickListener { orb ->
-            Haptics.nav(orb, dragging = false)
-            AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
-        }
+        com.edusync.core.designsystem.voice.FloatingOrbTouchHelper.attach(
+            orb = binding.aiOrbContainer,
+            onTap = {
+                Haptics.nav(binding.aiOrbContainer, dragging = false)
+                AiStubBottomSheet.newInstance(startInLiveVoice = true)
+                    .show(supportFragmentManager, "ai_stub_live")
+            },
+            onLongPress = {
+                Haptics.confirm(binding.aiOrbContainer)
+                AiStubBottomSheet().show(supportFragmentManager, "ai_stub")
+            }
+        )
 
         supportFragmentManager.setFragmentResultListener(
             "edusync_open_live_voice",

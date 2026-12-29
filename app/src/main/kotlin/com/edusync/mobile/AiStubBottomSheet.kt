@@ -45,7 +45,9 @@ import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.voice.EduSyncVoiceController
+import com.edusync.core.designsystem.voice.FloatingOrbTouchHelper
 import com.edusync.core.designsystem.voice.OpenAiFmTtsEngine
+import com.edusync.core.designsystem.voice.SpeechErrorHelper
 import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.mobile.agent.EduSyncAiAgent
 import com.edusync.core.model.AiFeature
@@ -85,6 +87,9 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
     private var isSending = false
     private var isLiveVoiceMode = false
     private var lastTurnWasVoice = false
+    private var lastPartialText = ""
+    private var liveRetryCount = 0
+    private var voiceErrorIsPermission = false
     private var activeReplyTextView: TextView? = null
     private var speechRecognizer: SpeechRecognizer? = null
     private var pulseAnimator: ObjectAnimator? = null
@@ -93,10 +98,13 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         ActivityResultContracts.RequestPermission()
     ) { granted ->
         if (granted && _binding != null) {
+            hideVoiceErrorBubble()
             startLiveVoiceLoop()
         } else if (_binding != null) {
-            GlassToast.show(requireContext(), "Using system mic fallback")
-            launchVoiceInput()
+            showVoiceErrorBubble(
+                "Microphone permission not granted — tap here to open app permissions.",
+                isPermissionError = true
+            )
         }
     }
 
@@ -213,6 +221,13 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                 }
             } else {
                 stopLiveVoiceMode()
+            }
+        }
+        binding.tvVoiceErrorBubble.setOnClickListener {
+            val openSettings = voiceErrorIsPermission
+            hideVoiceErrorBubble()
+            if (openSettings) {
+                context?.let { SpeechErrorHelper.openAppPermissionSettings(it) }
             }
         }
 
@@ -343,15 +358,12 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
     }
 
     private fun launchVoiceInput() {
-        val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_PROMPT, "Speak your question for INIXA...")
-        }
+        val ctx = context ?: return
+        val intent = SpeechErrorHelper.buildRecognizeIntent(ctx, "Speak your question for INIXA...")
         try {
             speechLauncher.launch(intent)
         } catch (_: Exception) {
             // Fallback to attaching a recorded audio file when offline speech recognizer is absent
-            val ctx = context ?: return
             GlassToast.show(ctx, "Live mic unavailable — pick an audio recording")
             pickAudioLauncher.launch(arrayOf("audio/*"))
         }
@@ -1002,17 +1014,23 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         if (_binding == null || !isAdded) return
         isLiveVoiceMode = true
         lastTurnWasVoice = true
+        lastPartialText = ""
+        liveRetryCount = 0
+        hideVoiceErrorBubble()
         binding.btnLiveVoiceMode.text = "End Live"
         binding.liveVoiceBar.visibility = View.VISIBLE
         binding.tvLiveVoiceState.text = "Listening..."
         binding.btnLiveVoicePicker.text = "${VoicePreferences.getSelectedVoice(requireContext())} ▾"
-        binding.tvLiveVoiceHint.text = "Voice: ${VoicePreferences.getSelectedVoice(requireContext())} • Tap Stop to interrupt"
+        binding.tvLiveVoiceHint.text = "STT: ${VoicePreferences.getActiveSttProviderLabel(requireContext())} • Voice: ${VoicePreferences.getSelectedVoice(requireContext())}"
+        binding.tvLiveTranscript.text = ""
+        binding.svLiveTranscript.visibility = View.GONE
         startOrbPulse()
         startListeningInLiveMode()
     }
 
     private fun stopLiveVoiceMode() {
         isLiveVoiceMode = false
+        liveRetryCount = 0
         stopOrbPulse()
         try {
             speechRecognizer?.cancel()
@@ -1025,8 +1043,32 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         if (_binding != null) {
             binding.btnLiveVoiceMode.text = "Live"
             binding.liveVoiceBar.visibility = View.GONE
+            binding.svLiveTranscript.visibility = View.GONE
             binding.tvAiSubtitle.text = "Live Multi-Tier Co-Pilot"
         }
+    }
+
+    private fun showVoiceErrorBubble(message: String, isPermissionError: Boolean = false) {
+        voiceErrorIsPermission = isPermissionError
+        val b = _binding ?: return
+        b.tvVoiceErrorBubble.text = message
+        b.tvVoiceErrorBubble.visibility = View.VISIBLE
+    }
+
+    private fun hideVoiceErrorBubble() {
+        voiceErrorIsPermission = false
+        _binding?.tvVoiceErrorBubble?.visibility = View.GONE
+    }
+
+    private fun updateLiveTranscript(text: String) {
+        val b = _binding ?: return
+        if (text.isBlank()) {
+            b.svLiveTranscript.visibility = View.GONE
+            return
+        }
+        b.tvLiveTranscript.text = text
+        b.svLiveTranscript.visibility = View.VISIBLE
+        b.svLiveTranscript.scrollToBottom()
     }
 
     private fun startListeningInLiveMode() {
@@ -1041,8 +1083,14 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
         binding.tvAiSubtitle.text = "Listening..."
 
         try {
+            speechRecognizer?.cancel()
             speechRecognizer?.destroy()
-            val sr = SpeechRecognizer.createSpeechRecognizer(ctx)
+            val sr = SpeechErrorHelper.createSafeSpeechRecognizer(ctx)
+            if (sr == null) {
+                stopLiveVoiceMode()
+                launchVoiceInput()
+                return
+            }
             speechRecognizer = sr
             sr.setRecognitionListener(object : RecognitionListener {
                 override fun onReadyForSpeech(params: Bundle?) {
@@ -1063,13 +1111,46 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                     }
                 }
                 override fun onError(error: Int) {
-                    if (_binding != null && isLiveVoiceMode && !isSending && !EduSyncVoiceController.isSpeaking.value) {
-                        binding.tvLiveVoiceState.text = "Tap Stop to exit • Listening..."
+                    val safeCtx = context ?: return
+                    if (_binding == null || !isAdded) return
+                    val outcome = SpeechErrorHelper.handleError(safeCtx, error, lastPartialText)
+
+                    // Preserve any valid partial speech already heard on NO_MATCH / TIMEOUT / NETWORK
+                    if (outcome.preservedText.isNotEmpty()) {
+                        updateLiveTranscript(outcome.preservedText)
+                        binding.etAiPrompt.setText(outcome.preservedText)
+                        binding.etAiPrompt.setSelection(outcome.preservedText.length)
+                        showVoiceErrorBubble(outcome.message, isPermissionError = false)
+                        stopLiveVoiceMode()
+                        return
+                    }
+
+                    if (outcome.fellBackToFreeCloud) {
+                        binding.tvLiveVoiceHint.text = "STT: ${VoicePreferences.getActiveSttProviderLabel(safeCtx)}"
+                        showVoiceErrorBubble(outcome.message, isPermissionError = false)
+                        stopLiveVoiceMode()
+                        return
+                    }
+
+                    if (outcome.isPermissionError) {
+                        showVoiceErrorBubble(outcome.message, isPermissionError = true)
+                        stopLiveVoiceMode()
+                        return
+                    }
+
+                    if (outcome.shouldRetryInLiveMode && isLiveVoiceMode && !isSending &&
+                        !EduSyncVoiceController.isSpeaking.value && liveRetryCount < 2
+                    ) {
+                        liveRetryCount += 1
+                        binding.tvLiveVoiceState.text = "Listening... (retry $liveRetryCount/2)"
                         binding.liveVoiceBar.postDelayed({
                             if (isLiveVoiceMode && !isSending && !EduSyncVoiceController.isSpeaking.value && _binding != null) {
                                 startListeningInLiveMode()
                             }
                         }, 600L)
+                    } else {
+                        showVoiceErrorBubble(outcome.message, isPermissionError = false)
+                        stopLiveVoiceMode()
                     }
                 }
                 override fun onResults(results: Bundle?) {
@@ -1077,24 +1158,41 @@ class AiStubBottomSheet : BottomSheetDialogFragment() {
                         ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
                         ?.firstOrNull()
                         ?.trim()
-                    if (!spoken.isNullOrEmpty() && _binding != null && isLiveVoiceMode) {
+                        .orEmpty()
+                        .ifBlank { lastPartialText.trim() }
+                    lastPartialText = ""
+                    liveRetryCount = 0
+                    if (spoken.isNotEmpty() && _binding != null && isLiveVoiceMode) {
+                        updateLiveTranscript(spoken)
                         lastTurnWasVoice = true
                         binding.etAiPrompt.setText(spoken)
+                        binding.etAiPrompt.setSelection(spoken.length)
                         if (!isSending) {
                             submitInput()
                         }
-                    } else if (isLiveVoiceMode && !isSending) {
-                        startListeningInLiveMode()
+                    } else if (isLiveVoiceMode && !isSending && liveRetryCount < 2) {
+                        liveRetryCount += 1
+                        binding.liveVoiceBar.postDelayed({
+                            if (isLiveVoiceMode && !isSending && _binding != null) {
+                                startListeningInLiveMode()
+                            }
+                        }, 450L)
                     }
                 }
-                override fun onPartialResults(partialResults: Bundle?) = Unit
+                override fun onPartialResults(partialResults: Bundle?) {
+                    val partial = partialResults
+                        ?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                        ?.firstOrNull()
+                        ?.trim()
+                        .orEmpty()
+                    if (partial.isNotEmpty() && _binding != null && isLiveVoiceMode) {
+                        lastPartialText = partial
+                        updateLiveTranscript(partial)
+                    }
+                }
                 override fun onEvent(eventType: Int, params: Bundle?) = Unit
             })
-            val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, VoicePreferences.getLanguageSetting(ctx))
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true)
-            }
+            val intent = SpeechErrorHelper.buildRecognizeIntent(ctx)
             sr.startListening(intent)
         } catch (_: Throwable) {
             stopLiveVoiceMode()
