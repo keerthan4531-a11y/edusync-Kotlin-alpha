@@ -56,6 +56,10 @@ pub struct CodeRunHistoryDoc {
     pub language: String,
     pub challenge_id: Option<String>,
     pub exit_code: i32,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub created_at: DateTime<Utc>,
 }
 
@@ -98,6 +102,10 @@ pub struct CodeQuestProgressDoc {
     pub xp_awarded_mission_ids: Vec<String>,
     pub best_code: std::collections::HashMap<String, String>,
     pub last_draft: std::collections::HashMap<String, String>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub updated_at: DateTime<Utc>,
 }
 
@@ -195,7 +203,15 @@ pub struct CodeBattleMatchDoc {
     pub is_bot: bool,
     pub status: String, // "ACTIVE" | "SETTLED"
     pub outcome: Option<String>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub started_at: DateTime<Utc>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub expires_at: DateTime<Utc>,
     pub duration_seconds: i64,
     pub xp_win: i64,
@@ -207,6 +223,10 @@ pub struct CodeBattleMatchDoc {
     pub user_tests_passed: i32,
     pub user_solve_time_secs: Option<i64>,
     pub xp_awarded: i64,
+    #[serde(
+        default,
+        deserialize_with = "crate::core::time::deserialize_flexible_opt_datetime"
+    )]
     pub settled_at: Option<DateTime<Utc>>,
 }
 
@@ -303,6 +323,10 @@ pub struct BugHunterProgressDoc {
     pub user_id: String,
     pub solved_bugs: Vec<String>,
     pub xp_awarded_bugs: Vec<String>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub updated_at: DateTime<Utc>,
 }
 
@@ -400,6 +424,10 @@ pub struct BossBattleProgressDoc {
     pub id: String,
     pub user_id: String,
     pub bosses: std::collections::HashMap<String, BossEntryProgress>,
+    #[serde(
+        default = "crate::core::time::now_utc",
+        deserialize_with = "crate::core::time::deserialize_flexible_datetime"
+    )]
     pub updated_at: DateTime<Utc>,
 }
 

@@ -363,7 +363,11 @@ object Stage2Repository {
                     stderr = msg,
                     expectedOutput = mission.expectedOutput,
                     errorType = "ConnectionError",
-                    feedback = "Couldn't reach the code runner right now. Check your connection and try again.",
+                    feedback = if (msg.isNotBlank()) {
+                        "Runner error: ${msg.take(220)}"
+                    } else {
+                        "Couldn't reach the code runner right now. Check your connection and try again."
+                    },
                     alreadyCompleted = mission.completed,
                     nextMissionId = nextMissionId,
                     unlockedLevel = questUnlockedLevel
@@ -831,7 +835,11 @@ object Stage2Repository {
                     passedCount = 0,
                     totalCount = match.problem.sampleTests.size,
                     errorType = "NetworkError",
-                    feedback = "Couldn't reach the battle runner. Your draft is safe — try again."
+                    feedback = if (msg.isNotBlank()) {
+                        "Battle runner error: ${msg.take(220)}"
+                    } else {
+                        "Couldn't reach the battle runner. Your draft is safe — try again."
+                    }
                 )
             }
         }
@@ -1247,7 +1255,11 @@ object Stage2Repository {
                     passedCount = 0,
                     totalCount = ticket.testCases.size.coerceAtLeast(1),
                     errorType = "ConnectionError",
-                    feedback = "Couldn't reach the verification service. Your edits are safe — try again."
+                    feedback = if (msg.isNotBlank()) {
+                        "Verification error: ${msg.take(220)}"
+                    } else {
+                        "Couldn't reach the verification service. Your edits are safe — try again."
+                    }
                 )
             }
         }
@@ -1591,7 +1603,11 @@ object Stage2Repository {
                     newHp = prevHp,
                     maxHp = boss.maxHp,
                     errorType = "ConnectionError",
-                    feedback = "Couldn't reach the raid server. Your draft is safe — try again.",
+                    feedback = if (msg.isNotBlank()) {
+                        "Raid server error: ${msg.take(220)}"
+                    } else {
+                        "Couldn't reach the raid server. Your draft is safe — try again."
+                    },
                     nextBossId = nextBossId
                 )
             }
@@ -2011,7 +2027,11 @@ object Stage2Repository {
                     passedCount = 0,
                     totalCount = if (sampleOnly) problem.sampleCount else problem.testCases.size,
                     errorType = "ConnectionError",
-                    feedback = "Couldn't reach the judge server. Your code is safe — try again.",
+                    feedback = if (msg.isNotBlank()) {
+                        "Judge error: ${msg.take(220)}"
+                    } else {
+                        "Couldn't reach the judge server. Your code is safe — try again."
+                    },
                     nextProblemId = nextProblemId
                 )
             }

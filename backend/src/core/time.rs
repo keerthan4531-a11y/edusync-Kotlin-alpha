@@ -27,3 +27,21 @@ where
         _ => Ok(Utc::now()),
     }
 }
+
+/// Optional variant of `deserialize_flexible_datetime`.
+pub fn deserialize_flexible_opt_datetime<'de, D>(
+    deserializer: D,
+) -> Result<Option<DateTime<Utc>>, D::Error>
+where
+    D: Deserializer<'de>,
+{
+    let val = bson::Bson::deserialize(deserializer)?;
+    match val {
+        bson::Bson::Null => Ok(None),
+        bson::Bson::DateTime(dt) => Ok(Some(dt.to_chrono())),
+        bson::Bson::String(s) => Ok(DateTime::parse_from_rfc3339(&s)
+            .ok()
+            .map(|dt| dt.with_timezone(&Utc))),
+        _ => Ok(None),
+    }
+}
