@@ -97,16 +97,25 @@ pub struct CodeQuestProgressDoc {
     #[serde(rename = "_id")]
     pub id: String,
     pub user_id: String,
+    #[serde(default = "default_unlocked_level")]
     pub unlocked_level: i32,
+    #[serde(default)]
     pub completed_missions: Vec<String>,
+    #[serde(default)]
     pub xp_awarded_mission_ids: Vec<String>,
+    #[serde(default)]
     pub best_code: std::collections::HashMap<String, String>,
+    #[serde(default)]
     pub last_draft: std::collections::HashMap<String, String>,
     #[serde(
         default = "crate::core::time::now_utc",
         deserialize_with = "crate::core::time::deserialize_flexible_datetime"
     )]
     pub updated_at: DateTime<Utc>,
+}
+
+fn default_unlocked_level() -> i32 {
+    1
 }
 
 #[derive(Debug, Deserialize)]
@@ -321,7 +330,9 @@ pub struct BugHunterProgressDoc {
     #[serde(rename = "_id")]
     pub id: String,
     pub user_id: String,
+    #[serde(default)]
     pub solved_bugs: Vec<String>,
+    #[serde(default)]
     pub xp_awarded_bugs: Vec<String>,
     #[serde(
         default = "crate::core::time::now_utc",
@@ -423,6 +434,7 @@ pub struct BossBattleProgressDoc {
     #[serde(rename = "_id")]
     pub id: String,
     pub user_id: String,
+    #[serde(default)]
     pub bosses: std::collections::HashMap<String, BossEntryProgress>,
     #[serde(
         default = "crate::core::time::now_utc",

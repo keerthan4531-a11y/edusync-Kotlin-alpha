@@ -113,9 +113,18 @@ impl Stage2Repo {
         db: &Database,
         user_id: &str,
     ) -> Result<Option<CodeQuestProgressDoc>, AppError> {
-        Ok(Self::quest_progress(db)
+        let raw = db
+            .collection::<mongodb::bson::Document>("code_quest_progress")
             .find_one(doc! { "user_id": user_id })
-            .await?)
+            .await?;
+        let Some(doc_val) = raw else { return Ok(None) };
+        match mongodb::bson::from_document::<CodeQuestProgressDoc>(doc_val) {
+            Ok(parsed) => Ok(Some(parsed)),
+            Err(err) => {
+                tracing::warn!(user_id = %user_id, error = %err, "Failed to deserialize code_quest_progress; treating as fresh progress");
+                Ok(None)
+            }
+        }
     }
 
     pub async fn upsert_quest_draft(
@@ -124,7 +133,7 @@ impl Stage2Repo {
         mission_id: &str,
         source_code: &str,
     ) -> Result<(), AppError> {
-        let now = now_utc();
+        let now = mongodb::bson::DateTime::from_chrono(now_utc());
         let draft_key = format!("last_draft.{mission_id}");
         let opts = UpdateOptions::builder().upsert(true).build();
         Self::quest_progress(db)
@@ -164,7 +173,7 @@ impl Stage2Repo {
             .map(|p| p.xp_awarded_mission_ids.iter().any(|id| id == mission_id))
             .unwrap_or(false);
 
-        let now = now_utc();
+        let now = mongodb::bson::DateTime::from_chrono(now_utc());
         let best_key = format!("best_code.{mission_id}");
         let draft_key = format!("last_draft.{mission_id}");
         let opts = UpdateOptions::builder().upsert(true).build();
@@ -282,9 +291,18 @@ impl Stage2Repo {
         db: &Database,
         user_id: &str,
     ) -> Result<Option<BugHunterProgressDoc>, AppError> {
-        Ok(Self::bug_progress(db)
+        let raw = db
+            .collection::<mongodb::bson::Document>("bug_hunter_progress")
             .find_one(doc! { "user_id": user_id })
-            .await?)
+            .await?;
+        let Some(doc_val) = raw else { return Ok(None) };
+        match mongodb::bson::from_document::<BugHunterProgressDoc>(doc_val) {
+            Ok(parsed) => Ok(Some(parsed)),
+            Err(err) => {
+                tracing::warn!(user_id = %user_id, error = %err, "Failed to deserialize bug_hunter_progress; treating as fresh progress");
+                Ok(None)
+            }
+        }
     }
 
     /// Atomically records solved bug ticket and returns true ONLY on first solve (idempotent XP).
@@ -328,9 +346,18 @@ impl Stage2Repo {
         db: &Database,
         user_id: &str,
     ) -> Result<Option<BossBattleProgressDoc>, AppError> {
-        Ok(Self::boss_progress(db)
+        let raw = db
+            .collection::<mongodb::bson::Document>("boss_battle_progress")
             .find_one(doc! { "user_id": user_id })
-            .await?)
+            .await?;
+        let Some(doc_val) = raw else { return Ok(None) };
+        match mongodb::bson::from_document::<BossBattleProgressDoc>(doc_val) {
+            Ok(parsed) => Ok(Some(parsed)),
+            Err(err) => {
+                tracing::warn!(user_id = %user_id, error = %err, "Failed to deserialize boss_battle_progress; treating as fresh progress");
+                Ok(None)
+            }
+        }
     }
 
     pub async fn upsert_boss_draft(
