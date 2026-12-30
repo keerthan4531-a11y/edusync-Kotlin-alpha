@@ -40,6 +40,7 @@ class StudentAcademicsBottomSheet : BottomSheetDialogFragment() {
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
+        selectedTab = arguments?.getInt(ARG_INITIAL_TAB, 0) ?: 0
         renderTabs()
         loadCurrentTab()
 
@@ -345,5 +346,14 @@ class StudentAcademicsBottomSheet : BottomSheetDialogFragment() {
     override fun onDestroyView() {
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val ARG_INITIAL_TAB = "arg_initial_tab"
+
+        fun newInstance(initialTab: Int = 0): StudentAcademicsBottomSheet =
+            StudentAcademicsBottomSheet().apply {
+                arguments = Bundle().apply { putInt(ARG_INITIAL_TAB, initialTab) }
+            }
     }
 }

@@ -1,9 +1,11 @@
 package com.edusync.feature.student.home
 
+import android.content.res.ColorStateList
 import android.graphics.Outline
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffXfermode
+import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
@@ -20,10 +22,11 @@ import com.edusync.core.data.ClassroomRepository
 import com.edusync.core.data.MailAndNotifRepository
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
+import com.edusync.core.data.remote.EduSyncWsClient
+import com.edusync.core.data.remote.StudentAcademicsRemoteApi
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
-import com.edusync.core.designsystem.voice.VoicePreferences
 import com.edusync.core.designsystem.UIengine.ConfettiBurstView
 import com.edusync.core.designsystem.UIengine.ElasticOverscrollHelper
 import com.edusync.core.designsystem.UIengine.LazySectionInflator
@@ -34,15 +37,16 @@ import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningStage
-import com.edusync.feature.student.classrooms.ClassroomsFragment
+import com.edusync.feature.student.classrooms.PendingClassworkFragment
 import com.edusync.feature.student.common.StudentUiLogic
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
 import com.edusync.feature.student.databinding.LayoutStudentHomeBelowFoldBinding
-import com.edusync.feature.student.notifications.NotificationsFragment
+import com.edusync.feature.student.profile.StudentAcademicsBottomSheet
 import com.edusync.feature.student.stages.LearningPathFragment
 import com.edusync.feature.student.stages.StagesFragment
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
+import java.util.Calendar
 
 class StudentHomeFragment : Fragment() {
 
@@ -50,7 +54,6 @@ class StudentHomeFragment : Fragment() {
     private val binding get() = _binding!!
     private var _belowFoldBinding: LayoutStudentHomeBelowFoldBinding? = null
 
-    private var renderedActiveDays = -1
     private var latestXp = 0
     private var latestStreak = 0
     private var latestDailyDone = 0
@@ -68,40 +71,31 @@ class StudentHomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         val ctx = requireContext()
+        val density = resources.displayMetrics.density
 
-        // Pure Black OLED Liquid Glass & Dark Neumorphism 2.0 tuning for Hero Pedestal
-        if (ThemeManager.isPureBlackLiquidGlass(ctx)) {
-            binding.heroGlassCard.setTint(0x6608090C)
-            binding.heroAuraOverlay.alpha = 0.25f
-        } else if (ThemeManager.isNeumorphism2Dark(ctx)) {
-            binding.heroAuraOverlay.visibility = View.GONE
-        }
-
-        // Compact Voice Assistant notification banner (shown until dismissed)
-        if (!VoicePreferences.isVoicePromoDismissed(ctx)) {
-            binding.cardVoiceAssistantPromo.visibility = View.VISIBLE
-            binding.cardVoiceAssistantPromo.alpha = 0f
-            binding.cardVoiceAssistantPromo.animate()
-                .alpha(1f)
-                .setDuration(260L)
-                .start()
-        }
-        binding.btnVoicePromoTryNow.setOnClickListener {
-            parentFragmentManager.setFragmentResult("edusync_open_live_voice", Bundle.EMPTY)
-        }
-        binding.btnVoicePromoDecline.setOnClickListener {
-            VoicePreferences.setVoicePromoDismissed(ctx, true)
-            binding.cardVoiceAssistantPromo.animate()
-                .alpha(0f)
-                .setDuration(180L)
-                .withEndAction {
-                    _binding?.cardVoiceAssistantPromo?.visibility = View.GONE
-                }
-                .start()
+        // All-3-theme hero pedestal tuning (Liquid Glass, Pure Black OLED, Obsidian Dark Neu, Ceramic Light Neu)
+        when {
+            ThemeManager.isPureBlackLiquidGlass(ctx) -> {
+                binding.heroGlassCard.setTint(0x6608090C)
+                binding.heroAuraOverlay.alpha = 0.25f
+            }
+            ThemeManager.isNeumorphism2Dark(ctx) -> {
+                binding.heroAuraOverlay.visibility = View.GONE
+            }
+            ThemeManager.isLightNeumorphism(ctx) -> {
+                binding.heroAuraOverlay.alpha = 0.20f
+            }
         }
 
-        // Crystal telemetry icon blending (Liquid Glass vs Neumorphism safe).
-        // Note: ivMyCoursesIcon and ivNoticesIcon are true-alpha transparent WebPs — zero blend layer needed.
+        // Crisp rounded-square framing for Nano Banana 3D icons across ALL 3 themes
+        val isLight = ThemeManager.isLightNeumorphism(ctx)
+        val strokeColor = if (isLight) 0x240B1220 else 0x26FFFFFF
+        applyRoundedIconFrame(binding.ivAttendanceIcon, 10f * density, density, strokeColor)
+        applyRoundedIconFrame(binding.ivDeadlineIcon, 10f * density, density, strokeColor)
+        applyRoundedIconFrame(binding.ivQaBoss, 9f * density, density, strokeColor)
+        applyRoundedIconFrame(binding.ivQaVoice, 9f * density, density, strokeColor)
+
+        // Hero telemetry icon blending (Liquid Glass vs Neumorphism safe)
         if (ThemeManager.isLiquidGlass(ctx)) {
             val screenPaint = Paint().apply {
                 xfermode = PorterDuffXfermode(PorterDuff.Mode.SCREEN)
@@ -109,57 +103,41 @@ class StudentHomeFragment : Fragment() {
             LowRamRenderGuard.applySafeScreenBlend(binding.ivXpCrystal, screenPaint)
             LowRamRenderGuard.applySafeScreenBlend(binding.ivPointsCoin, screenPaint)
         } else {
-            val density = resources.displayMetrics.density
-            val radius = 8f * density
-            val isLight = ThemeManager.isLightNeumorphism(ctx)
-            listOf(binding.ivXpCrystal, binding.ivPointsCoin).forEach { iv ->
-                iv.setLayerType(View.LAYER_TYPE_NONE, null)
-                iv.outlineProvider = object : ViewOutlineProvider() {
-                    override fun getOutline(v: View, outline: Outline) {
-                        outline.setRoundRect(0, 0, v.width, v.height, radius)
-                    }
-                }
-                iv.clipToOutline = true
-                iv.foreground = android.graphics.drawable.GradientDrawable().apply {
-                    shape = android.graphics.drawable.GradientDrawable.RECTANGLE
-                    cornerRadius = radius
-                    setColor(0x00000000)
-                    setStroke(
-                        (0.85f * density).toInt().coerceAtLeast(1),
-                        if (isLight) 0x220B1220 else 0x20FFFFFF
-                    )
-                }
-            }
+            applyRoundedIconFrame(binding.ivXpCrystal, 7f * density, density, strokeColor)
+            applyRoundedIconFrame(binding.ivPointsCoin, 7f * density, density, strokeColor)
         }
 
-        val density = resources.displayMetrics.density
         LowRamRenderGuard.optimizeScrollTree(binding.root)
         UiSafeInsetsHelper.applySafeScrollPadding(
             binding.scrollHome,
-            minTopPad = (106 * density).toInt(),
-            minBottomPad = (16 * density).toInt()
+            minTopPad = (104 * density).toInt(),
+            minBottomPad = (24 * density).toInt()
         )
         binding.ptrHome.setOnRefreshListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 MailAndNotifRepository.refreshUnreadCount()
+                refreshAttendanceSummary()
                 if (_binding != null && isAdded) {
                     binding.ptrHome.finishRefreshing()
-                    GlassToast.show(ctx, "Home telemetry refreshed")
+                    GlassToast.show(ctx, "Home refreshed")
                 }
             }
         }
 
-        // Apple iOS 26 touch-reactive specular gloss + spring gel-press on Hero Glass Pedestal
         LiquidGlassShaderKit.attachGelPressAndSpecular(binding.heroGlassCard) { x, y, strength ->
             binding.heroGlassCard.setTouchSpecular(x, y, strength)
         }
 
-        // Crisp tactile press feedback across interactive widgets & rows
+        // Tactile spring press on every interactive tile & quest row
         listOf(
             binding.btnContinueHero,
-            binding.bentoLearningPath,
-            binding.bentoAlerts,
-            binding.focusTaskAssignment,
+            binding.heroPathStat,
+            binding.bentoAttendance,
+            binding.bentoDeadline,
+            binding.qaBossFight,
+            binding.qaAiVoice,
+            binding.qaGrades,
+            binding.qaLeaveOd,
             binding.challengeEasyRow,
             binding.challengeMediumRow,
             binding.challengeHardRow
@@ -172,13 +150,20 @@ class StudentHomeFragment : Fragment() {
                 .commit()
         }
 
+        val openAcademics: (Int) -> Unit = { tabIdx ->
+            if (parentFragmentManager.findFragmentByTag("student_academics") == null) {
+                StudentAcademicsBottomSheet.newInstance(tabIdx)
+                    .show(parentFragmentManager, "student_academics")
+            }
+        }
+
         val openCommunitySheet: () -> Unit = {
             if (parentFragmentManager.findFragmentByTag("home_community") == null) {
                 HomeCommunityBottomSheet().show(parentFragmentManager, "home_community")
             }
         }
 
-        // Deferred below-the-fold inflation after first frame (Leaderboard card, Spotlight)
+        // Deferred below-the-fold inflation after first frame (Leaderboard + Spotlight)
         LazySectionInflator.inflateAfterFirstFrame(binding.root, binding.stubHomeBelowFold) { inflated ->
             if (_binding == null || !isAdded) return@inflateAfterFirstFrame
             val below = LayoutStudentHomeBelowFoldBinding.bind(inflated)
@@ -207,13 +192,47 @@ class StudentHomeFragment : Fragment() {
             PageMotionBlueprint.attachPromoScaleFocus(below.rvPromoSlider)
         }
 
-        // Interactive Daily Challenges (confetti burst + spring pop + XP/Coins reward)
+        // Primary & Quick Action click listeners
+        binding.btnContinueHero.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            navigate(StagesFragment(), "stages")
+        }
+        binding.heroPathStat.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            navigate(LearningPathFragment(), "path")
+        }
+        binding.bentoAttendance.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            openAcademics(0)
+        }
+        binding.bentoDeadline.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            navigate(PendingClassworkFragment(), "pending_classwork")
+        }
+        binding.qaBossFight.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            navigate(StagesFragment(), "stages")
+        }
+        binding.qaAiVoice.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            parentFragmentManager.setFragmentResult("edusync_open_live_voice", Bundle.EMPTY)
+        }
+        binding.qaGrades.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            openAcademics(1)
+        }
+        binding.qaLeaveOd.setOnClickListener {
+            Haptics.nav(it, dragging = false)
+            openAcademics(2)
+        }
+
+        // Interactive Daily Quests
         binding.challengeEasyRow.setOnClickListener {
             if (StudentRepository.completeDailyChallenge("easy")) {
                 Haptics.confirm(it)
                 ConfettiBurstView.trigger(it)
                 UiMotionKit.animateBadgePop(it)
-                GlassToast.show(ctx, "Warmup completed! +10 pts")
+                GlassToast.show(ctx, "Vocabulary Cards completed! +10 pts")
             } else {
                 GlassToast.show(ctx, "Already completed today ✓")
             }
@@ -223,7 +242,7 @@ class StudentHomeFragment : Fragment() {
                 Haptics.confirm(it)
                 ConfettiBurstView.trigger(it)
                 UiMotionKit.animateBadgePop(it)
-                GlassToast.show(ctx, "Core Practice completed! +30 pts")
+                GlassToast.show(ctx, "Daily Code Challenge completed! +30 pts")
             } else {
                 GlassToast.show(ctx, "Already completed today ✓")
             }
@@ -233,57 +252,32 @@ class StudentHomeFragment : Fragment() {
                 Haptics.confirm(it)
                 ConfettiBurstView.trigger(it)
                 UiMotionKit.animateBadgePop(it)
-                GlassToast.show(ctx, "Deep Focus completed! +50 pts")
+                GlassToast.show(ctx, "Mock Interview Q's completed! +50 pts")
             } else {
                 GlassToast.show(ctx, "Already completed today ✓")
             }
         }
 
-        binding.btnContinueHero.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            navigate(StagesFragment(), "stages")
-        }
-        binding.bentoLearningPath.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            navigate(LearningPathFragment(), "path")
-        }
-        binding.bentoAlerts.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            navigate(com.edusync.feature.student.classrooms.PendingClassworkFragment(), "pending_classwork")
-        }
-        binding.focusTaskAssignment.setOnClickListener {
-            Haptics.nav(it, dragging = false)
-            navigate(ClassroomsFragment(), "classes")
-        }
-
         val dayPills = listOf(
-            binding.dayPill0,
-            binding.dayPill1,
-            binding.dayPill2,
-            binding.dayPill3,
-            binding.dayPill4,
-            binding.dayPill5,
-            binding.dayPill6
+            binding.dayPill0, binding.dayPill1, binding.dayPill2,
+            binding.dayPill3, binding.dayPill4, binding.dayPill5, binding.dayPill6
         )
         val dayLabels = listOf(
-            binding.tvDayLabel0,
-            binding.tvDayLabel1,
-            binding.tvDayLabel2,
-            binding.tvDayLabel3,
-            binding.tvDayLabel4,
-            binding.tvDayLabel5,
-            binding.tvDayLabel6
+            binding.tvDayLabel0, binding.tvDayLabel1, binding.tvDayLabel2,
+            binding.tvDayLabel3, binding.tvDayLabel4, binding.tvDayLabel5, binding.tvDayLabel6
         )
 
-        // Lifecycle-aware live collectors: automatically pause when fragment moves to backstack
+        // Initial real-time attendance fetch
+        refreshAttendanceSummary()
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                // 1. Live Session telemetry -> Header + Hero Glass Pedestal + Weekly Momentum + Teaser sync
+                // 1. Live Session -> Greeting, Streak, Hero Pedestal, XP Ring, Weekly Momentum
                 launch {
                     SessionRepository.session.collect { session ->
                         if (session != null) {
                             val firstName = session.name.substringBefore(" ").ifBlank { session.name }
-                            val hour = java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY)
+                            val hour = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
                             val greeting = when {
                                 hour < 12 -> "Good morning"
                                 hour < 17 -> "Good afternoon"
@@ -294,7 +288,6 @@ class StudentHomeFragment : Fragment() {
                             binding.tvHeaderStreakPill.text = "${session.currentStreak}d"
 
                             val progress = StudentUiLogic.computeLevelProgress(session.xp, minPercent = 8)
-
                             binding.tvRingLevel.text = "LV ${progress.level}"
                             binding.tvRingPercent.text = "${progress.percent}% XP"
                             binding.xpRingHome.setProgressPercent(progress.percent, animate = true)
@@ -307,12 +300,6 @@ class StudentHomeFragment : Fragment() {
 
                             UiMotionKit.animateNumberCountUp(binding.tvXpValue, session.xp)
                             UiMotionKit.animateNumberCountUp(binding.tvCoinsValue, session.coins)
-                            UiMotionKit.animateNumberCountUp(
-                                binding.tvHeroStreak,
-                                session.currentStreak,
-                                suffix = "d",
-                                useGrouping = false
-                            )
 
                             latestXp = session.xp
                             latestStreak = session.currentStreak
@@ -321,71 +308,108 @@ class StudentHomeFragment : Fragment() {
                     }
                 }
 
-                // 2. Live Bento Widgets: Learning Path + Campus Alerts + Active Classes
+                // 2. Live Learning Path % inside Hero Strip
                 launch {
                     StudentRepository.learningTasks.collect { tasks ->
                         val total = tasks.size.coerceAtLeast(1)
                         val done = tasks.count { it.completed }
-                        val pending = (tasks.size - done).coerceAtLeast(0)
                         val pct = (done * 100) / total
-                        binding.tvBentoPathBadge.text = "$pct%"
-                        binding.tvBentoPathMeta.text = if (pending > 0) "$pending tasks pending" else "All milestones done ✓"
-                        PageMotionBlueprint.animateProgressFill(binding.pbBentoPath, pct)
+                        binding.tvHeroPathPct.text = "$pct%"
                     }
                 }
 
-                launch {
-                    MailAndNotifRepository.notifications.collect {
-                        binding.dotAlertsUnread.visibility = View.GONE
-                        binding.tvBentoAlertsMeta.text = "All caught up ✓"
-                        binding.tvBentoAlertsMeta.setTextColor(
-                            ContextCompat.getColor(
-                                requireContext(),
-                                DesignR.color.mobile_color_on_surface_secondary
-                            )
-                        )
-                    }
-                }
-
+                // 3. Live Classroom count + Next Deadline bento card
                 launch {
                     ClassroomRepository.classrooms.collect { classes ->
-                        binding.tvBentoClassesSub.text = "${classes.size} active classrooms"
+                        binding.tvBentoClassesSub.text = "${classes.size} active classroom${if (classes.size == 1) "" else "s"}"
                     }
                 }
 
-                // 3. Live Next Pending Classroom Assignment
                 launch {
                     ClassroomRepository.assignments.collect { assignments ->
-                        val pending = assignments.firstOrNull { it.submission == null }
-                        if (pending != null) {
-                            binding.tvFocusAssignmentTitle.text = pending.title
-                            binding.tvFocusAssignmentMeta.text = "${pending.dueDate}  •  Classroom  •  +${pending.xpReward} XP"
-                            binding.tvFocusAssignmentMeta.visibility = View.VISIBLE
+                        val pendingList = assignments.filter { it.submission == null }
+                        binding.tvDeadlineCountPill.text = "${pendingList.size} left"
+                        val next = pendingList.firstOrNull()
+                        if (next != null) {
+                            binding.tvDeadlineTitle.text = next.dueDate.ifBlank { "Upcoming" }
+                            binding.tvDeadlineMeta.text = next.title
                         } else {
-                            binding.tvFocusAssignmentTitle.text = "All Classroom Tasks"
-                            binding.tvFocusAssignmentMeta.visibility = View.GONE
+                            binding.tvDeadlineTitle.text = "All Clear ✓"
+                            binding.tvDeadlineMeta.text = "No pending tasks"
                         }
                     }
                 }
 
-                // 4. Live Daily Challenges
+                // 4. Live Daily Quests
                 launch {
                     StudentRepository.dailyChallenges.collect { status ->
                         val done = status.doneCount
                         latestDailyDone = done
                         binding.tvChallengeProgress.text =
                             if (status.allComplete) "+${status.xpAwarded} XP!" else "$done/3 done"
-                        PageMotionBlueprint.animateProgressFill(binding.pbChallenges, (done * 100) / 3)
-                        binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 points"
-                        binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 points"
-                        binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 points"
+                        binding.tvEasyStatus.text = if (status.easy.isDone) "Done ✓" else "+10 pts"
+                        binding.tvMediumStatus.text = if (status.medium.isDone) "Done ✓" else "+30 pts"
+                        binding.tvHardStatus.text = if (status.hard.isDone) "Done ✓" else "+50 pts"
                         binding.challengeEasyRow.alpha = if (status.easy.isDone) 0.62f else 1f
                         binding.challengeMediumRow.alpha = if (status.medium.isDone) 0.62f else 1f
                         binding.challengeHardRow.alpha = if (status.hard.isDone) 0.62f else 1f
                         updateWeeklyMomentum(dayPills, dayLabels)
                     }
                 }
+
+                // 5. Real-time WS Attendance refresh
+                launch {
+                    EduSyncWsClient.events.collect { eventType ->
+                        if (eventType == "ATTENDANCE_MARKED") {
+                            refreshAttendanceSummary()
+                        }
+                    }
+                }
             }
+        }
+    }
+
+    private fun refreshAttendanceSummary() {
+        viewLifecycleOwner.lifecycleScope.launch {
+            val res = StudentAcademicsRemoteApi.fetchAttendance()
+            val b = _binding ?: return@launch
+            val ctx = context ?: return@launch
+            res.onSuccess { summary ->
+                if (summary.overallTotal <= 0) {
+                    b.tvAttendanceBadge.text = "--%"
+                    b.tvAttendanceMeta.text = "No records yet"
+                    b.pbAttendance.progress = 0
+                    return@onSuccess
+                }
+                val pct = summary.overallPercent.toInt().coerceIn(0, 100)
+                val colorRes = if (pct >= 75) DesignR.color.stage_3_color else DesignR.color.streak_flame
+                val color = ContextCompat.getColor(ctx, colorRes)
+                b.tvAttendanceBadge.text = "$pct%"
+                b.tvAttendanceBadge.setTextColor(color)
+                b.tvAttendanceMeta.text = if (pct >= 75) {
+                    "Safe zone • ${summary.overallAttended}/${summary.overallTotal}"
+                } else {
+                    "Low • ${summary.overallAttended}/${summary.overallTotal}"
+                }
+                b.pbAttendance.progressTintList = ColorStateList.valueOf(color)
+                PageMotionBlueprint.animateProgressFill(b.pbAttendance, pct)
+            }
+        }
+    }
+
+    private fun applyRoundedIconFrame(view: View, radiusPx: Float, density: Float, strokeColor: Int) {
+        view.setLayerType(View.LAYER_TYPE_NONE, null)
+        view.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
+            }
+        }
+        view.clipToOutline = true
+        view.foreground = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = radiusPx
+            setColor(0x00000000)
+            setStroke((0.85f * density).toInt().coerceAtLeast(1), strokeColor)
         }
     }
 
@@ -400,24 +424,14 @@ class StudentHomeFragment : Fragment() {
             else -> latestXp % 1000
         }
         val effectiveStreak = if (latestStreak > 0) latestStreak else if (latestDailyDone > 0) 1 else 0
-        val cal = java.util.Calendar.getInstance()
-        val todayIdx = (cal.get(java.util.Calendar.DAY_OF_WEEK) + 5) % 7 // Mon=0 .. Sun=6
+        val cal = Calendar.getInstance()
+        val todayIdx = (cal.get(Calendar.DAY_OF_WEEK) + 5) % 7
         val key = "$weekly|$effectiveStreak|$todayIdx"
         if (key == renderedMomentumKey) return
         renderedMomentumKey = key
 
-        b.tvWeeklyGoalValue.text = "${nf.format(weekly)} / 1,000 XP"
+        b.tvWeeklyGoalValue.text = "${nf.format(weekly)} / 1,000 XP this week"
         PageMotionBlueprint.animateProgressFill(b.pbWeeklyGoal, (weekly * 100) / 1000)
-
-        val (pillLabel, pillColorRes) = when {
-            effectiveStreak >= 7 -> "Perfect Week" to DesignR.color.stage_3_color
-            effectiveStreak >= 3 -> "On Fire" to DesignR.color.streak_flame
-            effectiveStreak == 1 -> "Active Today" to DesignR.color.edusync_accent
-            effectiveStreak > 1 -> "${effectiveStreak}d Streak" to DesignR.color.edusync_accent
-            else -> "Start Today" to DesignR.color.mobile_color_on_surface_secondary
-        }
-        b.tvStreakStatusPill.text = pillLabel
-        b.tvStreakStatusPill.setTextColor(ContextCompat.getColor(ctx, pillColorRes))
 
         val activeCount = effectiveStreak.coerceIn(0, 7)
         val startIdx = if (activeCount in 1..6) {
@@ -434,7 +448,6 @@ class StudentHomeFragment : Fragment() {
                 if (active) DesignR.drawable.bg_day_pill_complete
                 else DesignR.drawable.bg_day_pill_incomplete
             )
-            pill.alpha = 1f
             dayLabels.getOrNull(idx)?.setTextColor(
                 if (active || idx == todayIdx) activeTextColor else mutedTextColor
             )
@@ -447,12 +460,12 @@ class StudentHomeFragment : Fragment() {
             viewLifecycleOwner.lifecycleScope.launch {
                 MailAndNotifRepository.refreshUnreadCount()
             }
+            refreshAttendanceSummary()
         }
     }
 
     override fun onDestroyView() {
         renderedMomentumKey = ""
-        renderedActiveDays = -1
         super.onDestroyView()
         _belowFoldBinding = null
         _binding = null
