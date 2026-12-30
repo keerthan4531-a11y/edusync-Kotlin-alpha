@@ -75,19 +75,13 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_profile_icon_box">
-
-                    <ImageView
-                        android:layout_width="21dp"
-                        android:layout_height="21dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_description_rounded"
-                        app:tint="@color/mobile_color_on_surface" />
-                </FrameLayout>
+                <ImageView
+                    android:id="@+id/ivListenMcq"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_listen_mcq_3d" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -123,19 +117,13 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_profile_icon_box">
-
-                    <ImageView
-                        android:layout_width="21dp"
-                        android:layout_height="21dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_edit_rounded"
-                        app:tint="@color/mobile_color_on_surface" />
-                </FrameLayout>
+                <ImageView
+                    android:id="@+id/ivListenFill"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_listen_fill_3d" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -180,19 +168,13 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_profile_icon_box">
-
-                    <ImageView
-                        android:layout_width="21dp"
-                        android:layout_height="21dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_roadmap_vec"
-                        app:tint="@color/mobile_color_on_surface" />
-                </FrameLayout>
+                <ImageView
+                    android:id="@+id/ivListenDirections"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_listen_directions_3d" />
 
                 <TextView
                     android:layout_width="match_parent"
@@ -228,19 +210,13 @@
                 android:orientation="vertical"
                 android:padding="18dp">
 
-                <FrameLayout
-                    android:layout_width="42dp"
-                    android:layout_height="42dp"
-                    android:background="@drawable/bg_profile_icon_box">
-
-                    <ImageView
-                        android:layout_width="21dp"
-                        android:layout_height="21dp"
-                        android:layout_gravity="center"
-                        android:contentDescription="@null"
-                        android:src="@drawable/ic_audio_vec"
-                        app:tint="@color/mobile_color_on_surface" />
-                </FrameLayout>
+                <ImageView
+                    android:id="@+id/ivListenTone"
+                    android:layout_width="46dp"
+                    android:layout_height="46dp"
+                    android:contentDescription="@null"
+                    android:scaleType="centerCrop"
+                    android:src="@drawable/ic_listen_tone_3d" />
 
                 <TextView
                     android:layout_width="match_parent"
