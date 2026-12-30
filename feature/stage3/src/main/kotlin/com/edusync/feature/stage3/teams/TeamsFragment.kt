@@ -14,6 +14,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
+import com.edusync.feature.stage3.common.Stage3MotionHelper
 import com.edusync.feature.stage3.databinding.FragmentTeamsBinding
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
@@ -41,6 +42,27 @@ class TeamsFragment : Fragment() {
             title = "No active squads",
             subtitle = "Create a project or join an open team to collaborate in real-time chat."
         )
+        binding.ptrTeams.setOnRefreshListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val showSkeleton = Stage3Repository.projects.value.isEmpty() && Stage3Repository.discoverTeams.value.isEmpty()
+                if (showSkeleton) {
+                    Stage3MotionHelper.setSkeletonLoading(
+                        binding.teamsSkeletonOverlay.root,
+                        loading = true,
+                        contentView = binding.teamsContainer
+                    )
+                }
+                runCatching { Stage3Repository.syncFromBackend() }
+                if (_binding != null && isAdded) {
+                    Stage3MotionHelper.setSkeletonLoading(
+                        binding.teamsSkeletonOverlay.root,
+                        loading = false,
+                        contentView = binding.teamsContainer
+                    )
+                    binding.ptrTeams.finishRefreshing()
+                }
+            }
+        }
         binding.btnInviteMember.setOnClickListener {
             val name = binding.etInviteMember.text?.toString()?.trim().orEmpty()
             val firstProj = Stage3Repository.projects.value.firstOrNull() ?: return@setOnClickListener
@@ -134,12 +156,14 @@ class TeamsFragment : Fragment() {
                     card.addView(btnJoin)
                     binding.teamsContainer.addView(card)
                 }
+                Stage3MotionHelper.animateCardsStaggered(binding.teamsContainer)
             }
             }
         }
     }
 
     override fun onDestroyView() {
+        Stage3MotionHelper.cancelContainerAnimations(_binding?.teamsContainer)
         super.onDestroyView()
         _binding = null
     }

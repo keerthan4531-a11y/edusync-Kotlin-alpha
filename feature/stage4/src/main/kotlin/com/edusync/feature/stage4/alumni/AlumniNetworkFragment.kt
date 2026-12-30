@@ -14,6 +14,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.Stage4Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
+import com.edusync.feature.stage4.common.Stage4MotionHelper
 import com.edusync.feature.stage4.databinding.FragmentStage4ListBinding
 import kotlinx.coroutines.launch
 
@@ -41,6 +42,27 @@ class AlumniNetworkFragment : Fragment() {
             title = "No alumni profiles yet",
             subtitle = "Verified mentors and graduates will appear here once added to your campus network."
         )
+        binding.ptrStage4List.setOnRefreshListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val showSkeleton = Stage4Repository.alumni.value.isEmpty()
+                if (showSkeleton) {
+                    Stage4MotionHelper.setSkeletonLoading(
+                        binding.stage4SkeletonOverlay.root,
+                        loading = true,
+                        contentView = binding.stage4ListContainer
+                    )
+                }
+                runCatching { Stage4Repository.syncFromBackend() }
+                if (_binding != null && isAdded) {
+                    Stage4MotionHelper.setSkeletonLoading(
+                        binding.stage4SkeletonOverlay.root,
+                        loading = false,
+                        contentView = binding.stage4ListContainer
+                    )
+                    binding.ptrStage4List.finishRefreshing()
+                }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -96,6 +118,7 @@ class AlumniNetworkFragment : Fragment() {
                     card.addView(btnConnect)
                     binding.stage4ListContainer.addView(card)
                 }
+                Stage4MotionHelper.animateCardsStaggered(binding.stage4ListContainer)
             }
             }
         }

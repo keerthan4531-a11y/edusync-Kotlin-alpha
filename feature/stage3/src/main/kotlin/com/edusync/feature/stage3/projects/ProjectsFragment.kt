@@ -16,6 +16,7 @@ import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
 import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.model.ProjectItem
+import com.edusync.feature.stage3.common.Stage3MotionHelper
 import com.edusync.feature.stage3.databinding.FragmentProjectsBinding
 import com.edusync.feature.stage3.workspace.ProjectWorkspaceFragment
 import kotlinx.coroutines.launch
@@ -46,6 +47,27 @@ class ProjectsFragment : Fragment() {
             title = "No projects yet",
             subtitle = "Start your first portfolio build or link a problem statement to launch a workspace."
         )
+        binding.ptrProjects.setOnRefreshListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val showSkeleton = Stage3Repository.projects.value.isEmpty()
+                if (showSkeleton) {
+                    Stage3MotionHelper.setSkeletonLoading(
+                        binding.projectsSkeletonOverlay.root,
+                        loading = true,
+                        contentView = binding.projectsContainer
+                    )
+                }
+                runCatching { Stage3Repository.syncFromBackend() }
+                if (_binding != null && isAdded) {
+                    Stage3MotionHelper.setSkeletonLoading(
+                        binding.projectsSkeletonOverlay.root,
+                        loading = false,
+                        contentView = binding.projectsContainer
+                    )
+                    binding.ptrProjects.finishRefreshing()
+                }
+            }
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -100,9 +122,11 @@ class ProjectsFragment : Fragment() {
             PageMotionBlueprint.attachTactileScalePress(card)
             binding.projectsContainer.addView(card)
         }
+        Stage3MotionHelper.animateCardsStaggered(binding.projectsContainer)
     }
 
     override fun onDestroyView() {
+        Stage3MotionHelper.cancelContainerAnimations(_binding?.projectsContainer)
         super.onDestroyView()
         _binding = null
     }

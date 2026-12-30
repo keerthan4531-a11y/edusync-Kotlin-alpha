@@ -13,6 +13,7 @@ import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.StageScreenPolishHelper
+import com.edusync.feature.stage3.common.Stage3MotionHelper
 import com.edusync.feature.stage3.databinding.FragmentProblemStatementsBinding
 import com.edusync.feature.stage3.projects.NewProjectBottomSheet
 
@@ -119,9 +120,11 @@ class ProblemStatementsFragment : Fragment() {
             card.addView(btnRow)
             binding.problemsContainer.addView(card)
         }
+        Stage3MotionHelper.animateCardsStaggered(binding.problemsContainer)
     }
 
     override fun onDestroyView() {
+        Stage3MotionHelper.cancelContainerAnimations(_binding?.problemsContainer)
         super.onDestroyView()
         _binding = null
     }

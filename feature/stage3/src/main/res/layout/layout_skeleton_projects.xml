@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingTop="12dp">
+
+    <!-- Skeleton Project Card 1 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="16dp"
+                android:layout_weight="0.65"
+                android:tag="r:6" />
+
+            <View
+                android:layout_width="12dp"
+                android:layout_height="1dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="76dp"
+                android:layout_height="22dp"
+                android:tag="pill" />
+        </LinearLayout>
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:layout_marginTop="12dp"
+            android:tag="r:5" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="180dp"
+            android:layout_height="11dp"
+            android:layout_marginTop="8dp"
+            android:tag="r:5" />
+    </LinearLayout>
+
+    <!-- Skeleton Project Card 2 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="16dp"
+                android:layout_weight="0.58"
+                android:tag="r:6" />
+
+            <View
+                android:layout_width="12dp"
+                android:layout_height="1dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="72dp"
+                android:layout_height="22dp"
+                android:tag="pill" />
+        </LinearLayout>
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:layout_marginTop="12dp"
+            android:tag="r:5" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="210dp"
+            android:layout_height="11dp"
+            android:layout_marginTop="8dp"
+            android:tag="r:5" />
+    </LinearLayout>
+
+    <!-- Skeleton Project Card 3 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="170dp"
+            android:layout_height="16dp"
+            android:tag="r:6" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:layout_marginTop="12dp"
+            android:tag="r:5" />
+    </LinearLayout>
+</LinearLayout>

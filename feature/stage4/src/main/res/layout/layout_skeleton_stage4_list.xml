@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingTop="14dp">
+
+    <!-- Skeleton Career Card 1 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="195dp"
+            android:layout_height="15.5dp"
+            android:tag="r:6" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:layout_marginTop="10dp"
+            android:tag="r:5" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="112dp"
+            android:layout_height="30dp"
+            android:layout_marginTop="12dp"
+            android:tag="pill" />
+    </LinearLayout>
+
+    <!-- Skeleton Career Card 2 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="175dp"
+            android:layout_height="15.5dp"
+            android:tag="r:6" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="12dp"
+            android:layout_marginTop="10dp"
+            android:tag="r:5" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="96dp"
+            android:layout_height="30dp"
+            android:layout_marginTop="12dp"
+            android:tag="pill" />
+    </LinearLayout>
+
+    <!-- Skeleton Career Card 3 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="210dp"
+            android:layout_height="15.5dp"
+            android:tag="r:6" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="160dp"
+            android:layout_height="12dp"
+            android:layout_marginTop="10dp"
+            android:tag="r:5" />
+    </LinearLayout>
+</LinearLayout>
