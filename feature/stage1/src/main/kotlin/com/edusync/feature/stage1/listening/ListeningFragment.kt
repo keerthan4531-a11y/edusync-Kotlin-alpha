@@ -116,6 +116,7 @@ class ListeningFragment : Fragment() {
         })
 
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackListening)
+        bindModeHeaderIcon()
         updateDifficultyBadge()
 
         binding.btnDifficultyBadge.setOnClickListener {
@@ -143,6 +144,37 @@ class ListeningFragment : Fragment() {
         PageMotionBlueprint.attachTactileScalePress(binding.btnSecondaryReplay)
 
         startNewExercise(isFreshRegen = false)
+    }
+
+    private fun bindModeHeaderIcon() {
+        val b = _binding ?: return
+        val iconRes = when (currentMode) {
+            MODE_FILL_BLANKS -> com.edusync.feature.stage1.R.drawable.ic_listen_fill_3d
+            MODE_DIRECTIONS -> com.edusync.feature.stage1.R.drawable.ic_listen_directions_3d
+            MODE_TONE_ANALYSIS -> com.edusync.feature.stage1.R.drawable.ic_listen_tone_3d
+            else -> com.edusync.feature.stage1.R.drawable.ic_listen_mcq_3d
+        }
+        b.ivListeningModeIcon.setImageResource(iconRes)
+        b.tvListeningModeHeader.text = modeTitle(currentMode)
+        val density = resources.displayMetrics.density
+        val radius = 11f * density
+        val strokeColor = if (com.edusync.core.designsystem.ThemeManager.isLightNeumorphism(requireContext())) {
+            0x240B1220
+        } else {
+            0x26FFFFFF
+        }
+        b.ivListeningModeIcon.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radius)
+            }
+        }
+        b.ivListeningModeIcon.clipToOutline = true
+        b.ivListeningModeIcon.foreground = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = radius
+            setColor(0x00000000)
+            setStroke((0.85f * density).toInt().coerceAtLeast(1), strokeColor)
+        }
     }
 
     private fun handlePrimaryAudioAction() {
