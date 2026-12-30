@@ -359,7 +359,7 @@ object Stage2Repository {
                 val direct = Stage2RemoteApi.executeCodeDirectWandbox("python", sourceCode)
                 if (direct.isSuccess) {
                     val run = direct.getOrThrow()
-                    val stdout = normalizeOutput(run.stdout)
+                    val stdout = normalizeQuestOutput(run.stdout)
                     val stderr = run.stderr
                     if (run.exitCode != 0 || stderr.isNotBlank()) {
                         val (errType, lineNo, feedback) = parsePythonError(stderr)
@@ -376,7 +376,7 @@ object Stage2Repository {
                             unlockedLevel = questUnlockedLevel
                         )
                     }
-                    val expectedNorm = normalizeOutput(mission.expectedOutput)
+                    val expectedNorm = normalizeQuestOutput(mission.expectedOutput)
                     if (stdout != expectedNorm) {
                         return CodeQuestRunResult(
                             status = CodeQuestRunStatus.FAILED,
@@ -389,7 +389,7 @@ object Stage2Repository {
                             unlockedLevel = questUnlockedLevel
                         )
                     }
-                    val checkMsg = checkRequiredConstructs(sourceCode, mission.requiredChecks)
+                    val checkMsg = checkQuestConstructs(sourceCode, mission.requiredChecks)
                     if (checkMsg != null) {
                         return CodeQuestRunResult(
                             status = CodeQuestRunStatus.FAILED,

@@ -566,7 +566,7 @@ object Stage2RemoteApi {
         language: String,
         sourceCode: String,
         stdin: String = ""
-    ): Result<RemoteCodeRun> = withContext(Dispatchers.IO) {
+    ): Result<RemoteStage2CodeRunResult> = withContext(Dispatchers.IO) {
         runCatching {
             val compiler = when (language.trim().lowercase()) {
                 "python", "py", "python3" -> "cpython-3.13.18"
@@ -598,17 +598,17 @@ object Stage2RemoteApi {
             if (code !in 200..299) {
                 error("Wandbox HTTP $code")
             }
-            val root = MiniJson.parseObject(raw)
+            val root = MiniJson.parseObject(raw) ?: error("Invalid Wandbox JSON")
             val stdout = root.str("program_output")
             val compErr = root.str("compiler_error")
             val progErr = root.str("program_error")
             val stderr = if (compErr.isNotBlank()) compErr else progErr
             val exitCode = root.str("status").trim().toIntOrNull() ?: if (stderr.isBlank()) 0 else 1
-            RemoteCodeRun(
-                language = language,
+            RemoteStage2CodeRunResult(
                 stdout = stdout,
                 stderr = stderr,
                 exitCode = exitCode,
+                passedAll = exitCode == 0 && stderr.isBlank(),
                 xpAwarded = 0
             )
         }
