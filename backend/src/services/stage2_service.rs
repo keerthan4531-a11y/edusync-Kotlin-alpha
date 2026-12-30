@@ -30,6 +30,14 @@ struct PistonRun {
     code: Option<i32>,
 }
 
+#[derive(Deserialize)]
+struct WandboxResponse {
+    status: Option<String>,
+    program_output: Option<String>,
+    program_error: Option<String>,
+    compiler_error: Option<String>,
+}
+
 pub struct Stage2Service;
 
 impl Stage2Service {
@@ -42,6 +50,67 @@ impl Stage2Service {
         user_id: &str,
     ) -> Result<Vec<CodeRunHistoryDoc>, AppError> {
         Stage2Repo::list_history(db, user_id).await
+    }
+
+    async fn run_wandbox(
+        http: &reqwest::Client,
+        piston_lang: &str,
+        source_code: &str,
+        stdin: &str,
+    ) -> Result<(String, String, i32), AppError> {
+        let compiler = match piston_lang.to_lowercase().as_str() {
+            "python" | "py" | "python3" => "cpython-3.13.18",
+            "javascript" | "js" | "node" => "nodejs-18.20.4",
+            "java" => "openjdk-jdk-21+35",
+            "c" => "gcc-13.2.0-c",
+            "c++" | "cpp" => "gcc-13.2.0",
+            other => {
+                return Err(AppError::BadRequest(format!(
+                    "Fallback sandbox does not support language: {other}"
+                )));
+            }
+        };
+
+        let payload = serde_json::json!({
+            "compiler": compiler,
+            "code": source_code,
+            "stdin": stdin
+        });
+
+        let res = http
+            .post("https://wandbox.org/api/compile.json")
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("Fallback sandbox unreachable: {e}")))?;
+
+        if !res.status().is_success() {
+            return Err(AppError::Internal(format!(
+                "Fallback sandbox returned HTTP {}",
+                res.status()
+            )));
+        }
+
+        let parsed: WandboxResponse = res
+            .json()
+            .await
+            .map_err(|e| AppError::Internal(format!("Invalid fallback sandbox response: {e}")))?;
+
+        let stdout = parsed.program_output.unwrap_or_default();
+        let comp_err = parsed.compiler_error.unwrap_or_default();
+        let prog_err = parsed.program_error.unwrap_or_default();
+        let stderr = if !comp_err.trim().is_empty() {
+            comp_err
+        } else {
+            prog_err
+        };
+        let exit_code = parsed
+            .status
+            .as_deref()
+            .and_then(|s| s.trim().parse::<i32>().ok())
+            .unwrap_or(if stderr.is_empty() { 0 } else { 1 });
+
+        Ok((stdout, stderr, exit_code))
     }
 
     async fn run_piston(
@@ -60,36 +129,41 @@ impl Stage2Service {
             "stdin": stdin
         });
 
-        let res = http
-            .post(piston_url)
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Sandbox unreachable: {e}")))?;
-
-        if !res.status().is_success() {
-            return Err(AppError::Internal(format!(
-                "Sandbox returned HTTP {}",
-                res.status()
-            )));
+        let piston_attempt = http.post(piston_url).json(&payload).send().await;
+        match piston_attempt {
+            Ok(res) if res.status().is_success() => {
+                if let Ok(parsed) = res.json::<PistonResponse>().await {
+                    let run = parsed.run.unwrap_or(PistonRun {
+                        stdout: Some(String::new()),
+                        stderr: Some("No execution output".to_string()),
+                        code: Some(1),
+                    });
+                    return Ok((
+                        run.stdout.unwrap_or_default(),
+                        run.stderr.unwrap_or_default(),
+                        run.code.unwrap_or(0),
+                    ));
+                }
+            }
+            Ok(res) => {
+                tracing::warn!(
+                    status = %res.status(),
+                    url = %piston_url,
+                    "Primary Piston sandbox rejected request; falling back to Wandbox"
+                );
+            }
+            Err(e) => {
+                tracing::warn!(
+                    error = %e,
+                    url = %piston_url,
+                    "Primary Piston sandbox unreachable; falling back to Wandbox"
+                );
+            }
         }
 
-        let parsed: PistonResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid sandbox response: {e}")))?;
-
-        let run = parsed.run.unwrap_or(PistonRun {
-            stdout: Some(String::new()),
-            stderr: Some("No execution output".to_string()),
-            code: Some(1),
-        });
-
-        Ok((
-            run.stdout.unwrap_or_default(),
-            run.stderr.unwrap_or_default(),
-            run.code.unwrap_or(0),
-        ))
+        // Public emkc.org Piston became whitelist-only (401) in Feb 2026.
+        // Fall back transparently to free zero-key Wandbox so all Stage 2 modes stay live.
+        Self::run_wandbox(http, piston_lang, source_code, stdin).await
     }
 
     /// Executes user code safely via external Piston API sandbox (NEVER local shell).
