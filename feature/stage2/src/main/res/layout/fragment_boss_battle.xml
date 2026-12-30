@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollBossBattle"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:clipChildren="true"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
+    android:overScrollMode="always"
+    android:paddingHorizontal="16dp"
     android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="108dp"
+    android:paddingBottom="164dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -20,73 +21,138 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar by TopBarActionsController (visible strictly in WORKSPACE) -->
+        <LinearLayout
+            android:id="@+id/bossTopActionsHolder"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/btnBossReset"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Reset to starter code"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="10dp"
+                android:src="@drawable/ic_refresh_rounded"
+                android:visibility="gone"
+                app:tint="@color/mobile_color_on_surface" />
+
+            <ImageView
+                android:id="@+id/btnBossHint"
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:layout_marginStart="8dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Show hint"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="10dp"
+                android:src="@drawable/ic_lightbulb_rounded"
+                android:visibility="gone"
+                app:tint="@color/xp_gold" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/btnBackBoss"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_glass_pill"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
+            android:gravity="center"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="9dp"
-            android:text="← Stage 2"
+            android:text="‹  Back"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.09"
-            android:text="ALGORITHM RAID • FINAL BOSS"
-            android:textColor="@color/stage_2_color"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
+        <!-- ==================== 1. BOSS BATTLE HUB ==================== -->
+        <LinearLayout
+            android:id="@+id/bossHubSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.025"
-            android:text="Boss Battle"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Pass every hidden test case to drain the Boss HP bar and claim bonus XP."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-        <!-- Hero Boss HP HUD Pedestal -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
+            <!-- Mutually exclusive skeleton loader -->
+            <include
+                android:id="@+id/bossHubSkeleton"
+                layout="@layout/layout_skeleton_boss_battle"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/bossListContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                android:id="@+id/bossHubEmptyState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/bossHubErrorCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_glass_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="22dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:gravity="center"
+                    android:text="Couldn't load boss raids."
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/btnRetryBossHub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_primary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="20dp"
+                    android:text="Retry"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ==================== 2. BOSS BRIEFING ==================== -->
+        <LinearLayout
+            android:id="@+id/bossBriefingSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
+                android:background="@drawable/bg_glass_card"
                 android:orientation="vertical"
                 android:padding="20dp">
 
@@ -96,31 +162,27 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <View
-                        android:layout_width="9dp"
-                        android:layout_height="9dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/status_urgent" />
-
                     <TextView
-                        android:id="@+id/tvBossHp"
+                        android:id="@+id/tvBriefHpHeader"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="8dp"
                         android:layout_weight="1"
                         android:fontFamily="monospace"
+                        android:fontFeatureSettings="tnum"
                         android:text="Boss HP: 100 / 100"
-                        android:textColor="@color/edusync_accent"
-                        android:textSize="16sp"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15.5sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvBriefXpPill"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
+                        android:layout_height="24dp"
                         android:background="@drawable/bg_accent_soft_pill"
                         android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
                         android:paddingHorizontal="10dp"
-                        android:paddingVertical="4dp"
                         android:text="+250 XP"
                         android:textColor="@color/xp_gold"
                         android:textSize="11sp"
@@ -128,140 +190,636 @@
                 </LinearLayout>
 
                 <ProgressBar
-                    android:id="@+id/pbBossHp"
+                    android:id="@+id/pbBriefHp"
                     style="@style/Widget.EduSync.ProgressBar.Capsule"
                     android:layout_width="match_parent"
-                    android:layout_height="12dp"
-                    android:layout_marginTop="14dp"
+                    android:layout_height="11dp"
+                    android:layout_marginTop="12dp"
                     android:max="100"
                     android:progress="100"
-                    android:progressTint="@color/status_urgent" />
+                    android:progressTint="#EF4444" />
 
-                <TextView
+                <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:fontFamily="@font/edusync_body"
-                    android:lineSpacingExtra="3dp"
-                    android:text="Task: Implement find_second_largest(arr) and pass all 5 test cases to defeat the Boss."
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="13.5sp" />
-            </LinearLayout>
-        </FrameLayout>
+                    android:layout_marginTop="16dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-        <!-- Dark IDE Editor Console -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="16dp">
+                    <TextView
+                        android:id="@+id/tvBriefChallengeTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="Second Largest Element"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/status_urgent" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_amber" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_green" />
+                    <TextView
+                        android:id="@+id/tvBriefDiffPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="Normal"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:fontFamily="monospace"
-                    android:text="boss_raid.py • STRIKE EDITOR"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="PROBLEM STATEMENT"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBriefDescription"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="4dp"
+                    android:textColor="#E2E8F0"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/tvBriefEdgeCases"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="SAMPLE INPUT / OUTPUT"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBriefSample"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="#0B1220"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="13dp"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="BATTLE RULES"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvRuleTests"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="5 Test Cases"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvRuleDamage"
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1.25"
+                        android:background="@drawable/bg_glass_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="20 HP Damage Each"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="30dp"
+                        android:layout_weight="0.7"
+                        android:background="@drawable/bg_glass_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:maxLines="1"
+                        android:text="Python"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="10.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Collapsible Hint (collapsed by default) -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="16dp"
+                    android:background="#1AFFFFFF" />
+
+                <TextView
+                    android:id="@+id/btnBriefToggleHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="38dp"
+                    android:layout_marginTop="8dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center_vertical"
+                    android:text="Hint  ▾"
+                    android:textColor="@color/xp_gold"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvBriefHintBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="#0B1220"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="12dp"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
-            <EditText
-                android:id="@+id/etBossCode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_ide_surface"
-                android:fontFamily="monospace"
-                android:gravity="top|start"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:lineSpacingExtra="4dp"
-                android:minLines="8"
-                android:padding="15dp"
-                android:tag="ide_editor"
-                android:text="def find_second_largest(arr):\n    unique_sorted = sorted(list(set(arr)))\n    if len(unique_sorted) &lt; 2: return None\n    return unique_sorted[-2]\n\nprint(find_second_largest([4, 7, 2, 9, 1]))"
-                android:textColor="@color/ide_text_primary"
-                android:textColorHint="@color/ide_text_hint"
-                android:textSize="12.5sp" />
-
             <Button
-                android:id="@+id/btnFightBoss"
+                android:id="@+id/btnStartBossBattle"
                 android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
+                android:layout_height="52dp"
+                android:layout_marginTop="18dp"
                 android:background="@drawable/bg_primary_pill"
                 android:fontFamily="@font/edusync_display"
-                android:text="⚔  Attack Boss"
+                android:text="Start Battle"
                 android:textAllCaps="false"
                 android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp"
+                android:textSize="15sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Battle Combat Log Console -->
+        <!-- ==================== 3. RAID COMBAT WORKSPACE ==================== -->
         <LinearLayout
+            android:id="@+id/bossWorkspaceSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
             android:orientation="vertical"
-            android:padding="16dp">
+            android:visibility="gone">
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:text="COMBAT TEST LOG"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/tvBossOutput"
+            <!-- Compact Always-Visible Boss HP & Task Card (zero stray red dot) -->
+            <LinearLayout
+                android:id="@+id/bossHpCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_ide_surface"
-                android:fontFamily="monospace"
-                android:lineSpacingExtra="4dp"
-                android:padding="14dp"
-                android:text="$ Status: Boss standing at 100% HP"
-                android:textColor="@color/ide_text_output"
-                android:textSize="12.5sp" />
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvWsBossHp"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:fontFeatureSettings="tnum"
+                        android:text="Boss HP: 100 / 100"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvWsXpPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="+250 XP"
+                        android:textColor="@color/xp_gold"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- 5 Discrete Test-Case HP Segments (20 HP each) -->
+                <LinearLayout
+                    android:id="@+id/bossHpSegmentsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="8dp"
+                    android:layout_marginTop="10dp"
+                    android:orientation="horizontal">
+
+                    <View
+                        android:id="@+id/segHp1"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_day_pill_complete" />
+
+                    <View
+                        android:id="@+id/segHp2"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_day_pill_complete" />
+
+                    <View
+                        android:id="@+id/segHp3"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_day_pill_complete" />
+
+                    <View
+                        android:id="@+id/segHp4"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_marginEnd="4dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_day_pill_complete" />
+
+                    <View
+                        android:id="@+id/segHp5"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_day_pill_complete" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbWsBossHp"
+                    style="@style/Widget.EduSync.ProgressBar.Capsule"
+                    android:layout_width="match_parent"
+                    android:layout_height="7dp"
+                    android:layout_marginTop="8dp"
+                    android:max="100"
+                    android:progress="100"
+                    android:progressTint="#EF4444" />
+
+                <TextView
+                    android:id="@+id/tvWsTask"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="11dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/tvWsSampleStrip"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#0B1220"
+                    android:fontFamily="monospace"
+                    android:paddingHorizontal="11dp"
+                    android:paddingVertical="8dp"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12sp" />
+            </LinearLayout>
+
+            <!-- Upgraded Mobile Code Editor (ZERO macOS dots, ZERO • STRIKE EDITOR) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="14dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:text="Python • boss_raid.py"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvBossLineCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:fontFeatureSettings="tnum"
+                        android:text="3 lines"
+                        android:textColor="#94A3B8"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="#0B1220"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="170dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
+
+                        <TextView
+                            android:id="@+id/tvBossLineNumbers"
+                            android:layout_width="34dp"
+                            android:layout_height="match_parent"
+                            android:fontFamily="monospace"
+                            android:gravity="top|end"
+                            android:lineSpacingExtra="5dp"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="8dp"
+                            android:text="1\n2\n3"
+                            android:textColor="#475569"
+                            android:textSize="12.5sp" />
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="match_parent"
+                            android:background="#1E293B" />
+
+                        <EditText
+                            android:id="@+id/etBossCode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@android:color/transparent"
+                            android:fontFamily="monospace"
+                            android:gravity="top|start"
+                            android:hint="# Write your Python function here"
+                            android:inputType="textMultiLine|textNoSuggestions"
+                            android:lineSpacingExtra="5dp"
+                            android:minWidth="290dp"
+                            android:minLines="8"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="0dp"
+                            android:tag="ide_editor"
+                            android:textColor="#F1F5F9"
+                            android:textColorHint="#475569"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- Mobile Coding Quick-Insert Bar -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/bossQuickKeysRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- Two Clear Action Buttons -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnRunBossSample"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:text="Run Sample"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/btnFightBoss"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1.35"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ProgressBar
+                            android:id="@+id/pbBossAttack"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="8dp"
+                            android:indeterminateTint="@color/mobile_color_on_inverse_surface"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvBossAttackLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:text="Attack Boss"
+                            android:textColor="@color/mobile_color_on_inverse_surface"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Combat Test Log & Explicit Result State Card -->
+            <LinearLayout
+                android:id="@+id/bossLogCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvBossLogLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.08"
+                        android:text="COMBAT TEST LOG"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvBossResultXpPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="+250 XP earned"
+                        android:textColor="#22C55E"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvBossOutput"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Write your solution, then tap Attack Boss"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/bossStrikeResultsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
+                <!-- Collapsible View Your Code (shown on VICTORY) -->
+                <TextView
+                    android:id="@+id/btnToggleBossCode"
+                    android:layout_width="wrap_content"
+                    android:layout_height="34dp"
+                    android:layout_marginTop="10dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center_vertical"
+                    android:text="View Your Code  ▾"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvBossSubmittedCode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="#0B1220"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="12dp"
+                    android:textColor="#E2E8F0"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
+
+                <!-- Result Action Buttons -->
+                <LinearLayout
+                    android:id="@+id/bossResultActionsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnBossSecondaryAction"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="Replay"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnBossPrimaryAction"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1.3"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="Back to Hub"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

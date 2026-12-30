@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_glass_card"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingVertical="13dp"
+    android:paddingStart="10dp"
+    android:paddingEnd="14dp">
+
+    <!-- Left rounded icon box matching item_notification.xml (38dp x 38dp) -->
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:layout_marginEnd="12dp"
+        android:tag="r:12" />
+
+    <!-- Main Content Column -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <!-- Tag pill ("Due Alert" / "Grade" / "Alert") -->
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="54dp"
+                android:layout_height="19dp"
+                android:layout_marginEnd="7dp"
+                android:tag="pill" />
+
+            <!-- Timestamp -->
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="34dp"
+                android:layout_height="10dp"
+                android:tag="pill" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="1" />
+
+            <!-- Unread pill slot -->
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="34dp"
+                android:layout_height="18dp"
+                android:tag="pill" />
+        </LinearLayout>
+
+        <!-- Title line (~58%) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="14dp"
+                android:layout_weight="0.58"
+                android:tag="r:6" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="0.42" />
+        </LinearLayout>
+
+        <!-- Body line 1 (~88%) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="11dp"
+                android:layout_weight="0.88"
+                android:tag="r:5" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="0.12" />
+        </LinearLayout>
+
+        <!-- Body line 2 (~60%) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="5dp"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="11dp"
+                android:layout_weight="0.60"
+                android:tag="r:5" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="0dp"
+                android:layout_weight="0.40" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

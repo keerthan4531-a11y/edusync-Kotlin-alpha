@@ -8,6 +8,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
@@ -27,6 +28,16 @@ class MailAdapter(
     private var items: List<MailItem> = emptyList()
     private var selectionMode = false
     private val selectedIds = LinkedHashSet<String>()
+    private var skipEntranceAnimations = false
+    private val animatedIds = HashSet<String>()
+
+    init {
+        stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+    }
+
+    fun setSkipEntranceAnimations(skip: Boolean) {
+        skipEntranceAnimations = skip
+    }
 
     class Holder(
         val binding: ItemMailBinding,
@@ -35,7 +46,6 @@ class MailAdapter(
     ) : RecyclerView.ViewHolder(binding.root)
 
     fun submitList(newItems: List<MailItem>) {
-        items = newItems
         if (selectionMode) {
             val validIds = newItems.mapTo(HashSet()) { it.id }
             val removed = selectedIds.retainAll(validIds)
@@ -46,7 +56,26 @@ class MailAdapter(
                 onSelectionChanged()
             }
         }
-        notifyDataSetChanged()
+        val oldItems = items
+        if (oldItems.isEmpty() || newItems.isEmpty()) {
+            items = newItems
+            notifyDataSetChanged()
+            return
+        }
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldItems.size
+            override fun getNewListSize(): Int = newItems.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldItems[oldItemPosition].id == newItems[newItemPosition].id
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                return oldItems[oldItemPosition] == newItems[newItemPosition]
+            }
+        })
+        items = newItems
+        diff.dispatchUpdatesTo(this)
     }
 
     fun getItemAt(position: Int): MailItem? = items.getOrNull(position)
@@ -121,7 +150,12 @@ class MailAdapter(
     override fun onBindViewHolder(holder: Holder, position: Int) {
         val item = items[position]
         val ctx = holder.itemView.context
-        MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+        if (!skipEntranceAnimations && !selectionMode && animatedIds.add(item.id)) {
+            MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+        } else {
+            holder.itemView.animate().cancel()
+            holder.itemView.translationY = 0f
+        }
         val accent = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
         val secondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
         val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)

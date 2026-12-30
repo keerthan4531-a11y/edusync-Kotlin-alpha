@@ -36,6 +36,7 @@ import com.edusync.core.designsystem.UIengine.AdaptiveUiEngine
 import com.edusync.core.designsystem.UIengine.AppCacheCleaner
 import com.edusync.core.designsystem.UIengine.LiquidGlassShaderKit
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
+import com.edusync.core.designsystem.UIengine.ScrollStateRegistry
 import com.edusync.core.designsystem.UIengine.SectionStyleUnifier
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
@@ -173,7 +174,10 @@ class MainActivity : AppCompatActivity() {
                         SectionStyleUnifier.unifyScrollSurfaces(v)
                         hideTopBackButtons(v)
                         applySafeScrollPadding(v)
-                        if (f !is LoginFragment) {
+                        val scrollKey = scrollKeyFor(f)
+                        val handlesOwnScroll = f is NotificationsFragment || f is MailFragment
+                        val hasSavedScroll = !handlesOwnScroll && ScrollStateRegistry.hasSavedState(scrollKey)
+                        if (f !is LoginFragment && !hasSavedScroll) {
                             UiMotionKit.animateStaggeredEntrance(v)
                         }
                         val session = SessionRepository.session.value
@@ -190,7 +194,16 @@ class MainActivity : AppCompatActivity() {
                                 updateScrollReactiveTopBar(frac, title)
                             }
                         }
+                        if (hasSavedScroll) {
+                            ScrollStateRegistry.restoreTree(scrollKey, v)
+                        }
                     }
+                }
+
+                override fun onFragmentPaused(fm: FragmentManager, f: Fragment) {
+                    if (f is androidx.fragment.app.DialogFragment || f is LoginFragment) return
+                    if (f is NotificationsFragment || f is MailFragment) return
+                    f.view?.let { v -> ScrollStateRegistry.saveTree(scrollKeyFor(f), v) }
                 }
 
                 override fun onFragmentResumed(fm: FragmentManager, f: Fragment) {
@@ -205,6 +218,9 @@ class MainActivity : AppCompatActivity() {
 
                 override fun onFragmentViewDestroyed(fm: FragmentManager, f: Fragment) {
                     if (f is androidx.fragment.app.DialogFragment) return
+                    if (f !is LoginFragment && f !is NotificationsFragment && f !is MailFragment) {
+                        f.view?.let { v -> ScrollStateRegistry.saveTree(scrollKeyFor(f), v) }
+                    }
                     TopBarActionsController.onFragmentViewDestroyed(f, binding.topBarActionsContainer)
                 }
             },
@@ -253,6 +269,8 @@ class MainActivity : AppCompatActivity() {
                             if (session == null) {
                                 isRestoringActivity = false
                                 renderedRole = null
+                                // Clear saved scroll offsets on sign-out / account switch
+                                ScrollStateRegistry.clearAll()
                                 if (isSameSessionResume &&
                                     supportFragmentManager.findFragmentById(R.id.fragmentContainer) is LoginFragment
                                 ) {
@@ -475,7 +493,12 @@ class MainActivity : AppCompatActivity() {
         if (showBrand) {
             TopBarActionsController.clear(binding.topBarActionsContainer)
         }
-        binding.tvBrandTitle.text = if (showBrand) "EduSync" else header.title
+        val dynamicTitle = fragment?.arguments?.getString("arg_top_title")?.takeIf { it.isNotBlank() }
+        binding.tvBrandTitle.text = when {
+            showBrand -> "EduSync"
+            dynamicTitle != null -> dynamicTitle
+            else -> header.title
+        }
         binding.tvBrandTitle.setTextSize(
             android.util.TypedValue.COMPLEX_UNIT_SP,
             if (showBrand) 23f else 20f
@@ -553,7 +576,10 @@ class MainActivity : AppCompatActivity() {
     private fun setupTopBarAndOrbActions() {
         binding.btnTopBack.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            if (supportFragmentManager.backStackEntryCount > 0) {
+            // Route top-bar "<" through the exact same dispatcher as system Back
+            if (onBackPressedDispatcher.hasEnabledCallbacks()) {
+                onBackPressedDispatcher.onBackPressed()
+            } else if (supportFragmentManager.backStackEntryCount > 0) {
                 supportFragmentManager.popBackStack()
             }
         }
@@ -684,6 +710,12 @@ class MainActivity : AppCompatActivity() {
         clearBackStack: Boolean = false
     ) {
         if (isFinishing || isDestroyed) return
+        // Capture current fragment scroll position right before swapping views
+        supportFragmentManager.findFragmentById(R.id.fragmentContainer)?.let { current ->
+            if (current !is LoginFragment && current !is NotificationsFragment && current !is MailFragment) {
+                current.view?.let { v -> ScrollStateRegistry.saveTree(scrollKeyFor(current), v) }
+            }
+        }
         Motion.frostIn(binding.fragmentContainer)
         val stateSaved = supportFragmentManager.isStateSaved
         if (clearBackStack && !stateSaved) {
@@ -1058,6 +1090,23 @@ class MainActivity : AppCompatActivity() {
             }
         }
         return false
+    }
+
+    private fun scrollKeyFor(fragment: Fragment): String {
+        val args = fragment.arguments
+        val idPart = args?.getString("arg_id")
+            ?: args?.getString("classroom_id")
+            ?: args?.getString("mode")
+            ?: args?.getString("arg_mode")
+            ?: ""
+        val diffPart = args?.getString("difficulty")
+            ?: args?.getString("arg_difficulty")
+            ?: ""
+        return buildString {
+            append(fragment.javaClass.name)
+            if (idPart.isNotBlank()) append(':').append(idPart)
+            if (diffPart.isNotBlank()) append(':').append(diffPart)
+        }
     }
 
     private fun initialsFor(name: String): String {

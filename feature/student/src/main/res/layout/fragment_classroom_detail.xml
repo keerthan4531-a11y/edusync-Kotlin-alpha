@@ -143,6 +143,14 @@
             android:clipToPadding="false"
             android:orientation="vertical" />
 
+        <include
+            android:id="@+id/assignmentDetailSkeleton"
+            layout="@layout/layout_skeleton_assignment_detail"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="14dp"
+            android:visibility="gone" />
+
         <FrameLayout
             android:layout_width="match_parent"
             android:layout_height="0dp"

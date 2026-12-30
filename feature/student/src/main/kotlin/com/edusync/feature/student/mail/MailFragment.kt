@@ -24,7 +24,9 @@ import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.MailSwipeTouchHelper
-import com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper
+import com.edusync.core.designsystem.UIengine.ScreenStateRenderer
+import com.edusync.core.designsystem.UIengine.ScreenUiState
+import com.edusync.core.designsystem.UIengine.ScrollStateRegistry
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.MailFolder
@@ -48,6 +50,8 @@ class MailFragment : Fragment() {
     private var searchQuery = ""
     private var isSearchOpen = false
     private var isDeletingPermanently = false
+    private var hasSyncedOnce = false
+    private var isInitialSyncInFlight = false
 
     private val backPressedCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -90,6 +94,7 @@ class MailFragment : Fragment() {
         super.onSaveInstanceState(outState)
         outState.putBoolean(ARG_SHOW_ALERTS, showAlertsTab)
         outState.putBoolean(ARG_SEARCH_OPEN, isSearchOpen)
+        outState.putString(ARG_ACTIVE_FOLDER, activeFolder.name)
     }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -97,6 +102,9 @@ class MailFragment : Fragment() {
 
         showAlertsTab = false
         isSearchOpen = savedInstanceState?.getBoolean(ARG_SEARCH_OPEN, false) ?: false
+        savedInstanceState?.getString(ARG_ACTIVE_FOLDER)?.let { name ->
+            activeFolder = runCatching { MailFolder.valueOf(name) }.getOrDefault(MailFolder.INBOX)
+        }
 
         requireActivity().onBackPressedDispatcher.addCallback(viewLifecycleOwner, backPressedCallback)
 
@@ -269,11 +277,18 @@ class MailFragment : Fragment() {
             }
         }
 
+        val hasSavedScroll = ScrollStateRegistry.hasSavedState(scrollKeyForFolder(activeFolder))
+        adapter.setSkipEntranceAnimations(
+            hasSavedScroll || MailAndNotifRepository.mails.value.isNotEmpty()
+        )
         binding.hubSwitcherRow.visibility = View.GONE
         binding.btnMarkAllAlertsRead.visibility = View.GONE
         binding.rvHubAlerts.visibility = View.GONE
         setSearchVisible(isSearchOpen, focus = false)
         selectHubTab(alerts = false)
+        if (hasSavedScroll) {
+            ScrollStateRegistry.restoreTree(scrollKeyForFolder(activeFolder), binding.root)
+        }
         syncHub(showToast = false)
 
         if (savedInstanceState == null) {
@@ -527,15 +542,23 @@ class MailFragment : Fragment() {
 
     private fun syncHub(showToast: Boolean) {
         if (!isAdded || _binding == null) return
-        val showSkeleton = !showAlertsTab &&
-            MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery).isEmpty()
+        val hasCachedAny = MailAndNotifRepository.mails.value.isNotEmpty()
+        val hasCachedInFolder = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery).isNotEmpty()
+        val showSkeleton = !showAlertsTab && !hasSyncedOnce && !hasCachedAny && !hasCachedInFolder
         if (showSkeleton) {
-            SkeletonCrossfadeHelper.setLoading(binding.mailSkeletonOverlay.root, loading = true, contentView = binding.rvMails)
+            isInitialSyncInFlight = true
+            ScreenStateRenderer.apply(
+                state = ScreenUiState.Loading,
+                loadingView = binding.mailSkeletonOverlay.root,
+                emptyView = binding.emptyMailState,
+                contentView = binding.rvMails
+            )
         }
         viewLifecycleOwner.lifecycleScope.launch {
             val result = MailAndNotifRepository.syncFromBackend()
             if (_binding == null || !isAdded) return@launch
-            SkeletonCrossfadeHelper.setLoading(binding.mailSkeletonOverlay.root, loading = false, contentView = binding.rvMails)
+            hasSyncedOnce = true
+            isInitialSyncInFlight = false
             binding.ptrMail.finishRefreshing()
             updateHubTabCounts()
             refreshCurrentTab()
@@ -552,7 +575,10 @@ class MailFragment : Fragment() {
 
     private fun selectFolder(folder: MailFolder) {
         if (activeFolder != folder) {
+            _binding?.root?.let { ScrollStateRegistry.saveTree(scrollKeyForFolder(activeFolder), it) }
             adapter.clearSelection()
+            // New folder selection resets cleanly to top
+            binding.rvMails.scrollToPosition(0)
         }
         activeFolder = folder
         listOf(
@@ -571,6 +597,15 @@ class MailFragment : Fragment() {
     private fun refreshCurrentTab() {
         if (_binding == null) return
         val items = MailAndNotifRepository.mailsInFolder(activeFolder, searchQuery)
+        if (isInitialSyncInFlight && items.isEmpty()) {
+            ScreenStateRenderer.apply(
+                state = ScreenUiState.Loading,
+                loadingView = binding.mailSkeletonOverlay.root,
+                emptyView = binding.emptyMailState,
+                contentView = binding.rvMails
+            )
+            return
+        }
         adapter.submitList(items)
         updateSelectionBar()
 
@@ -607,10 +642,19 @@ class MailFragment : Fragment() {
             title = title,
             subtitle = subtitle
         )
-        binding.emptyMailState.setEmptyVisible(items.isEmpty())
+        val state = if (items.isEmpty()) ScreenUiState.Empty else ScreenUiState.Success(items)
+        ScreenStateRenderer.apply(
+            state = state,
+            loadingView = binding.mailSkeletonOverlay.root,
+            emptyView = binding.emptyMailState,
+            contentView = binding.rvMails
+        )
     }
 
+    private fun scrollKeyForFolder(folder: MailFolder): String = "student_mail_${folder.name}"
+
     override fun onDestroyView() {
+        _binding?.root?.let { ScrollStateRegistry.saveTree(scrollKeyForFolder(activeFolder), it) }
         super.onDestroyView()
         _binding = null
     }
@@ -618,6 +662,7 @@ class MailFragment : Fragment() {
     companion object {
         private const val ARG_SHOW_ALERTS = "arg_show_alerts"
         private const val ARG_SEARCH_OPEN = "arg_search_open"
+        private const val ARG_ACTIVE_FOLDER = "arg_active_folder"
         private const val ARG_OPEN_MAIL_ID = "arg_open_mail_id"
 
         fun newInstance(showAlerts: Boolean = false, openMailId: String? = null) = MailFragment().apply {

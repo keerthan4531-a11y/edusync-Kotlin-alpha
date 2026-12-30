@@ -1,258 +1,175 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ptrCodeQuest"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@android:color/transparent"
-    android:clipChildren="true"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
-    android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="108dp"
-    android:scrollbars="none">
+    android:layout_height="match_parent">
 
-    <LinearLayout
+    <ScrollView
+        android:id="@+id/scrollCodeQuestHub"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipChildren="false"
+        android:layout_height="match_parent"
+        android:clipChildren="true"
         android:clipToPadding="false"
-        android:orientation="vertical">
+        android:fillViewport="true"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="106dp"
+        android:paddingBottom="144dp"
+        android:scrollbars="none">
 
-        <TextView
-            android:id="@+id/btnBackQuest"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/edusync_display"
-            android:foreground="@drawable/glass_press"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="9dp"
-            android:text="← Stage 2"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.09"
-            android:text="STORY CAMPAIGN"
-            android:textColor="@color/stage_2_color"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.025"
-            android:text="Code Quest"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Progress through themed coding worlds and clear story missions."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-        <HorizontalScrollView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:overScrollMode="never"
-            android:paddingVertical="2dp"
-            android:scrollbars="none">
-
-            <LinearLayout
-                android:id="@+id/questWorldPills"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
-        <!-- Hero Mission Briefing Card -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.08"
-                    android:text="ACTIVE MISSION BRIEFING"
-                    android:textColor="@color/stage_2_color"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvMissionTitle"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Mission 1"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="18.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:id="@+id/tvMissionStory"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
-                    android:fontFamily="@font/edusync_body"
-                    android:lineSpacingExtra="4dp"
-                    android:text="Complete the coding objective to advance."
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="13.5sp" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- IDE Mission Editor -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="16dp">
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_red" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_amber" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_green" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:fontFamily="monospace"
-                    android:text="quest_mission.py"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <EditText
-                android:id="@+id/etQuestCode"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_ide_surface"
-                android:fontFamily="monospace"
-                android:gravity="top|start"
-                android:hint="# Write your mission code here..."
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:lineSpacingExtra="4dp"
-                android:minLines="7"
-                android:padding="15dp"
-                android:tag="ide_editor"
-                android:textColor="@color/ide_text_primary"
-                android:textColorHint="@color/ide_text_hint"
-                android:textSize="12.5sp" />
-
-            <Button
-                android:id="@+id/btnRunQuest"
-                android:layout_width="match_parent"
-                android:layout_height="48dp"
-                android:layout_marginTop="14dp"
-                android:background="@drawable/bg_primary_pill"
+            <!-- Hidden automatically when global top bar shows "<" Back -->
+            <TextView
+                android:id="@+id/btnBackQuest"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
                 android:fontFamily="@font/edusync_display"
-                android:text="▶  Run Mission"
-                android:textAllCaps="false"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:text="MISSION OUTPUT"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10.5sp"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="‹  Back"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13sp"
                 android:textStyle="bold" />
 
-            <TextView
-                android:id="@+id/tvQuestOutput"
+            <!-- Skeleton State (mutually exclusive) -->
+            <include
+                android:id="@+id/questHubSkeleton"
+                layout="@layout/layout_skeleton_code_quest"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_ide_surface"
-                android:fontFamily="monospace"
-                android:lineSpacingExtra="4dp"
-                android:padding="14dp"
-                android:text="$ Run your solution to view test results."
-                android:textColor="@color/ide_text_output"
-                android:textSize="12.5sp" />
+                android:visibility="gone" />
+
+            <!-- Success Content -->
+            <LinearLayout
+                android:id="@+id/questHubContent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <!-- Overall Progress Card -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_glass_card"
+                    android:orientation="vertical"
+                    android:padding="16dp">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
+
+                        <TextView
+                            android:id="@+id/tvQuestProgressLabel"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0 / 3 Missions Cleared"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvQuestProgressPct"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:text="0%"
+                            android:textColor="@color/edusync_accent"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <FrameLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="7dp"
+                        android:layout_marginTop="11dp"
+                        android:background="@drawable/bg_day_pill_incomplete">
+
+                        <View
+                            android:id="@+id/viewQuestProgressFill"
+                            android:layout_width="0dp"
+                            android:layout_height="match_parent"
+                            android:background="@drawable/bg_day_pill_complete" />
+                    </FrameLayout>
+                </LinearLayout>
+
+                <!-- Vertically stacked mission cards -->
+                <LinearLayout
+                    android:id="@+id/questMissionsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical" />
+            </LinearLayout>
+
+            <!-- Centered Empty / Error viewport overlay -->
+            <FrameLayout
+                android:id="@+id/questHubStateContainer"
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/questHubErrorCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:background="@drawable/bg_glass_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="24dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvQuestHubError"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="center"
+                        android:text="Couldn't load Code Quest missions."
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="13.5sp" />
+
+                    <TextView
+                        android:id="@+id/btnRetryQuestHub"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginTop="14dp"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="20dp"
+                        android:text="Retry"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                    android:id="@+id/questHubEmptyState"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
-    </LinearLayout>
-</ScrollView>
+    </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

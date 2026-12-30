@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="vertical"
+    android:paddingTop="4dp"
+    android:paddingBottom="96dp">
+
+    <!-- Section Header Bone ("NEW") -->
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="42dp"
+        android:layout_height="11dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="8dp"
+        android:tag="pill" />
+
+    <!-- Row 1: Mail-shaped notification (accent bar + icon + tag/time/unread + title + 2 body lines + chevron) -->
+    <include layout="@layout/item_skeleton_notification_row_mail" />
+
+    <!-- Row 2: Alert notification -->
+    <include layout="@layout/item_skeleton_notification_row" />
+
+    <!-- Row 3: Alert notification -->
+    <include layout="@layout/item_skeleton_notification_row" />
+
+    <!-- Section Header Bone ("TODAY") -->
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="54dp"
+        android:layout_height="11dp"
+        android:layout_marginStart="4dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginBottom="8dp"
+        android:tag="pill" />
+
+    <!-- Row 4: Mail-shaped notification -->
+    <include layout="@layout/item_skeleton_notification_row_mail" />
+
+    <!-- Row 5: Alert notification -->
+    <include layout="@layout/item_skeleton_notification_row" />
+
+    <!-- Row 6: Alert notification -->
+    <include layout="@layout/item_skeleton_notification_row" />
+</LinearLayout>

@@ -99,6 +99,8 @@ object TopBarTitleResolver {
         "CodePlaygroundFragment" to "Playground",
         "CodePuzzleFragment" to "Code Puzzle",
         "CodeQuestFragment" to "Code Quest",
+        "CodeQuestBriefingFragment" to "Mission Briefing",
+        "CodeQuestWorkspaceFragment" to "Code Quest",
         "CodeBattleFragment" to "Code Battle",
         "CodeCoachFragment" to "Code Coach",
         "AiCodeReviewFragment" to "Code Review",

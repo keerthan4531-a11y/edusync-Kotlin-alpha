@@ -33,7 +33,17 @@ object TopBarActionsController {
         "btnClearChat",
         "tvTopPromptDiffPill",
         "btnJoinClass",
-        "btnOpenLearningPath"
+        "btnOpenLearningPath",
+        "btnQuestReset",
+        "btnQuestHint",
+        "btnBugReset",
+        "btnBugHint",
+        "btnBossReset",
+        "btnBossHint",
+        "btnArenaLang",
+        "btnArenaReset",
+        "btnArenaHint",
+        "tvBattleTimer"
     )
 
     private val DUPLICATE_TITLE_IDS = setOf("tvTitle", "tvSubtitle")
@@ -107,14 +117,15 @@ object TopBarActionsController {
             if (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) {
                 compactToIconPill(v, size36)
             }
-            if (idName == "btnClearChat" || idName == "tvTopPromptDiffPill") {
+            if (idName == "btnClearChat" || idName == "tvTopPromptDiffPill" ||
+                idName == "btnQuestReset" || idName == "btnQuestHint") {
                 v.visibility = View.VISIBLE
             }
 
             val isSquareIcon = v is ImageView ||
                 (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) ||
                 idName == "btnClearChat"
-            val isBadge = idName == "tvTopPromptDiffPill"
+            val isBadge = idName == "tvTopPromptDiffPill" || idName == "tvBattleTimer"
             val lp = LinearLayout.LayoutParams(
                 if (isSquareIcon) size36 else ViewGroup.LayoutParams.WRAP_CONTENT,
                 if (isBadge) (30f * density + 0.5f).toInt() else size36

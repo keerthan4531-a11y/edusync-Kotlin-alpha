@@ -140,6 +140,41 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         )
         .await?;
 
+    let quest_progress = db.collection::<mongodb::bson::Document>("code_quest_progress");
+    quest_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let battle_matches = db.collection::<mongodb::bson::Document>("code_battle_matches");
+    battle_matches
+        .create_index(IndexModel::builder().keys(doc! { "user_id": 1, "started_at": -1 }).build())
+        .await?;
+
+    let bug_progress = db.collection::<mongodb::bson::Document>("bug_hunter_progress");
+    bug_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let boss_progress = db.collection::<mongodb::bson::Document>("boss_battle_progress");
+    boss_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
     let apps = db.collection::<mongodb::bson::Document>("stage4_applications");
     apps.create_index(
         IndexModel::builder()

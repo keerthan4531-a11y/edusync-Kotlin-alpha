@@ -37,7 +37,12 @@ class Stage2HomeFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 
-        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(this, binding.root, binding.btnBackFromStage2)
+        com.edusync.core.designsystem.UIengine.StageScreenPolishHelper.apply(
+            this,
+            binding.root,
+            binding.btnBackFromStage2,
+            minBottomDp = 144
+        )
         binding.cardCodingArena.setOnClickListener { openModule(CodingArenaFragment()) }
         binding.cardCodeQuest.setOnClickListener { openModule(CodeQuestFragment()) }
         binding.cardBugHunter.setOnClickListener { openModule(BugHunterFragment()) }

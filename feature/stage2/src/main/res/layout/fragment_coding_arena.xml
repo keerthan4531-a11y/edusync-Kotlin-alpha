@@ -1,13 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollArena"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:background="@android:color/transparent"
     android:clipChildren="true"
     android:clipToPadding="false"
+    android:fillViewport="true"
     android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
+    android:paddingHorizontal="16dp"
     android:paddingTop="106dp"
-    android:paddingBottom="116dp"
+    android:paddingBottom="164dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,289 +21,689 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar by TopBarActionsController (visible strictly in WORKSPACE) -->
         <LinearLayout
-            android:layout_width="match_parent"
+            android:id="@+id/arenaTopActionsHolder"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:visibility="gone">
 
             <TextView
-                android:id="@+id/btnBackArena"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="12dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingStart="13dp"
-                android:paddingEnd="15dp"
-                android:text="‹  Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="-0.025"
-                android:text="Coding Arena"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="22sp"
-                android:textStyle="bold" />
-
-            <TextView
-                android:id="@+id/btnToggleLang"
+                android:id="@+id/btnArenaLang"
                 android:layout_width="wrap_content"
                 android:layout_height="34dp"
                 android:background="@drawable/bg_accent_soft_pill"
                 android:clickable="true"
                 android:focusable="true"
-                android:fontFamily="monospace"
+                android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
                 android:gravity="center"
-                android:paddingHorizontal="14dp"
+                android:maxLines="1"
+                android:paddingHorizontal="11dp"
                 android:text="Python ▾"
-                android:textColor="@color/stage_2_color"
-                android:textSize="12sp"
-                android:textStyle="bold" />
+                android:textColor="@color/edusync_accent"
+                android:textSize="11.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <ImageView
+                android:id="@+id/btnArenaReset"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Reset to starter code"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="9dp"
+                android:src="@drawable/ic_refresh_rounded"
+                android:visibility="gone"
+                app:tint="@color/mobile_color_on_surface" />
+
+            <ImageView
+                android:id="@+id/btnArenaHint"
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:layout_marginStart="6dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:contentDescription="Show hint"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:padding="9dp"
+                android:src="@drawable/ic_lightbulb_rounded"
+                android:visibility="gone"
+                app:tint="@color/xp_gold" />
         </LinearLayout>
 
-        <!-- Problem Selector Pills -->
-        <HorizontalScrollView
+        <TextView
+            android:id="@+id/btnBackArena"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Back"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- ==================== 1. CODING ARENA HUB ==================== -->
+        <LinearLayout
+            android:id="@+id/arenaHubSection"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:paddingVertical="4dp"
-            android:scrollbars="none">
+            android:orientation="vertical">
 
-            <LinearLayout
-                android:id="@+id/arenaProblemPills"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="horizontal" />
-        </HorizontalScrollView>
-
-        <!-- Hero Problem Statement Card -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
+            <!-- Progress Pill + Filter Row -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:layout_marginBottom="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="0.09"
-                    android:text="ALGORITHM CHALLENGE"
-                    android:textColor="@color/stage_2_color"
+                    android:letterSpacing="0.08"
+                    android:text="PROBLEMS"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:id="@+id/tvProblemTitle"
+                    android:id="@+id/tvArenaSolvedPill"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_accent_soft_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="0 / 4 Solved"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <LinearLayout
+                android:id="@+id/arenaFilterRow"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="14dp"
+                android:background="@drawable/bg_neu_inset"
+                android:orientation="horizontal"
+                android:padding="4dp">
+
+                <TextView
+                    android:id="@+id/arenaFilterAll"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_primary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="All"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/arenaFilterEasy"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="Easy"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/arenaFilterNormal"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_marginEnd="4dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="Normal"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/arenaFilterHard"
+                    android:layout_width="0dp"
+                    android:layout_height="34dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="Hard"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Mutually Exclusive Loading Skeleton -->
+            <include
+                android:id="@+id/arenaHubSkeleton"
+                layout="@layout/layout_skeleton_arena"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/arenaListContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+                android:id="@+id/arenaHubEmptyState"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:visibility="gone" />
+
+            <LinearLayout
+                android:id="@+id/arenaHubErrorCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_glass_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="22dp"
+                android:visibility="gone">
+
+                <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="5dp"
+                    android:gravity="center"
+                    android:text="Couldn't load arena challenges."
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/btnRetryArenaHub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_primary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.02"
-                    android:text="Two Sum"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="19sp"
+                    android:gravity="center"
+                    android:paddingHorizontal="20dp"
+                    android:text="Retry"
+                    android:textColor="@color/mobile_color_on_inverse_surface"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- ==================== 2. DEDICATED PROBLEM WORKSPACE ==================== -->
+        <LinearLayout
+            android:id="@+id/arenaWorkspaceSection"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <!-- Compact Always-Visible Challenge Card (zero cyan left stripe, zero dots) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.09"
+                        android:text="CHALLENGE"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvArenaWsDiff"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="Easy"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvArenaWsXp"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="+100 XP"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
 
                 <TextView
                     android:id="@+id/tvProblemDesc"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:lineSpacingMultiplier="1.32"
-                    android:text="Description"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:layout_marginTop="9dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="3dp"
+                    android:textColor="#E2E8F0"
                     android:textSize="13.5sp" />
-            </LinearLayout>
-        </FrameLayout>
-
-        <!-- IDE Editor Container -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="16dp">
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_red" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_amber" />
-
-                <View
-                    android:layout_width="8dp"
-                    android:layout_height="8dp"
-                    android:layout_marginStart="5dp"
-                    android:background="@drawable/bg_status_dot_live"
-                    android:backgroundTint="@color/mac_dot_green" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:fontFamily="monospace"
-                    android:text="solution.code"
+                    android:layout_marginTop="11dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="EXAMPLES"
                     android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="11sp"
+                    android:textSize="9.5sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvArenaExample1"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="5dp"
+                    android:background="#0B1220"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="3dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="9dp"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12sp" />
+
+                <TextView
+                    android:id="@+id/btnToggleArenaDetails"
+                    android:layout_width="wrap_content"
+                    android:layout_height="32dp"
+                    android:layout_marginTop="6dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center_vertical"
+                    android:text="More Examples &amp; Constraints  ▾"
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvArenaExtraDetails"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:background="#0B1220"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="3dp"
+                    android:paddingHorizontal="12dp"
+                    android:paddingVertical="9dp"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp"
+                    android:visibility="gone" />
             </LinearLayout>
 
-            <EditText
-                android:id="@+id/etArenaCode"
-                android:layout_width="match_parent"
-                android:layout_height="216dp"
-                android:layout_marginTop="12dp"
-                android:background="@drawable/bg_ide_surface"
-                android:fontFamily="monospace"
-                android:gravity="top|start"
-                android:inputType="textMultiLine|textNoSuggestions"
-                android:lineSpacingExtra="4dp"
-                android:padding="15dp"
-                android:tag="ide_editor"
-                android:textColor="@color/ide_text_primary"
-                android:textColorHint="@color/ide_text_hint"
-                android:textSize="12.5sp" />
-
+            <!-- Upgraded Mobile Code Editor (ZERO macOS dots, real filename) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="14dp"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="horizontal">
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="14dp">
 
-                <Button
-                    android:id="@+id/btnArenaReview"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_marginEnd="10dp"
-                    android:layout_weight="1"
-                    android:background="@drawable/bg_glass_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="AI Review"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnArenaRun"
-                    android:layout_width="0dp"
-                    android:layout_height="46dp"
-                    android:layout_weight="1.2"
-                    android:background="@drawable/bg_primary_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="▶  Run &amp; Test"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
+                    <TextView
+                        android:id="@+id/tvArenaFilename"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="monospace"
+                        android:text="Python • solution.py"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvArenaLineCount"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="monospace"
+                        android:fontFeatureSettings="tnum"
+                        android:text="3 lines"
+                        android:textColor="#94A3B8"
+                        android:textSize="11sp" />
+                </LinearLayout>
+
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:background="#0B1220"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:minHeight="176dp"
+                        android:orientation="horizontal"
+                        android:paddingVertical="12dp">
+
+                        <TextView
+                            android:id="@+id/tvArenaLineNumbers"
+                            android:layout_width="34dp"
+                            android:layout_height="match_parent"
+                            android:fontFamily="monospace"
+                            android:gravity="top|end"
+                            android:lineSpacingExtra="5dp"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="8dp"
+                            android:text="1\n2\n3"
+                            android:textColor="#475569"
+                            android:textSize="12.5sp" />
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="match_parent"
+                            android:background="#1E293B" />
+
+                        <EditText
+                            android:id="@+id/etArenaCode"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:background="@android:color/transparent"
+                            android:fontFamily="monospace"
+                            android:gravity="top|start"
+                            android:hint="# Write your solution here"
+                            android:inputType="textMultiLine|textNoSuggestions"
+                            android:lineSpacingExtra="5dp"
+                            android:minWidth="290dp"
+                            android:minLines="8"
+                            android:paddingHorizontal="12dp"
+                            android:paddingVertical="0dp"
+                            android:tag="ide_editor"
+                            android:textColor="#F1F5F9"
+                            android:textColorHint="#475569"
+                            android:textSize="12.5sp" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+
+                <!-- Adaptive Quick-Insert Bar -->
+                <HorizontalScrollView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:id="@+id/arenaQuickKeysRow"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal" />
+                </HorizontalScrollView>
+
+                <!-- Balanced Run Sample + Submit Actions (AI Review moved to Result View!) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/btnRunArenaSample"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:text="Run Sample"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:id="@+id/btnArenaSubmit"
+                        android:layout_width="0dp"
+                        android:layout_height="46dp"
+                        android:layout_weight="1.25"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:orientation="horizontal">
+
+                        <ProgressBar
+                            android:id="@+id/pbArenaSubmit"
+                            style="?android:attr/progressBarStyleSmall"
+                            android:layout_width="16dp"
+                            android:layout_height="16dp"
+                            android:layout_marginEnd="8dp"
+                            android:indeterminateTint="@color/mobile_color_on_inverse_surface"
+                            android:visibility="gone" />
+
+                        <TextView
+                            android:id="@+id/tvArenaSubmitLabel"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:text="Submit"
+                            android:textColor="@color/mobile_color_on_inverse_surface"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
             </LinearLayout>
-        </LinearLayout>
 
-        <!-- Test Runner Results Console -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="16dp">
-
+            <!-- Test Case Runner & Result Card (ZERO green dot, neutral idle text!) -->
             <LinearLayout
+                android:id="@+id/arenaRunnerCard"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="16dp">
 
-                <View
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_status_dot_live" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvArenaRunnerLabel"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.08"
+                        android:text="TEST CASE RUNNER"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvArenaResultXpPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:textColor="#22C55E"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvArenaOutput"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.08"
-                    android:text="TEST CASE RUNNER"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
+                    android:layout_marginTop="10dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="4dp"
+                    android:text="Write your solution, then tap Run Sample or Submit"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <LinearLayout
+                    android:id="@+id/arenaTestResultsContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:orientation="vertical"
+                    android:visibility="gone" />
+
+                <!-- AI Review (Lives cleanly on Result View!) -->
+                <LinearLayout
+                    android:id="@+id/btnArenaAiReview"
+                    android:layout_width="match_parent"
+                    android:layout_height="42dp"
+                    android:layout_marginTop="12dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <ProgressBar
+                        android:id="@+id/pbArenaAiReview"
+                        style="?android:attr/progressBarStyleSmall"
+                        android:layout_width="15dp"
+                        android:layout_height="15dp"
+                        android:layout_marginEnd="8dp"
+                        android:indeterminateTint="@color/edusync_accent"
+                        android:visibility="gone" />
+
+                    <TextView
+                        android:id="@+id/tvArenaAiReviewBtn"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="AI Review"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvArenaAiReviewBody"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp"
+                    android:background="#0B1220"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="12dp"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12.5sp"
+                    android:visibility="gone" />
+
+                <!-- Result Action Row -->
+                <LinearLayout
+                    android:id="@+id/arenaResultActionsRow"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:orientation="horizontal"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/btnArenaSecondaryAction"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="Back to Hub"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/btnArenaPrimaryAction"
+                        android:layout_width="0dp"
+                        android:layout_height="40dp"
+                        android:layout_weight="1.3"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:text="Next Problem"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
-
-            <com.edusync.core.designsystem.UIengine.ShimmerSkeletonView
-                android:id="@+id/shimmerArenaOutput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_ide_surface"
-                android:padding="15dp"
-                android:visibility="gone" />
-
-            <TextView
-                android:id="@+id/tvArenaOutput"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_ide_surface"
-                android:fontFamily="monospace"
-                android:lineSpacingMultiplier="1.32"
-                android:padding="15dp"
-                android:text="$ Output: Ready for test execution"
-                android:textColor="@color/ide_text_output"
-                android:textSize="12.5sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

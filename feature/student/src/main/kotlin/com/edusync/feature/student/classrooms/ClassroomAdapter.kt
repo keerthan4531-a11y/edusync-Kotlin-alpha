@@ -4,6 +4,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
@@ -18,12 +19,31 @@ class ClassroomAdapter(
 ) : RecyclerView.Adapter<ClassroomAdapter.Holder>() {
 
     private var items: List<ClassroomItem> = emptyList()
+    private val animatedIds = HashSet<String>()
+
+    init {
+        stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+    }
 
     class Holder(val binding: ItemClassroomBinding) : RecyclerView.ViewHolder(binding.root)
 
     fun submitList(newItems: List<ClassroomItem>) {
+        val oldItems = items
+        if (oldItems.isEmpty() || newItems.isEmpty()) {
+            items = newItems
+            notifyDataSetChanged()
+            return
+        }
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldItems.size
+            override fun getNewListSize(): Int = newItems.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                oldItems[oldItemPosition].id == newItems[newItemPosition].id
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                oldItems[oldItemPosition] == newItems[newItemPosition]
+        })
         items = newItems
-        notifyDataSetChanged()
+        diff.dispatchUpdatesTo(this)
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): Holder {
@@ -38,7 +58,12 @@ class ClassroomAdapter(
         val ctx = holder.itemView.context
         holder.binding.tvClassName.text = item.name
         holder.binding.tvClassCode.visibility = View.GONE
-        MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+        if (animatedIds.add(item.id)) {
+            MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+        } else {
+            holder.itemView.animate().cancel()
+            holder.itemView.translationY = 0f
+        }
         holder.binding.tvClassFaculty.text = item.facultyName
 
         val initials = item.facultyName

@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.content.ContextCompat
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.RecyclerView
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.ThemeManager
@@ -34,13 +35,50 @@ class NotificationAdapter(
     }
 
     private var rows: List<Row> = emptyList()
+    private var skipEntranceAnimations = false
+    private val animatedIds = HashSet<String>()
+
+    init {
+        stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
+    }
 
     class HeaderHolder(val binding: ItemNotificationHeaderBinding) : RecyclerView.ViewHolder(binding.root)
     class EntryHolder(val binding: ItemNotificationBinding) : RecyclerView.ViewHolder(binding.root)
 
+    fun setSkipEntranceAnimations(skip: Boolean) {
+        skipEntranceAnimations = skip
+    }
+
     fun submitNotifications(items: List<NotificationItem>) {
-        rows = buildGroupedRows(items)
-        notifyDataSetChanged()
+        val nextRows = buildGroupedRows(items)
+        val oldRows = rows
+        if (oldRows.isEmpty() || nextRows.isEmpty()) {
+            rows = nextRows
+            notifyDataSetChanged()
+            return
+        }
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize(): Int = oldRows.size
+            override fun getNewListSize(): Int = nextRows.size
+
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val o = oldRows[oldItemPosition]
+                val n = nextRows[newItemPosition]
+                return when {
+                    o is Row.Header && n is Row.Header -> o.title == n.title
+                    o is Row.Entry && n is Row.Entry -> o.item.id == n.item.id
+                    else -> false
+                }
+            }
+
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val o = oldRows[oldItemPosition]
+                val n = nextRows[newItemPosition]
+                return o == n
+            }
+        })
+        rows = nextRows
+        diff.dispatchUpdatesTo(this)
     }
 
     fun submitList(items: List<NotificationItem>) = submitNotifications(items)
@@ -74,7 +112,12 @@ class NotificationAdapter(
             }
             is Row.Entry -> {
                 bindEntry((holder as EntryHolder).binding, row.item)
-                MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+                if (!skipEntranceAnimations && animatedIds.add(row.item.id)) {
+                    MotionMicroPack.applyStaggeredItemEntrance(holder.itemView, position)
+                } else {
+                    holder.itemView.animate().cancel()
+                    holder.itemView.translationY = 0f
+                }
             }
         }
     }

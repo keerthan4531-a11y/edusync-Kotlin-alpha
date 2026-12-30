@@ -59,6 +59,7 @@ class ClassroomDetailFragment : Fragment() {
     private val attachedDocs = mutableMapOf<String, String>() // assignmentId -> display name
     private val attachedDocUris = mutableMapOf<String, Uri>() // assignmentId -> real content URI
     private var pendingDocAssignmentId: String? = null
+    private var savedListScrollY: Int = 0
 
     private val assignmentBackCallback = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
@@ -66,9 +67,15 @@ class ClassroomDetailFragment : Fragment() {
                 selectedAssignmentId = null
                 isEnabled = false
                 if (_binding != null) {
+                    binding.assignmentDetailSkeleton.root.visibility = View.GONE
+                    binding.detailTabContent.visibility = View.VISIBLE
                     binding.tvDetailTitle.text = currentClassroomName
                     binding.tabStream.parent?.let { (it as? View)?.visibility = View.VISIBLE }
                     renderClasswork(currentClassroomId)
+                    val restoreY = savedListScrollY
+                    binding.scrollClassroomDetail.post {
+                        _binding?.scrollClassroomDetail?.scrollTo(0, restoreY)
+                    }
                 }
             }
         }
@@ -224,6 +231,8 @@ class ClassroomDetailFragment : Fragment() {
         assignmentBackCallback.isEnabled = false
         binding.tvDetailTitle.text = currentClassroomName
         binding.tabStream.parent?.let { (it as? View)?.visibility = View.VISIBLE }
+        binding.assignmentDetailSkeleton.root.visibility = View.GONE
+        binding.detailTabContent.visibility = View.VISIBLE
 
         listOf(
             binding.tabStream to "stream",
@@ -593,7 +602,9 @@ class ClassroomDetailFragment : Fragment() {
                 ).apply { bottomMargin = dp(10) }
                 setOnClickListener {
                     Haptics.nav(it, dragging = false)
+                    savedListScrollY = binding.scrollClassroomDetail.scrollY
                     selectedAssignmentId = asg.id
+                    binding.scrollClassroomDetail.scrollTo(0, 0)
                     renderAssignmentDetail(classroomId, asg.id)
                 }
             }
@@ -636,6 +647,36 @@ class ClassroomDetailFragment : Fragment() {
         val ctx = context ?: return
         val asg: AssignmentItem = ClassroomRepository.assignments.value.find { it.id == assignmentId }
             ?: run {
+                if (ClassroomRepository.assignments.value.isEmpty() && EduSyncApiClient.hasToken()) {
+                    assignmentBackCallback.isEnabled = true
+                    binding.tabStream.parent?.let { (it as? View)?.visibility = View.GONE }
+                    binding.emptyStateClassroomDetail.setEmptyVisible(false)
+                    com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper.setLoading(
+                        skeletonView = binding.assignmentDetailSkeleton.root,
+                        loading = true,
+                        contentView = binding.detailTabContent,
+                        emptyView = binding.emptyStateClassroomDetail
+                    )
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        runCatching { ClassroomRepository.syncFromBackend() }
+                        if (_binding == null || !isAdded || selectedAssignmentId != assignmentId) return@launch
+                        com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper.setLoading(
+                            skeletonView = binding.assignmentDetailSkeleton.root,
+                            loading = false,
+                            contentView = binding.detailTabContent
+                        )
+                        if (ClassroomRepository.assignments.value.any { it.id == assignmentId }) {
+                            renderAssignmentDetail(classroomId, assignmentId)
+                        } else {
+                            selectedAssignmentId = null
+                            assignmentBackCallback.isEnabled = false
+                            binding.tvDetailTitle.text = currentClassroomName
+                            binding.tabStream.parent?.let { (it as? View)?.visibility = View.VISIBLE }
+                            renderClasswork(classroomId)
+                        }
+                    }
+                    return
+                }
                 selectedAssignmentId = null
                 assignmentBackCallback.isEnabled = false
                 binding.tvDetailTitle.text = currentClassroomName
@@ -645,6 +686,8 @@ class ClassroomDetailFragment : Fragment() {
             }
 
         assignmentBackCallback.isEnabled = true
+        binding.assignmentDetailSkeleton.root.visibility = View.GONE
+        binding.detailTabContent.visibility = View.VISIBLE
         binding.tvDetailTitle.text = asg.title
         binding.tabStream.parent?.let { (it as? View)?.visibility = View.GONE }
         binding.emptyStateClassroomDetail.setEmptyVisible(false)

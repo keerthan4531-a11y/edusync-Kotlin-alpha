@@ -26,7 +26,9 @@ import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.UIengine.ElasticOverscrollHelper
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
-import com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper
+import com.edusync.core.designsystem.UIengine.ScreenStateRenderer
+import com.edusync.core.designsystem.UIengine.ScreenUiState
+import com.edusync.core.designsystem.UIengine.ScrollStateRegistry
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.NotificationItem
@@ -43,6 +45,10 @@ class NotificationsFragment : Fragment() {
     private var nextCursor: String? = null
     private var isLoadingMore = false
     private var isInitialLoadDone = false
+    private var isInitialLoadInFlight = false
+    private var hasLoadError = false
+    private var uiState: ScreenUiState<List<NotificationItem>> = ScreenUiState.Loading
+    private var hasAttachedOnce = false
 
     private val adapter = NotificationAdapter { item ->
         onNotificationClicked(item)
@@ -141,16 +147,36 @@ class NotificationsFragment : Fragment() {
             }
         }
 
+        val cachedItems = MailAndNotifRepository.notifications.value
+        val hasSavedScroll = ScrollStateRegistry.hasSavedState(SCROLL_KEY)
+        adapter.setSkipEntranceAnimations(hasSavedScroll || cachedItems.isNotEmpty())
+        if (cachedItems.isNotEmpty()) {
+            displayedItems = cachedItems
+            isInitialLoadDone = true
+            hasLoadError = false
+            renderList()
+            if (hasSavedScroll) {
+                ScrollStateRegistry.restoreTree(SCROLL_KEY, binding.root)
+            }
+        }
+
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 MailAndNotifRepository.notifications.collect { items ->
+                    // Do not flash Empty state while the genuine first remote fetch is still in flight
+                    if (isInitialLoadInFlight && items.isEmpty()) return@collect
                     displayedItems = items
+                    if (items.isNotEmpty()) {
+                        isInitialLoadDone = true
+                        hasLoadError = false
+                    }
                     renderList()
                 }
             }
         }
 
-        loadPage(reset = true, showToast = false)
+        hasAttachedOnce = true
+        loadPage(reset = true, showToast = false, forceSkeleton = false)
     }
 
     private fun attachSwipeToDismiss() {
@@ -407,16 +433,21 @@ class NotificationsFragment : Fragment() {
         dialog.show()
     }
 
-    private fun loadPage(reset: Boolean, showToast: Boolean) {
+    private fun loadPage(reset: Boolean, showToast: Boolean, forceSkeleton: Boolean = false) {
         if (!isAdded || _binding == null) return
+        val shouldShowSkeleton = reset && (forceSkeleton || (!isInitialLoadDone && displayedItems.isEmpty()))
         if (reset) {
             nextCursor = null
-            binding.notifErrorCard.visibility = View.GONE
-            if (!isInitialLoadDone || displayedItems.isEmpty()) {
+            hasLoadError = false
+            if (shouldShowSkeleton) {
+                isInitialLoadInFlight = true
+                uiState = ScreenUiState.Loading
                 binding.pbNotifLoading.visibility = View.GONE
-                SkeletonCrossfadeHelper.setLoading(
-                    binding.notifSkeletonOverlay.root,
-                    loading = true,
+                ScreenStateRenderer.apply(
+                    state = uiState,
+                    loadingView = binding.notifSkeletonOverlay.root,
+                    emptyView = binding.emptyNotifState,
+                    errorView = binding.notifErrorCard,
                     contentView = binding.rvNotifications
                 )
             }
@@ -429,16 +460,12 @@ class NotificationsFragment : Fragment() {
             )
             if (_binding == null || !isAdded) return@launch
             isInitialLoadDone = true
+            isInitialLoadInFlight = false
             binding.pbNotifLoading.visibility = View.GONE
-            SkeletonCrossfadeHelper.setLoading(
-                binding.notifSkeletonOverlay.root,
-                loading = false,
-                contentView = binding.rvNotifications
-            )
             binding.ptrNotifications.finishRefreshing()
 
             result.onSuccess { page ->
-                binding.notifErrorCard.visibility = View.GONE
+                hasLoadError = false
                 displayedItems = page.items
                 nextCursor = page.nextCursor
                 renderList()
@@ -446,8 +473,9 @@ class NotificationsFragment : Fragment() {
                     GlassToast.show(requireContext(), "Notifications up to date")
                 }
             }.onFailure {
-                binding.notifErrorCard.visibility = View.VISIBLE
-                binding.emptyNotifState.setEmptyVisible(false)
+                // Keep cached notifications visible if present; only show Error card when list is empty
+                hasLoadError = displayedItems.isEmpty()
+                renderList()
                 if (showToast) {
                     GlassToast.show(requireContext(), "Could not refresh notifications")
                 }
@@ -481,14 +509,32 @@ class NotificationsFragment : Fragment() {
 
     private fun renderList() {
         if (_binding == null) return
-        adapter.submitNotifications(displayedItems)
         val hasItems = displayedItems.isNotEmpty()
         val unreadCount = displayedItems.count { it.isNew }
         val hasUnread = unreadCount > 0
-        val showError = binding.notifErrorCard.visibility == View.VISIBLE
-        val showLoading = binding.pbNotifLoading.visibility == View.VISIBLE
 
-        binding.emptyNotifState.setEmptyVisible(!hasItems && !showLoading && !showError)
+        uiState = when {
+            isInitialLoadInFlight && !hasItems -> ScreenUiState.Loading
+            hasLoadError && !hasItems -> ScreenUiState.Error("Couldn't load notifications.")
+            !hasItems -> ScreenUiState.Empty
+            else -> ScreenUiState.Success(displayedItems)
+        }
+
+        if (hasItems) {
+            adapter.submitNotifications(displayedItems)
+        } else if (uiState is ScreenUiState.Empty) {
+            adapter.submitNotifications(emptyList())
+        }
+
+        binding.pbNotifLoading.visibility = View.GONE
+        ScreenStateRenderer.apply(
+            state = uiState,
+            loadingView = binding.notifSkeletonOverlay.root,
+            emptyView = binding.emptyNotifState,
+            errorView = binding.notifErrorCard,
+            contentView = binding.rvNotifications
+        )
+
         binding.notifActionsRow.visibility = if (hasItems) View.VISIBLE else View.GONE
         binding.tvNotifCount.visibility = if (hasUnread) View.VISIBLE else View.GONE
         binding.tvNotifCount.text = "$unreadCount unread"
@@ -502,11 +548,19 @@ class NotificationsFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
-        loadPage(reset = true, showToast = false)
+        // Silent background revalidation only — never flash skeleton when returning with cached/loaded state
+        if (hasAttachedOnce && isInitialLoadDone) {
+            loadPage(reset = true, showToast = false, forceSkeleton = false)
+        }
     }
 
     override fun onDestroyView() {
+        _binding?.root?.let { ScrollStateRegistry.saveTree(SCROLL_KEY, it) }
         super.onDestroyView()
         _binding = null
+    }
+
+    companion object {
+        private const val SCROLL_KEY = "student_notifications"
     }
 }

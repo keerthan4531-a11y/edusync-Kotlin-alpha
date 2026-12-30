@@ -198,7 +198,7 @@
 
         <include
             android:id="@+id/classroomsSkeletonOverlay"
-            layout="@layout/layout_skeleton_list_cards"
+            layout="@layout/layout_skeleton_classrooms"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:visibility="gone" />

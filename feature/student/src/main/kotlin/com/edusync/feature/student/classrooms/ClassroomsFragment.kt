@@ -45,6 +45,7 @@ class ClassroomsFragment : Fragment() {
     private var filterIndex: Int = 0 // 0=All, 1=Enrolled, 2=Invitations
     private var dailyTabIndex: Int = 0 // 0=Attendance, 1=Internal Marks, 2=Leave / OD
     private var selectedLeaveType: String = "CASUAL"
+    private var isSkeletonLoading: Boolean = false
 
     private val filterLabels = listOf("All", "Enrolled", "Invitations")
 
@@ -102,18 +103,22 @@ class ClassroomsFragment : Fragment() {
                 } else {
                     val showSkeleton = ClassroomRepository.classrooms.value.isEmpty()
                     if (showSkeleton) {
+                        isSkeletonLoading = true
+                        binding.emptyClassroomsState.setEmptyVisible(false)
                         com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper.setLoading(
-                            binding.classroomsSkeletonOverlay.root,
+                            skeletonView = binding.classroomsSkeletonOverlay.root,
                             loading = true,
-                            contentView = binding.classroomsListContainer
+                            contentView = binding.classroomsListContainer,
+                            emptyView = binding.emptyClassroomsState
                         )
                     }
                     runCatching { ClassroomRepository.syncFromBackend() }
+                    isSkeletonLoading = false
                     if (_binding != null) {
                         com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper.setLoading(
-                            binding.classroomsSkeletonOverlay.root,
+                            skeletonView = binding.classroomsSkeletonOverlay.root,
                             loading = false,
-                            contentView = binding.classroomsListContainer
+                            contentView = null
                         )
                     }
                 }
@@ -218,13 +223,17 @@ class ClassroomsFragment : Fragment() {
             val showFilterPill = enrolledCount > 1 || inviteCount > 0 || filterIndex != 0
             b.btnClassFilterDropdown.visibility = if (showFilterPill) View.VISIBLE else View.GONE
 
-            val showInvites = (filterIndex == 0 || filterIndex == 2) && inviteCount > 0
+            val showInvites = !isSkeletonLoading && (filterIndex == 0 || filterIndex == 2) && inviteCount > 0
             b.invitesSection.visibility = if (showInvites) View.VISIBLE else View.GONE
             val showEnrolled = filterIndex == 0 || filterIndex == 1
             b.tvEnrolledHeader.visibility = if (showEnrolled) View.VISIBLE else View.GONE
-            b.classroomsListContainer.visibility = if (showEnrolled) View.VISIBLE else View.GONE
+            b.classroomsListContainer.visibility = when {
+                isSkeletonLoading -> View.GONE
+                showEnrolled -> View.VISIBLE
+                else -> View.GONE
+            }
 
-            val isEmpty = when (filterIndex) {
+            val isEmpty = !isSkeletonLoading && when (filterIndex) {
                 1 -> enrolledCount == 0
                 2 -> inviteCount == 0
                 else -> enrolledCount == 0 && inviteCount == 0

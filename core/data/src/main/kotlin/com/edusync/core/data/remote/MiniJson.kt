@@ -184,3 +184,6 @@ internal fun Map<String, Any?>.bool(key: String, default: Boolean = false): Bool
 
 internal fun Map<String, Any?>.intVal(key: String, default: Int = 0): Int =
     (this[key] as? Number)?.toInt() ?: default
+
+internal fun Map<String, Any?>.longVal(key: String, default: Long = 0L): Long =
+    (this[key] as? Number)?.toLong() ?: default
