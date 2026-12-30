@@ -623,41 +623,24 @@ impl Stage2Service {
             });
         }
 
-        let payload = serde_json::json!({
-            "language": "python",
-            "version": "3.10.0",
-            "files": [{ "name": "quest_mission.py", "content": req.source_code }],
-            "stdin": "",
-            "run_timeout": 3000
-        });
-        let res = http
-            .post(piston_url)
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Sandbox unreachable: {e}")))?;
-        if !res.status().is_success() {
-            return Err(AppError::Internal(format!("Sandbox returned HTTP {}", res.status())));
-        }
-        let parsed: PistonResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid sandbox response: {e}")))?;
-        let run = parsed.run.unwrap_or(PistonRun {
-            stdout: Some(String::new()),
-            stderr: Some("No execution output".to_string()),
-            code: Some(1),
-        });
+        let (raw_stdout, mut stderr, exit_code) = Self::run_piston(
+            http,
+            piston_url,
+            "python",
+            "3.10.0",
+            "quest_mission.py",
+            &req.source_code,
+            "",
+        )
+        .await?;
 
-        let mut stdout = Self::normalize_output(&run.stdout.unwrap_or_default());
-        let mut stderr = run.stderr.unwrap_or_default();
+        let mut stdout = Self::normalize_output(&raw_stdout);
         if stdout.len() > 4096 {
             stdout.truncate(4096);
         }
         if stderr.len() > 4096 {
             stderr.truncate(4096);
         }
-        let exit_code = run.code.unwrap_or(0);
 
         if exit_code != 0 || !stderr.trim().is_empty() {
             let (err_type, line_no, feedback) = Self::parse_python_error(&stderr);
@@ -1077,33 +1060,18 @@ def _from_ll(node):\n    out = []\n    seen = set()\n    cur = node\n    while c
         }
 
         let (harness, offset) = Self::build_battle_harness(&problem, &req.source_code, &tests_to_run);
-        let payload = serde_json::json!({
-            "language": "python",
-            "version": "3.10.0",
-            "files": [{ "name": "solution.py", "content": harness }],
-            "stdin": "",
-            "run_timeout": 3000
-        });
-        let res = http
-            .post(piston_url)
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Sandbox unreachable: {e}")))?;
-        let parsed: PistonResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid sandbox response: {e}")))?;
-        let run = parsed.run.unwrap_or(PistonRun {
-            stdout: Some(String::new()),
-            stderr: Some("No execution output".to_string()),
-            code: Some(1),
-        });
+        let (stdout, stderr, exit_code) = Self::run_piston(
+            http,
+            piston_url,
+            "python",
+            "3.10.0",
+            "solution.py",
+            &harness,
+            "",
+        )
+        .await?;
 
-        let stdout = run.stdout.unwrap_or_default();
-        let stderr = run.stderr.unwrap_or_default();
-
-        if !stderr.trim().is_empty() || run.code.unwrap_or(0) != 0 {
+        if !stderr.trim().is_empty() || exit_code != 0 {
             let (err_type, raw_line, feedback) = Self::parse_python_error(&stderr);
             let adj_line = raw_line.map(|ln| (ln - offset as i32).max(1));
             return Ok(CodeBattleEvalResponse {
@@ -1419,32 +1387,18 @@ def _from_ll(node):\n    out = []\n    seen = set()\n    cur = node\n    while c
             req.source_code, cases_json, ticket.function_name
         );
 
-        let payload = serde_json::json!({
-            "language": "python",
-            "version": "3.10.0",
-            "files": [{ "name": "patch.py", "content": harness }],
-            "stdin": "",
-            "run_timeout": 3000
-        });
-        let res = http
-            .post(piston_url)
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Sandbox unreachable: {e}")))?;
-        let parsed: PistonResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid sandbox response: {e}")))?;
-        let run = parsed.run.unwrap_or(PistonRun {
-            stdout: Some(String::new()),
-            stderr: Some("No execution output".to_string()),
-            code: Some(1),
-        });
-        let stdout = run.stdout.unwrap_or_default();
-        let stderr = run.stderr.unwrap_or_default();
+        let (stdout, stderr, exit_code) = Self::run_piston(
+            http,
+            piston_url,
+            "python",
+            "3.10.0",
+            "patch.py",
+            &harness,
+            "",
+        )
+        .await?;
 
-        if !stderr.trim().is_empty() || run.code.unwrap_or(0) != 0 {
+        if !stderr.trim().is_empty() || exit_code != 0 {
             let (err_type, raw_line, feedback) = Self::parse_python_error(&stderr);
             return Ok(BugHunterVerifyResponse {
                 status: "ERROR".to_string(),
@@ -1752,32 +1706,18 @@ def _from_ll(node):\n    out = []\n    seen = set()\n    cur = node\n    while c
             req.source_code, cases_json, boss.function_name
         );
 
-        let payload = serde_json::json!({
-            "language": "python",
-            "version": "3.10.0",
-            "files": [{ "name": "boss_raid.py", "content": harness }],
-            "stdin": "",
-            "run_timeout": 3000
-        });
-        let res = http
-            .post(piston_url)
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Sandbox unreachable: {e}")))?;
-        let parsed: PistonResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid sandbox response: {e}")))?;
-        let run = parsed.run.unwrap_or(PistonRun {
-            stdout: Some(String::new()),
-            stderr: Some("No execution output".to_string()),
-            code: Some(1),
-        });
-        let stdout = run.stdout.unwrap_or_default();
-        let stderr = run.stderr.unwrap_or_default();
+        let (stdout, stderr, exit_code) = Self::run_piston(
+            http,
+            piston_url,
+            "python",
+            "3.10.0",
+            "boss_raid.py",
+            &harness,
+            "",
+        )
+        .await?;
 
-        if !stderr.trim().is_empty() || run.code.unwrap_or(0) != 0 {
+        if !stderr.trim().is_empty() || exit_code != 0 {
             let (err_type, raw_line, feedback) = Self::parse_python_error(&stderr);
             return Ok(BossBattleActionResponse {
                 status: "ERROR".to_string(),
@@ -2237,32 +2177,18 @@ def _from_ll(node):\n    out = []\n    seen = set()\n    cur = node\n    while c
             ("javascript", "18.15.0", "solution.js", script, 0usize)
         };
 
-        let payload = serde_json::json!({
-            "language": piston_lang,
-            "version": version,
-            "files": [{ "name": filename, "content": harness }],
-            "stdin": "",
-            "run_timeout": 3000
-        });
-        let res = http
-            .post(piston_url)
-            .json(&payload)
-            .send()
-            .await
-            .map_err(|e| AppError::Internal(format!("Sandbox unreachable: {e}")))?;
-        let parsed: PistonResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid sandbox response: {e}")))?;
-        let run = parsed.run.unwrap_or(PistonRun {
-            stdout: Some(String::new()),
-            stderr: Some("No execution output".to_string()),
-            code: Some(1),
-        });
-        let stdout = run.stdout.unwrap_or_default();
-        let stderr = run.stderr.unwrap_or_default();
+        let (stdout, stderr, exit_code) = Self::run_piston(
+            http,
+            piston_url,
+            piston_lang,
+            version,
+            filename,
+            &harness,
+            "",
+        )
+        .await?;
 
-        if !stderr.trim().is_empty() || run.code.unwrap_or(0) != 0 {
+        if !stderr.trim().is_empty() || exit_code != 0 {
             let (err_type, raw_line, feedback) = if lang == "python" {
                 Self::parse_python_error(&stderr)
             } else {
