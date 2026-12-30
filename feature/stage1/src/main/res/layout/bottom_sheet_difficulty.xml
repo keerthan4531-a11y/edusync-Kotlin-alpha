@@ -16,7 +16,7 @@
         android:layout_width="36dp"
         android:layout_height="4dp"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"
+        android:layout_marginBottom="14dp"
         android:background="@drawable/bg_glass_pill" />
 
     <TextView
@@ -27,45 +27,191 @@
         android:letterSpacing="-0.02"
         android:text="Select Difficulty"
         android:textColor="@color/mobile_color_on_surface"
-        android:textSize="19sp"
+        android:textSize="20sp"
         android:textStyle="bold" />
 
-    <Button
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="2dp"
+        android:layout_marginBottom="14dp"
+        android:text="Choose your challenge level"
+        android:textColor="@color/mobile_color_on_surface_secondary"
+        android:textSize="12.5sp" />
+
+    <!-- 1. Easy -->
+    <LinearLayout
         android:id="@+id/btnDiffEasy"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginTop="14dp"
-        android:background="@drawable/bg_glass_pill"
-        android:fontFamily="@font/edusync_display"
-        android:text="Easy (80s reading)"
-        android:textAllCaps="false"
-        android:textColor="@color/stage_3_color"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_neu_inset"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="13dp">
 
-    <Button
+        <ImageView
+            android:id="@+id/ivDiffEasy"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="13dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_read_easy_3d" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvDiffEasyLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Easy"
+                android:textColor="@color/stage_3_color"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDiffEasySub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Relaxed pace • 80s reading"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_display"
+            android:text="›"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 2. Normal -->
+    <LinearLayout
         android:id="@+id/btnDiffMedium"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_glass_pill"
-        android:fontFamily="@font/edusync_display"
-        android:text="Medium (60s reading)"
-        android:textAllCaps="false"
-        android:textColor="@color/xp_gold"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:background="@drawable/bg_neu_inset"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="13dp">
 
-    <Button
+        <ImageView
+            android:id="@+id/ivDiffMedium"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="13dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_read_normal_3d" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvDiffMediumLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Normal"
+                android:textColor="@color/edusync_accent"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDiffMediumSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Balanced challenge • 60s reading"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_display"
+            android:text="›"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- 3. Hard -->
+    <LinearLayout
         android:id="@+id/btnDiffHard"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
+        android:layout_height="wrap_content"
         android:layout_marginTop="10dp"
-        android:background="@drawable/bg_glass_pill"
-        android:fontFamily="@font/edusync_display"
-        android:text="Hard (30s reading)"
-        android:textAllCaps="false"
-        android:textColor="@color/edusync_accent"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+        android:background="@drawable/bg_neu_inset"
+        android:clickable="true"
+        android:focusable="true"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="13dp">
+
+        <ImageView
+            android:id="@+id/ivDiffHard"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginEnd="13dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_read_hard_3d" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/tvDiffHardLabel"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Hard"
+                android:textColor="@color/xp_gold"
+                android:textSize="15.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvDiffHardSub"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="1dp"
+                android:text="Advanced level • 30s reading"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:fontFamily="@font/edusync_display"
+            android:text="›"
+            android:textColor="@color/mobile_color_on_surface_secondary"
+            android:textSize="22sp"
+            android:textStyle="bold" />
+    </LinearLayout>
 </LinearLayout>

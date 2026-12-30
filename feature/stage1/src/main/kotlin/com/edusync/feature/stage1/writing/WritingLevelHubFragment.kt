@@ -35,6 +35,11 @@ class WritingLevelHubFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val mode = arguments?.getString(ARG_MODE) ?: WritingFragment.MODE_IN
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackWriteLevel)
+        com.edusync.feature.stage1.common.DifficultyPickerBottomSheet.styleDifficultyIcons(
+            binding.ivWriteEasy,
+            binding.ivWriteNormal,
+            binding.ivWriteHard
+        )
 
         val options = listOf(
             binding.cardWriteEasy to Stage1Difficulty.EASY,

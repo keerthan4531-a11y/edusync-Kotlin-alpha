@@ -35,6 +35,11 @@ class SpeakingLevelHubFragment : Fragment() {
         super.onViewCreated(view, savedInstanceState)
         val mode = arguments?.getString(ARG_MODE) ?: SpeakingFragment.MODE_SPEAK_IT
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackSpeakLevel)
+        com.edusync.feature.stage1.common.DifficultyPickerBottomSheet.styleDifficultyIcons(
+            binding.ivSpeakEasy,
+            binding.ivSpeakNormal,
+            binding.ivSpeakHard
+        )
 
         val options = listOf(
             binding.cardSpeakEasy to Stage1Difficulty.EASY,
