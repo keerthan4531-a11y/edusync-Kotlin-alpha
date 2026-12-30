@@ -898,7 +898,11 @@ object Stage2Repository {
                 return res
             }
             val msg = remote.exceptionOrNull()?.message.orEmpty()
-            if (!msg.contains("404")) {
+            if (!msg.contains("404") &&
+                !msg.contains("500") &&
+                !msg.contains("unexpected error", ignoreCase = true) &&
+                !msg.contains("database error", ignoreCase = true)
+            ) {
                 return CodeBattleEvalResult(
                     matchId = match.matchId,
                     isFinal = false,
@@ -1320,7 +1324,11 @@ object Stage2Repository {
                 return res
             }
             val msg = remote.exceptionOrNull()?.message.orEmpty()
-            if (!msg.contains("404")) {
+            if (!msg.contains("404") &&
+                !msg.contains("500") &&
+                !msg.contains("unexpected error", ignoreCase = true) &&
+                !msg.contains("database error", ignoreCase = true)
+            ) {
                 return BugHunterVerifyResult(
                     status = BugHunterVerifyStatus.ERROR,
                     passedCount = 0,
@@ -1667,7 +1675,11 @@ object Stage2Repository {
                 return res
             }
             val msg = remote.exceptionOrNull()?.message.orEmpty()
-            if (!msg.contains("404")) {
+            if (!msg.contains("404") &&
+                !msg.contains("500") &&
+                !msg.contains("unexpected error", ignoreCase = true) &&
+                !msg.contains("database error", ignoreCase = true)
+            ) {
                 return BossBattleResult(
                     status = BossBattleStatus.ERROR,
                     previousHp = prevHp,
@@ -2092,7 +2104,11 @@ object Stage2Repository {
                 return res
             }
             val msg = remote.exceptionOrNull()?.message.orEmpty()
-            if (!msg.contains("404")) {
+            if (!msg.contains("404") &&
+                !msg.contains("500") &&
+                !msg.contains("unexpected error", ignoreCase = true) &&
+                !msg.contains("database error", ignoreCase = true)
+            ) {
                 return ArenaJudgeResult(
                     status = ArenaRunStatus.ERROR,
                     passedCount = 0,

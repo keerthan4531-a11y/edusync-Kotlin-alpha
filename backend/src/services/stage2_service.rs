@@ -38,6 +38,13 @@ struct WandboxResponse {
     compiler_error: Option<String>,
 }
 
+#[derive(Deserialize)]
+struct CodapiResponse {
+    ok: Option<bool>,
+    stdout: Option<String>,
+    stderr: Option<String>,
+}
+
 pub struct Stage2Service;
 
 impl Stage2Service {
@@ -121,6 +128,62 @@ impl Stage2Service {
         Ok((stdout, stderr, exit_code))
     }
 
+    async fn run_codapi(
+        http: &reqwest::Client,
+        lang: &str,
+        source_code: &str,
+    ) -> Result<(String, String, i32), AppError> {
+        let sandbox = match lang.to_lowercase().as_str() {
+            "python" | "py" | "python3" => "python",
+            "javascript" | "js" | "node" => "javascript",
+            "java" => "java",
+            "c" => "c",
+            "c++" | "cpp" => "cpp",
+            other => {
+                return Err(AppError::BadRequest(format!(
+                    "Codapi fallback does not support language: {other}"
+                )));
+            }
+        };
+
+        let payload = serde_json::json!({
+            "sandbox": sandbox,
+            "version": "",
+            "command": "run",
+            "files": { "": source_code }
+        });
+
+        let res = http
+            .post("https://api.codapi.org/v1/exec")
+            .header("Accept", "application/json")
+            .header("User-Agent", "EduSync-Backend/1.0")
+            .json(&payload)
+            .send()
+            .await
+            .map_err(|e| AppError::Internal(format!("Codapi fallback unreachable: {e}")))?;
+
+        let status = res.status();
+        let raw_body = res
+            .text()
+            .await
+            .map_err(|e| AppError::Internal(format!("Codapi read error: {e}")))?;
+        if !status.is_success() {
+            let preview: String = raw_body.chars().take(180).collect();
+            return Err(AppError::Internal(format!("Codapi HTTP {status}: {preview}")));
+        }
+
+        let parsed: CodapiResponse = serde_json::from_str(&raw_body).map_err(|e| {
+            let preview: String = raw_body.chars().take(180).collect();
+            AppError::Internal(format!("Invalid Codapi JSON ({e}): {preview}"))
+        })?;
+
+        let ok = parsed.ok.unwrap_or(false);
+        let stdout = parsed.stdout.unwrap_or_default();
+        let stderr = parsed.stderr.unwrap_or_default();
+        let exit_code = if ok && stderr.trim().is_empty() { 0 } else { 1 };
+        Ok((stdout, stderr, exit_code))
+    }
+
     async fn run_piston(
         http: &reqwest::Client,
         piston_url: &str,
@@ -130,18 +193,20 @@ impl Stage2Service {
         source_code: &str,
         stdin: &str,
     ) -> Result<(String, String, i32), AppError> {
-        let is_dead_public_piston = piston_url.contains("emkc.org/api/v2/piston/execute");
-        if !is_dead_public_piston {
+        // Primary: Wandbox (free, zero-key, open-source). Optional custom self-hosted Piston override still works.
+        let use_custom_piston = !piston_url.contains("wandbox.org")
+            && !piston_url.contains("emkc.org/api/v2/piston/execute")
+            && !piston_url.trim().is_empty();
+
+        if use_custom_piston {
             let payload = serde_json::json!({
                 "language": piston_lang,
                 "version": version,
                 "files": [{ "name": filename, "content": source_code }],
                 "stdin": stdin
             });
-
-            let piston_attempt = http.post(piston_url).json(&payload).send().await;
-            match piston_attempt {
-                Ok(res) if res.status().is_success() => {
+            if let Ok(res) = http.post(piston_url).json(&payload).send().await {
+                if res.status().is_success() {
                     if let Ok(parsed) = res.json::<PistonResponse>().await {
                         let run = parsed.run.unwrap_or(PistonRun {
                             stdout: Some(String::new()),
@@ -155,26 +220,19 @@ impl Stage2Service {
                         ));
                     }
                 }
-                Ok(res) => {
-                    tracing::warn!(
-                        status = %res.status(),
-                        url = %piston_url,
-                        "Primary Piston sandbox rejected request; falling back to Wandbox"
-                    );
-                }
-                Err(e) => {
-                    tracing::warn!(
-                        error = %e,
-                        url = %piston_url,
-                        "Primary Piston sandbox unreachable; falling back to Wandbox"
-                    );
-                }
             }
         }
 
-        // Public emkc.org Piston became whitelist-only (401) in Feb 2026.
-        // Fall back transparently to free zero-key Wandbox so all Stage 2 modes stay live.
-        Self::run_wandbox(http, piston_lang, source_code, stdin).await
+        // 1. Primary: Wandbox
+        match Self::run_wandbox(http, piston_lang, source_code, stdin).await {
+            Ok(out) => return Ok(out),
+            Err(err) => {
+                tracing::warn!(error = %err, lang = %piston_lang, "Primary Wandbox runner failed; falling back to Codapi");
+            }
+        }
+
+        // 2. Fallback: Codapi (open-source nalgeon/codapi, zero API key)
+        Self::run_codapi(http, piston_lang, source_code).await
     }
 
     /// Executes user code safely via external Piston API sandbox (NEVER local shell).

@@ -90,7 +90,7 @@ object Stage2RemoteApi {
             "stdin" to (stdin ?: ""),
             "challenge_id" to challengeId
         )
-        EduSyncApiClient.executeAuthed("POST", "/api/compiler/execute", body).mapCatching { root ->
+        val remote = EduSyncApiClient.executeAuthed("POST", "/api/compiler/execute", body).mapCatching { root ->
             val d = root.obj("data") ?: error("Missing compiler response")
             RemoteStage2CodeRunResult(
                 stdout = d.str("stdout"),
@@ -100,6 +100,10 @@ object Stage2RemoteApi {
                 xpAwarded = d.intVal("xp_awarded")
             )
         }
+        if (remote.isSuccess) return@withContext remote
+        // Automatic zero-key fallback: Wandbox (primary) -> Codapi (backup)
+        val direct = executeCodeDirectWandbox(language, sourceCode, stdin ?: "")
+        if (direct.isSuccess) direct else remote
     }
 
     suspend fun fetchRunHistory(): Result<List<RemoteCodeRunHistoryItem>> =
@@ -559,58 +563,112 @@ object Stage2RemoteApi {
     }
 
     /**
-     * Direct zero-key Wandbox execution fallback used when Render's datacenter IP is
-     * rate-limited/blocked or the backend sandbox route returns HTTP 500/404.
+     * Direct zero-key multi-runner execution:
+     *   1. Primary: Wandbox (https://wandbox.org/api/compile.json)
+     *   2. Fallback: Codapi (https://api.codapi.org/v1/exec)
      */
     suspend fun executeCodeDirectWandbox(
         language: String,
         sourceCode: String,
         stdin: String = ""
     ): Result<RemoteStage2CodeRunResult> = withContext(Dispatchers.IO) {
-        runCatching {
-            val compiler = when (language.trim().lowercase()) {
-                "python", "py", "python3" -> "cpython-3.13.18"
-                "javascript", "js", "node" -> "nodejs-18.20.4"
-                "java" -> "openjdk-jdk-21+35"
-                "c" -> "gcc-13.2.0-c"
-                "c++", "cpp" -> "gcc-13.2.0"
-                else -> error("Unsupported language: $language")
-            }
-            val payload = MiniJson.obj(
-                "compiler" to compiler,
-                "code" to sourceCode,
-                "stdin" to stdin
-            )
-            val conn = (java.net.URL("https://wandbox.org/api/compile.json").openConnection() as java.net.HttpURLConnection).apply {
-                requestMethod = "POST"
-                connectTimeout = 10000
-                readTimeout = 15000
-                doOutput = true
-                setRequestProperty("Content-Type", "application/json")
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("User-Agent", "EduSync-Android/1.0")
-            }
-            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
-            val code = conn.responseCode
-            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
-            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
-            conn.disconnect()
-            if (code !in 200..299) {
-                error("Wandbox HTTP $code")
-            }
-            val root = MiniJson.parseObject(raw) ?: error("Invalid Wandbox JSON")
-            val stdout = root.str("program_output")
-            val compErr = root.str("compiler_error")
-            val progErr = root.str("program_error")
-            val stderr = if (compErr.isNotBlank()) compErr else progErr
-            val exitCode = root.str("status").trim().toIntOrNull() ?: if (stderr.isBlank()) 0 else 1
-            RemoteStage2CodeRunResult(
-                stdout = stdout,
-                stderr = stderr,
-                exitCode = exitCode,
-                passedAll = exitCode == 0 && stderr.isBlank(),
-                xpAwarded = 0
-            )
+        val wandboxRes = executeViaWandbox(language, sourceCode, stdin)
+        if (wandboxRes.isSuccess) return@withContext wandboxRes
+        executeViaCodapi(language, sourceCode)
+    }
+
+    private fun executeViaWandbox(
+        language: String,
+        sourceCode: String,
+        stdin: String
+    ): Result<RemoteStage2CodeRunResult> = runCatching {
+        val compiler = when (language.trim().lowercase()) {
+            "python", "py", "python3" -> "cpython-3.13.18"
+            "javascript", "js", "node" -> "nodejs-18.20.4"
+            "java" -> "openjdk-jdk-21+35"
+            "c" -> "gcc-13.2.0-c"
+            "c++", "cpp" -> "gcc-13.2.0"
+            else -> error("Unsupported language: $language")
         }
+        val payload = MiniJson.obj(
+            "compiler" to compiler,
+            "code" to sourceCode,
+            "stdin" to stdin
+        )
+        val conn = (java.net.URL("https://wandbox.org/api/compile.json").openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "EduSync-Android/1.0")
+        }
+        conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        conn.disconnect()
+        if (code !in 200..299) error("Wandbox HTTP $code")
+        val root = MiniJson.parseObject(raw) ?: error("Invalid Wandbox JSON")
+        val stdout = root.str("program_output")
+        val compErr = root.str("compiler_error")
+        val progErr = root.str("program_error")
+        val stderr = if (compErr.isNotBlank()) compErr else progErr
+        val exitCode = root.str("status").trim().toIntOrNull() ?: if (stderr.isBlank()) 0 else 1
+        RemoteStage2CodeRunResult(
+            stdout = stdout,
+            stderr = stderr,
+            exitCode = exitCode,
+            passedAll = exitCode == 0 && stderr.isBlank(),
+            xpAwarded = 0
+        )
+    }
+
+    private fun executeViaCodapi(
+        language: String,
+        sourceCode: String
+    ): Result<RemoteStage2CodeRunResult> = runCatching {
+        val sandbox = when (language.trim().lowercase()) {
+            "python", "py", "python3" -> "python"
+            "javascript", "js", "node" -> "javascript"
+            "java" -> "java"
+            "c" -> "c"
+            "c++", "cpp" -> "cpp"
+            else -> error("Unsupported language: $language")
+        }
+        val payload = MiniJson.obj(
+            "sandbox" to sandbox,
+            "version" to "",
+            "command" to "run",
+            "files" to mapOf("" to sourceCode)
+        )
+        val conn = (java.net.URL("https://api.codapi.org/v1/exec").openConnection() as java.net.HttpURLConnection).apply {
+            requestMethod = "POST"
+            connectTimeout = 10000
+            readTimeout = 15000
+            doOutput = true
+            setRequestProperty("Content-Type", "application/json")
+            setRequestProperty("Accept", "application/json")
+            setRequestProperty("User-Agent", "EduSync-Android/1.0")
+        }
+        conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+        val code = conn.responseCode
+        val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+        val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+        conn.disconnect()
+        if (code !in 200..299) error("Codapi HTTP $code")
+        val root = MiniJson.parseObject(raw) ?: error("Invalid Codapi JSON")
+        val ok = root.bool("ok")
+        val stdout = root.str("stdout")
+        val stderr = root.str("stderr")
+        val exitCode = if (ok && stderr.isBlank()) 0 else 1
+        RemoteStage2CodeRunResult(
+            stdout = stdout,
+            stderr = stderr,
+            exitCode = exitCode,
+            passedAll = exitCode == 0,
+            xpAwarded = 0
+        )
     }
 }

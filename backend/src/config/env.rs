@@ -101,7 +101,7 @@ impl AppConfig {
         }
 
         let piston_url = env::var("PISTON_URL")
-            .unwrap_or_else(|_| "https://emkc.org/api/v2/piston/execute".to_string());
+            .unwrap_or_else(|_| "https://wandbox.org/api/compile.json".to_string());
 
         let enable_seed_data = env::var("ENABLE_SEED_DATA")
             .map(|v| {
