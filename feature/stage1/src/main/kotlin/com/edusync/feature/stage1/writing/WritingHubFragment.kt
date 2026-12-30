@@ -33,6 +33,11 @@ class WritingHubFragment : Fragment() {
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackWritingHub)
+        com.edusync.feature.stage1.common.DifficultyPickerBottomSheet.styleDifficultyIcons(
+            binding.ivWriteModeIn,
+            binding.ivWriteModeOut,
+            binding.ivWriteModeAbout
+        )
 
         val modes = listOf(
             binding.cardWriteModeIn to WritingFragment.MODE_IN,

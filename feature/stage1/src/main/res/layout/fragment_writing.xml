@@ -35,6 +35,15 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <ImageView
+            android:id="@+id/ivWriteModeIcon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_listen_fill_3d" />
+
         <TextView
             android:id="@+id/tvWriteExerciseBadge"
             android:layout_width="wrap_content"

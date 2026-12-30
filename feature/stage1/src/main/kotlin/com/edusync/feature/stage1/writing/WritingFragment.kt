@@ -81,6 +81,15 @@ class WritingFragment : Fragment() {
         }
 
         binding.tvWriteLevelPill.text = difficultyLabel(difficulty)
+        val modeIconRes = when (mode) {
+            MODE_OUT -> com.edusync.feature.stage1.R.drawable.ic_read_normal_3d
+            MODE_ABOUT -> com.edusync.feature.stage1.R.drawable.ic_read_easy_3d
+            else -> com.edusync.feature.stage1.R.drawable.ic_listen_fill_3d
+        }
+        binding.ivWriteModeIcon.setImageResource(modeIconRes)
+        com.edusync.feature.stage1.common.DifficultyPickerBottomSheet.styleDifficultyIcons(
+            binding.ivWriteModeIcon
+        )
         PageMotionBlueprint.attachTactileScalePress(binding.btnWriteReady)
         PageMotionBlueprint.attachTactileScalePress(binding.btnRetryWritePrompt)
 

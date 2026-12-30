@@ -69,20 +69,14 @@
             android:orientation="horizontal"
             android:padding="18dp">
 
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+            <ImageView
+                android:id="@+id/ivWriteModeIn"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_profile_icon_box">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_edit_rounded"
-                    app:tint="@color/mobile_color_on_surface" />
-            </FrameLayout>
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_listen_fill_3d" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -132,20 +126,14 @@
             android:orientation="horizontal"
             android:padding="18dp">
 
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+            <ImageView
+                android:id="@+id/ivWriteModeOut"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_profile_icon_box">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_description_rounded"
-                    app:tint="@color/mobile_color_on_surface" />
-            </FrameLayout>
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_read_normal_3d" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -195,20 +183,14 @@
             android:orientation="horizontal"
             android:padding="18dp">
 
-            <FrameLayout
-                android:layout_width="44dp"
-                android:layout_height="44dp"
+            <ImageView
+                android:id="@+id/ivWriteModeAbout"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
                 android:layout_marginEnd="14dp"
-                android:background="@drawable/bg_profile_icon_box">
-
-                <ImageView
-                    android:layout_width="22dp"
-                    android:layout_height="22dp"
-                    android:layout_gravity="center"
-                    android:contentDescription="@null"
-                    android:src="@drawable/ic_image_vec"
-                    app:tint="@color/mobile_color_on_surface" />
-            </FrameLayout>
+                android:contentDescription="@null"
+                android:scaleType="centerCrop"
+                android:src="@drawable/ic_read_easy_3d" />
 
             <LinearLayout
                 android:layout_width="0dp"
