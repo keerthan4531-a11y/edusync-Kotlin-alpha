@@ -73,6 +73,7 @@ class BossBattleFragment : Fragment() {
     private var submittedCodeExpanded = false
     private var suppressDraftSave = false
     private var currentDisplayedHp = 100
+    private var comboCount = 0
     private var hpAnimator: ObjectAnimator? = null
     private var hitShakeAnimator: AnimatorSet? = null
     private var highlighter: PythonSyntaxHighlighter? = null
@@ -389,11 +390,22 @@ class BossBattleFragment : Fragment() {
         val b = _binding ?: return
         activeBoss = boss
         currentDisplayedHp = boss.currentHp
+        comboCount = 0
         submittedCodeExpanded = false
 
         b.tvWsXpPill.text = "+${boss.xpReward} XP"
         b.tvWsTask.text = boss.description
         b.tvWsSampleStrip.text = "Input: ${boss.sampleInput}  →  Expected: ${boss.sampleExpected}"
+        b.bossMonsterArena.setBoss(
+            name = boss.title,
+            hpFraction = boss.currentHp.toFloat() / boss.maxHp.coerceAtLeast(1),
+            defeated = boss.isDefeated
+        )
+        b.tvBossTaunt.text = if (boss.isDefeated) {
+            "“You conquered ${boss.title}! Ready for a rematch?”"
+        } else {
+            "“Think your code can defeat ${boss.title}?”"
+        }
         updateHpVisuals(boss.currentHp, boss.maxHp, boss.isDefeated, animate = false)
 
         // CRITICAL: Never pre-fill winning answer — load saved draft or clean stub starterCode ONLY
@@ -585,7 +597,11 @@ class BossBattleFragment : Fragment() {
 
         when (res.status) {
             BossBattleStatus.VICTORY -> {
+                comboCount += 1
                 Haptics.nav(b.bossLogCard, dragging = false)
+                b.bossMonsterArena.updateHpFraction(0f, defeated = true)
+                b.bossMonsterArena.playDefeated()
+                b.tvBossTaunt.text = "“Impossible… your logic shattered my core!”"
                 b.tvBossLogLabel.text = "VICTORY"
                 b.tvBossResultXpPill.visibility = View.VISIBLE
                 b.tvBossResultXpPill.text = if (res.xpAwarded > 0) {
@@ -622,6 +638,23 @@ class BossBattleFragment : Fragment() {
                 }
             }
             BossBattleStatus.PARTIAL_DAMAGE -> {
+                comboCount += 1
+                val dmg = res.damageDealt.coerceAtLeast((res.previousHp - res.newHp).coerceAtLeast(0))
+                val isCrit = dmg >= 40 || comboCount >= 3
+                b.bossMonsterArena.updateHpFraction(
+                    res.newHp.toFloat() / res.maxHp.coerceAtLeast(1),
+                    defeated = false
+                )
+                b.bossMonsterArena.playHit(
+                    damageLabel = "-$dmg HP",
+                    isCrit = isCrit,
+                    combo = comboCount
+                )
+                b.tvBossTaunt.text = if (isCrit) {
+                    "“Ugh! A critical strike! Stay back!”"
+                } else {
+                    "“A scratch! Try handling my edge cases!”"
+                }
                 b.tvBossLogLabel.text = "PARTIAL HIT"
                 b.tvBossOutput.setTextColor(amber)
                 b.tvBossOutput.text = buildString {
@@ -639,6 +672,10 @@ class BossBattleFragment : Fragment() {
                 }
             }
             BossBattleStatus.FAILED -> {
+                comboCount = 0
+                Haptics.nav(b.bossLogCard, dragging = false)
+                b.bossMonsterArena.playCounterAttack("MISSED!")
+                b.tvBossTaunt.text = "“Haha! Weak strike! Check your logic!”"
                 b.tvBossLogLabel.text = "ATTACK MISSED"
                 b.tvBossOutput.setTextColor(coral)
                 b.tvBossOutput.text = "Attack Missed (0 / ${res.totalCount} Passed). Inspect the sample comparison below."
@@ -658,12 +695,18 @@ class BossBattleFragment : Fragment() {
                 renderStrikeBreakdown(res.tests, hideSecretDetails = false)
             }
             BossBattleStatus.SAMPLE_FAILED -> {
+                comboCount = 0
+                b.bossMonsterArena.playCounterAttack("BLOCKED!")
+                b.tvBossTaunt.text = "“Not quite! The sample test deflected your hit.”"
                 b.tvBossLogLabel.text = "SAMPLE MISMATCH"
                 b.tvBossOutput.setTextColor(amber)
                 b.tvBossOutput.text = res.feedback
                 renderStrikeBreakdown(res.tests, hideSecretDetails = false)
             }
             BossBattleStatus.ERROR -> {
+                comboCount = 0
+                b.bossMonsterArena.playCounterAttack("SYNTAX PARRY!")
+                b.tvBossTaunt.text = "“Syntax error! Your weapon jammed!”"
                 b.tvBossLogLabel.text = res.errorType?.uppercase() ?: "EXECUTION ERROR"
                 b.tvBossOutput.setTextColor(coral)
                 val lineText = res.lineNumber?.let { "Line $it • " }.orEmpty()

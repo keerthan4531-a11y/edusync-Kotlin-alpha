@@ -99,6 +99,42 @@
             </LinearLayout>
         </LinearLayout>
 
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_glass_card"
+            android:orientation="vertical"
+            android:paddingHorizontal="16dp"
+            android:paddingVertical="18dp">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.02"
+                android:text="How EduSync Works"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="3dp"
+                android:text="Live animated platform workflow"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="12sp" />
+
+            <WebView
+                android:id="@+id/wvAboutWorkflow"
+                android:layout_width="match_parent"
+                android:layout_height="156dp"
+                android:layout_marginTop="12dp"
+                android:overScrollMode="never"
+                android:scrollbars="none" />
+        </LinearLayout>
+
         <View
             android:layout_width="0dp"
             android:layout_height="0dp"
