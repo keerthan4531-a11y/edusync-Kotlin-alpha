@@ -85,6 +85,31 @@ class ReadingFragment : Fragment() {
         }
 
         binding.tvReadingLevelPill.text = difficultyLabel(difficulty)
+        val levelIconRes = when (difficulty) {
+            Stage1Difficulty.HARD -> com.edusync.feature.stage1.R.drawable.ic_read_hard_3d
+            Stage1Difficulty.MEDIUM -> com.edusync.feature.stage1.R.drawable.ic_read_normal_3d
+            else -> com.edusync.feature.stage1.R.drawable.ic_read_easy_3d
+        }
+        binding.ivReadingLevelIcon.setImageResource(levelIconRes)
+        val iconDensity = resources.displayMetrics.density
+        val iconRadius = 9f * iconDensity
+        val iconStroke = if (com.edusync.core.designsystem.ThemeManager.isLightNeumorphism(requireContext())) {
+            0x240B1220
+        } else {
+            0x26FFFFFF
+        }
+        binding.ivReadingLevelIcon.outlineProvider = object : android.view.ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: android.graphics.Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, iconRadius)
+            }
+        }
+        binding.ivReadingLevelIcon.clipToOutline = true
+        binding.ivReadingLevelIcon.foreground = android.graphics.drawable.GradientDrawable().apply {
+            shape = android.graphics.drawable.GradientDrawable.RECTANGLE
+            cornerRadius = iconRadius
+            setColor(0x00000000)
+            setStroke((0.85f * iconDensity).toInt().coerceAtLeast(1), iconStroke)
+        }
         PageMotionBlueprint.attachTactileScalePress(binding.btnReadyQuestions)
         PageMotionBlueprint.attachTactileScalePress(binding.btnRetryReading)
 

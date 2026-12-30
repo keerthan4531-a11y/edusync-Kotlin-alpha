@@ -37,6 +37,15 @@
             android:textStyle="bold"
             android:visibility="gone" />
 
+        <ImageView
+            android:id="@+id/ivReadingLevelIcon"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:layout_marginEnd="8dp"
+            android:contentDescription="@null"
+            android:scaleType="centerCrop"
+            android:src="@drawable/ic_read_easy_3d" />
+
         <TextView
             android:id="@+id/tvReadingExerciseBadge"
             android:layout_width="wrap_content"
