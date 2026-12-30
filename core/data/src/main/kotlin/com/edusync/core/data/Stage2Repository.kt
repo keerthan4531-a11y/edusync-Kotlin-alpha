@@ -354,9 +354,80 @@ object Stage2Repository {
                 return res
             }
             val msg = remoteRes.exceptionOrNull()?.message.orEmpty()
-            // If endpoint is deployed and returned a real non-404 error, surface it cleanly
+            // Fall back to direct zero-key Wandbox when backend sandbox returns 500 or 404
+            if (msg.contains("500") || msg.contains("404") || msg.contains("unexpected error", ignoreCase = true)) {
+                val direct = Stage2RemoteApi.executeCodeDirectWandbox("python", sourceCode)
+                if (direct.isSuccess) {
+                    val run = direct.getOrThrow()
+                    val stdout = normalizeOutput(run.stdout)
+                    val stderr = run.stderr
+                    if (run.exitCode != 0 || stderr.isNotBlank()) {
+                        val (errType, lineNo, feedback) = parsePythonError(stderr)
+                        return CodeQuestRunResult(
+                            status = CodeQuestRunStatus.ERROR,
+                            stdout = stdout,
+                            stderr = stderr,
+                            expectedOutput = mission.expectedOutput,
+                            errorType = errType,
+                            lineNumber = lineNo,
+                            feedback = feedback,
+                            alreadyCompleted = mission.completed,
+                            nextMissionId = nextMissionId,
+                            unlockedLevel = questUnlockedLevel
+                        )
+                    }
+                    val expectedNorm = normalizeOutput(mission.expectedOutput)
+                    if (stdout != expectedNorm) {
+                        return CodeQuestRunResult(
+                            status = CodeQuestRunStatus.FAILED,
+                            stdout = stdout,
+                            stderr = "",
+                            expectedOutput = mission.expectedOutput,
+                            feedback = "Output doesn't match yet — compare case, spaces, and punctuation carefully.",
+                            alreadyCompleted = mission.completed,
+                            nextMissionId = nextMissionId,
+                            unlockedLevel = questUnlockedLevel
+                        )
+                    }
+                    val checkMsg = checkRequiredConstructs(sourceCode, mission.requiredChecks)
+                    if (checkMsg != null) {
+                        return CodeQuestRunResult(
+                            status = CodeQuestRunStatus.FAILED,
+                            stdout = stdout,
+                            stderr = "",
+                            expectedOutput = mission.expectedOutput,
+                            feedback = checkMsg,
+                            alreadyCompleted = mission.completed,
+                            nextMissionId = nextMissionId,
+                            unlockedLevel = questUnlockedLevel
+                        )
+                    }
+                    val firstClear = missionId !in questCompletedIds
+                    questCompletedIds += missionId
+                    questXpAwardedIds += missionId
+                    questBestCode[missionId] = sourceCode
+                    val nextUnlocked = (mission.levelNumber + 1).coerceAtLeast(questUnlockedLevel)
+                    questUnlockedLevel = nextUnlocked
+                    rebuildQuestCatalog()
+                    persist()
+                    return CodeQuestRunResult(
+                        status = CodeQuestRunStatus.PASSED,
+                        stdout = stdout,
+                        stderr = "",
+                        expectedOutput = mission.expectedOutput,
+                        feedback = if (firstClear) {
+                            "Mission Cleared! +${mission.xpReward} XP earned."
+                        } else {
+                            "Mission Cleared! Already cleared • Replay"
+                        },
+                        xpAwarded = if (firstClear) mission.xpReward else 0,
+                        alreadyCompleted = !firstClear,
+                        nextMissionId = nextMissionId,
+                        unlockedLevel = questUnlockedLevel
+                    )
+                }
+            }
             if (!msg.contains("404")) {
-                // Only fall back to /api/compiler/execute when route is missing (404)
                 return CodeQuestRunResult(
                     status = CodeQuestRunStatus.ERROR,
                     stdout = "",

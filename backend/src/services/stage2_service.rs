@@ -79,22 +79,30 @@ impl Stage2Service {
 
         let res = http
             .post("https://wandbox.org/api/compile.json")
+            .header("Accept", "application/json")
+            .header("User-Agent", "Mozilla/5.0 (compatible; EduSync/1.0)")
             .json(&payload)
             .send()
             .await
             .map_err(|e| AppError::Internal(format!("Fallback sandbox unreachable: {e}")))?;
 
-        if !res.status().is_success() {
+        let status = res.status();
+        let raw_body = res
+            .text()
+            .await
+            .map_err(|e| AppError::Internal(format!("Fallback sandbox read error: {e}")))?;
+
+        if !status.is_success() {
+            let preview: String = raw_body.chars().take(180).collect();
             return Err(AppError::Internal(format!(
-                "Fallback sandbox returned HTTP {}",
-                res.status()
+                "Fallback sandbox HTTP {status}: {preview}"
             )));
         }
 
-        let parsed: WandboxResponse = res
-            .json()
-            .await
-            .map_err(|e| AppError::Internal(format!("Invalid fallback sandbox response: {e}")))?;
+        let parsed: WandboxResponse = serde_json::from_str(&raw_body).map_err(|e| {
+            let preview: String = raw_body.chars().take(180).collect();
+            AppError::Internal(format!("Invalid fallback sandbox JSON ({e}): {preview}"))
+        })?;
 
         let stdout = parsed.program_output.unwrap_or_default();
         let comp_err = parsed.compiler_error.unwrap_or_default();
@@ -122,42 +130,45 @@ impl Stage2Service {
         source_code: &str,
         stdin: &str,
     ) -> Result<(String, String, i32), AppError> {
-        let payload = serde_json::json!({
-            "language": piston_lang,
-            "version": version,
-            "files": [{ "name": filename, "content": source_code }],
-            "stdin": stdin
-        });
+        let is_dead_public_piston = piston_url.contains("emkc.org/api/v2/piston/execute");
+        if !is_dead_public_piston {
+            let payload = serde_json::json!({
+                "language": piston_lang,
+                "version": version,
+                "files": [{ "name": filename, "content": source_code }],
+                "stdin": stdin
+            });
 
-        let piston_attempt = http.post(piston_url).json(&payload).send().await;
-        match piston_attempt {
-            Ok(res) if res.status().is_success() => {
-                if let Ok(parsed) = res.json::<PistonResponse>().await {
-                    let run = parsed.run.unwrap_or(PistonRun {
-                        stdout: Some(String::new()),
-                        stderr: Some("No execution output".to_string()),
-                        code: Some(1),
-                    });
-                    return Ok((
-                        run.stdout.unwrap_or_default(),
-                        run.stderr.unwrap_or_default(),
-                        run.code.unwrap_or(0),
-                    ));
+            let piston_attempt = http.post(piston_url).json(&payload).send().await;
+            match piston_attempt {
+                Ok(res) if res.status().is_success() => {
+                    if let Ok(parsed) = res.json::<PistonResponse>().await {
+                        let run = parsed.run.unwrap_or(PistonRun {
+                            stdout: Some(String::new()),
+                            stderr: Some("No execution output".to_string()),
+                            code: Some(1),
+                        });
+                        return Ok((
+                            run.stdout.unwrap_or_default(),
+                            run.stderr.unwrap_or_default(),
+                            run.code.unwrap_or(0),
+                        ));
+                    }
                 }
-            }
-            Ok(res) => {
-                tracing::warn!(
-                    status = %res.status(),
-                    url = %piston_url,
-                    "Primary Piston sandbox rejected request; falling back to Wandbox"
-                );
-            }
-            Err(e) => {
-                tracing::warn!(
-                    error = %e,
-                    url = %piston_url,
-                    "Primary Piston sandbox unreachable; falling back to Wandbox"
-                );
+                Ok(res) => {
+                    tracing::warn!(
+                        status = %res.status(),
+                        url = %piston_url,
+                        "Primary Piston sandbox rejected request; falling back to Wandbox"
+                    );
+                }
+                Err(e) => {
+                    tracing::warn!(
+                        error = %e,
+                        url = %piston_url,
+                        "Primary Piston sandbox unreachable; falling back to Wandbox"
+                    );
+                }
             }
         }
 

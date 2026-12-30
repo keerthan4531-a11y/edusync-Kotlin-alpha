@@ -557,4 +557,60 @@ object Stage2RemoteApi {
             )
         }
     }
+
+    /**
+     * Direct zero-key Wandbox execution fallback used when Render's datacenter IP is
+     * rate-limited/blocked or the backend sandbox route returns HTTP 500/404.
+     */
+    suspend fun executeCodeDirectWandbox(
+        language: String,
+        sourceCode: String,
+        stdin: String = ""
+    ): Result<RemoteCodeRun> = withContext(Dispatchers.IO) {
+        runCatching {
+            val compiler = when (language.trim().lowercase()) {
+                "python", "py", "python3" -> "cpython-3.13.18"
+                "javascript", "js", "node" -> "nodejs-18.20.4"
+                "java" -> "openjdk-jdk-21+35"
+                "c" -> "gcc-13.2.0-c"
+                "c++", "cpp" -> "gcc-13.2.0"
+                else -> error("Unsupported language: $language")
+            }
+            val payload = MiniJson.obj(
+                "compiler" to compiler,
+                "code" to sourceCode,
+                "stdin" to stdin
+            )
+            val conn = (java.net.URL("https://wandbox.org/api/compile.json").openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "POST"
+                connectTimeout = 10000
+                readTimeout = 15000
+                doOutput = true
+                setRequestProperty("Content-Type", "application/json")
+                setRequestProperty("Accept", "application/json")
+                setRequestProperty("User-Agent", "EduSync-Android/1.0")
+            }
+            conn.outputStream.use { it.write(payload.toByteArray(Charsets.UTF_8)) }
+            val code = conn.responseCode
+            val stream = if (code in 200..299) conn.inputStream else conn.errorStream
+            val raw = stream?.bufferedReader(Charsets.UTF_8)?.use { it.readText() }.orEmpty()
+            conn.disconnect()
+            if (code !in 200..299) {
+                error("Wandbox HTTP $code")
+            }
+            val root = MiniJson.parseObject(raw)
+            val stdout = root.str("program_output")
+            val compErr = root.str("compiler_error")
+            val progErr = root.str("program_error")
+            val stderr = if (compErr.isNotBlank()) compErr else progErr
+            val exitCode = root.str("status").trim().toIntOrNull() ?: if (stderr.isBlank()) 0 else 1
+            RemoteCodeRun(
+                language = language,
+                stdout = stdout,
+                stderr = stderr,
+                exitCode = exitCode,
+                xpAwarded = 0
+            )
+        }
+    }
 }
