@@ -523,6 +523,12 @@ class BossBattleFragment : Fragment() {
         } else {
             "Running ${boss.totalTests} test strikes..."
         }
+        b.bossMonsterArena.playCharging(isSample = sampleOnly)
+        b.tvBossTaunt.text = if (sampleOnly) {
+            "“Testing my defenses? Let’s see what you’ve got!”"
+        } else {
+            "“Hold still… brace for impact!”"
+        }
 
         // Persist draft asynchronously before strike
         Stage2Repository.saveBossDraft(boss.bossId, code, syncRemote = true)
@@ -689,6 +695,8 @@ class BossBattleFragment : Fragment() {
                 }
             }
             BossBattleStatus.SAMPLE_PASSED -> {
+                b.bossMonsterArena.playSampleHit("SAMPLE OK!")
+                b.tvBossTaunt.text = "“Hmph! That sample hit didn’t break my armor. Attack for real!”"
                 b.tvBossLogLabel.text = "SAMPLE PASSED"
                 b.tvBossOutput.setTextColor(green)
                 b.tvBossOutput.text = res.feedback

@@ -415,7 +415,7 @@
                 <com.edusync.feature.stage2.boss.BossMonsterArenaView
                     android:id="@+id/bossMonsterArena"
                     android:layout_width="match_parent"
-                    android:layout_height="164dp"
+                    android:layout_height="208dp"
                     android:layout_marginBottom="10dp" />
 
                 <TextView

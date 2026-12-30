@@ -22,16 +22,20 @@ import kotlin.math.sin
 import kotlin.random.Random
 
 /**
- * Pure Kotlin + Canvas RPG Boss Monster Arena.
+ * Pure Kotlin + Canvas High-Impact RPG Boss Monster Arena.
  *
  * Zero external 3D/Lottie dependencies and zero BlurMaskFilter allocations so it stays
  * locked at 60fps even on 2GB RAM Android 10-11 devices.
  *
- * Supports 4 procedural boss archetypes (GOLEM, DRAGON, SHADOW, SLIME) and reactive states:
- * - IDLE: breathing float, glowing blinking eyes, hovering shadow, orbiting energy shards
- * - HIT: recoil knockback, white/crimson flash, sweeping slash arc, sparks & floating damage popup
- * - COUNTER_ATTACK: aggressive lunge + amber/crimson shock ring
- * - DEFEATED: shatter dissolve burst + victorious golden aura
+ * Features:
+ * - Atmospheric dungeon/cyber arena backdrop: spotlight beam, perspective grid, drifting embers
+ * - 4 detailed boss archetypes (GOLEM, DRAGON, SHADOW, SLIME) with animated wings/tendrils,
+ *   dynamic eyes/expressions, enraged Phase-2 cracks & pulsing aura when HP <= 40%
+ * - Player Hero energy-orb/blade silhouette on the left that charges up while code runs
+ * - Sweeping hero-to-boss energy beam projectile, 55ms hit-stop impact freeze, camera shake,
+ *   cross-slash on CRITICAL, red damage vignette on boss counter-attack
+ * - Trailing ghost HP bar rendered right inside the arena + Victory light pillar finisher
+ * - Combo badge & bold outlined floating damage popups
  */
 class BossMonsterArenaView @JvmOverloads constructor(
     context: Context,
@@ -40,7 +44,7 @@ class BossMonsterArenaView @JvmOverloads constructor(
 ) : View(context, attrs, defStyleAttr) {
 
     enum class Archetype { GOLEM, DRAGON, SHADOW, SLIME }
-    enum class State { IDLE, HIT, COUNTER_ATTACK, DEFEATED }
+    enum class State { IDLE, CHARGING, HIT, COUNTER_ATTACK, DEFEATED }
 
     private data class Particle(
         var x: Float,
@@ -51,7 +55,16 @@ class BossMonsterArenaView @JvmOverloads constructor(
         var alpha: Float,
         var color: Int,
         var life: Float,
-        var maxLife: Float
+        var maxLife: Float,
+        var gravity: Float = 180f
+    )
+
+    private data class Ember(
+        var xNorm: Float,
+        var yNorm: Float,
+        var speed: Float,
+        var size: Float,
+        var drift: Float
     )
 
     private data class FloatingPopup(
@@ -69,25 +82,37 @@ class BossMonsterArenaView @JvmOverloads constructor(
     private var archetype: Archetype = Archetype.GOLEM
     private var bossName: String = "Syntax Golem"
     private var hpFraction: Float = 1f
+    private var ghostHpFraction: Float = 1f
+    private var comboDisplay: Int = 0
     private var state: State = State.IDLE
     private var stateStartMs: Long = 0L
     private var lastFrameMs: Long = 0L
     private var elapsedSec: Float = 0f
+    private var hitStopSec: Float = 0f
     private var isRunning: Boolean = false
+
     private var flashStrength: Float = 0f
+    private var vignetteRed: Float = 0f
+    private var vignetteGold: Float = 0f
     private var slashProgress: Float = 1f
+    private var beamProgress: Float = 1f
     private var shockProgress: Float = 1f
+    private var counterBeamProgress: Float = 1f
+    private var isCritSlash: Boolean = false
     private var dissolveAlpha: Float = 1f
+    private var victoryPillar: Float = 0f
     private var shakeX: Float = 0f
     private var shakeY: Float = 0f
+    private var cameraZoom: Float = 1f
     private var defeatedTriggered: Boolean = false
 
-    private val particles = ArrayList<Particle>(32)
-    private val popups = ArrayList<FloatingPopup>(4)
+    private val particles = ArrayList<Particle>(64)
+    private val popups = ArrayList<FloatingPopup>(6)
+    private val embers = ArrayList<Ember>(18)
     private val density = resources.displayMetrics.density
 
-    // Reusable drawing primitives (no allocations in onDraw)
-    private val bodyPaint = Paint(Paint.ANTI_ALIAS_FLAG)
+    // Reusable drawing primitives (zero allocations in onDraw)
+    private val fillPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val accentPaint = Paint(Paint.ANTI_ALIAS_FLAG)
     private val strokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.STROKE }
     private val eyePaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -96,24 +121,34 @@ class BossMonsterArenaView @JvmOverloads constructor(
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
+    private val textStrokePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        textAlign = Paint.Align.CENTER
+        style = Paint.Style.STROKE
+        strokeJoin = Paint.Join.ROUND
+        typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+    }
     private val subTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         textAlign = Paint.Align.CENTER
         typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
     }
     private val path = Path()
     private val rectF = RectF()
+    private var cachedWidth = 0
     private var cachedHeight = 0
     private var bgShader: LinearGradient? = null
+    private var beamShader: LinearGradient? = null
 
     private val isLowRam by lazy {
         AdaptiveUiEngine.capabilities(context).tier == PerformanceTier.LITE
     }
 
     // Archetype palettes
-    private var bodyDark = Color.parseColor("#1E293B")
-    private var bodyLight = Color.parseColor("#475569")
-    private var glowColor = Color.parseColor("#F59E0B")
-    private var eyeColor = Color.parseColor("#FEF08A")
+    private var bodyDark = Color.parseColor("#334155")
+    private var bodyLight = Color.parseColor("#64748B")
+    private var glowColor = Color.parseColor("#38BDF8")
+    private var eyeColor = Color.parseColor("#7DD3FC")
+    private var bgTop = Color.parseColor("#0B1120")
+    private var bgBottom = Color.parseColor("#111827")
 
     private val tickRunnable = object : Runnable {
         override fun run() {
@@ -127,9 +162,26 @@ class BossMonsterArenaView @JvmOverloads constructor(
         }
     }
 
+    init {
+        val count = if (isLowRam) 8 else 16
+        for (i in 0 until count) {
+            embers.add(
+                Ember(
+                    xNorm = Random.nextFloat(),
+                    yNorm = Random.nextFloat(),
+                    speed = 0.08f + Random.nextFloat() * 0.14f,
+                    size = (1.3f + Random.nextFloat() * 2.1f) * density,
+                    drift = (Random.nextFloat() - 0.5f) * 0.08f
+                )
+            )
+        }
+    }
+
     fun setBoss(name: String, hpFraction: Float, defeated: Boolean) {
         this.bossName = name
         this.hpFraction = hpFraction.coerceIn(0f, 1f)
+        this.ghostHpFraction = this.hpFraction
+        this.comboDisplay = 0
         val hash = abs(name.trim().lowercase().hashCode())
         archetype = when (hash % 4) {
             0 -> Archetype.GOLEM
@@ -139,61 +191,129 @@ class BossMonsterArenaView @JvmOverloads constructor(
         }
         applyPalette(archetype)
         if (defeated) {
-            if (!defeatedTriggered) {
-                state = State.DEFEATED
-                dissolveAlpha = 0.22f
-                defeatedTriggered = true
-            }
+            state = State.DEFEATED
+            dissolveAlpha = 0.25f
+            victoryPillar = 1f
+            defeatedTriggered = true
         } else {
             defeatedTriggered = false
             dissolveAlpha = 1f
-            if (state == State.DEFEATED) {
-                state = State.IDLE
-            }
+            victoryPillar = 0f
+            state = State.IDLE
         }
         invalidate()
     }
 
     fun updateHpFraction(fraction: Float, defeated: Boolean) {
-        this.hpFraction = fraction.coerceIn(0f, 1f)
+        val clamped = fraction.coerceIn(0f, 1f)
+        if (clamped < hpFraction) {
+            // Keep ghost bar high so it trails down dramatically
+            ghostHpFraction = maxOf(ghostHpFraction, hpFraction)
+        } else {
+            ghostHpFraction = clamped
+        }
+        hpFraction = clamped
         if (defeated && !defeatedTriggered) {
             playDefeated()
         } else if (!defeated && defeatedTriggered) {
             defeatedTriggered = false
             dissolveAlpha = 1f
+            victoryPillar = 0f
             state = State.IDLE
         }
         invalidate()
+    }
+
+    /** Call as soon as the user taps Attack Boss / Run Sample while code executes. */
+    fun playCharging(isSample: Boolean = false) {
+        if (defeatedTriggered) return
+        val now = SystemClock.uptimeMillis()
+        state = State.CHARGING
+        stateStartMs = now
+        popups.add(
+            FloatingPopup(
+                text = if (isSample) "PROBING..." else "CHARGING!",
+                subText = null,
+                x = width * 0.22f,
+                y = height * 0.44f,
+                vy = -22f * density,
+                color = if (isSample) Color.parseColor("#38BDF8") else Color.parseColor("#FDE047"),
+                life = 0f,
+                maxLife = 0.7f,
+                scale = 0.85f
+            )
+        )
+        ensureAnimating()
+    }
+
+    fun playSampleHit(label: String = "TEST OK!") {
+        val now = SystemClock.uptimeMillis()
+        state = State.IDLE
+        stateStartMs = now
+        beamProgress = 0f
+        slashProgress = 0f
+        isCritSlash = false
+        flashStrength = 0.65f
+        val bx = width * 0.66f
+        val by = height * 0.48f
+        spawnBurst(bx, by, Color.parseColor("#38BDF8"), count = if (isLowRam) 10 else 16, speedScale = 1.0f)
+        popups.add(
+            FloatingPopup(
+                text = label,
+                subText = null,
+                x = bx,
+                y = by - 30f * density,
+                vy = -38f * density,
+                color = Color.parseColor("#38BDF8"),
+                life = 0f,
+                maxLife = 0.9f,
+                scale = 0.95f
+            )
+        )
+        ensureAnimating()
     }
 
     fun playHit(damageLabel: String, isCrit: Boolean = false, combo: Int = 1) {
         val now = SystemClock.uptimeMillis()
         state = State.HIT
         stateStartMs = now
+        comboDisplay = combo
         flashStrength = 1f
+        beamProgress = 0f
         slashProgress = 0f
+        isCritSlash = isCrit
+        hitStopSec = if (isCrit) 0.065f else 0.042f
+        cameraZoom = if (isCrit) 1.06f else 1.03f
+        vignetteGold = if (isCrit) 0.75f else 0.3f
 
-        val cx = width * 0.5f
-        val cy = height * 0.48f
+        val bx = width * 0.66f
+        val by = height * 0.48f
         val sparkColor = if (isCrit) Color.parseColor("#FDE047") else Color.parseColor("#FB7185")
-        spawnBurst(cx, cy, sparkColor, count = if (isLowRam) 10 else if (isCrit) 22 else 15, speedScale = if (isCrit) 1.35f else 1f)
+        spawnBurst(
+            bx, by, sparkColor,
+            count = if (isLowRam) 12 else if (isCrit) 28 else 18,
+            speedScale = if (isCrit) 1.55f else 1.15f
+        )
+        if (isCrit && !isLowRam) {
+            spawnBurst(bx, by, Color.WHITE, count = 12, speedScale = 1.85f)
+        }
 
         val sub = when {
             combo >= 3 -> "COMBO x$combo!"
-            isCrit -> "CRITICAL!"
+            isCrit -> "CRITICAL HIT!"
             else -> null
         }
         popups.add(
             FloatingPopup(
                 text = damageLabel,
                 subText = sub,
-                x = cx + (Random.nextFloat() - 0.5f) * 32f * density,
-                y = cy - 28f * density,
-                vy = -46f * density,
-                color = if (isCrit) Color.parseColor("#FDE047") else Color.parseColor("#F87171"),
+                x = bx + (Random.nextFloat() - 0.5f) * 26f * density,
+                y = by - 32f * density,
+                vy = -52f * density,
+                color = if (isCrit) Color.parseColor("#FDE047") else Color.parseColor("#FF6B6B"),
                 life = 0f,
-                maxLife = if (isCrit) 1.15f else 0.95f,
-                scale = if (isCrit) 1.24f else 1.0f
+                maxLife = if (isCrit) 1.25f else 1.0f,
+                scale = if (isCrit) 1.32f else 1.06f
             )
         )
         ensureAnimating()
@@ -203,22 +323,27 @@ class BossMonsterArenaView @JvmOverloads constructor(
         val now = SystemClock.uptimeMillis()
         state = State.COUNTER_ATTACK
         stateStartMs = now
+        comboDisplay = 0
         shockProgress = 0f
+        counterBeamProgress = 0f
+        vignetteRed = 0.85f
+        cameraZoom = 1.035f
 
-        val cx = width * 0.5f
-        val cy = height * 0.52f
-        spawnBurst(cx, cy, Color.parseColor("#F59E0B"), count = if (isLowRam) 8 else 14, speedScale = 0.9f)
+        val bx = width * 0.62f
+        val by = height * 0.50f
+        spawnBurst(bx, by, Color.parseColor("#F59E0B"), count = if (isLowRam) 10 else 18, speedScale = 1.05f)
+        spawnBurst(width * 0.20f, height * 0.60f, Color.parseColor("#EF4444"), count = if (isLowRam) 8 else 14, speedScale = 0.9f)
         popups.add(
             FloatingPopup(
                 text = label,
-                subText = null,
-                x = cx,
-                y = cy - 34f * density,
+                subText = "COUNTER!",
+                x = width * 0.44f,
+                y = by - 34f * density,
                 vy = -34f * density,
                 color = Color.parseColor("#FBBF24"),
                 life = 0f,
-                maxLife = 0.9f,
-                scale = 1.0f
+                maxLife = 0.95f,
+                scale = 1.05f
             )
         )
         ensureAnimating()
@@ -230,23 +355,30 @@ class BossMonsterArenaView @JvmOverloads constructor(
         stateStartMs = now
         defeatedTriggered = true
         flashStrength = 1f
+        beamProgress = 0f
         slashProgress = 0f
+        isCritSlash = true
+        hitStopSec = 0.08f
+        cameraZoom = 1.08f
+        victoryPillar = 0.05f
+        vignetteGold = 0.95f
 
-        val cx = width * 0.5f
-        val cy = height * 0.48f
-        spawnBurst(cx, cy, glowColor, count = if (isLowRam) 14 else 28, speedScale = 1.5f)
-        spawnBurst(cx, cy, Color.parseColor("#22C55E"), count = if (isLowRam) 10 else 18, speedScale = 1.15f)
+        val bx = width * 0.66f
+        val by = height * 0.48f
+        spawnBurst(bx, by, glowColor, count = if (isLowRam) 16 else 32, speedScale = 1.7f)
+        spawnBurst(bx, by, Color.parseColor("#4ADE80"), count = if (isLowRam) 12 else 24, speedScale = 1.4f)
+        spawnBurst(bx, by, Color.parseColor("#FDE047"), count = if (isLowRam) 8 else 18, speedScale = 1.25f)
         popups.add(
             FloatingPopup(
-                text = "DEFEATED!",
-                subText = "VICTORY",
-                x = cx,
-                y = cy - 16f * density,
-                vy = -26f * density,
+                text = "KO!",
+                subText = "BOSS DEFEATED",
+                x = bx,
+                y = by - 22f * density,
+                vy = -28f * density,
                 color = Color.parseColor("#4ADE80"),
                 life = 0f,
-                maxLife = 1.6f,
-                scale = 1.3f
+                maxLife = 1.75f,
+                scale = 1.45f
             )
         )
         ensureAnimating()
@@ -259,81 +391,148 @@ class BossMonsterArenaView @JvmOverloads constructor(
                 bodyLight = Color.parseColor("#64748B")
                 glowColor = Color.parseColor("#38BDF8")
                 eyeColor = Color.parseColor("#7DD3FC")
+                bgTop = Color.parseColor("#0B1224")
+                bgBottom = Color.parseColor("#111E36")
             }
             Archetype.DRAGON -> {
                 bodyDark = Color.parseColor("#7F1D1D")
                 bodyLight = Color.parseColor("#DC2626")
                 glowColor = Color.parseColor("#F59E0B")
                 eyeColor = Color.parseColor("#FEF08A")
+                bgTop = Color.parseColor("#1C0C0E")
+                bgBottom = Color.parseColor("#2B1114")
             }
             Archetype.SHADOW -> {
                 bodyDark = Color.parseColor("#312E81")
                 bodyLight = Color.parseColor("#6366F1")
-                glowColor = Color.parseColor("#A855F7")
-                eyeColor = Color.parseColor("#E879F9")
+                glowColor = Color.parseColor("#C084FC")
+                eyeColor = Color.parseColor("#F0ABFC")
+                bgTop = Color.parseColor("#0D0A1F")
+                bgBottom = Color.parseColor("#1B123A")
             }
             Archetype.SLIME -> {
                 bodyDark = Color.parseColor("#065F46")
                 bodyLight = Color.parseColor("#10B981")
                 glowColor = Color.parseColor("#34D399")
                 eyeColor = Color.parseColor("#ECFDF5")
+                bgTop = Color.parseColor("#071B17")
+                bgBottom = Color.parseColor("#0B2A24")
             }
         }
+        bgShader = null
+        beamShader = null
     }
 
     private fun spawnBurst(cx: Float, cy: Float, color: Int, count: Int, speedScale: Float) {
         if (width <= 0 || height <= 0) return
         repeat(count) {
             val angle = Random.nextFloat() * (2f * PI.toFloat())
-            val speed = (55f + Random.nextFloat() * 145f) * density * speedScale
+            val speed = (65f + Random.nextFloat() * 175f) * density * speedScale
             particles.add(
                 Particle(
-                    x = cx + (Random.nextFloat() - 0.5f) * 18f * density,
-                    y = cy + (Random.nextFloat() - 0.5f) * 18f * density,
+                    x = cx + (Random.nextFloat() - 0.5f) * 20f * density,
+                    y = cy + (Random.nextFloat() - 0.5f) * 20f * density,
                     vx = cos(angle) * speed,
-                    vy = sin(angle) * speed - 30f * density,
-                    size = (2.5f + Random.nextFloat() * 4.2f) * density,
+                    vy = sin(angle) * speed - 35f * density,
+                    size = (2.2f + Random.nextFloat() * 4.5f) * density,
                     alpha = 1f,
                     color = color,
                     life = 0f,
-                    maxLife = 0.45f + Random.nextFloat() * 0.4f
+                    maxLife = 0.45f + Random.nextFloat() * 0.45f
                 )
             )
         }
     }
 
     private fun stepSimulation(dt: Float, now: Long) {
+        // Brief RPG hit-stop freeze makes strikes feel WAY heavier
+        if (hitStopSec > 0f) {
+            hitStopSec = (hitStopSec - dt).coerceAtLeast(0f)
+            return
+        }
+
         elapsedSec += dt
         val stateAge = (now - stateStartMs) / 1000f
 
-        flashStrength = (flashStrength - dt * 3.8f).coerceAtLeast(0f)
-        if (slashProgress < 1f) slashProgress = (slashProgress + dt * 3.4f).coerceAtMost(1f)
-        if (shockProgress < 1f) shockProgress = (shockProgress + dt * 2.4f).coerceAtMost(1f)
+        flashStrength = (flashStrength - dt * 3.4f).coerceAtLeast(0f)
+        vignetteRed = (vignetteRed - dt * 2.1f).coerceAtLeast(0f)
+        vignetteGold = (vignetteGold - dt * 1.9f).coerceAtLeast(0f)
+        cameraZoom += (1f - cameraZoom) * (dt * 7f).coerceAtMost(1f)
+
+        // Trailing ghost HP bar smoothly chases real HP
+        if (ghostHpFraction > hpFraction) {
+            ghostHpFraction = (ghostHpFraction - dt * 0.36f).coerceAtLeast(hpFraction)
+        }
+
+        if (slashProgress < 1f) slashProgress = (slashProgress + dt * 3.2f).coerceAtMost(1f)
+        if (beamProgress < 1f) beamProgress = (beamProgress + dt * 4.6f).coerceAtMost(1f)
+        if (shockProgress < 1f) shockProgress = (shockProgress + dt * 2.3f).coerceAtMost(1f)
+        if (counterBeamProgress < 1f) counterBeamProgress = (counterBeamProgress + dt * 3.6f).coerceAtMost(1f)
+        if (defeatedTriggered) victoryPillar = (victoryPillar + dt * 1.8f).coerceAtMost(1f)
+
+        // Ambient drifting embers
+        for (e in embers) {
+            e.yNorm -= e.speed * dt * (if (hpFraction <= 0.4f && !defeatedTriggered) 1.7f else 1f)
+            e.xNorm += e.drift * dt
+            if (e.yNorm < -0.05f) {
+                e.yNorm = 1.05f
+                e.xNorm = Random.nextFloat()
+            }
+            if (e.xNorm < 0f) e.xNorm = 1f
+            if (e.xNorm > 1f) e.xNorm = 0f
+        }
 
         when (state) {
+            State.CHARGING -> {
+                shakeX = sin(elapsedSec * 42f) * 1.6f * density
+                shakeY = 0f
+                // Converging energy sparks toward player hero
+                if (!isLowRam && width > 0 && Random.nextFloat() < 0.45f) {
+                    val hx = width * 0.20f
+                    val hy = height * 0.60f
+                    val ang = Random.nextFloat() * (2f * PI.toFloat())
+                    val dist = (26f + Random.nextFloat() * 34f) * density
+                    particles.add(
+                        Particle(
+                            x = hx + cos(ang) * dist,
+                            y = hy + sin(ang) * dist,
+                            vx = -cos(ang) * dist * 2.8f,
+                            vy = -sin(ang) * dist * 2.8f,
+                            size = (2f + Random.nextFloat() * 2f) * density,
+                            alpha = 0.9f,
+                            color = Color.parseColor("#38BDF8"),
+                            life = 0f,
+                            maxLife = 0.34f,
+                            gravity = 0f
+                        )
+                    )
+                }
+            }
             State.HIT -> {
-                val decay = (1f - stateAge / 0.42f).coerceAtLeast(0f)
-                shakeX = sin(stateAge * 68f) * 9f * density * decay
-                shakeY = cos(stateAge * 52f) * 3f * density * decay
-                if (stateAge >= 0.42f) {
+                val decay = (1f - stateAge / 0.48f).coerceAtLeast(0f)
+                val amp = if (isCritSlash) 13f else 9f
+                shakeX = sin(stateAge * 72f) * amp * density * decay
+                shakeY = cos(stateAge * 54f) * 4.5f * density * decay
+                if (stateAge >= 0.48f) {
                     state = if (defeatedTriggered) State.DEFEATED else State.IDLE
                     shakeX = 0f
                     shakeY = 0f
                 }
             }
             State.COUNTER_ATTACK -> {
-                val pulse = sin((stateAge / 0.48f).coerceIn(0f, 1f) * PI.toFloat())
-                shakeX = 0f
-                shakeY = pulse * 10f * density
-                if (stateAge >= 0.48f) {
+                val pulse = sin((stateAge / 0.52f).coerceIn(0f, 1f) * PI.toFloat())
+                shakeX = -pulse * 18f * density + sin(stateAge * 64f) * 4f * density * (1f - stateAge / 0.52f).coerceAtLeast(0f)
+                shakeY = pulse * 6f * density
+                if (stateAge >= 0.52f) {
                     state = State.IDLE
+                    shakeX = 0f
                     shakeY = 0f
                 }
             }
             State.DEFEATED -> {
                 shakeX = 0f
                 shakeY = 0f
-                dissolveAlpha = (dissolveAlpha - dt * 1.4f).coerceAtLeast(0.22f)
+                dissolveAlpha = (dissolveAlpha - dt * 1.15f).coerceAtLeast(0.24f)
             }
             State.IDLE -> {
                 shakeX = 0f
@@ -341,7 +540,6 @@ class BossMonsterArenaView @JvmOverloads constructor(
             }
         }
 
-        // Update particles
         var i = particles.size - 1
         while (i >= 0) {
             val p = particles[i]
@@ -351,13 +549,12 @@ class BossMonsterArenaView @JvmOverloads constructor(
             } else {
                 p.x += p.vx * dt
                 p.y += p.vy * dt
-                p.vy += 180f * density * dt
+                p.vy += p.gravity * density * dt
                 p.alpha = (1f - p.life / p.maxLife).coerceIn(0f, 1f)
             }
             i--
         }
 
-        // Update floating damage popups
         var j = popups.size - 1
         while (j >= 0) {
             val pop = popups[j]
@@ -366,7 +563,7 @@ class BossMonsterArenaView @JvmOverloads constructor(
                 popups.removeAt(j)
             } else {
                 pop.y += pop.vy * dt
-                pop.vy *= 0.94f
+                pop.vy *= 0.93f
             }
             j--
         }
@@ -378,239 +575,482 @@ class BossMonsterArenaView @JvmOverloads constructor(
         val h = height.toFloat()
         if (w <= 0f || h <= 0f) return
 
-        // Subtle arena backdrop gradient
-        if (cachedHeight != height || bgShader == null) {
-            cachedHeight = height
-            bgShader = LinearGradient(
-                0f, 0f, 0f, h,
-                Color.parseColor("#200F172A"),
-                Color.parseColor("#55020617"),
-                Shader.TileMode.CLAMP
-            )
-        }
+        // Round-rect clip for crisp card framing
+        path.reset()
         rectF.set(0f, 0f, w, h)
-        bodyPaint.shader = bgShader
-        canvas.drawRoundRect(rectF, 14f * density, 14f * density, bodyPaint)
-        bodyPaint.shader = null
+        path.addRoundRect(rectF, 16f * density, 16f * density, Path.Direction.CW)
+        canvas.save()
+        canvas.clipPath(path)
 
-        val cx = w * 0.5f
-        val baseY = h * 0.80f
-        val bob = if (defeatedTriggered) 0f else sin(elapsedSec * 3.1f) * 5.5f * density
-        val bossScale = if (state == State.COUNTER_ATTACK) 1.07f else if (state == State.HIT) 0.94f else 1f
-        val monsterY = h * 0.49f + bob + shakeY
-        val monsterX = cx + shakeX
+        // Camera zoom-punch
+        canvas.translate(w * 0.5f, h * 0.5f)
+        canvas.scale(cameraZoom, cameraZoom)
+        canvas.translate(-w * 0.5f, -h * 0.5f)
 
-        // Ambient radial floor glow
-        val auraColor = if (defeatedTriggered) Color.parseColor("#22C55E") else glowColor
-        shadowPaint.color = ColorUtils.setAlphaComponent(auraColor, if (isLowRam) 38 else 54)
-        rectF.set(cx - 58f * density, baseY - 12f * density, cx + 58f * density, baseY + 12f * density)
+        // 1. Arena Sky Backdrop
+        if (cachedWidth != width || cachedHeight != height || bgShader == null) {
+            cachedWidth = width
+            cachedHeight = height
+            bgShader = LinearGradient(0f, 0f, 0f, h, bgTop, bgBottom, Shader.TileMode.CLAMP)
+            beamShader = LinearGradient(0f, 0f, 0f, h, ColorUtils.setAlphaComponent(glowColor, 55), Color.TRANSPARENT, Shader.TileMode.CLAMP)
+        }
+        fillPaint.shader = bgShader
+        canvas.drawRect(0f, 0f, w, h, fillPaint)
+        fillPaint.shader = null
+
+        val enraged = hpFraction <= 0.40f && !defeatedTriggered
+        val heroX = w * 0.20f
+        val heroY = h * 0.61f
+        val bossBaseX = w * 0.66f
+        val bossFloorY = h * 0.80f
+        val bob = if (defeatedTriggered) 0f else sin(elapsedSec * (if (enraged) 4.6f else 3.0f)) * 5.5f * density
+        val bossX = bossBaseX + shakeX
+        val bossY = h * 0.48f + bob + shakeY
+
+        // 2. Dramatic Spotlight Beam behind Boss
+        fillPaint.shader = beamShader
+        path.reset()
+        path.moveTo(bossBaseX - 38f * density, 0f)
+        path.lineTo(bossBaseX + 38f * density, 0f)
+        path.lineTo(bossBaseX + 86f * density, h)
+        path.lineTo(bossBaseX - 86f * density, h)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+        fillPaint.shader = null
+
+        // 3. Perspective Cyber/Arena Floor Grid
+        val horizonY = h * 0.71f
+        strokePaint.color = ColorUtils.setAlphaComponent(if (enraged) Color.parseColor("#EF4444") else glowColor, 34)
+        strokePaint.strokeWidth = 1f * density
+        canvas.drawLine(0f, horizonY, w, horizonY, strokePaint)
+        canvas.drawLine(0f, horizonY + 18f * density, w, horizonY + 18f * density, strokePaint)
+        canvas.drawLine(0f, horizonY + 38f * density, w, horizonY + 38f * density, strokePaint)
+        for (k in -3..3) {
+            val topX = w * 0.5f + k * 42f * density
+            val botX = w * 0.5f + k * 95f * density
+            canvas.drawLine(topX, horizonY, botX, h, strokePaint)
+        }
+
+        // 4. Drifting Arena Embers
+        val emberColor = if (enraged) Color.parseColor("#F97316") else glowColor
+        for (e in embers) {
+            accentPaint.color = ColorUtils.setAlphaComponent(emberColor, if (defeatedTriggered) 45 else 115)
+            canvas.drawCircle(e.xNorm * w, e.yNorm * h, e.size, accentPaint)
+        }
+
+        // 5. Floor Aura Rings (Player + Boss)
+        val auraColor = when {
+            defeatedTriggered -> Color.parseColor("#22C55E")
+            enraged -> Color.parseColor("#EF4444")
+            else -> glowColor
+        }
+        shadowPaint.color = ColorUtils.setAlphaComponent(auraColor, if (isLowRam) 42 else 62)
+        rectF.set(bossBaseX - 62f * density, bossFloorY - 12f * density, bossBaseX + 62f * density, bossFloorY + 12f * density)
         canvas.drawOval(rectF, shadowPaint)
 
-        // Orbiting rune ring behind monster
-        val ringAlpha = if (defeatedTriggered) 65 else 95
-        strokePaint.color = ColorUtils.setAlphaComponent(auraColor, ringAlpha)
-        strokePaint.strokeWidth = 1.6f * density
-        val orbitR = 46f * density
-        rectF.set(cx - orbitR, h * 0.50f - orbitR * 0.36f, cx + orbitR, h * 0.50f + orbitR * 0.36f)
+        // Hero floor ring
+        strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#38BDF8"), if (state == State.CHARGING) 180 else 75)
+        strokePaint.strokeWidth = if (state == State.CHARGING) 2.2f * density else 1.3f * density
+        rectF.set(heroX - 28f * density, bossFloorY - 7f * density, heroX + 28f * density, bossFloorY + 7f * density)
         canvas.drawOval(rectF, strokePaint)
 
-        if (!isLowRam && !defeatedTriggered) {
-            accentPaint.color = ColorUtils.setAlphaComponent(auraColor, 180)
-            for (k in 0..2) {
-                val a = elapsedSec * 1.6f + k * (2f * PI.toFloat() / 3f)
-                val sx = cx + cos(a) * orbitR
-                val sy = h * 0.50f + sin(a) * orbitR * 0.36f
-                canvas.drawCircle(sx, sy, 3.2f * density, accentPaint)
+        // 6. Victory Light Pillar
+        if (victoryPillar > 0.01f) {
+            val pw = (28f + (1f - victoryPillar) * 40f) * density
+            fillPaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#4ADE80"), ((0.45f) * victoryPillar * 255).toInt())
+            canvas.drawRect(bossBaseX - pw, 0f, bossBaseX + pw, h, fillPaint)
+        }
+
+        // 7. Player Hero Silhouette + Charging Blade
+        drawHero(canvas, heroX, heroY)
+
+        // 8. Boss Monster Sprite
+        val bossScale = when {
+            state == State.COUNTER_ATTACK -> 1.10f
+            state == State.HIT -> 0.93f
+            enraged -> 1.03f + sin(elapsedSec * 7f) * 0.018f
+            else -> 1f
+        }
+
+        // Orbiting runes behind boss
+        if (!defeatedTriggered) {
+            val orbitR = 56f * density
+            strokePaint.color = ColorUtils.setAlphaComponent(auraColor, if (enraged) 150 else 95)
+            strokePaint.strokeWidth = 1.6f * density
+            rectF.set(bossBaseX - orbitR, h * 0.50f - orbitR * 0.34f, bossBaseX + orbitR, h * 0.50f + orbitR * 0.34f)
+            canvas.drawOval(rectF, strokePaint)
+            if (!isLowRam) {
+                accentPaint.color = ColorUtils.setAlphaComponent(auraColor, 210)
+                val spd = if (enraged) 2.8f else 1.5f
+                for (k in 0..3) {
+                    val a = elapsedSec * spd + k * (PI.toFloat() * 0.5f)
+                    canvas.drawCircle(
+                        bossBaseX + cos(a) * orbitR,
+                        h * 0.50f + sin(a) * orbitR * 0.34f,
+                        3.0f * density,
+                        accentPaint
+                    )
+                }
             }
         }
 
-        // Counter-attack shockwave ring
-        if (shockProgress < 1f) {
-            val sr = (18f + shockProgress * 78f) * density
-            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#F59E0B"), ((1f - shockProgress) * 210).toInt())
-            strokePaint.strokeWidth = (4f * (1f - shockProgress) + 1f) * density
-            canvas.drawCircle(cx, h * 0.50f, sr, strokePaint)
-        }
-
-        // Draw procedural boss monster
         canvas.save()
-        canvas.translate(monsterX, monsterY)
+        canvas.translate(bossX, bossY)
         canvas.scale(bossScale, bossScale)
         if (state == State.HIT) {
-            canvas.rotate(-7f * (1f - slashProgress * 0.5f))
+            canvas.rotate(-8.5f * (1f - slashProgress * 0.55f))
         }
         val bodyAlpha = (dissolveAlpha * 255f).toInt().coerceIn(0, 255)
         val fillDark = blendHit(bodyDark, flashStrength)
         val fillLight = blendHit(bodyLight, flashStrength)
-        drawMonster(canvas, fillDark, fillLight, bodyAlpha)
+        drawMonster(canvas, fillDark, fillLight, bodyAlpha, enraged)
         canvas.restore()
 
-        // Sweeping sword slash arc on HIT
-        if (slashProgress < 1f) {
-            val alpha = ((1f - slashProgress) * 240).toInt().coerceIn(0, 255)
-            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FFFFFF"), alpha)
-            strokePaint.strokeWidth = (6f * (1f - slashProgress) + 1.5f) * density
+        // 9. Hero -> Boss Energy Beam Projectile
+        if (beamProgress < 1f) {
+            val headX = heroX + (bossBaseX - heroX) * beamProgress
+            val headY = heroY + (h * 0.48f - heroY) * beamProgress
+            val beamColor = if (isCritSlash) Color.parseColor("#FDE047") else Color.parseColor("#38BDF8")
+            val alpha = ((1f - beamProgress) * 240).toInt().coerceIn(0, 255)
+            strokePaint.color = ColorUtils.setAlphaComponent(beamColor, alpha)
+            strokePaint.strokeWidth = (if (isCritSlash) 12f else 7f) * (1f - beamProgress * 0.5f) * density
             strokePaint.strokeCap = Paint.Cap.ROUND
-            val r = 46f * density
-            rectF.set(cx - r, h * 0.46f - r, cx + r, h * 0.46f + r)
-            val sweep = 115f * slashProgress
-            canvas.drawArc(rectF, -145f + sweep * 0.35f, sweep, false, strokePaint)
+            canvas.drawLine(heroX + 12f * density, heroY - 6f * density, headX, headY, strokePaint)
+            accentPaint.color = ColorUtils.setAlphaComponent(Color.WHITE, alpha)
+            canvas.drawCircle(headX, headY, (if (isCritSlash) 10f else 7f) * density, accentPaint)
             strokePaint.strokeCap = Paint.Cap.BUTT
         }
 
-        // Particles
+        // 10. Boss -> Hero Counter Shockwave Beam
+        if (counterBeamProgress < 1f) {
+            val cx = bossBaseX + (heroX - bossBaseX) * counterBeamProgress
+            val cy = h * 0.50f + (heroY - h * 0.50f) * counterBeamProgress
+            val alpha = ((1f - counterBeamProgress) * 235).toInt().coerceIn(0, 255)
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#EF4444"), alpha)
+            strokePaint.strokeWidth = 8f * (1f - counterBeamProgress * 0.4f) * density
+            strokePaint.strokeCap = Paint.Cap.ROUND
+            canvas.drawLine(bossBaseX - 18f * density, h * 0.50f, cx, cy, strokePaint)
+            accentPaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FBBF24"), alpha)
+            canvas.drawCircle(cx, cy, 11f * density, accentPaint)
+            strokePaint.strokeCap = Paint.Cap.BUTT
+        }
+
+        // 11. Expanding Counter Shockwave Ring
+        if (shockProgress < 1f) {
+            val sr = (18f + shockProgress * 92f) * density
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#F59E0B"), ((1f - shockProgress) * 215).toInt())
+            strokePaint.strokeWidth = (4.5f * (1f - shockProgress) + 1.2f) * density
+            canvas.drawCircle(bossBaseX, h * 0.50f, sr, strokePaint)
+        }
+
+        // 12. Sweeping Slash Arc (Double X-Slash on CRITICAL!)
+        if (slashProgress < 1f) {
+            val alpha = ((1f - slashProgress) * 255).toInt().coerceIn(0, 255)
+            val slashColor = if (isCritSlash) Color.parseColor("#FEF08A") else Color.WHITE
+            strokePaint.color = ColorUtils.setAlphaComponent(slashColor, alpha)
+            strokePaint.strokeWidth = (if (isCritSlash) 7.5f else 5.5f) * (1f - slashProgress * 0.65f) * density
+            strokePaint.strokeCap = Paint.Cap.ROUND
+            val r = 52f * density
+            rectF.set(bossBaseX - r, h * 0.46f - r, bossBaseX + r, h * 0.46f + r)
+            val sweep = 128f * slashProgress
+            canvas.drawArc(rectF, -150f + sweep * 0.3f, sweep, false, strokePaint)
+            if (isCritSlash) {
+                canvas.drawArc(rectF, 30f - sweep * 0.3f, -sweep, false, strokePaint)
+            }
+            strokePaint.strokeCap = Paint.Cap.BUTT
+        }
+
+        // 13. Impact Particles
         for (p in particles) {
             accentPaint.color = ColorUtils.setAlphaComponent(p.color, (p.alpha * 255).toInt())
             canvas.drawCircle(p.x, p.y, p.size, accentPaint)
         }
 
-        // Low-HP enraged badge or Defeated pill inside arena top-left
-        val statusLabel = when {
-            defeatedTriggered -> "DEFEATED"
-            hpFraction <= 0.35f -> "ENRAGED"
-            else -> archetype.name
-        }
-        val statusColor = when {
-            defeatedTriggered -> Color.parseColor("#4ADE80")
-            hpFraction <= 0.35f -> Color.parseColor("#F87171")
-            else -> glowColor
-        }
-        textPaint.textSize = 9.5f * density
-        textPaint.color = ColorUtils.setAlphaComponent(statusColor, 220)
-        textPaint.textAlign = Paint.Align.LEFT
-        canvas.drawText(statusLabel, 12f * density, 18f * density, textPaint)
-        textPaint.textAlign = Paint.Align.CENTER
+        // 14. Embedded RPG Top HUD (Phase badge + Combo badge + Trailing Ghost HP Bar)
+        drawArenaHud(canvas, w, enraged)
 
-        // Floating damage popups
+        // 15. Outlined Floating Damage Popups
         for (pop in popups) {
             val a = (1f - pop.life / pop.maxLife).coerceIn(0f, 1f)
             val alphaInt = (a * 255).toInt()
-            textPaint.textSize = 18f * density * pop.scale
-            textPaint.color = ColorUtils.setAlphaComponent(Color.BLACK, (alphaInt * 0.7f).toInt())
-            canvas.drawText(pop.text, pop.x + 1.5f * density, pop.y + 1.5f * density, textPaint)
+            textPaint.textSize = 20f * density * pop.scale
+            textStrokePaint.textSize = textPaint.textSize
+            textStrokePaint.strokeWidth = 4f * density
+            textStrokePaint.color = ColorUtils.setAlphaComponent(Color.BLACK, (alphaInt * 0.9f).toInt())
+            canvas.drawText(pop.text, pop.x, pop.y, textStrokePaint)
             textPaint.color = ColorUtils.setAlphaComponent(pop.color, alphaInt)
             canvas.drawText(pop.text, pop.x, pop.y, textPaint)
 
             if (!pop.subText.isNullOrEmpty()) {
-                subTextPaint.textSize = 10f * density
+                subTextPaint.textSize = 10.5f * density
                 subTextPaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FEF08A"), alphaInt)
-                canvas.drawText(pop.subText!!, pop.x, pop.y - 17f * density, subTextPaint)
+                canvas.drawText(pop.subText!!, pop.x, pop.y - 20f * density, subTextPaint)
             }
+        }
+
+        // 16. Edge Vignette Flash (Red on counter-attack, Gold on crit/victory)
+        if (vignetteRed > 0.01f) {
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#EF4444"), (vignetteRed * 185).toInt())
+            strokePaint.strokeWidth = 10f * density
+            canvas.drawRect(0f, 0f, w, h, strokePaint)
+        }
+        if (vignetteGold > 0.01f) {
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FDE047"), (vignetteGold * 145).toInt())
+            strokePaint.strokeWidth = 8f * density
+            canvas.drawRect(0f, 0f, w, h, strokePaint)
+        }
+
+        canvas.restore()
+    }
+
+    private fun drawArenaHud(canvas: Canvas, w: Float, enraged: Boolean) {
+        val u = density
+        val badgeText = when {
+            defeatedTriggered -> "★ VICTORY"
+            state == State.CHARGING -> "⚡ CHARGING"
+            enraged -> "🔥 ENRAGED • PHASE 2"
+            else -> archetype.name
+        }
+        val badgeColor = when {
+            defeatedTriggered -> Color.parseColor("#4ADE80")
+            state == State.CHARGING -> Color.parseColor("#38BDF8")
+            enraged -> Color.parseColor("#F87171")
+            else -> glowColor
+        }
+        textPaint.textAlign = Paint.Align.LEFT
+        textPaint.textSize = 10f * u
+        textPaint.color = badgeColor
+        canvas.drawText(badgeText, 12f * u, 19f * u, textPaint)
+
+        // Right-aligned Combo pill
+        if (comboDisplay >= 2 && !defeatedTriggered) {
+            textPaint.textAlign = Paint.Align.RIGHT
+            textPaint.textSize = 11f * u
+            textPaint.color = Color.parseColor("#FDE047")
+            canvas.drawText("COMBO x$comboDisplay 🔥", w - 12f * u, 19f * u, textPaint)
+        }
+        textPaint.textAlign = Paint.Align.CENTER
+
+        // Sleek trailing ghost HP bar inside bottom edge of arena
+        val barL = 12f * u
+        val barR = w - 12f * u
+        val barT = height - 12f * u
+        val barB = height - 6f * u
+        val barW = (barR - barL).coerceAtLeast(1f)
+
+        fillPaint.color = ColorUtils.setAlphaComponent(Color.WHITE, 32)
+        rectF.set(barL, barT, barR, barB)
+        canvas.drawRoundRect(rectF, 4f * u, 4f * u, fillPaint)
+
+        // Delayed ghost bar (white/gold)
+        if (ghostHpFraction > hpFraction) {
+            fillPaint.color = Color.parseColor("#FEF08A")
+            rectF.set(barL, barT, barL + barW * ghostHpFraction, barB)
+            canvas.drawRoundRect(rectF, 4f * u, 4f * u, fillPaint)
+        }
+        // Live HP bar
+        if (hpFraction > 0f) {
+            fillPaint.color = when {
+                enraged -> Color.parseColor("#EF4444")
+                hpFraction <= 0.65f -> Color.parseColor("#F59E0B")
+                else -> Color.parseColor("#22C55E")
+            }
+            rectF.set(barL, barT, barL + barW * hpFraction, barB)
+            canvas.drawRoundRect(rectF, 4f * u, 4f * u, fillPaint)
         }
     }
 
-    private fun drawMonster(canvas: Canvas, fillDark: Int, fillLight: Int, alpha: Int) {
+    private fun drawHero(canvas: Canvas, hx: Float, hy: Float) {
         val u = density
-        val blink = !defeatedTriggered && ((elapsedSec % 3.8f) > 3.68f)
-        val eyeH = if (blink) 1.5f * u else if (hpFraction <= 0.35f) 4.2f * u else 5f * u
+        val bob = sin(elapsedSec * 4.2f) * 2.5f * u
+        canvas.save()
+        canvas.translate(hx, hy + bob)
 
-        bodyPaint.color = ColorUtils.setAlphaComponent(fillDark, alpha)
+        // Hero cape/body silhouette
+        fillPaint.color = Color.parseColor("#0EA5E9")
+        path.reset()
+        path.moveTo(-10f * u, 22f * u)
+        path.lineTo(-14f * u, 4f * u)
+        path.lineTo(-4f * u, -6f * u)
+        path.lineTo(8f * u, -6f * u)
+        path.lineTo(10f * u, 22f * u)
+        path.close()
+        canvas.drawPath(path, fillPaint)
+
+        // Hero head
+        fillPaint.color = Color.parseColor("#E0F2FE")
+        canvas.drawCircle(2f * u, -14f * u, 8f * u, fillPaint)
+
+        // Visor glow
+        fillPaint.color = Color.parseColor("#38BDF8")
+        canvas.drawRoundRect(RectF(2f * u, -16f * u, 10f * u, -12f * u), 2f * u, 2f * u, fillPaint)
+
+        // Charging energy blade
+        val chargeScale = if (state == State.CHARGING) 1.35f + sin(elapsedSec * 16f) * 0.25f else 1f
+        strokePaint.color = if (state == State.CHARGING) Color.parseColor("#FDE047") else Color.parseColor("#7DD3FC")
+        strokePaint.strokeWidth = 3f * u
+        strokePaint.strokeCap = Paint.Cap.ROUND
+        canvas.drawLine(9f * u, 2f * u, 24f * u * chargeScale, -16f * u * chargeScale, strokePaint)
+        strokePaint.strokeCap = Paint.Cap.BUTT
+
+        if (state == State.CHARGING) {
+            accentPaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FDE047"), 190)
+            canvas.drawCircle(24f * u * chargeScale, -16f * u * chargeScale, (6f + sin(elapsedSec * 18f) * 2.5f) * u, accentPaint)
+        }
+        canvas.restore()
+    }
+
+    private fun drawMonster(canvas: Canvas, fillDark: Int, fillLight: Int, alpha: Int, enraged: Boolean) {
+        val u = density
+        val blink = !defeatedTriggered && state == State.IDLE && ((elapsedSec % 3.6f) > 3.48f)
+        val eyeH = when {
+            blink -> 1.5f * u
+            state == State.HIT -> 6.2f * u
+            enraged -> 4.6f * u
+            else -> 5.2f * u
+        }
+
+        fillPaint.color = ColorUtils.setAlphaComponent(fillDark, alpha)
         accentPaint.color = ColorUtils.setAlphaComponent(fillLight, alpha)
-        strokePaint.color = ColorUtils.setAlphaComponent(glowColor, (alpha * 0.85f).toInt())
-        strokePaint.strokeWidth = 2f * u
+        strokePaint.color = ColorUtils.setAlphaComponent(if (enraged) Color.parseColor("#F87171") else glowColor, (alpha * 0.9f).toInt())
+        strokePaint.strokeWidth = 2.2f * u
         eyePaint.color = ColorUtils.setAlphaComponent(
-            if (defeatedTriggered) Color.parseColor("#94A3B8") else eyeColor,
+            when {
+                defeatedTriggered -> Color.parseColor("#94A3B8")
+                state == State.HIT -> Color.WHITE
+                enraged -> Color.parseColor("#FEF08A")
+                else -> eyeColor
+            },
             alpha
         )
 
         when (archetype) {
             Archetype.GOLEM -> {
-                // Heavy shoulder plates
-                rectF.set(-40f * u, -16f * u, -16f * u, 16f * u)
-                canvas.drawRoundRect(rectF, 8f * u, 8f * u, bodyPaint)
-                rectF.set(16f * u, -16f * u, 40f * u, 16f * u)
-                canvas.drawRoundRect(rectF, 8f * u, 8f * u, bodyPaint)
-                // Core torso
-                rectF.set(-28f * u, -30f * u, 28f * u, 30f * u)
-                canvas.drawRoundRect(rectF, 12f * u, 12f * u, accentPaint)
-                canvas.drawRoundRect(rectF, 12f * u, 12f * u, strokePaint)
+                val pBob = sin(elapsedSec * 3.8f) * 3f * u
+                rectF.set(-46f * u, -22f * u + pBob, -20f * u, 14f * u + pBob)
+                canvas.drawRoundRect(rectF, 8f * u, 8f * u, fillPaint)
+                canvas.drawRoundRect(rectF, 8f * u, 8f * u, strokePaint)
+                rectF.set(20f * u, -22f * u - pBob, 46f * u, 14f * u - pBob)
+                canvas.drawRoundRect(rectF, 8f * u, 8f * u, fillPaint)
+                canvas.drawRoundRect(rectF, 8f * u, 8f * u, strokePaint)
+                rectF.set(-30f * u, -34f * u, 30f * u, 32f * u)
+                canvas.drawRoundRect(rectF, 13f * u, 13f * u, accentPaint)
+                canvas.drawRoundRect(rectF, 13f * u, 13f * u, strokePaint)
                 // Glowing chest core
-                accentPaint.color = ColorUtils.setAlphaComponent(glowColor, (alpha * 0.9f).toInt())
-                canvas.drawCircle(0f, 10f * u, 8f * u, accentPaint)
-                // Eyes
-                canvas.drawRoundRect(RectF(-15f * u, -14f * u, -5f * u, -14f * u + eyeH), 3f * u, 3f * u, eyePaint)
-                canvas.drawRoundRect(RectF(5f * u, -14f * u, 15f * u, -14f * u + eyeH), 3f * u, 3f * u, eyePaint)
+                accentPaint.color = ColorUtils.setAlphaComponent(if (enraged) Color.parseColor("#EF4444") else glowColor, (alpha * 0.95f).toInt())
+                canvas.drawCircle(0f, 11f * u, (9f + (if (enraged) sin(elapsedSec * 9f) * 2f else 0f)) * u, accentPaint)
             }
             Archetype.DRAGON -> {
-                // Wings
+                val flap = if (defeatedTriggered) 0f else sin(elapsedSec * (if (enraged) 7.5f else 4.2f)) * 9f * u
                 path.reset()
-                path.moveTo(-14f * u, -6f * u)
-                path.lineTo(-48f * u, -26f * u)
-                path.lineTo(-40f * u, 6f * u)
+                path.moveTo(-16f * u, -6f * u)
+                path.lineTo(-56f * u, -30f * u + flap)
+                path.lineTo(-42f * u, 10f * u + flap * 0.4f)
                 path.close()
-                canvas.drawPath(path, bodyPaint)
+                canvas.drawPath(path, fillPaint)
+                canvas.drawPath(path, strokePaint)
                 path.reset()
-                path.moveTo(14f * u, -6f * u)
-                path.lineTo(48f * u, -26f * u)
-                path.lineTo(40f * u, 6f * u)
+                path.moveTo(16f * u, -6f * u)
+                path.lineTo(56f * u, -30f * u + flap)
+                path.lineTo(42f * u, 10f * u + flap * 0.4f)
                 path.close()
-                canvas.drawPath(path, bodyPaint)
+                canvas.drawPath(path, fillPaint)
+                canvas.drawPath(path, strokePaint)
                 // Horns
                 path.reset()
                 path.moveTo(-16f * u, -24f * u)
-                path.lineTo(-26f * u, -42f * u)
+                path.lineTo(-30f * u, -46f * u)
                 path.lineTo(-6f * u, -28f * u)
                 path.close()
                 canvas.drawPath(path, strokePaint)
                 path.reset()
                 path.moveTo(16f * u, -24f * u)
-                path.lineTo(26f * u, -42f * u)
+                path.lineTo(30f * u, -46f * u)
                 path.lineTo(6f * u, -28f * u)
                 path.close()
                 canvas.drawPath(path, strokePaint)
-                // Head/body
-                rectF.set(-25f * u, -28f * u, 25f * u, 26f * u)
-                canvas.drawRoundRect(rectF, 18f * u, 18f * u, accentPaint)
-                canvas.drawRoundRect(rectF, 18f * u, 18f * u, strokePaint)
-                // Fierce eyes
-                canvas.drawOval(RectF(-15f * u, -12f * u, -4f * u, -12f * u + eyeH), eyePaint)
-                canvas.drawOval(RectF(4f * u, -12f * u, 15f * u, -12f * u + eyeH), eyePaint)
+                rectF.set(-28f * u, -30f * u, 28f * u, 28f * u)
+                canvas.drawRoundRect(rectF, 19f * u, 19f * u, accentPaint)
+                canvas.drawRoundRect(rectF, 19f * u, 19f * u, strokePaint)
             }
             Archetype.SHADOW -> {
-                // Cloaked wraith silhouette
+                val sway = sin(elapsedSec * 4.5f) * 5f * u
                 path.reset()
-                path.moveTo(0f, -38f * u)
-                path.quadTo(32f * u, -20f * u, 30f * u, 28f * u)
+                path.moveTo(0f, -42f * u)
+                path.quadTo(36f * u, -22f * u, 34f * u + sway, 30f * u)
                 path.lineTo(14f * u, 20f * u)
-                path.lineTo(0f * u, 32f * u)
+                path.lineTo(0f, 36f * u)
                 path.lineTo(-14f * u, 20f * u)
-                path.lineTo(-30f * u, 28f * u)
-                path.quadTo(-32f * u, -20f * u, 0f, -38f * u)
+                path.lineTo(-34f * u + sway, 30f * u)
+                path.quadTo(-36f * u, -22f * u, 0f, -42f * u)
                 path.close()
-                canvas.drawPath(path, bodyPaint)
+                canvas.drawPath(path, fillPaint)
                 canvas.drawPath(path, strokePaint)
-                // Inner hood glow
-                canvas.drawCircle(0f, -8f * u, 16f * u, accentPaint)
-                // Narrow spectral eyes
-                canvas.drawOval(RectF(-13f * u, -12f * u, -4f * u, -12f * u + eyeH), eyePaint)
-                canvas.drawOval(RectF(4f * u, -12f * u, 13f * u, -12f * u + eyeH), eyePaint)
+                canvas.drawCircle(0f, -10f * u, 18f * u, accentPaint)
             }
             Archetype.SLIME -> {
-                // Bouncy gelatinous blob
-                val squash = if (defeatedTriggered) 0.5f else 1f + sin(elapsedSec * 4.4f) * 0.05f
+                val squash = if (defeatedTriggered) 0.55f else 1f + sin(elapsedSec * 4.8f) * 0.06f
                 canvas.scale(1f / squash, squash)
                 path.reset()
-                path.moveTo(-34f * u, 22f * u)
-                path.cubicTo(-36f * u, -18f * u, -14f * u, -34f * u, 0f, -34f * u)
-                path.cubicTo(14f * u, -34f * u, 36f * u, -18f * u, 34f * u, 22f * u)
-                path.quadTo(0f, 32f * u, -34f * u, 22f * u)
+                path.moveTo(-38f * u, 24f * u)
+                path.cubicTo(-40f * u, -20f * u, -16f * u, -38f * u, 0f, -38f * u)
+                path.cubicTo(16f * u, -38f * u, 40f * u, -20f * u, 38f * u, 24f * u)
+                path.quadTo(0f, 34f * u, -38f * u, 24f * u)
                 path.close()
                 canvas.drawPath(path, accentPaint)
                 canvas.drawPath(path, strokePaint)
-                // Specular highlight bubble
-                eyePaint.color = ColorUtils.setAlphaComponent(Color.WHITE, (alpha * 0.35f).toInt())
-                canvas.drawOval(RectF(-18f * u, -22f * u, -4f * u, -12f * u), eyePaint)
-                // Eyes
-                eyePaint.color = ColorUtils.setAlphaComponent(eyeColor, alpha)
-                canvas.drawCircle(-11f * u, 0f, eyeH * 0.85f, eyePaint)
-                canvas.drawCircle(11f * u, 0f, eyeH * 0.85f, eyePaint)
+                // King Slime golden crown!
+                path.reset()
+                path.moveTo(-14f * u, -34f * u)
+                path.lineTo(-16f * u, -48f * u)
+                path.lineTo(-6f * u, -40f * u)
+                path.lineTo(0f, -52f * u)
+                path.lineTo(6f * u, -40f * u)
+                path.lineTo(16f * u, -48f * u)
+                path.lineTo(14f * u, -34f * u)
+                path.close()
+                fillPaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FACC15"), alpha)
+                canvas.drawPath(path, fillPaint)
             }
+        }
+
+        // Dynamic Eyes (Shock X when HIT/DEFEATED, fierce slanted when ENRAGED)
+        if (defeatedTriggered) {
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#CBD5E1"), alpha)
+            strokePaint.strokeWidth = 2.6f * u
+            canvas.drawLine(-15f * u, -16f * u, -6f * u, -7f * u, strokePaint)
+            canvas.drawLine(-6f * u, -16f * u, -15f * u, -7f * u, strokePaint)
+            canvas.drawLine(6f * u, -16f * u, 15f * u, -7f * u, strokePaint)
+            canvas.drawLine(15f * u, -16f * u, 6f * u, -7f * u, strokePaint)
+        } else {
+            canvas.drawOval(RectF(-16f * u, -14f * u, -5f * u, -14f * u + eyeH), eyePaint)
+            canvas.drawOval(RectF(5f * u, -14f * u, 16f * u, -14f * u + eyeH), eyePaint)
+            if (enraged && state != State.HIT) {
+                strokePaint.color = ColorUtils.setAlphaComponent(fillDark, alpha)
+                strokePaint.strokeWidth = 3f * u
+                canvas.drawLine(-17f * u, -18f * u, -4f * u, -13f * u, strokePaint)
+                canvas.drawLine(17f * u, -18f * u, 4f * u, -13f * u, strokePaint)
+            }
+        }
+
+        // Battle damage cracks when HP <= 50%
+        if (hpFraction <= 0.50f && !defeatedTriggered) {
+            strokePaint.color = ColorUtils.setAlphaComponent(Color.parseColor("#FEF08A"), (alpha * 0.7f).toInt())
+            strokePaint.strokeWidth = 1.6f * u
+            path.reset()
+            path.moveTo(-12f * u, -2f * u)
+            path.lineTo(-4f * u, 6f * u)
+            path.lineTo(-9f * u, 16f * u)
+            path.moveTo(14f * u, -4f * u)
+            path.lineTo(8f * u, 4f * u)
+            path.lineTo(13f * u, 14f * u)
+            canvas.drawPath(path, strokePaint)
         }
     }
 
     private fun blendHit(baseColor: Int, strength: Float): Int {
         if (strength <= 0.01f) return baseColor
-        return ColorUtils.blendARGB(baseColor, Color.parseColor("#FFFFFF"), strength * 0.72f)
+        return ColorUtils.blendARGB(baseColor, Color.WHITE, strength * 0.78f)
     }
 
     private fun ensureAnimating() {
@@ -639,10 +1079,6 @@ class BossMonsterArenaView @JvmOverloads constructor(
 
     override fun onVisibilityChanged(changedView: View, visibility: Int) {
         super.onVisibilityChanged(changedView, visibility)
-        if (visibility == VISIBLE) {
-            ensureAnimating()
-        } else {
-            stopAnimating()
-        }
+        if (visibility == VISIBLE) ensureAnimating() else stopAnimating()
     }
 }
