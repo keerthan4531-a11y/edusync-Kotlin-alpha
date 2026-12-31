@@ -1,5 +1,9 @@
 package com.edusync.core.data.remote
 
+import com.edusync.core.model.ChestClaimResult
+import com.edusync.core.model.CodingShopItem
+import com.edusync.core.model.DailyChestStatus
+import com.edusync.core.model.ShopState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -44,6 +48,62 @@ object ShopAndCertRemoteApi {
         val body = MiniJson.obj("item_id" to itemId)
         EduSyncApiClient.executeAuthed("POST", "/api/shop/purchase", body).mapCatching { root ->
             root.obj("data")?.intVal("remaining_coins") ?: 0
+        }
+    }
+
+    suspend fun fetchShopState(): Result<ShopState> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed("GET", "/api/shop/state", null).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing shop state")
+            val chestObj = d.obj("daily_chest")
+            val chest = DailyChestStatus(
+                canClaim = chestObj?.bool("can_claim") ?: true,
+                nextClaimAtMs = chestObj?.longVal("next_claim_at_ms") ?: 0L,
+                cooldownSeconds = chestObj?.longVal("cooldown_seconds")?.takeIf { it > 0L } ?: 86_400L,
+                rewardCoins = chestObj?.intVal("reward_coins")?.takeIf { it > 0 } ?: 25,
+                rewardXp = chestObj?.intVal("reward_xp")?.takeIf { it > 0 } ?: 50
+            )
+            val items = d.arr("items").map { itObj ->
+                val cat = itObj.str("category").uppercase().ifBlank { "POWERUP" }
+                val count = itObj.intVal("owned_count")
+                CodingShopItem(
+                    id = itObj.str("item_id"),
+                    name = itObj.str("name"),
+                    description = itObj.str("description"),
+                    cost = itObj.intVal("price"),
+                    icon = "",
+                    owned = itObj.bool("is_owned") || count > 0,
+                    category = cat,
+                    iconKey = itObj.str("icon_key").ifBlank { "shield" },
+                    isEquipped = itObj.bool("is_equipped"),
+                    ownedCount = count,
+                    isStackable = itObj.bool("is_stackable")
+                )
+            }
+            ShopState(
+                balance = d.intVal("balance"),
+                currencyLabel = d.str("currency_label").ifBlank { "Coins" },
+                dailyChest = chest,
+                items = items
+            )
+        }
+    }
+
+    suspend fun equipShopItem(itemId: String, equipped: Boolean): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            val body = MiniJson.obj("item_id" to itemId, "equipped" to equipped)
+            EduSyncApiClient.executeAuthed("POST", "/api/shop/equip", body).map { }
+        }
+
+    suspend fun claimDailyChest(): Result<ChestClaimResult> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed("POST", "/api/shop/daily-chest/claim", null).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing chest claim response")
+            ChestClaimResult(
+                success = true,
+                coinsAwarded = d.intVal("coins_awarded"),
+                xpAwarded = d.intVal("xp_awarded"),
+                newBalance = d.intVal("new_balance"),
+                nextClaimAtMs = d.longVal("next_claim_at_ms")
+            )
         }
     }
 

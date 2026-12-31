@@ -1,0 +1,78 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_glass_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/glass_press"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="16dp"
+    android:paddingVertical="15dp">
+
+    <!-- Left: Numbered Index Badge (01, 02, 03...) -->
+    <TextView
+        android:id="@+id/tvModuleIndex"
+        android:layout_width="38dp"
+        android:layout_height="38dp"
+        android:background="@drawable/bg_glass_pill"
+        android:fontFamily="monospace"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:text="01"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="12.5sp"
+        android:textStyle="bold" />
+
+    <!-- Center: Crisp White Title + Comma-Separated Topics (zero • dots, zero inline ✓) -->
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="13dp"
+        android:layout_marginEnd="10dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/tvModuleTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.01"
+            android:maxLines="2"
+            android:text="Introduction to C"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvModuleTopics"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="3dp"
+            android:ellipsize="end"
+            android:fontFamily="@font/edusync_body"
+            android:maxLines="2"
+            android:text="History, Environment, First Program"
+            android:textColor="#94A3B8"
+            android:textSize="12.5sp" />
+    </LinearLayout>
+
+    <!-- Right: Aligned Status Pill (Done ✓ or Start ›) -->
+    <TextView
+        android:id="@+id/tvModuleStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="28dp"
+        android:background="@drawable/bg_accent_soft_pill"
+        android:fontFamily="@font/edusync_display"
+        android:gravity="center"
+        android:maxLines="1"
+        android:paddingHorizontal="11dp"
+        android:text="Start  ›"
+        android:textColor="@color/edusync_accent"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+</LinearLayout>

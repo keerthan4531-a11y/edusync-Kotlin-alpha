@@ -420,7 +420,157 @@ data class CourseModuleTopic(
     val title: String,
     val topics: List<String>,
     val credits: Int,
-    val completed: Boolean = false
+    val completed: Boolean = false,
+    val summary: String = "",
+    val codeSnippet: String = "",
+    val coinReward: Int = 15
+)
+
+data class CourseModuleCompleteResult(
+    val courseId: String,
+    val moduleId: String,
+    val completed: Boolean,
+    val alreadyCompleted: Boolean,
+    val xpAwarded: Int,
+    val coinsAwarded: Int
+)
+
+enum class CoachRunStatus {
+    IDLE,
+    LOADING_HINT,
+    RUNNING_REVIEW,
+    PASSED,
+    FAILED,
+    ERROR
+}
+
+data class CoachExample(
+    val input: String,
+    val output: String,
+    val explanation: String? = null
+)
+
+data class CoachTestCase(
+    val argsJson: String,
+    val expectedJson: String,
+    val label: String,
+    val isHidden: Boolean = false
+)
+
+data class CoachDrill(
+    val drillId: String,
+    val title: String,
+    val topic: String,
+    val difficulty: String, // "Easy" | "Medium" | "Hard"
+    val description: String,
+    val constraints: List<String>,
+    val examples: List<CoachExample>,
+    val filename: String,
+    val functionName: String,
+    val starterCode: String,
+    val fallbackHints: List<String>,
+    val xpReward: Int,
+    val coinReward: Int,
+    val sampleCount: Int,
+    val hiddenCount: Int,
+    val isCompleted: Boolean = false,
+    val unlockedHints: Int = 0,
+    val complexityNote: String = "Time: O(n) • Space: O(n)",
+    val followUpQuestion: String = "",
+    val testCases: List<CoachTestCase> = emptyList()
+)
+
+data class CoachHintResult(
+    val drillId: String,
+    val hintStep: Int,
+    val title: String,
+    val hintText: String,
+    val unlockedHints: Int
+)
+
+data class CoachTestResult(
+    val index: Int,
+    val label: String,
+    val isHidden: Boolean,
+    val passed: Boolean,
+    val input: String,
+    val expected: String,
+    val actual: String
+)
+
+data class CoachRunResult(
+    val status: CoachRunStatus,
+    val passedCount: Int,
+    val totalCount: Int,
+    val xpAwarded: Int = 0,
+    val alreadyCompleted: Boolean = false,
+    val errorType: String? = null,
+    val lineNumber: Int? = null,
+    val feedback: String,
+    val coachNudge: String = "",
+    val complexity: String? = null,
+    val improvementTip: String? = null,
+    val followUpQuestion: String? = null,
+    val nextDrillId: String? = null,
+    val tests: List<CoachTestResult> = emptyList()
+)
+
+enum class DevPathRunStatus {
+    IDLE,
+    RUNNING,
+    PASSED,
+    FAILED,
+    ERROR
+}
+
+data class DevPathMilestone(
+    val trackId: String,
+    val milestoneId: String,
+    val order: Int,
+    val isBoss: Boolean,
+    val title: String,
+    val description: String,
+    val rules: String,
+    val sampleInput: String,
+    val expectedOutput: String,
+    val filename: String,
+    val language: String,       // "python" | "c" | "cpp" | "javascript"
+    val executionMode: String,  // "python_stdout" | "python_loop_stdout" | "python_fn" | "c_stdout" | "cpp_stdout" | "js_or_html"
+    val starterCode: String,
+    val hint: String,
+    val xpReward: Int,
+    val coinReward: Int,
+    val isCompleted: Boolean = false
+)
+
+data class DevPathTrack(
+    val key: String,
+    val title: String,
+    val description: String,
+    val milestones: List<DevPathMilestone>
+)
+
+data class DevPathTestResult(
+    val index: Int,
+    val label: String,
+    val isHidden: Boolean,
+    val passed: Boolean,
+    val input: String,
+    val expected: String,
+    val actual: String
+)
+
+data class DevPathRunResult(
+    val status: DevPathRunStatus,
+    val actualOutput: String,
+    val expectedOutput: String,
+    val xpAwarded: Int = 0,
+    val alreadyCompleted: Boolean = false,
+    val errorType: String? = null,
+    val lineNumber: Int? = null,
+    val feedback: String,
+    val nextMilestoneId: String? = null,
+    val tests: List<DevPathTestResult> = emptyList()
 )
 
 data class LanguageCourse(
@@ -456,5 +606,175 @@ data class CodingShopItem(
     val description: String,
     val cost: Int,
     val icon: String,
-    val owned: Boolean = false
+    val owned: Boolean = false,
+    val category: String = "THEME",   // "THEME" | "COMPANION" | "POWERUP"
+    val iconKey: String = "palette",  // "palette" | "style" | "bug" | "shield"
+    val isEquipped: Boolean = false,
+    val ownedCount: Int = if (owned) 1 else 0,
+    val isStackable: Boolean = false
+)
+
+data class DailyChestStatus(
+    val canClaim: Boolean = true,
+    val nextClaimAtMs: Long = 0L,
+    val cooldownSeconds: Long = 86_400L,
+    val rewardCoins: Int = 25,
+    val rewardXp: Int = 50
+)
+
+data class ChestClaimResult(
+    val success: Boolean,
+    val coinsAwarded: Int = 0,
+    val xpAwarded: Int = 0,
+    val newBalance: Int = 0,
+    val nextClaimAtMs: Long = 0L,
+    val message: String = ""
+)
+
+data class ShopState(
+    val balance: Int,
+    val currencyLabel: String = "Coins",
+    val dailyChest: DailyChestStatus,
+    val items: List<CodingShopItem>
+)
+
+enum class PuzzleRunStatus {
+    LOCKED_IDLE,
+    CHECKING,
+    UNLOCKED,
+    WRONG_KEY,
+    TEST_OK,
+    ERROR
+}
+
+data class PuzzleDoor(
+    val doorId: String,
+    val order: Int,
+    val title: String,
+    val teaser: String,
+    val story: String,
+    val clues: List<String>,
+    val sampleBlock: String,
+    val filename: String,
+    val functionName: String,
+    val starterCode: String,
+    val hints: List<String>,
+    val expectedKey: String,
+    val xpReward: Int,
+    val coinReward: Int,
+    val isUnlocked: Boolean = false
+)
+
+data class PuzzleTestResult(
+    val index: Int,
+    val label: String,
+    val isHidden: Boolean,
+    val passed: Boolean,
+    val actual: String,
+    val expected: String
+)
+
+data class PuzzleRunResult(
+    val status: PuzzleRunStatus,
+    val stdout: String = "",
+    val keyAccepted: String? = null,
+    val xpAwarded: Int = 0,
+    val alreadyUnlocked: Boolean = false,
+    val errorType: String? = null,
+    val lineNumber: Int? = null,
+    val feedback: String,
+    val nextDoorId: String? = null,
+    val tests: List<PuzzleTestResult> = emptyList()
+)
+
+enum class PredictorState {
+    LOADING,
+    READY,
+    CHECKING,
+    ANSWERED_CORRECT,
+    ANSWERED_WRONG,
+    EMPTY,
+    ERROR
+}
+
+data class PredictorSnippet(
+    val snippetId: String,
+    val language: String,
+    val filename: String,
+    val difficulty: String, // "Easy" | "Medium" | "Hard"
+    val code: String,
+    val options: List<String>,
+    val xpReward: Int,
+    val coinReward: Int,
+    val isSolved: Boolean = false
+)
+
+data class PredictorNextResult(
+    val snippet: PredictorSnippet?,
+    val currentStreak: Int,
+    val bestStreak: Int,
+    val solvedCount: Int,
+    val totalCount: Int
+)
+
+data class PredictorSubmitResult(
+    val isCorrect: Boolean,
+    val correctIndex: Int,
+    val correctOption: String,
+    val explanation: String,
+    val streak: Int,
+    val bestStreak: Int,
+    val previousStreak: Int,
+    val xpAwarded: Int,
+    val alreadySolved: Boolean,
+    val solvedCount: Int,
+    val totalCount: Int
+)
+
+data class PredictorCachedSession(
+    val difficultyFilter: String = "All",
+    val snippet: PredictorSnippet? = null,
+    val state: PredictorState = PredictorState.READY,
+    val selectedIndex: Int = -1,
+    val result: PredictorSubmitResult? = null,
+    val currentStreak: Int = 0,
+    val bestStreak: Int = 0,
+    val solvedCount: Int = 0,
+    val totalCount: Int = 0
+)
+
+enum class PlaygroundOutputStatus {
+    IDLE,
+    RUNNING,
+    SUCCESS,
+    ERROR,
+    UNAVAILABLE
+}
+
+data class PlaygroundRunResult(
+    val status: PlaygroundOutputStatus,
+    val language: String,
+    val stdout: String = "",
+    val stderr: String = "",
+    val exitCode: Int = 0,
+    val executionTimeMs: Long = 0L,
+    val runsCount: Int = 0,
+    val errorType: String? = null,
+    val message: String? = null
+)
+
+data class PlaygroundTemplate(
+    val title: String,
+    val subtitle: String,
+    val code: String,
+    val sampleStdin: String = ""
+)
+
+data class PlaygroundCachedSession(
+    val selectedLang: String = "python",
+    val drafts: MutableMap<String, String> = mutableMapOf(),
+    val stdinText: String = "",
+    val stdinExpanded: Boolean = false,
+    val lastResult: PlaygroundRunResult? = null,
+    val runsCount: Int = 0
 )

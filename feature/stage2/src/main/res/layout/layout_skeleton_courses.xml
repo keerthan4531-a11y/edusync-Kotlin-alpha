@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Overview Card Wireframe -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="18dp"
+        android:background="@drawable/bg_glass_card"
+        android:orientation="vertical"
+        android:padding="18dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="20dp"
+                android:layout_weight="1" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="74dp"
+                android:layout_height="22dp"
+                android:layout_marginStart="12dp" />
+        </LinearLayout>
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="14dp"
+            android:layout_marginTop="12dp" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="68dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="8dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="68dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="8dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="60dp"
+                android:layout_height="22dp" />
+        </LinearLayout>
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="match_parent"
+            android:layout_height="7dp"
+            android:layout_marginTop="16dp" />
+    </LinearLayout>
+
+    <!-- Module Card Wireframes -->
+    <include layout="@layout/item_skeleton_quest_card" />
+    <include layout="@layout/item_skeleton_quest_card" />
+    <include layout="@layout/item_skeleton_quest_card" />
+    <include layout="@layout/item_skeleton_quest_card" />
+</LinearLayout>

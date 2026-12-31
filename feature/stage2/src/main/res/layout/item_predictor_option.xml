@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/optionCardRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="10dp"
+    android:background="@drawable/bg_glass_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/glass_press"
+    android:gravity="center_vertical"
+    android:minHeight="54dp"
+    android:orientation="horizontal"
+    android:paddingHorizontal="14dp"
+    android:paddingVertical="12dp">
+
+    <!-- Left: Letter badge (A / B / C / D) -->
+    <TextView
+        android:id="@+id/tvOptionLetter"
+        android:layout_width="28dp"
+        android:layout_height="28dp"
+        android:layout_marginEnd="12dp"
+        android:background="@drawable/bg_neu_inset"
+        android:fontFamily="@font/edusync_display"
+        android:gravity="center"
+        android:text="A"
+        android:textColor="#CBD5E1"
+        android:textSize="12sp"
+        android:textStyle="bold" />
+
+    <!-- Center: LEFT-ALIGNED monospace text preserving exact casing & line breaks -->
+    <TextView
+        android:id="@+id/tvOptionText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:fontFamily="monospace"
+        android:gravity="start|center_vertical"
+        android:lineSpacingExtra="3dp"
+        android:text="[3, 2, 1]"
+        android:textAllCaps="false"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="13.5sp" />
+
+    <!-- Right: inline checking spinner OR post-answer status icon -->
+    <ProgressBar
+        android:id="@+id/pbOptionChecking"
+        android:layout_width="18dp"
+        android:layout_height="18dp"
+        android:layout_marginStart="8dp"
+        android:indeterminate="true"
+        android:indeterminateTint="@color/edusync_accent"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvOptionStatusIcon"
+        android:layout_width="22dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:gravity="center"
+        android:text="✓"
+        android:textColor="#22C55E"
+        android:textSize="16sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+</LinearLayout>

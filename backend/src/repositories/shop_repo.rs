@@ -1,11 +1,11 @@
 use mongodb::{
     bson::doc,
-    options::{FindOptions, ReplaceOptions},
+    options::{FindOptions, ReplaceOptions, UpdateOptions},
     Collection, Database,
 };
 
-use crate::core::error::AppError;
-use crate::models::coding_shop::{ShopItemDoc, UserInventoryDoc};
+use crate::core::{error::AppError, time::now_utc};
+use crate::models::coding_shop::{DailyChestClaimDoc, ShopItemDoc, UserInventoryDoc};
 
 pub struct ShopRepo;
 
@@ -87,5 +87,71 @@ impl ShopRepo {
         }
         Self::inventory(db).insert_one(entry).await?;
         Ok(entry.clone())
+    }
+
+    pub async fn find_user_item(
+        db: &Database,
+        user_id: &str,
+        item_id: &str,
+    ) -> Result<Option<UserInventoryDoc>, AppError> {
+        Ok(Self::inventory(db)
+            .find_one(doc! { "user_id": user_id, "item_id": item_id })
+            .await?)
+    }
+
+    pub async fn set_equipped(
+        db: &Database,
+        user_id: &str,
+        item_id: &str,
+        category: &str,
+        equipped: bool,
+    ) -> Result<(), AppError> {
+        if equipped {
+            Self::inventory(db)
+                .update_many(
+                    doc! { "user_id": user_id, "category": category },
+                    doc! { "$set": { "equipped": false } },
+                )
+                .await?;
+        }
+        Self::inventory(db)
+            .update_one(
+                doc! { "user_id": user_id, "item_id": item_id },
+                doc! { "$set": { "equipped": equipped } },
+            )
+            .await?;
+        Ok(())
+    }
+
+    fn chest_claims(db: &Database) -> Collection<DailyChestClaimDoc> {
+        db.collection::<DailyChestClaimDoc>("daily_chest_claims")
+    }
+
+    pub async fn get_chest_claim(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<DailyChestClaimDoc>, AppError> {
+        Ok(Self::chest_claims(db)
+            .find_one(doc! { "user_id": user_id })
+            .await?)
+    }
+
+    pub async fn record_chest_claim(db: &Database, user_id: &str) -> Result<chrono::DateTime<chrono::Utc>, AppError> {
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::chest_claims(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": { "last_claimed_at": now },
+                    "$setOnInsert": {
+                        "_id": format!("dcc-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok(now)
     }
 }

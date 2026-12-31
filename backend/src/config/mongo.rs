@@ -175,6 +175,76 @@ async fn ensure_indexes(db: &Database) -> Result<(), mongodb::error::Error> {
         )
         .await?;
 
+    let course_progress = db.collection::<mongodb::bson::Document>("course_progress");
+    course_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let coach_progress = db.collection::<mongodb::bson::Document>("code_coach_progress");
+    coach_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let dev_paths_progress = db.collection::<mongodb::bson::Document>("dev_paths_progress");
+    dev_paths_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let chest_claims = db.collection::<mongodb::bson::Document>("daily_chest_claims");
+    chest_claims
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let user_inv = db.collection::<mongodb::bson::Document>("user_inventory");
+    user_inv
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1, "item_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let puzzle_progress = db.collection::<mongodb::bson::Document>("code_puzzle_progress");
+    puzzle_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
+    let predictor_progress = db.collection::<mongodb::bson::Document>("output_predictor_progress");
+    predictor_progress
+        .create_index(
+            IndexModel::builder()
+                .keys(doc! { "user_id": 1 })
+                .options(IndexOptions::builder().unique(true).build())
+                .build(),
+        )
+        .await?;
+
     let apps = db.collection::<mongodb::bson::Document>("stage4_applications");
     apps.create_index(
         IndexModel::builder()

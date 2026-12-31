@@ -1,16 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollPlayground"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:clipChildren="true"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
+    android:overScrollMode="always"
+    android:paddingHorizontal="16dp"
     android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="108dp"
+    android:paddingBottom="164dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -20,89 +21,48 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBackPlayground"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp"
-                android:text="← Stage 2"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:id="@+id/tvPlaygroundRuns"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_accent_soft_pill"
-                android:fontFamily="monospace"
-                android:paddingHorizontal="13dp"
-                android:paddingVertical="7dp"
-                android:text="Runs: 0"
-                android:textColor="@color/stage_2_color"
-                android:textSize="12sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
+        <!-- Lifted into global top bar right slot by TopBarActionsController -->
         <TextView
+            android:id="@+id/tvPlaygroundRuns"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.09"
-            android:text="MULTI-LANGUAGE IDE SANDBOX"
-            android:textColor="@color/stage_2_color"
-            android:textSize="11sp"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_glass_pill"
+            android:fontFamily="monospace"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="Runs: 0"
+            android:textColor="#CBD5E1"
+            android:textSize="11.5sp"
             android:textStyle="bold" />
 
         <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
+            android:id="@+id/btnBackPlayground"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
             android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.025"
-            android:text="Code Playground"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Back"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
+            android:textSize="13sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Prototype and execute live snippets across Python, JavaScript, and C++."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
+        <!-- Balanced 3-segment language tab bar -->
         <LinearLayout
+            android:id="@+id/pgLangTabsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
             android:background="@drawable/bg_neu_inset"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="horizontal"
-            android:padding="5dp">
+            android:padding="4dp">
 
             <TextView
                 android:id="@+id/tabPgPython"
@@ -114,6 +74,7 @@
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="Python"
                 android:textColor="@color/mobile_color_on_inverse_surface"
                 android:textSize="13sp"
@@ -130,8 +91,9 @@
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="JavaScript"
-                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textColor="#CBD5E1"
                 android:textSize="13sp"
                 android:textStyle="bold" />
 
@@ -145,125 +107,236 @@
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:gravity="center"
+                android:maxLines="1"
                 android:text="C++"
-                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textColor="#CBD5E1"
                 android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Flagship IDE Editor Pedestal -->
-        <FrameLayout
+        <!-- Upgraded Mobile Code Editor (ZERO macOS dots, ZERO UTF-8 • IDE) -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
+            android:orientation="vertical"
+            android:padding="14dp">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
+            <!-- Slim editor header bar: real filename + Templates / Copy / Reset -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="vertical"
-                android:padding="16dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
-                <!-- IDE Window Header Strip -->
-                <LinearLayout
-                    android:layout_width="match_parent"
+                <TextView
+                    android:id="@+id/tvPgFilename"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:fontFamily="monospace"
+                    android:maxLines="1"
+                    android:text="Python • main.py"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-                    <View
-                        android:layout_width="9dp"
-                        android:layout_height="9dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/mac_dot_red" />
+                <ImageView
+                    android:id="@+id/btnPgTemplates"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:contentDescription="Code templates"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_code_rounded"
+                    app:tint="#CBD5E1" />
 
-                    <View
-                        android:layout_width="9dp"
-                        android:layout_height="9dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/mac_dot_amber" />
+                <ImageView
+                    android:id="@+id/btnPgCopyCode"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:contentDescription="Copy code"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_copy_rounded"
+                    app:tint="#CBD5E1" />
 
-                    <View
-                        android:layout_width="9dp"
-                        android:layout_height="9dp"
-                        android:layout_marginStart="6dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/mac_dot_green" />
+                <ImageView
+                    android:id="@+id/btnPgResetCode"
+                    android:layout_width="38dp"
+                    android:layout_height="38dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:contentDescription="Reset code"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="9dp"
+                    android:src="@drawable/ic_refresh_rounded"
+                    app:tint="#CBD5E1" />
+            </LinearLayout>
+
+            <!-- Inset #0B1220 code surface with line gutter & horizontal scroll -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:background="#0B1220"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:minHeight="210dp"
+                    android:orientation="horizontal"
+                    android:paddingVertical="12dp">
 
                     <TextView
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:layout_weight="1"
+                        android:id="@+id/tvPgLineNumbers"
+                        android:layout_width="34dp"
+                        android:layout_height="match_parent"
                         android:fontFamily="monospace"
-                        android:text="sandbox.main"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="11.5sp"
-                        android:textStyle="bold" />
+                        android:gravity="top|end"
+                        android:lineSpacingExtra="5dp"
+                        android:paddingStart="6dp"
+                        android:paddingEnd="8dp"
+                        android:text="1"
+                        android:textColor="#475569"
+                        android:textSize="12.5sp" />
 
-                    <TextView
+                    <View
+                        android:layout_width="1dp"
+                        android:layout_height="match_parent"
+                        android:background="#1E293B" />
+
+                    <EditText
+                        android:id="@+id/etPlaygroundCode"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
+                        android:background="@android:color/transparent"
                         android:fontFamily="monospace"
-                        android:letterSpacing="0.06"
-                        android:text="UTF-8 • IDE"
-                        android:textColor="@color/stage_2_color"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                        android:gravity="top|start"
+                        android:hint="# Write your code here..."
+                        android:inputType="textMultiLine|textNoSuggestions"
+                        android:lineSpacingExtra="5dp"
+                        android:minWidth="260dp"
+                        android:minLines="10"
+                        android:paddingStart="10dp"
+                        android:paddingEnd="18dp"
+                        android:tag="ide_editor"
+                        android:textColor="#E2E8F0"
+                        android:textColorHint="#475569"
+                        android:textSize="12.5sp" />
                 </LinearLayout>
+            </HorizontalScrollView>
 
-                <EditText
-                    android:id="@+id/etPlaygroundCode"
-                    android:layout_width="match_parent"
+            <!-- Adaptive mobile quick-insert keys -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/pgQuickKeysRow"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_ide_surface"
-                    android:fontFamily="monospace"
-                    android:gravity="top|start"
-                    android:hint="# Write your code here..."
-                    android:inputType="textMultiLine|textNoSuggestions"
-                    android:lineSpacingExtra="4dp"
-                    android:minLines="10"
-                    android:padding="15dp"
-                    android:tag="ide_editor"
-                    android:textColor="@color/ide_text_primary"
-                    android:textColorHint="@color/ide_text_hint"
-                    android:textSize="12.5sp" />
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
 
-                <Button
-                    android:id="@+id/btnRunPlayground"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_primary_pill"
+            <!-- Collapsible optional Input (stdin) -->
+            <LinearLayout
+                android:id="@+id/pgStdinToggle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingVertical="6dp">
+
+                <TextView
+                    android:id="@+id/tvPgStdinToggleLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="▸  Input (stdin) — optional"
+                    android:textColor="#94A3B8"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <EditText
+                android:id="@+id/etPgStdin"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:background="#0B1220"
+                android:fontFamily="monospace"
+                android:gravity="top|start"
+                android:hint="Enter input lines passed to your program..."
+                android:inputType="textMultiLine|textNoSuggestions"
+                android:lineSpacingExtra="4dp"
+                android:minLines="2"
+                android:padding="12dp"
+                android:textColor="#E2E8F0"
+                android:textColorHint="#475569"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Primary Run button with inline spinner -->
+            <LinearLayout
+                android:id="@+id/btnRunPlayground"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ProgressBar
+                    android:id="@+id/pbPgRunning"
+                    android:layout_width="16dp"
+                    android:layout_height="16dp"
+                    android:layout_marginEnd="8dp"
+                    android:indeterminate="true"
+                    android:indeterminateTint="#090D16"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvPgRunLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
                     android:text="▶  Run Code"
-                    android:textAllCaps="false"
                     android:textColor="@color/mobile_color_on_inverse_surface"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </FrameLayout>
+        </LinearLayout>
 
-        <!-- Terminal Console Output -->
+        <!-- Clean OUTPUT Card (ZERO green dot, ZERO $ prefix, neutral muted idle) -->
         <LinearLayout
+            android:id="@+id/pgOutputCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="14dp"
             android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="16dp">
 
@@ -273,35 +346,116 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
-                <View
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:background="@drawable/bg_status_dot_live" />
-
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="8dp"
                     android:fontFamily="monospace"
                     android:letterSpacing="0.08"
-                    android:text="TERMINAL STDOUT"
+                    android:text="OUTPUT"
                     android:textColor="@color/mobile_color_on_surface_secondary"
                     android:textSize="10.5sp"
                     android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPgStatusBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="8dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="8dp"
+                    android:text="Exit 0"
+                    android:textColor="#22C55E"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/tvPgTimeBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="20dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:fontFamily="monospace"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:paddingHorizontal="8dp"
+                    android:text="120 ms"
+                    android:textColor="#CBD5E1"
+                    android:textSize="9.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <ImageView
+                    android:id="@+id/btnPgCopyOutput"
+                    android:layout_width="30dp"
+                    android:layout_height="30dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:contentDescription="Copy output"
+                    android:focusable="true"
+                    android:padding="7dp"
+                    android:src="@drawable/ic_copy_rounded"
+                    android:visibility="gone"
+                    app:tint="#CBD5E1" />
+
+                <TextView
+                    android:id="@+id/btnPgClearOutput"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginStart="6dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Clear"
+                    android:textColor="#CBD5E1"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
 
-            <TextView
-                android:id="@+id/tvPlaygroundOutput"
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="10dp"
-                android:background="@drawable/bg_ide_surface"
+                android:background="#0B1220"
+                android:fillViewport="true"
+                android:scrollbars="none">
+
+                <TextView
+                    android:id="@+id/tvPlaygroundOutput"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="monospace"
+                    android:lineSpacingExtra="4dp"
+                    android:minWidth="260dp"
+                    android:padding="14dp"
+                    android:text="Tap Run Code to see your output here."
+                    android:textColor="#94A3B8"
+                    android:textSize="12.5sp" />
+            </HorizontalScrollView>
+
+            <TextView
+                android:id="@+id/tvPgWarnings"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="#1A1508"
                 android:fontFamily="monospace"
-                android:lineSpacingExtra="4dp"
-                android:padding="14dp"
-                android:text="$ Ready — tap Run Code to execute..."
-                android:textColor="@color/ide_text_output"
-                android:textSize="12.5sp" />
+                android:lineSpacingExtra="3dp"
+                android:padding="11dp"
+                android:textColor="#FDE68A"
+                android:textSize="11.5sp"
+                android:visibility="gone" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

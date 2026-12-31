@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrollPredictor"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:clipChildren="true"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
+    android:overScrollMode="always"
+    android:paddingHorizontal="16dp"
     android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="108dp"
+    android:paddingBottom="164dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -20,102 +20,216 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar right slot by TopBarActionsController -->
+        <TextView
+            android:id="@+id/tvPredictStreak"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_glass_pill"
+            android:drawablePadding="5dp"
+            android:fontFamily="monospace"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:paddingHorizontal="12dp"
+            android:text="0"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/btnBackPredictor"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Back"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Compact Difficulty Filter & Best Streak Strip -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:layout_marginBottom="14dp"
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-            <TextView
-                android:id="@+id/btnBackPredictor"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp"
-                android:text="← Stage 2"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <View
+            <HorizontalScrollView
                 android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/predictorDiffRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chipDiffAll"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="All"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipDiffEasy"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="Easy"
+                        android:textColor="#CBD5E1"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipDiffNormal"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="Normal"
+                        android:textColor="#CBD5E1"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipDiffHard"
+                        android:layout_width="wrap_content"
+                        android:layout_height="32dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="12dp"
+                        android:text="Hard"
+                        android:textColor="#CBD5E1"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </HorizontalScrollView>
 
             <TextView
-                android:id="@+id/tvPredictStreak"
+                android:id="@+id/tvPredictMeta"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:background="@drawable/bg_accent_soft_pill"
+                android:layout_marginStart="8dp"
                 android:fontFamily="monospace"
-                android:paddingHorizontal="14dp"
-                android:paddingVertical="8dp"
-                android:text="Streak: 0"
-                android:textColor="@color/streak_flame"
-                android:textSize="12.5sp"
+                android:fontFeatureSettings="tnum"
+                android:maxLines="1"
+                android:text="Best: 0"
+                android:textColor="#94A3B8"
+                android:textSize="11sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.09"
-            android:text="MENTAL COMPILER"
-            android:textColor="@color/stage_2_color"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <!-- Mutually Exclusive Loading / Empty / Error / Content -->
+        <include
+            android:id="@+id/predictorSkeleton"
+            layout="@layout/layout_skeleton_output_predictor"
+            android:visibility="gone" />
 
-        <TextView
+        <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
+            android:id="@+id/predictorEmptyState"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.025"
-            android:text="Output Predictor"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
-            android:textStyle="bold" />
+            android:layout_marginTop="48dp"
+            android:visibility="gone" />
 
-        <TextView
+        <LinearLayout
+            android:id="@+id/predictorErrorCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Trace execution by hand and choose the exact stdout printed by the snippet."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-        <!-- Hero IDE Snippet Pedestal -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="48dp"
             android:background="@drawable/bg_glass_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Unable to load snippet"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPredictorErrorMsg"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:text="Check your connection and retry."
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRetryPredictor"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:paddingHorizontal="20dp"
+                android:text="Retry"
+                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Ready / Checking / Answered Content -->
+        <LinearLayout
+            android:id="@+id/predictorContent"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:tag="neu_hero">
+            android:orientation="vertical">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
+            <!-- Upgraded Code Snippet Card (ZERO macOS dots) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
+                android:background="@drawable/bg_glass_card"
                 android:orientation="vertical"
-                android:padding="18dp">
+                android:padding="16dp">
 
                 <LinearLayout
                     android:layout_width="match_parent"
@@ -123,97 +237,227 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
-                    <View
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/mac_dot_red" />
-
-                    <View
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_marginStart="5dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/mac_dot_amber" />
-
-                    <View
-                        android:layout_width="8dp"
-                        android:layout_height="8dp"
-                        android:layout_marginStart="5dp"
-                        android:background="@drawable/bg_status_dot_live"
-                        android:backgroundTint="@color/mac_dot_green" />
+                    <TextView
+                        android:id="@+id/tvSnippetHeader"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="monospace"
+                        android:maxLines="1"
+                        android:text="Python • trace_slice.py"
+                        android:textColor="@color/mobile_color_on_surface_secondary"
+                        android:textSize="11.5sp"
+                        android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/tvSnippetDiffPill"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="10dp"
-                        android:fontFamily="monospace"
-                        android:letterSpacing="0.06"
-                        android:text="trace_snippet.py"
-                        android:textColor="@color/stage_2_color"
-                        android:textSize="11sp"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_glass_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="Easy"
+                        android:textColor="#CBD5E1"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSnippetXpPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="+25 XP"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="10sp"
                         android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tvCodeSnippet"
+                <HorizontalScrollView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_ide_surface"
-                    android:fontFamily="monospace"
-                    android:lineSpacingExtra="5dp"
-                    android:padding="16dp"
-                    android:textColor="@color/ide_text_primary"
+                    android:background="#0B1220"
+                    android:fillViewport="true"
+                    android:scrollbars="none">
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:paddingVertical="14dp">
+
+                        <TextView
+                            android:id="@+id/tvSnippetLineNumbers"
+                            android:layout_width="34dp"
+                            android:layout_height="match_parent"
+                            android:fontFamily="monospace"
+                            android:gravity="top|end"
+                            android:lineSpacingExtra="6dp"
+                            android:paddingStart="6dp"
+                            android:paddingEnd="8dp"
+                            android:text="1"
+                            android:textColor="#475569"
+                            android:textSize="13sp" />
+
+                        <View
+                            android:layout_width="1dp"
+                            android:layout_height="match_parent"
+                            android:background="#1E293B" />
+
+                        <TextView
+                            android:id="@+id/tvCodeSnippet"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="monospace"
+                            android:lineSpacingExtra="6dp"
+                            android:paddingStart="12dp"
+                            android:paddingEnd="18dp"
+                            android:textColor="#E2E8F0"
+                            android:textSize="13sp" />
+                    </LinearLayout>
+                </HorizontalScrollView>
+            </LinearLayout>
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.09"
+                android:text="PREDICT THE OUTPUT"
+                android:textColor="@color/mobile_color_on_surface_secondary"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/predictorOptions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical" />
+
+            <!-- Optional subtle Skip link while READY -->
+            <TextView
+                android:id="@+id/btnSkipPredictor"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="2dp"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:paddingHorizontal="16dp"
+                android:text="Skip snippet"
+                android:textColor="#94A3B8"
+                android:textSize="12.5sp" />
+
+            <!-- Result & Execution Trace Card -->
+            <LinearLayout
+                android:id="@+id/predictorTraceCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:padding="18dp"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvTraceTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="Correct!"
+                        android:textColor="#22C55E"
+                        android:textSize="16.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvTraceXpBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="6dp"
+                        android:background="@drawable/bg_accent_soft_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingHorizontal="9dp"
+                        android:text="+25 XP"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="10sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tvTraceSubline"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:text="Streak: 1"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12.5sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="12dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="STEP-BY-STEP TRACE"
+                    android:textColor="@color/mobile_color_on_surface_secondary"
+                    android:textSize="10sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvPredictorFeedback"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:background="#0B1220"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="4dp"
+                    android:padding="13dp"
+                    android:textColor="#E2E8F0"
                     android:textSize="13sp" />
             </LinearLayout>
-        </FrameLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.09"
-            android:text="SELECT PREDICTED STDOUT"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/predictorOptions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical" />
-
-        <TextView
-            android:id="@+id/tvPredictorFeedback"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_glass_card"
-            android:fontFamily="@font/edusync_body"
-            android:lineSpacingExtra="4dp"
-            android:padding="18dp"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13.5sp"
-            android:visibility="gone" />
-
-        <Button
-            android:id="@+id/btnNextPredict"
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_primary_pill"
-            android:fontFamily="@font/edusync_display"
-            android:text="Next Snippet →"
-            android:textAllCaps="false"
-            android:textColor="@color/mobile_color_on_inverse_surface"
-            android:textSize="14sp"
-            android:textStyle="bold"
-            android:visibility="gone" />
+            <TextView
+                android:id="@+id/btnNextPredict"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:text="Next Snippet"
+                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

@@ -43,6 +43,36 @@ object ClassroomRepository {
     )
     val announcements: StateFlow<List<AnnouncementItem>> = _announcements.asStateFlow()
 
+    private val _seenAnnouncementIds = MutableStateFlow<Set<String>>(emptySet())
+    val seenAnnouncementIds: StateFlow<Set<String>> = _seenAnnouncementIds.asStateFlow()
+
+    fun markAnnouncementRead(id: String) {
+        if (id.isBlank()) return
+        if (id in _seenAnnouncementIds.value) return
+        _seenAnnouncementIds.value = _seenAnnouncementIds.value + id
+        persist()
+    }
+
+    fun markAllAnnouncementsRead(ids: Collection<String>) {
+        val next = _seenAnnouncementIds.value + ids.filter { it.isNotBlank() }
+        if (next != _seenAnnouncementIds.value) {
+            _seenAnnouncementIds.value = next
+            persist()
+        }
+    }
+
+    suspend fun refreshAnnouncements(): Result<List<AnnouncementItem>> {
+        if (!EduSyncApiClient.hasToken()) {
+            return Result.success(_announcements.value)
+        }
+        val res = EduSyncApiClient.fetchAnnouncements()
+        res.onSuccess { list ->
+            _announcements.value = list
+            persist()
+        }
+        return res
+    }
+
     private val _assignments = MutableStateFlow(
         listOf(
             AssignmentItem(
@@ -366,6 +396,9 @@ object ClassroomRepository {
         _announcements.value.forEach { a ->
             appendLine(PersistenceCodec.joinFields("AN", a.id, a.classroomId, a.content, a.createdAt))
         }
+        _seenAnnouncementIds.value.forEach { id ->
+            appendLine(PersistenceCodec.joinFields("ANR", id))
+        }
         _assignments.value.forEach { asg ->
             val sub = asg.submission
             appendLine(
@@ -385,6 +418,7 @@ object ClassroomRepository {
         val invites = mutableListOf<PendingClassroomInvite>()
         var hasInvitesMarker = false
         val anns = mutableListOf<AnnouncementItem>()
+        val seenAnnIds = mutableSetOf<String>()
         val asgs = mutableListOf<AssignmentItem>()
         raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
             runCatching {
@@ -399,6 +433,9 @@ object ClassroomRepository {
                     }
                     "AN" -> if (p.size >= 5) {
                         anns += AnnouncementItem(p[1], p[2], p[3], p[4])
+                    }
+                    "ANR" -> if (p.size >= 2) {
+                        seenAnnIds += p[1]
                     }
                     "AS" -> if (p.size >= 16) {
                         val hasSub = p[9].toBoolean()
@@ -424,6 +461,7 @@ object ClassroomRepository {
         if (rooms.isNotEmpty()) _classrooms.value = rooms
         if (hasInvitesMarker || rooms.size > 2) _pendingInvites.value = invites
         if (anns.isNotEmpty()) _announcements.value = anns
+        if (seenAnnIds.isNotEmpty()) _seenAnnouncementIds.value = seenAnnIds
         if (asgs.isNotEmpty()) _assignments.value = asgs
     }
 }

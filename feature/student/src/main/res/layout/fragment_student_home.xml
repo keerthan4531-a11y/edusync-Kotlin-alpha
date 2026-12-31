@@ -556,158 +556,219 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 4. Quick Actions Control Strip (4 1-Tap Shortcuts) -->
+        <!-- 4. Quick Actions Control Strip (1×4 Full-Width Flush Icon Tiles + Single-Line Labels) -->
         <LinearLayout
+            android:id="@+id/quickActionsRow"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:baselineAligned="false"
+            android:clipChildren="false"
+            android:clipToPadding="false"
             android:orientation="horizontal">
 
+            <!-- 1. Announcements -->
             <LinearLayout
-                android:id="@+id/qaBossFight"
+                android:id="@+id/qaAnnouncements"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="6dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/ivQaBoss"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@null"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_home_boss_3d" />
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_home_qa_tile"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="4dp">
+
+                    <ImageView
+                        android:id="@+id/ivQaAnnouncements"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_home_3d_announcements" />
+
+                    <View
+                        android:id="@+id/dotQaAnnouncements"
+                        android:layout_width="7dp"
+                        android:layout_height="7dp"
+                        android:layout_gravity="top|end"
+                        android:layout_marginTop="2dp"
+                        android:layout_marginEnd="2dp"
+                        android:background="@drawable/bg_status_dot_live"
+                        android:visibility="gone" />
+                </FrameLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="5dp"
+                    android:alpha="0.90"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
                     android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.023"
                     android:maxLines="1"
-                    android:text="Boss Fight"
+                    android:text="Announcements"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- 2. AI Voice -->
             <LinearLayout
                 android:id="@+id/qaAiVoice"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
-                <ImageView
-                    android:id="@+id/ivQaVoice"
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:contentDescription="@null"
-                    android:scaleType="centerCrop"
-                    android:src="@drawable/ic_home_voice_3d" />
+                <FrameLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_home_qa_tile"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="4dp">
+
+                    <ImageView
+                        android:id="@+id/ivQaVoice"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:layout_gravity="center"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_home_voice_3d" />
+                </FrameLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="5dp"
+                    android:alpha="0.90"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
                     android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.023"
                     android:maxLines="1"
                     android:text="AI Voice"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- 3. Grades -->
             <LinearLayout
                 android:id="@+id/qaGrades"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="3dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_accent_soft_pill">
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_home_qa_tile"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="4dp">
 
                     <ImageView
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
+                        android:id="@+id/ivQaGrades"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
                         android:layout_gravity="center"
                         android:contentDescription="@null"
-                        android:src="@drawable/ic_trophy_vec"
-                        app:tint="@color/xp_gold" />
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_home_3d_grades" />
                 </FrameLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="5dp"
+                    android:alpha="0.90"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
                     android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.023"
                     android:maxLines="1"
                     android:text="Grades"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
+            <!-- 4. Leave / OD -->
             <LinearLayout
                 android:id="@+id/qaLeaveOd"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
                 android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
                 android:clickable="true"
                 android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:orientation="vertical"
-                android:paddingVertical="12dp">
+                android:gravity="center_horizontal"
+                android:orientation="vertical">
 
                 <FrameLayout
-                    android:layout_width="30dp"
-                    android:layout_height="30dp"
-                    android:background="@drawable/bg_accent_soft_pill">
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:background="@drawable/bg_home_qa_tile"
+                    android:foreground="@drawable/glass_press"
+                    android:padding="4dp">
 
                     <ImageView
-                        android:layout_width="17dp"
-                        android:layout_height="17dp"
+                        android:id="@+id/ivQaLeaveOd"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
                         android:layout_gravity="center"
                         android:contentDescription="@null"
+                        android:scaleType="fitCenter"
                         android:src="@drawable/ic_my_courses_3d" />
                 </FrameLayout>
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="6dp"
+                    android:layout_marginTop="5dp"
+                    android:alpha="0.90"
+                    android:autoSizeMaxTextSize="11sp"
+                    android:autoSizeMinTextSize="9.5sp"
+                    android:autoSizeStepGranularity="0.5sp"
+                    android:autoSizeTextType="uniform"
+                    android:ellipsize="end"
                     android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:includeFontPadding="false"
+                    android:letterSpacing="-0.023"
                     android:maxLines="1"
                     android:text="Leave / OD"
                     android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="10.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -717,7 +778,7 @@
             android:id="@+id/cardDailyFocus"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
+            android:layout_marginTop="12dp"
             android:background="@drawable/bg_glass_card"
             android:clipChildren="false"
             android:clipToPadding="false"

@@ -10,7 +10,8 @@ use uuid::Uuid;
 use crate::core::{error::AppError, response::ApiResponse};
 use crate::middleware::{auth_extractor::AuthUser, role_guard::AiAdminOnly};
 use crate::models::coding_shop::{
-    PurchaseShopItemRequest, PurchaseShopItemResponse, ShopItemDoc, UserInventoryDoc,
+    DailyChestClaimResponse, EquipShopItemRequest, PurchaseShopItemRequest,
+    PurchaseShopItemResponse, ShopItemDoc, ShopStateResponse, UserInventoryDoc,
 };
 use crate::services::{audit_service::AuditService, shop_service::ShopService};
 use crate::state::AppState;
@@ -28,13 +29,41 @@ struct AdminUpsertShopItemRequest {
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/api/shop/state", get(shop_state))
         .route("/api/shop/items", get(list_items))
         .route("/api/shop/inventory", get(my_inventory))
         .route("/api/shop/purchase", post(purchase_item))
+        .route("/api/shop/equip", post(equip_item))
+        .route("/api/shop/daily-chest/claim", post(claim_daily_chest))
         .route(
             "/api/admin/shop/items",
             get(admin_list_items).post(admin_upsert_item),
         )
+}
+
+async fn shop_state(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> Result<ApiResponse<ShopStateResponse>, AppError> {
+    let res = ShopService::get_shop_state(&state.db, &auth.user_id).await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn equip_item(
+    State(state): State<AppState>,
+    auth: AuthUser,
+    Json(req): Json<EquipShopItemRequest>,
+) -> Result<ApiResponse<serde_json::Value>, AppError> {
+    ShopService::equip_item(&state.db, &auth.user_id, &req.item_id, req.equipped).await?;
+    Ok(ApiResponse::ok(serde_json::json!({ "equipped": req.equipped })))
+}
+
+async fn claim_daily_chest(
+    State(state): State<AppState>,
+    auth: AuthUser,
+) -> Result<ApiResponse<DailyChestClaimResponse>, AppError> {
+    let res = ShopService::claim_daily_chest(&state.db, &auth.user_id).await?;
+    Ok(ApiResponse::ok(res))
 }
 
 async fn list_items(

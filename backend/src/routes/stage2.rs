@@ -1,5 +1,5 @@
 use axum::{
-    extract::State,
+    extract::{Query, State},
     routing::{get, post, put},
     Json, Router,
 };
@@ -10,10 +10,17 @@ use crate::models::stage2::{
     ArenaJudgeRequest, ArenaJudgeResponse, ArenaProblemDto,
     BossBattleActionRequest, BossBattleActionResponse, BossBattleDto, BossBattleDraftRequest,
     BugHunterTicketDto, BugHunterVerifyRequest, BugHunterVerifyResponse,
+    CoachDrillDto, CoachHintRequest, CoachHintResponse, CoachRunRequest, CoachRunResponse,
     CodeBattleConfigResponse, CodeBattleEvalRequest, CodeBattleEvalResponse,
     CodeBattleForfeitRequest, CodeBattleStartRequest, CodeBattleStartResponse,
     CodeQuestCatalogResponse, CodeQuestDraftRequest, CodeQuestRunRequest, CodeQuestRunResponse,
     CodeRunHistoryDoc, CodeRunRequest, CodeRunResponse, CodingChallengeDoc,
+    CourseModuleCompleteRequest, CourseModuleCompleteResponse, DevPathRunRequest,
+    DevPathRunResponse, DevPathTrackDto, LanguageCourseDto, PlaygroundRunRequest,
+    PlaygroundRunResponse, PredictorNextQuery,
+    PredictorNextResponse, PredictorSkipRequest, PredictorSkipResponse,
+    PredictorSubmitRequest, PredictorSubmitResponse, PuzzleDoorDto, PuzzleRunRequest,
+    PuzzleRunResponse,
 };
 use crate::services::stage2_service::Stage2Service;
 use crate::state::AppState;
@@ -40,6 +47,199 @@ pub fn router() -> Router<AppState> {
         .route("/api/arena/problems", get(list_arena_problems))
         .route("/api/arena/run-sample", post(run_arena_sample))
         .route("/api/arena/submit", post(submit_arena_problem))
+        .route("/api/stage2/courses", get(list_courses))
+        .route("/api/stage2/courses/complete", post(complete_course_module))
+        .route("/api/code-coach/drills", get(list_coach_drills))
+        .route("/api/code-coach/hint", post(get_coach_hint))
+        .route("/api/code-coach/run", post(run_coach_drill))
+        .route("/api/dev-paths", get(list_dev_paths))
+        .route("/api/dev-paths/run", post(run_dev_path_milestone))
+        .route("/api/code-puzzle/doors", get(list_puzzle_doors))
+        .route("/api/code-puzzle/test", post(test_puzzle_door))
+        .route("/api/code-puzzle/unlock", post(unlock_puzzle_door))
+        .route("/api/output-predictor/next", get(next_predictor_snippet))
+        .route("/api/output-predictor/submit", post(submit_predictor_answer))
+        .route("/api/output-predictor/skip", post(skip_predictor_snippet))
+        .route("/api/playground/run", post(run_playground_code))
+}
+
+async fn run_playground_code(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<PlaygroundRunRequest>,
+) -> Result<ApiResponse<PlaygroundRunResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::run_playground(
+        &state.db,
+        &state.http_client,
+        &state.config.piston_url,
+        &auth_user.user_id,
+        req,
+    )
+    .await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn next_predictor_snippet(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Query(q): Query<PredictorNextQuery>,
+) -> Result<ApiResponse<PredictorNextResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::next_predictor_snippet(
+        &state.db,
+        &auth_user.user_id,
+        q.difficulty.as_deref(),
+        q.exclude_id.as_deref(),
+    )
+    .await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn submit_predictor_answer(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<PredictorSubmitRequest>,
+) -> Result<ApiResponse<PredictorSubmitResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::submit_predictor_answer(&state.db, &auth_user.user_id, req).await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn skip_predictor_snippet(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<PredictorSkipRequest>,
+) -> Result<ApiResponse<PredictorSkipResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::skip_predictor_snippet(&state.db, &auth_user.user_id, req).await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn list_puzzle_doors(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+) -> Result<ApiResponse<Vec<PuzzleDoorDto>>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let list = Stage2Service::list_puzzle_doors(&state.db, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn test_puzzle_door(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<PuzzleRunRequest>,
+) -> Result<ApiResponse<PuzzleRunResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::run_puzzle_door(
+        &state.db,
+        &state.http_client,
+        &state.config.piston_url,
+        &auth_user.user_id,
+        req,
+        false,
+    )
+    .await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn unlock_puzzle_door(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<PuzzleRunRequest>,
+) -> Result<ApiResponse<PuzzleRunResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::run_puzzle_door(
+        &state.db,
+        &state.http_client,
+        &state.config.piston_url,
+        &auth_user.user_id,
+        req,
+        true,
+    )
+    .await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn list_dev_paths(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+) -> Result<ApiResponse<Vec<DevPathTrackDto>>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let list = Stage2Service::list_dev_paths(&state.db, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn run_dev_path_milestone(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<DevPathRunRequest>,
+) -> Result<ApiResponse<DevPathRunResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::run_dev_path_milestone(
+        &state.db,
+        &state.http_client,
+        &state.config.piston_url,
+        &auth_user.user_id,
+        req,
+    )
+    .await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn list_coach_drills(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+) -> Result<ApiResponse<Vec<CoachDrillDto>>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let list = Stage2Service::list_coach_drills(&state.db, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn get_coach_hint(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<CoachHintRequest>,
+) -> Result<ApiResponse<CoachHintResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::get_coach_hint(&state.db, &auth_user.user_id, req).await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn run_coach_drill(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<CoachRunRequest>,
+) -> Result<ApiResponse<CoachRunResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::run_coach_drill(
+        &state.db,
+        &state.http_client,
+        &state.config.piston_url,
+        &auth_user.user_id,
+        req,
+    )
+    .await?;
+    Ok(ApiResponse::ok(res))
+}
+
+async fn list_courses(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+) -> Result<ApiResponse<Vec<LanguageCourseDto>>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let list = Stage2Service::list_courses(&state.db, &auth_user.user_id).await?;
+    Ok(ApiResponse::ok(list))
+}
+
+async fn complete_course_module(
+    State(state): State<AppState>,
+    auth_user: AuthUser,
+    Json(req): Json<CourseModuleCompleteRequest>,
+) -> Result<ApiResponse<CourseModuleCompleteResponse>, AppError> {
+    require_stage_enabled(&state, 2, auth_user.role).await?;
+    let res = Stage2Service::complete_course_module(&state.db, &auth_user.user_id, req).await?;
+    Ok(ApiResponse::ok(res))
 }
 
 async fn list_arena_problems(

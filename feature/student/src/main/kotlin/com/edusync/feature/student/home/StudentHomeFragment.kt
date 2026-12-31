@@ -38,12 +38,14 @@ import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.classrooms.PendingClassworkFragment
+import com.edusync.feature.student.classrooms.StudentAnnouncementsFragment
 import com.edusync.feature.student.common.StudentUiLogic
 import com.edusync.feature.student.databinding.FragmentStudentHomeBinding
 import com.edusync.feature.student.databinding.LayoutStudentHomeBelowFoldBinding
 import com.edusync.feature.student.profile.StudentAcademicsBottomSheet
 import com.edusync.feature.student.stages.LearningPathFragment
 import com.edusync.feature.student.stages.StagesFragment
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import java.text.NumberFormat
 import java.util.Calendar
@@ -58,6 +60,7 @@ class StudentHomeFragment : Fragment() {
     private var latestStreak = 0
     private var latestDailyDone = 0
     private var renderedMomentumKey = ""
+    private var savedHomeScrollY = 0
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -92,8 +95,8 @@ class StudentHomeFragment : Fragment() {
         val strokeColor = if (isLight) 0x240B1220 else 0x26FFFFFF
         applyRoundedIconFrame(binding.ivAttendanceIcon, 10f * density, density, strokeColor)
         applyRoundedIconFrame(binding.ivDeadlineIcon, 10f * density, density, strokeColor)
-        applyRoundedIconFrame(binding.ivQaBoss, 9f * density, density, strokeColor)
-        applyRoundedIconFrame(binding.ivQaVoice, 9f * density, density, strokeColor)
+        // Quick-action 3D icons sit directly on the glass tile surface (soft corner clip only on opaque JPEG `ic_home_voice_3d`, zero box/stroke).
+        clipRoundedIconOnly(binding.ivQaVoice, 12f * density)
 
         // Hero telemetry icon blending (Liquid Glass vs Neumorphism safe)
         if (ThemeManager.isLiquidGlass(ctx)) {
@@ -116,6 +119,7 @@ class StudentHomeFragment : Fragment() {
         binding.ptrHome.setOnRefreshListener {
             viewLifecycleOwner.lifecycleScope.launch {
                 MailAndNotifRepository.refreshUnreadCount()
+                ClassroomRepository.refreshAnnouncements()
                 refreshAttendanceSummary()
                 if (_binding != null && isAdded) {
                     binding.ptrHome.finishRefreshing()
@@ -134,7 +138,7 @@ class StudentHomeFragment : Fragment() {
             binding.heroPathStat,
             binding.bentoAttendance,
             binding.bentoDeadline,
-            binding.qaBossFight,
+            binding.qaAnnouncements,
             binding.qaAiVoice,
             binding.qaGrades,
             binding.qaLeaveOd,
@@ -144,6 +148,7 @@ class StudentHomeFragment : Fragment() {
         ).forEach { PageMotionBlueprint.attachTactileScalePress(it) }
 
         val navigate: (Fragment, String) -> Unit = { target, tag ->
+            savedHomeScrollY = _binding?.scrollHome?.scrollY ?: savedHomeScrollY
             UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
                 .replace((requireView().parent as ViewGroup).id, target)
                 .addToBackStack(tag)
@@ -209,9 +214,9 @@ class StudentHomeFragment : Fragment() {
             Haptics.nav(it, dragging = false)
             navigate(PendingClassworkFragment(), "pending_classwork")
         }
-        binding.qaBossFight.setOnClickListener {
+        binding.qaAnnouncements.setOnClickListener {
             Haptics.nav(it, dragging = false)
-            navigate(StagesFragment(), "stages")
+            navigate(StudentAnnouncementsFragment(), "announcements")
         }
         binding.qaAiVoice.setOnClickListener {
             Haptics.nav(it, dragging = false)
@@ -318,10 +323,23 @@ class StudentHomeFragment : Fragment() {
                     }
                 }
 
-                // 3. Live Classroom count + Next Deadline bento card
+                // 3. Live Classroom count + Announcements summary + Next Deadline bento card
                 launch {
                     ClassroomRepository.classrooms.collect { classes ->
                         binding.tvBentoClassesSub.text = "${classes.size} active classroom${if (classes.size == 1) "" else "s"}"
+                    }
+                }
+
+                launch {
+                    combine(
+                        ClassroomRepository.announcements,
+                        ClassroomRepository.seenAnnouncementIds
+                    ) { list, seen ->
+                        val unread = list.count { it.id !in seen }
+                        list.size to unread
+                    }.collect { (_, unread) ->
+                        val b = _binding ?: return@collect
+                        b.dotQaAnnouncements.visibility = if (unread > 0) View.VISIBLE else View.GONE
                     }
                 }
 
@@ -397,6 +415,15 @@ class StudentHomeFragment : Fragment() {
         }
     }
 
+    private fun clipRoundedIconOnly(view: View, radiusPx: Float) {
+        view.outlineProvider = object : ViewOutlineProvider() {
+            override fun getOutline(v: View, outline: Outline) {
+                outline.setRoundRect(0, 0, v.width, v.height, radiusPx)
+            }
+        }
+        view.clipToOutline = true
+    }
+
     private fun applyRoundedIconFrame(view: View, radiusPx: Float, density: Float, strokeColor: Int) {
         view.setLayerType(View.LAYER_TYPE_NONE, null)
         view.outlineProvider = object : ViewOutlineProvider() {
@@ -456,15 +483,21 @@ class StudentHomeFragment : Fragment() {
 
     override fun onResume() {
         super.onResume()
+        val restoreY = savedHomeScrollY
+        if (restoreY > 0) {
+            _binding?.scrollHome?.post { _binding?.scrollHome?.scrollTo(0, restoreY) }
+        }
         if (isAdded) {
             viewLifecycleOwner.lifecycleScope.launch {
                 MailAndNotifRepository.refreshUnreadCount()
+                ClassroomRepository.refreshAnnouncements()
             }
             refreshAttendanceSummary()
         }
     }
 
     override fun onDestroyView() {
+        savedHomeScrollY = _binding?.scrollHome?.scrollY ?: savedHomeScrollY
         renderedMomentumKey = ""
         super.onDestroyView()
         _belowFoldBinding = null

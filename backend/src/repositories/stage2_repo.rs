@@ -6,8 +6,10 @@ use mongodb::{
 
 use crate::core::{error::AppError, time::now_utc};
 use crate::models::stage2::{
-    BossBattleProgressDoc, BossEntryProgress, BugHunterProgressDoc, CodeBattleMatchDoc,
-    CodeBattleStatsDto, CodeQuestProgressDoc, CodeRunHistoryDoc, CodeSolveDoc, CodingChallengeDoc,
+    BossBattleProgressDoc, BossEntryProgress, BugHunterProgressDoc, CoachProgressDoc,
+    CodeBattleMatchDoc, CodeBattleStatsDto, CodePuzzleProgressDoc, CodeQuestProgressDoc,
+    CodeRunHistoryDoc, CodeSolveDoc, CodingChallengeDoc, CourseProgressDoc, DevPathProgressDoc,
+    OutputPredictorProgressDoc,
 };
 
 pub struct Stage2Repo;
@@ -452,5 +454,372 @@ impl Stage2Repo {
             .await?;
 
         Ok((prev_hp, new_hp, defeated_now, award_xp_now))
+    }
+
+    fn course_progress(db: &Database) -> Collection<CourseProgressDoc> {
+        db.collection::<CourseProgressDoc>("course_progress")
+    }
+
+    pub async fn get_course_progress(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<CourseProgressDoc>, AppError> {
+        Ok(Self::course_progress(db)
+            .find_one(doc! { "user_id": user_id })
+            .await?)
+    }
+
+    /// Atomically records course module completion; returns true ONLY on first award (idempotent XP).
+    pub async fn record_course_module_complete(
+        db: &Database,
+        user_id: &str,
+        module_key: &str,
+    ) -> Result<bool, AppError> {
+        let existing = Self::get_course_progress(db, user_id).await?;
+        let already = existing
+            .as_ref()
+            .map(|p| p.awarded_modules.iter().any(|id| id == module_key))
+            .unwrap_or(false);
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::course_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": { "updated_at": now },
+                    "$addToSet": {
+                        "completed_modules": module_key,
+                        "awarded_modules": module_key,
+                    },
+                    "$setOnInsert": {
+                        "_id": format!("cp-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok(!already)
+    }
+
+    fn coach_progress(db: &Database) -> Collection<CoachProgressDoc> {
+        db.collection::<CoachProgressDoc>("code_coach_progress")
+    }
+
+    pub async fn get_coach_progress(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<CoachProgressDoc>, AppError> {
+        Ok(Self::coach_progress(db)
+            .find_one(doc! { "user_id": user_id })
+            .await?)
+    }
+
+    pub async fn record_coach_hint_step(
+        db: &Database,
+        user_id: &str,
+        drill_id: &str,
+        step: i32,
+    ) -> Result<i32, AppError> {
+        let clamped = step.clamp(1, 3);
+        let now = now_utc();
+        let key = format!("drills.{drill_id}.unlocked_hints");
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::coach_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$max": { key: clamped },
+                    "$set": { "updated_at": now },
+                    "$setOnInsert": {
+                        "_id": format!("ccp-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        let updated = Self::get_coach_progress(db, user_id).await?;
+        Ok(updated
+            .and_then(|p| p.drills.get(drill_id).map(|e| e.unlocked_hints))
+            .unwrap_or(clamped))
+    }
+
+    /// Atomically records drill completion; returns true ONLY on first XP award (idempotent).
+    pub async fn record_coach_completion(
+        db: &Database,
+        user_id: &str,
+        drill_id: &str,
+        best_code: &str,
+    ) -> Result<bool, AppError> {
+        let existing = Self::get_coach_progress(db, user_id).await?;
+        let already = existing
+            .as_ref()
+            .and_then(|p| p.drills.get(drill_id))
+            .map(|e| e.xp_awarded)
+            .unwrap_or(false);
+        let now = now_utc();
+        let done_key = format!("drills.{drill_id}.completed");
+        let award_key = format!("drills.{drill_id}.xp_awarded");
+        let code_key = format!("drills.{drill_id}.best_code");
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::coach_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": {
+                        done_key: true,
+                        award_key: true,
+                        code_key: best_code,
+                        "updated_at": now,
+                    },
+                    "$setOnInsert": {
+                        "_id": format!("ccp-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok(!already)
+    }
+
+    fn dev_path_progress(db: &Database) -> Collection<DevPathProgressDoc> {
+        db.collection::<DevPathProgressDoc>("dev_paths_progress")
+    }
+
+    pub async fn get_dev_path_progress(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<DevPathProgressDoc>, AppError> {
+        Ok(Self::dev_path_progress(db)
+            .find_one(doc! { "user_id": user_id })
+            .await?)
+    }
+
+    /// Atomically records dev path milestone completion; returns true ONLY on first XP award.
+    pub async fn record_dev_path_complete(
+        db: &Database,
+        user_id: &str,
+        key: &str,
+    ) -> Result<bool, AppError> {
+        let existing = Self::get_dev_path_progress(db, user_id).await?;
+        let already = existing
+            .as_ref()
+            .map(|p| p.awarded_milestones.iter().any(|id| id == key))
+            .unwrap_or(false);
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::dev_path_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": { "updated_at": now },
+                    "$addToSet": {
+                        "completed_milestones": key,
+                        "awarded_milestones": key,
+                    },
+                    "$setOnInsert": {
+                        "_id": format!("dpp-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok(!already)
+    }
+
+    fn puzzle_progress(db: &Database) -> Collection<CodePuzzleProgressDoc> {
+        db.collection::<CodePuzzleProgressDoc>("code_puzzle_progress")
+    }
+
+    pub async fn get_puzzle_progress(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<CodePuzzleProgressDoc>, AppError> {
+        Ok(Self::puzzle_progress(db)
+            .find_one(doc! { "user_id": user_id })
+            .await?)
+    }
+
+    /// Atomically records door unlock; returns true ONLY on first XP award.
+    pub async fn record_puzzle_unlock(
+        db: &Database,
+        user_id: &str,
+        door_id: &str,
+    ) -> Result<bool, AppError> {
+        let existing = Self::get_puzzle_progress(db, user_id).await?;
+        let already = existing
+            .as_ref()
+            .map(|p| p.awarded_doors.iter().any(|id| id == door_id))
+            .unwrap_or(false);
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::puzzle_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": { "updated_at": now },
+                    "$addToSet": {
+                        "unlocked_doors": door_id,
+                        "awarded_doors": door_id,
+                    },
+                    "$setOnInsert": {
+                        "_id": format!("cpp-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok(!already)
+    }
+
+    fn predictor_progress(db: &Database) -> Collection<OutputPredictorProgressDoc> {
+        db.collection::<OutputPredictorProgressDoc>("output_predictor_progress")
+    }
+
+    pub async fn get_predictor_progress(
+        db: &Database,
+        user_id: &str,
+    ) -> Result<Option<OutputPredictorProgressDoc>, AppError> {
+        Ok(Self::predictor_progress(db)
+            .find_one(doc! { "user_id": user_id })
+            .await?)
+    }
+
+    pub async fn mark_predictor_seen(
+        db: &Database,
+        user_id: &str,
+        snippet_id: &str,
+    ) -> Result<(), AppError> {
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::predictor_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": {
+                        "last_snippet_id": snippet_id,
+                        "updated_at": now,
+                    },
+                    "$addToSet": { "seen_snippet_ids": snippet_id },
+                    "$setOnInsert": {
+                        "_id": format!("opp-{user_id}"),
+                        "user_id": user_id,
+                        "current_streak": 0_i64,
+                        "best_streak": 0_i64,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok(())
+    }
+
+    /// Updates streak/best_streak atomically and returns (first_solve, previous_streak, new_streak, new_best, solved_count).
+    pub async fn record_predictor_answer(
+        db: &Database,
+        user_id: &str,
+        snippet_id: &str,
+        is_correct: bool,
+    ) -> Result<(bool, i64, i64, i64, usize), AppError> {
+        let existing = Self::get_predictor_progress(db, user_id).await?;
+        let prev_streak = existing.as_ref().map(|p| p.current_streak).unwrap_or(0);
+        let prev_best = existing.as_ref().map(|p| p.best_streak).unwrap_or(0);
+        let mut solved_set: Vec<String> = existing
+            .as_ref()
+            .map(|p| p.solved_snippet_ids.clone())
+            .unwrap_or_default();
+        let already_solved = solved_set.iter().any(|id| id == snippet_id);
+
+        let new_streak = if is_correct { prev_streak + 1 } else { 0 };
+        let new_best = prev_best.max(new_streak);
+        let first_solve = is_correct && !already_solved;
+        if first_solve {
+            solved_set.push(snippet_id.to_string());
+        }
+
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        let update_doc = if is_correct {
+            doc! {
+                "$set": {
+                    "current_streak": new_streak,
+                    "best_streak": new_best,
+                    "last_snippet_id": snippet_id,
+                    "updated_at": now,
+                },
+                "$addToSet": {
+                    "solved_snippet_ids": snippet_id,
+                    "seen_snippet_ids": snippet_id,
+                },
+                "$setOnInsert": {
+                    "_id": format!("opp-{user_id}"),
+                    "user_id": user_id,
+                }
+            }
+        } else {
+            doc! {
+                "$set": {
+                    "current_streak": 0_i64,
+                    "best_streak": new_best,
+                    "last_snippet_id": snippet_id,
+                    "updated_at": now,
+                },
+                "$addToSet": {
+                    "seen_snippet_ids": snippet_id,
+                },
+                "$setOnInsert": {
+                    "_id": format!("opp-{user_id}"),
+                    "user_id": user_id,
+                }
+            }
+        };
+        Self::predictor_progress(db)
+            .update_one(doc! { "user_id": user_id }, update_doc)
+            .with_options(opts)
+            .await?;
+
+        Ok((first_solve, prev_streak, new_streak, new_best, solved_set.len()))
+    }
+
+    pub async fn reset_predictor_streak(
+        db: &Database,
+        user_id: &str,
+        snippet_id: &str,
+    ) -> Result<(i64, i64), AppError> {
+        let existing = Self::get_predictor_progress(db, user_id).await?;
+        let best = existing.as_ref().map(|p| p.best_streak).unwrap_or(0);
+        let now = now_utc();
+        let opts = UpdateOptions::builder().upsert(true).build();
+        Self::predictor_progress(db)
+            .update_one(
+                doc! { "user_id": user_id },
+                doc! {
+                    "$set": {
+                        "current_streak": 0_i64,
+                        "best_streak": best,
+                        "last_snippet_id": snippet_id,
+                        "updated_at": now,
+                    },
+                    "$addToSet": { "seen_snippet_ids": snippet_id },
+                    "$setOnInsert": {
+                        "_id": format!("opp-{user_id}"),
+                        "user_id": user_id,
+                    }
+                },
+            )
+            .with_options(opts)
+            .await?;
+        Ok((0, best))
+    }
+
+    pub async fn count_user_runs(db: &Database, user_id: &str) -> Result<i64, AppError> {
+        let count = Self::history(db)
+            .count_documents(doc! { "user_id": user_id })
+            .await?;
+        Ok(count as i64)
     }
 }

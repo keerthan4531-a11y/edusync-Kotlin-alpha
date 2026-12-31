@@ -29,7 +29,15 @@ enum class LearningStage(
     STAGE_1(1, "Communication & Soft Skills", "Reading, Listening, Writing, Speaking & AI Tutor", 0),
     STAGE_2(2, "Coding Fundamentals", "C, C++, Python & Coding Arena", 1000),
     STAGE_3(3, "Real-World Projects", "Team Workspace, File Editor & Problem Statements", 3000),
-    STAGE_4(4, "Career Preparation", "Aptitude, Mock Interviews, Resume & Jobs", 6000)
+    STAGE_4(4, "Career Preparation", "Aptitude, Mock Interviews, Resume & Jobs", 6000);
+
+    companion object {
+        /** Development & testing toggle: unlocks all stages without altering real user XP. */
+        const val DEV_UNLOCK_ALL_STAGES: Boolean = true
+
+        fun isUnlocked(stage: LearningStage, userXp: Int): Boolean =
+            DEV_UNLOCK_ALL_STAGES || userXp >= stage.unlockXp
+    }
 }
 
 enum class AiFeature(val key: String, val label: String) {

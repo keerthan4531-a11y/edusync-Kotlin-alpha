@@ -17,6 +17,13 @@ import com.edusync.core.model.BossBattleResult
 import com.edusync.core.model.BossBattleStatus
 import com.edusync.core.model.BossStrikeResult
 import com.edusync.core.model.BossTestCase
+import com.edusync.core.model.CoachDrill
+import com.edusync.core.model.CoachExample
+import com.edusync.core.model.CoachHintResult
+import com.edusync.core.model.CoachRunResult
+import com.edusync.core.model.CoachRunStatus
+import com.edusync.core.model.CoachTestCase
+import com.edusync.core.model.CoachTestResult
 import com.edusync.core.model.BugChallenge
 import com.edusync.core.model.BugHunterTestCase
 import com.edusync.core.model.BugHunterTestResult
@@ -41,13 +48,34 @@ import com.edusync.core.model.CodeQuestCatalog
 import com.edusync.core.model.CodeQuestMission
 import com.edusync.core.model.CodeQuestRunResult
 import com.edusync.core.model.CodeQuestRunStatus
+import com.edusync.core.model.ChestClaimResult
 import com.edusync.core.model.CodingChallenge
 import com.edusync.core.model.CodingShopItem
+import com.edusync.core.model.DailyChestStatus
+import com.edusync.core.model.CourseModuleCompleteResult
 import com.edusync.core.model.CourseModuleTopic
 import com.edusync.core.model.DevPathCourse
 import com.edusync.core.model.DevPathLesson
+import com.edusync.core.model.DevPathMilestone
+import com.edusync.core.model.DevPathRunResult
+import com.edusync.core.model.DevPathRunStatus
+import com.edusync.core.model.DevPathTestResult
+import com.edusync.core.model.DevPathTrack
 import com.edusync.core.model.LanguageCourse
 import com.edusync.core.model.OutputPredictQuestion
+import com.edusync.core.model.PlaygroundCachedSession
+import com.edusync.core.model.PlaygroundOutputStatus
+import com.edusync.core.model.PlaygroundRunResult
+import com.edusync.core.model.PlaygroundTemplate
+import com.edusync.core.model.PredictorCachedSession
+import com.edusync.core.model.PredictorNextResult
+import com.edusync.core.model.PredictorSnippet
+import com.edusync.core.model.PredictorState
+import com.edusync.core.model.PredictorSubmitResult
+import com.edusync.core.model.PuzzleDoor
+import com.edusync.core.model.PuzzleRunResult
+import com.edusync.core.model.PuzzleRunStatus
+import com.edusync.core.model.PuzzleTestResult
 import com.edusync.core.model.QuestMission
 import com.edusync.core.model.QuestWorld
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -2330,100 +2358,1693 @@ object Stage2Repository {
     val puzzleItems = listOf(
         CodePuzzleItem(
             id = "fib-lock",
-            doorTitle = "Vault Door #1 — Fibonacci Password",
-            story = "The ancient vault door requires a Fibonacci password sequence to release its magnetic lock.",
+            doorTitle = "Fibonacci Password",
+            story = "The ancient vault door requires a Fibonacci sequence function to release its magnetic lock.",
             clues = listOf(
-                "Sequence starts with 0, 1",
-                "Every subsequent number = sum of the previous two numbers",
-                "The 10th Fibonacci number F(10) unlocks the door."
+                "0-based indexing: F(0) = 0, F(1) = 1.",
+                "Rule: F(n) = F(n - 1) + F(n - 2) for n >= 2.",
+                "Implement fib(n) returning the nth value, then print(fib(10))."
             ),
-            initialCode = "def fib(n):\n    if n <= 0: return 0\n    if n == 1: return 1\n    a, b = 0, 1\n    for _ in range(2, n + 1):\n        a, b = b, a + b\n    return b\n\nprint(fib(10))",
+            initialCode = "def fib(n):\n    # Compute and return the nth Fibonacci number (F(0) = 0, F(1) = 1)\n    pass\n\n# Call fib(10) and print the unlocking key\n",
             expectedKey = "55"
         ),
         CodePuzzleItem(
             id = "cipher-lock",
-            doorTitle = "Secret Gate #2 — Caesar Shift Password",
-            story = "Decipher the encrypted password 'KHOOR' shifted backwards by 3 letters.",
+            doorTitle = "Caesar Shift Password",
+            story = "Decipher the encrypted gate password 'KHOOR' shifted backwards by 3 letters.",
             clues = listOf(
-                "Caesar cipher shifts each character by -3 positions.",
-                "Output the decrypted uppercase word to unlock the gate."
+                "Shift every uppercase A-Z letter backwards by `shift` positions.",
+                "Wrap around the alphabet (e.g., shifting 'A' back by 1 gives 'Z').",
+                "Implement caesar_decode(text, shift) and print(caesar_decode('KHOOR', 3))."
             ),
-            initialCode = "cipher = 'KHOOR'\ndecrypted = ''.join(chr(ord(c) - 3) for c in cipher)\nprint(decrypted)",
+            initialCode = "def caesar_decode(text, shift):\n    # Shift each uppercase A-Z letter backwards by `shift` with wrap-around\n    pass\n\n# Call caesar_decode('KHOOR', 3) and print the password\n",
             expectedKey = "HELLO"
         )
     )
 
-    val outputQuestions = listOf(
-        OutputPredictQuestion(
+    // =========================================================
+    // Stage 2 — Output Predictor (Server-Checked + Persistent Streak)
+    // =========================================================
+
+    private data class SeedPredictorEntry(
+        val id: String,
+        val language: String,
+        val filename: String,
+        val difficulty: String, // "Easy" | "Medium" | "Hard"
+        val code: String,
+        val options: List<String>,
+        val correctIndex: Int,
+        val explanation: String,
+        val xpReward: Int,
+        val coinReward: Int
+    )
+
+    // All 10 snippets verified via isolated Python 3.10 (-I) subprocess.
+    private val predictorCatalog = listOf(
+        SeedPredictorEntry(
             id = "oq1",
-            codeSnippet = "x = [1, 2, 3]\nprint(x[::-1])",
+            language = "Python",
+            filename = "trace_slice.py",
+            difficulty = "Easy",
+            code = "x = [1, 2, 3]\nprint(x[::-1])",
             options = listOf("[1, 2, 3]", "[3, 2, 1]", "3", "SyntaxError"),
             correctIndex = 1,
-            explanation = "`x[::-1]` reverses the list to `[3, 2, 1]`."
+            explanation = "Step 1: x holds [1, 2, 3].\nStep 2: Slicing [start:stop:step] with step = -1 walks backwards from the last element.\nResult: Returns a new reversed list [3, 2, 1] without mutating x.",
+            xpReward = 25,
+            coinReward = 10
         ),
-        OutputPredictQuestion(
+        SeedPredictorEntry(
             id = "oq2",
-            codeSnippet = "a = '5' + '5'\nprint(int(a) * 2)",
+            language = "Python",
+            filename = "trace_cast.py",
+            difficulty = "Easy",
+            code = "a = '5' + '5'\nprint(int(a) * 2)",
             options = listOf("10", "55", "110", "25"),
             correctIndex = 2,
-            explanation = "'5' + '5' = '55', int('55') * 2 = 110."
+            explanation = "Step 1: '+' joins strings, so '5' + '5' becomes '55' (not 10).\nStep 2: int('55') converts it to integer 55.\nResult: 55 * 2 prints 110.",
+            xpReward = 25,
+            coinReward = 10
         ),
-        OutputPredictQuestion(
+        SeedPredictorEntry(
             id = "oq3",
-            codeSnippet = "print(type(1 / 2))",
+            language = "Python",
+            filename = "trace_division.py",
+            difficulty = "Easy",
+            code = "print(type(1 / 2))",
             options = listOf("<class 'int'>", "<class 'float'>", "<class 'double'>", "0.5"),
             correctIndex = 1,
-            explanation = "In Python 3, `/` always returns `<class 'float'>`."
+            explanation = "Step 1: In Python 3, true division '/' always yields a float (even for whole numbers).\nStep 2: 1 / 2 evaluates to 0.5.\nResult: type(0.5) prints <class 'float'>.",
+            xpReward = 25,
+            coinReward = 10
+        ),
+        SeedPredictorEntry(
+            id = "oq4",
+            language = "Python",
+            filename = "trace_range.py",
+            difficulty = "Easy",
+            code = "for i in range(1, 5, 2):\n    print(i)",
+            options = listOf("1\n3", "1\n2\n3\n4", "2\n4", "1\n3\n5"),
+            correctIndex = 0,
+            explanation = "Step 1: range(1, 5, 2) starts at 1, stops before 5, stepping by 2.\nStep 2: Generated values are 1 and 3 (5 is excluded).\nResult: Prints 1 then 3 on separate lines.",
+            xpReward = 25,
+            coinReward = 10
+        ),
+        SeedPredictorEntry(
+            id = "oq5",
+            language = "Python",
+            filename = "trace_alias.py",
+            difficulty = "Medium",
+            code = "a = [1, 2]\nb = a\nb.append(3)\nprint(len(a), len(b))",
+            options = listOf("2 3", "3 3", "2 2", "TypeError"),
+            correctIndex = 1,
+            explanation = "Step 1: b = a does NOT copy the list — both variables reference the same object.\nStep 2: b.append(3) mutates that shared list to [1, 2, 3].\nResult: Both len(a) and len(b) are 3, printing 3 3.",
+            xpReward = 35,
+            coinReward = 15
+        ),
+        SeedPredictorEntry(
+            id = "oq6",
+            language = "Python",
+            filename = "trace_dict_get.py",
+            difficulty = "Medium",
+            code = "d = {'a': 1, 'b': 2}\nprint(d.get('c', 0) + d['a'])",
+            options = listOf("KeyError", "0", "1", "3"),
+            correctIndex = 2,
+            explanation = "Step 1: d.get('c', 0) safely returns the default 0 instead of raising KeyError.\nStep 2: d['a'] evaluates to 1.\nResult: 0 + 1 prints 1.",
+            xpReward = 35,
+            coinReward = 15
+        ),
+        SeedPredictorEntry(
+            id = "oq7",
+            language = "Python",
+            filename = "trace_default_arg.py",
+            difficulty = "Medium",
+            code = "def f(x, acc=[]):\n    acc.append(x)\n    return acc\nprint(f(1))\nprint(f(2))",
+            options = listOf("[1]\n[2]", "[1]\n[1, 2]", "[1, 2]\n[1, 2]", "TypeError"),
+            correctIndex = 1,
+            explanation = "Step 1: Default mutable list acc=[] is created once when def f executes.\nStep 2: f(1) appends 1 and returns [1].\nStep 3: f(2) reuses that same list, printing [1, 2].",
+            xpReward = 35,
+            coinReward = 15
+        ),
+        SeedPredictorEntry(
+            id = "oq8",
+            language = "Python",
+            filename = "trace_neg_slice.py",
+            difficulty = "Hard",
+            code = "nums = [10, 20, 30, 40]\nprint(nums[-3:-1])",
+            options = listOf("[20, 30]", "[20, 30, 40]", "[10, 20]", "IndexError"),
+            correctIndex = 0,
+            explanation = "Step 1: Index -3 points to 20; index -1 points to 40.\nStep 2: Slice end index -1 is exclusive.\nResult: Returns [20, 30].",
+            xpReward = 45,
+            coinReward = 20
+        ),
+        SeedPredictorEntry(
+            id = "oq9",
+            language = "Python",
+            filename = "trace_truthy.py",
+            difficulty = "Hard",
+            code = "print(bool(\"False\"), bool(\"\"), bool([]))",
+            options = listOf("False False False", "True False False", "True True False", "ValueError"),
+            correctIndex = 1,
+            explanation = "Step 1: Any non-empty string (even \"False\") is truthy -> True.\nStep 2: Empty string \"\" and empty list [] are falsy -> False.\nResult: Prints True False False.",
+            xpReward = 45,
+            coinReward = 20
+        ),
+        SeedPredictorEntry(
+            id = "oq10",
+            language = "Python",
+            filename = "trace_comp.py",
+            difficulty = "Hard",
+            code = "x = [i * i for i in range(4) if i % 2 == 0]\nprint(sum(x))",
+            options = listOf("4", "10", "14", "6"),
+            correctIndex = 0,
+            explanation = "Step 1: range(4) produces 0, 1, 2, 3.\nStep 2: Even filter (i % 2 == 0) keeps 0 and 2.\nStep 3: Squares are [0, 4], and sum([0, 4]) prints 4.",
+            xpReward = 45,
+            coinReward = 20
         )
     )
 
-    private val _courses = MutableStateFlow(
-        listOf(
-            LanguageCourse(
-                id = "c",
-                title = "C Programming Mastery",
-                description = "Fundamentals of C programming — the mother of modern languages.",
-                difficulty = "Beginner",
-                duration = "6 weeks",
-                totalCredits = 500,
-                modules = listOf(
-                    CourseModuleTopic("c_1", "Introduction to C", listOf("History", "Environment", "First Program"), 30),
-                    CourseModuleTopic("c_2", "Variables & Data Types", listOf("Types", "Constants", "Type casting"), 40),
-                    CourseModuleTopic("c_3", "Operators & Control Flow", listOf("Loops", "Switch", "Bitwise"), 50),
-                    CourseModuleTopic("c_4", "Pointers & Memory", listOf("Pointer basics", "malloc/free", "Arrays"), 65)
-                )
+    val outputQuestions = predictorCatalog.map {
+        OutputPredictQuestion(it.id, it.code, it.options, it.correctIndex, it.explanation)
+    }
+
+    private var predictorCurrentStreak: Int = 0
+    private var predictorBestStreak: Int = 0
+    private var predictorLastSnippetId: String? = null
+    private val predictorSolvedIds = LinkedHashSet<String>()
+    private val predictorSeenIds = LinkedHashSet<String>()
+    var predictorSession: PredictorCachedSession = PredictorCachedSession()
+
+    private fun SeedPredictorEntry.toPublicDto(): PredictorSnippet = PredictorSnippet(
+        snippetId = id,
+        language = language,
+        filename = filename,
+        difficulty = difficulty,
+        code = code,
+        options = options,
+        xpReward = xpReward,
+        coinReward = coinReward,
+        isSolved = id in predictorSolvedIds
+    )
+
+    suspend fun fetchNextPredictorSnippet(
+        difficultyFilter: String,
+        excludeId: String?
+    ): Result<PredictorNextResult> {
+        val backendDiff = when (difficultyFilter.trim().lowercase()) {
+            "easy" -> "Easy"
+            "normal", "medium" -> "Medium"
+            "hard" -> "Hard"
+            else -> "All"
+        }
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.fetchNextPredictorSnippetRemote(backendDiff, excludeId)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                predictorCurrentStreak = res.currentStreak
+                predictorBestStreak = maxOf(predictorBestStreak, res.bestStreak)
+                res.snippet?.let {
+                    predictorLastSnippetId = it.snippetId
+                    predictorSeenIds += it.snippetId
+                    if (it.isSolved) predictorSolvedIds += it.snippetId
+                }
+                persist()
+                return Result.success(res)
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return Result.failure(remote.exceptionOrNull() ?: Exception("Connection failed"))
+            }
+        }
+
+        val pool = predictorCatalog.filter {
+            backendDiff == "All" || it.difficulty.equals(backendDiff, ignoreCase = true)
+        }
+        val pick = pool.firstOrNull { it.id !in predictorSeenIds && it.id != excludeId }
+            ?: pool.firstOrNull { it.id != excludeId && it.id != predictorLastSnippetId }
+            ?: pool.firstOrNull { it.id != excludeId }
+            ?: pool.firstOrNull()
+
+        if (pick != null) {
+            predictorLastSnippetId = pick.id
+            predictorSeenIds += pick.id
+            persist()
+        }
+
+        return Result.success(
+            PredictorNextResult(
+                snippet = pick?.toPublicDto(),
+                currentStreak = predictorCurrentStreak,
+                bestStreak = predictorBestStreak,
+                solvedCount = predictorSolvedIds.size,
+                totalCount = predictorCatalog.size
+            )
+        )
+    }
+
+    suspend fun submitPredictorAnswer(
+        snippetId: String,
+        selectedIndex: Int
+    ): Result<PredictorSubmitResult> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.submitPredictorAnswerRemote(snippetId, selectedIndex)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                predictorCurrentStreak = res.streak
+                predictorBestStreak = maxOf(predictorBestStreak, res.bestStreak)
+                predictorSeenIds += snippetId
+                if (res.isCorrect) predictorSolvedIds += snippetId
+                persist()
+                if (res.xpAwarded > 0) SessionRepository.restoreRemoteSessionIfPresent()
+                return Result.success(res)
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return Result.failure(remote.exceptionOrNull() ?: Exception("Connection failed"))
+            }
+        }
+
+        val entry = predictorCatalog.find { it.id == snippetId }
+            ?: return Result.failure(Exception("Snippet not found"))
+        val isCorrect = selectedIndex == entry.correctIndex
+        val prevStreak = predictorCurrentStreak
+        val firstSolve = isCorrect && (snippetId !in predictorSolvedIds)
+        predictorSeenIds += snippetId
+        if (isCorrect) {
+            predictorCurrentStreak += 1
+            predictorBestStreak = maxOf(predictorBestStreak, predictorCurrentStreak)
+            predictorSolvedIds += snippetId
+        } else {
+            predictorCurrentStreak = 0
+        }
+        val xpAwarded = if (firstSolve) {
+            SessionRepository.awardXpAndCoins(entry.xpReward, entry.coinReward)
+            entry.xpReward
+        } else 0
+        persist()
+
+        return Result.success(
+            PredictorSubmitResult(
+                isCorrect = isCorrect,
+                correctIndex = entry.correctIndex,
+                correctOption = entry.options[entry.correctIndex],
+                explanation = entry.explanation,
+                streak = predictorCurrentStreak,
+                bestStreak = predictorBestStreak,
+                previousStreak = prevStreak,
+                xpAwarded = xpAwarded,
+                alreadySolved = isCorrect && !firstSolve,
+                solvedCount = predictorSolvedIds.size,
+                totalCount = predictorCatalog.size
+            )
+        )
+    }
+
+    suspend fun skipPredictorSnippet(snippetId: String): Pair<Int, Int> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.skipPredictorSnippetRemote(snippetId)
+            if (remote.isSuccess) {
+                val (st, best) = remote.getOrThrow()
+                predictorCurrentStreak = st
+                predictorBestStreak = maxOf(predictorBestStreak, best)
+                predictorSeenIds += snippetId
+                persist()
+                return st to predictorBestStreak
+            }
+        }
+        predictorCurrentStreak = 0
+        predictorSeenIds += snippetId
+        persist()
+        return 0 to predictorBestStreak
+    }
+
+    // =========================================================
+    // Stage 2 — Code Playground (Drafts + Live Multi-Lang Runner)
+    // =========================================================
+
+    private var playgroundRunsCount: Int = 0
+    private val playgroundDrafts = LinkedHashMap<String, String>()
+    var playgroundSession: PlaygroundCachedSession = PlaygroundCachedSession()
+
+    fun defaultPlaygroundCode(lang: String): String = when (lang.trim().lowercase()) {
+        "javascript" -> "console.log('Hello, EduSync Playground!');\n"
+        "cpp" -> "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, EduSync Playground!\" << std::endl;\n    return 0;\n}\n"
+        else -> "print('Hello, EduSync Playground!')\n"
+    }
+
+    fun playgroundTemplates(lang: String): List<PlaygroundTemplate> = when (lang.trim().lowercase()) {
+        "javascript" -> listOf(
+            PlaygroundTemplate(
+                "Hello World",
+                "Basic console output",
+                "console.log('Hello, EduSync Playground!');\n"
             ),
-            LanguageCourse(
-                id = "cpp",
-                title = "C++ Object-Oriented Programming",
-                description = "Master OOP concepts, Inheritance, Polymorphism, Templates & STL.",
-                difficulty = "Intermediate",
-                duration = "5 weeks",
-                totalCredits = 600,
-                modules = listOf(
-                    CourseModuleTopic("cpp_1", "C++ Basics & I/O", listOf("Namespaces", "cin/cout", "References"), 35),
-                    CourseModuleTopic("cpp_2", "OOP Fundamentals", listOf("Classes", "Constructors", "Encapsulation"), 45),
-                    CourseModuleTopic("cpp_3", "Inheritance & Polymorphism", listOf("Virtual functions", "Override"), 60),
-                    CourseModuleTopic("cpp_4", "STL Containers & Algorithms", listOf("Vector", "Map", "Sort"), 65)
-                )
+            PlaygroundTemplate(
+                "Loops & Arrays",
+                "Map and sum values",
+                "const nums = [1, 2, 3, 4, 5];\nconst squares = nums.map(n => n * n);\nconsole.log('Squares:', squares.join(', '));\n"
             ),
-            LanguageCourse(
-                id = "python",
-                title = "Python Programming & Data Science",
-                description = "Learn Python for automation, data structures, and ML workflows.",
-                difficulty = "Intermediate",
-                duration = "8 weeks",
-                totalCredits = 800,
-                modules = listOf(
-                    CourseModuleTopic("py_1", "Python Basics", listOf("Variables", "Types", "Slicing"), 30),
-                    CourseModuleTopic("py_2", "Control Structures & Functions", listOf("Loops", "Lambda", "Recursion"), 45),
-                    CourseModuleTopic("py_3", "Data Structures", listOf("Lists", "Dicts", "Sets", "Tuples"), 55),
-                    CourseModuleTopic("py_4", "Boss: Snake Charmer Engine", listOf("Grid movement", "Coordinates"), 100)
+            PlaygroundTemplate(
+                "Functions",
+                "Reusable helper function",
+                "function greet(name) {\n  return `Welcome, ${'$'}{name}!`;\n}\n\nconsole.log(greet('Developer'));\n"
+            ),
+            PlaygroundTemplate(
+                "Input (stdin)",
+                "Read line from stdin",
+                "const fs = require('fs');\nconst input = fs.readFileSync(0, 'utf8').trim();\nconsole.log('You typed:', input || '(empty)');\n",
+                sampleStdin = "EduSync"
+            )
+        )
+        "cpp" -> listOf(
+            PlaygroundTemplate(
+                "Hello World",
+                "Standard cout example",
+                "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, EduSync Playground!\" << std::endl;\n    return 0;\n}\n"
+            ),
+            PlaygroundTemplate(
+                "Loops",
+                "Sum numbers 1 to 5",
+                "#include <iostream>\n\nint main() {\n    int sum = 0;\n    for (int i = 1; i <= 5; ++i) {\n        sum += i;\n    }\n    std::cout << \"Sum: \" << sum << std::endl;\n    return 0;\n}\n"
+            ),
+            PlaygroundTemplate(
+                "Functions",
+                "Clean helper function",
+                "#include <iostream>\n\nint square(int x) {\n    return x * x;\n}\n\nint main() {\n    std::cout << \"7^2 = \" << square(7) << std::endl;\n    return 0;\n}\n"
+            ),
+            PlaygroundTemplate(
+                "Input (stdin)",
+                "Read using std::cin",
+                "#include <iostream>\n#include <string>\n\nint main() {\n    std::string name;\n    std::getline(std::cin, name);\n    std::cout << \"Hello, \" << (name.empty() ? \"Guest\" : name) << \"!\" << std::endl;\n    return 0;\n}\n",
+                sampleStdin = "EduSync"
+            )
+        )
+        else -> listOf(
+            PlaygroundTemplate(
+                "Hello World",
+                "Basic print statement",
+                "print('Hello, EduSync Playground!')\n"
+            ),
+            PlaygroundTemplate(
+                "Loops",
+                "Iterate with range()",
+                "total = 0\nfor i in range(1, 6):\n    total += i\nprint('Sum:', total)\n"
+            ),
+            PlaygroundTemplate(
+                "Functions",
+                "Define & call a function",
+                "def greet(name):\n    return f'Welcome, {name}!'\n\nprint(greet('Developer'))\n"
+            ),
+            PlaygroundTemplate(
+                "Input (stdin)",
+                "Read using input()",
+                "name = input()\nprint(f'Hello, {name}!')\n",
+                sampleStdin = "EduSync"
+            )
+        )
+    }
+
+    fun getPlaygroundDraft(lang: String): String {
+        val k = lang.trim().lowercase()
+        return playgroundDrafts[k] ?: playgroundSession.drafts[k] ?: defaultPlaygroundCode(k)
+    }
+
+    fun savePlaygroundDraft(lang: String, code: String, persistNow: Boolean = false) {
+        val k = lang.trim().lowercase()
+        playgroundDrafts[k] = code
+        playgroundSession.drafts[k] = code
+        if (persistNow) persist()
+    }
+
+    fun getPlaygroundRunsCount(): Int = maxOf(playgroundRunsCount, playgroundSession.runsCount)
+
+    suspend fun runPlaygroundCode(
+        lang: String,
+        sourceCode: String,
+        stdin: String
+    ): PlaygroundRunResult {
+        val normLang = lang.trim().lowercase()
+        savePlaygroundDraft(normLang, sourceCode, persistNow = true)
+
+        if (sourceCode.trim().isEmpty()) {
+            return PlaygroundRunResult(
+                status = PlaygroundOutputStatus.ERROR,
+                language = normLang,
+                stderr = "Write some code before running.",
+                exitCode = 1,
+                runsCount = getPlaygroundRunsCount(),
+                errorType = "EmptyCode"
+            )
+        }
+
+        if (normLang == "python") {
+            detectUnsafePython(sourceCode)?.let { warning ->
+                return PlaygroundRunResult(
+                    status = PlaygroundOutputStatus.ERROR,
+                    language = normLang,
+                    stderr = warning,
+                    exitCode = 1,
+                    runsCount = getPlaygroundRunsCount(),
+                    errorType = "RestrictedImport",
+                    message = warning
+                )
+            }
+        }
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.runPlaygroundRemote(normLang, sourceCode, stdin)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                playgroundRunsCount = maxOf(playgroundRunsCount, res.runsCount)
+                playgroundSession = playgroundSession.copy(
+                    runsCount = playgroundRunsCount,
+                    lastResult = res
+                )
+                persist()
+                return res
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404") && !msg.contains("Not Found", ignoreCase = true)) {
+                return PlaygroundRunResult(
+                    status = PlaygroundOutputStatus.UNAVAILABLE,
+                    language = normLang,
+                    exitCode = -1,
+                    runsCount = getPlaygroundRunsCount(),
+                    errorType = "NetworkError",
+                    message = "Couldn't reach the execution sandbox right now. Your code is safe — try again."
+                )
+            }
+        }
+
+        // Fallback to live /api/compiler/execute (Wandbox -> Codapi -> Piston)
+        val startNs = System.nanoTime()
+        val apiLang = when (normLang) {
+            "cpp", "c++" -> "cpp"
+            "javascript" -> "javascript"
+            else -> "python"
+        }
+        val exec = Stage2RemoteApi.executeCode(apiLang, sourceCode, stdin, null)
+        val elapsedMs = ((System.nanoTime() - startNs) / 1_000_000L).coerceAtLeast(1L)
+
+        return exec.fold(
+            onSuccess = { r ->
+                val cap = 8192
+                val out = r.stdout.take(cap)
+                val err = r.stderr.take((cap - out.length).coerceAtLeast(1024))
+                playgroundRunsCount += 1
+                val isOk = r.exitCode == 0
+                val errType = if (isOk) null else when {
+                    normLang == "cpp" && err.contains("error:", ignoreCase = true) -> "Compile Error"
+                    normLang == "python" && err.contains("SyntaxError") -> "Syntax Error"
+                    err.contains("timeout", ignoreCase = true) || err.contains("timed out", ignoreCase = true) -> "Timed Out"
+                    else -> "Runtime Error"
+                }
+                val result = PlaygroundRunResult(
+                    status = if (isOk) PlaygroundOutputStatus.SUCCESS else PlaygroundOutputStatus.ERROR,
+                    language = normLang,
+                    stdout = out,
+                    stderr = err,
+                    exitCode = r.exitCode,
+                    executionTimeMs = elapsedMs,
+                    runsCount = playgroundRunsCount,
+                    errorType = errType
+                )
+                playgroundSession = playgroundSession.copy(
+                    runsCount = playgroundRunsCount,
+                    lastResult = result
+                )
+                persist()
+                result
+            },
+            onFailure = { e ->
+                PlaygroundRunResult(
+                    status = PlaygroundOutputStatus.UNAVAILABLE,
+                    language = normLang,
+                    exitCode = -1,
+                    executionTimeMs = elapsedMs,
+                    runsCount = getPlaygroundRunsCount(),
+                    errorType = "RuntimeUnavailable",
+                    message = "The ${normLang.replaceFirstChar { it.uppercase() }} sandbox is currently unavailable (${e.message?.take(80) ?: "offline"})."
+                )
+            }
+        )
+    }
+
+    private fun seedCourses(): List<LanguageCourse> = listOf(
+        LanguageCourse(
+            id = "c",
+            title = "C Programming Mastery",
+            description = "Fundamentals of C programming — the foundation of modern systems languages.",
+            difficulty = "Beginner",
+            duration = "6 Weeks",
+            totalCredits = 500,
+            modules = listOf(
+                CourseModuleTopic(
+                    "c_1",
+                    "Introduction to C",
+                    listOf("History", "Environment", "First Program"),
+                    30,
+                    summary = "Set up a C compiler, understand the compilation pipeline, and write your first main() program.",
+                    codeSnippet = "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, EduSync!\\n\");\n    return 0;\n}"
+                ),
+                CourseModuleTopic(
+                    "c_2",
+                    "Variables & Data Types",
+                    listOf("Types", "Constants", "Type Casting"),
+                    40,
+                    summary = "Work with int, float, double, char, const qualifiers, and explicit type conversions safely.",
+                    codeSnippet = "int score = 95;\nconst float weight = 0.5f;\ndouble weighted = (double)score * weight;\nprintf(\"%.1f\\n\", weighted);"
+                ),
+                CourseModuleTopic(
+                    "c_3",
+                    "Operators & Control Flow",
+                    listOf("Loops", "Switch", "Bitwise"),
+                    50,
+                    summary = "Control execution using for/while loops, switch statements, and bitwise masks.",
+                    codeSnippet = "for (int i = 1; i <= 5; i++) {\n    if (i & 1) printf(\"%d odd\\n\", i);\n}"
+                ),
+                CourseModuleTopic(
+                    "c_4",
+                    "Pointers & Memory",
+                    listOf("Pointer Basics", "malloc/free", "Arrays"),
+                    65,
+                    summary = "Understand memory addresses, pointer arithmetic, dynamic allocation with malloc, and freeing heap memory.",
+                    codeSnippet = "int *arr = malloc(3 * sizeof(int));\nif (arr != NULL) {\n    arr[0] = 10;\n    free(arr);\n}"
+                )
+            )
+        ),
+        LanguageCourse(
+            id = "cpp",
+            title = "C++ Object-Oriented Programming",
+            description = "Master OOP concepts, inheritance, polymorphism, templates, and the STL.",
+            difficulty = "Intermediate",
+            duration = "5 Weeks",
+            totalCredits = 600,
+            modules = listOf(
+                CourseModuleTopic(
+                    "cpp_1",
+                    "C++ Basics & I/O",
+                    listOf("Namespaces", "cin/cout", "References"),
+                    35,
+                    summary = "Use standard streams, namespaces, and references to write cleaner, safer C++ code.",
+                    codeSnippet = "#include <iostream>\n\nint main() {\n    int x = 10;\n    int& ref = x;\n    ref += 5;\n    std::cout << x << '\\n';\n}"
+                ),
+                CourseModuleTopic(
+                    "cpp_2",
+                    "OOP Fundamentals",
+                    listOf("Classes", "Constructors", "Encapsulation"),
+                    45,
+                    summary = "Design reusable classes with constructors, member initializer lists, and private invariants.",
+                    codeSnippet = "class Counter {\n    int value = 0;\npublic:\n    void inc() { ++value; }\n    int get() const { return value; }\n};"
+                ),
+                CourseModuleTopic(
+                    "cpp_3",
+                    "Inheritance & Polymorphism",
+                    listOf("Virtual Functions", "Override"),
+                    60,
+                    summary = "Build extensible hierarchies using virtual methods, override checks, and base pointers.",
+                    codeSnippet = "struct Shape {\n    virtual double area() const = 0;\n    virtual ~Shape() = default;\n};\nstruct Square : Shape {\n    double s;\n    double area() const override { return s * s; }\n};"
+                ),
+                CourseModuleTopic(
+                    "cpp_4",
+                    "STL Containers & Algorithms",
+                    listOf("Vector", "Map", "Sort"),
+                    65,
+                    summary = "Leverage std::vector, std::unordered_map, and std::sort to solve problems efficiently.",
+                    codeSnippet = "#include <algorithm>\n#include <vector>\n\nstd::vector<int> nums{5, 2, 9, 1};\nstd::sort(nums.begin(), nums.end());"
+                )
+            )
+        ),
+        LanguageCourse(
+            id = "python",
+            title = "Python Programming & Data Science",
+            description = "Learn Python for automation, data structures, and ML workflows.",
+            difficulty = "Intermediate",
+            duration = "8 Weeks",
+            totalCredits = 800,
+            modules = listOf(
+                CourseModuleTopic(
+                    "py_1",
+                    "Python Basics",
+                    listOf("Variables", "Types", "Slicing"),
+                    30,
+                    summary = "Explore dynamic typing, f-strings, and slice notation for clean sequence handling.",
+                    codeSnippet = "word = \"EduSync\"\nprint(word[:3], word[::-1])"
+                ),
+                CourseModuleTopic(
+                    "py_2",
+                    "Control Structures & Functions",
+                    listOf("Loops", "Lambda", "Recursion"),
+                    45,
+                    summary = "Compose readable functions, default parameters, lambdas, and recursive base cases.",
+                    codeSnippet = "def fact(n):\n    return 1 if n <= 1 else n * fact(n - 1)\n\nprint(fact(5))"
+                ),
+                CourseModuleTopic(
+                    "py_3",
+                    "Data Structures",
+                    listOf("Lists", "Dicts", "Sets", "Tuples"),
+                    55,
+                    summary = "Choose between lists, dictionaries, sets, and tuples based on lookup and mutability needs.",
+                    codeSnippet = "counts = {}\nfor ch in \"banana\":\n    counts[ch] = counts.get(ch, 0) + 1\nprint(counts)"
+                ),
+                CourseModuleTopic(
+                    "py_4",
+                    "Boss: Snake Charmer Engine",
+                    listOf("Grid Movement", "Coordinates"),
+                    100,
+                    summary = "Track 2D grid coordinates across directional move commands using tuples and dicts.",
+                    codeSnippet = "def move(commands):\n    x, y = 0, 0\n    delta = {'U': (0, 1), 'D': (0, -1), 'R': (1, 0), 'L': (-1, 0)}\n    for cmd in commands:\n        dx, dy = delta.get(cmd, (0, 0))\n        x, y = x + dx, y + dy\n    return (x, y)",
+                    coinReward = 25
                 )
             )
         )
     )
+
+    private val completedCourseModules = LinkedHashSet<String>() // "courseId:moduleId"
+    private val awardedCourseModules = LinkedHashSet<String>()   // idempotent XP guard
+    var selectedCourseTabId: String = "c"
+    private val _courses = MutableStateFlow(seedCourses())
     val courses: StateFlow<List<LanguageCourse>> = _courses.asStateFlow()
+
+    private fun rebuildCourses(base: List<LanguageCourse> = _courses.value) {
+        val src = if (base.isEmpty()) seedCourses() else base
+        val seedByCourse = seedCourses().associateBy { it.id }
+        _courses.value = src.map { c ->
+            val seedMods = seedByCourse[c.id]?.modules?.associateBy { it.id }.orEmpty()
+            c.copy(
+                modules = c.modules.map { m ->
+                    val key = "${c.id}:${m.id}"
+                    val fallback = seedMods[m.id]
+                    val done = m.completed || (key in completedCourseModules)
+                    if (done) completedCourseModules += key
+                    m.copy(
+                        completed = done,
+                        summary = m.summary.ifBlank { fallback?.summary.orEmpty() },
+                        codeSnippet = m.codeSnippet.ifBlank { fallback?.codeSnippet.orEmpty() }
+                    )
+                }
+            )
+        }
+    }
+
+    suspend fun syncCourses(): Result<List<LanguageCourse>> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.fetchCoursesRemote()
+            if (remote.isSuccess) {
+                val list = remote.getOrThrow()
+                list.forEach { c ->
+                    c.modules.forEach { m ->
+                        if (m.completed) {
+                            val key = "${c.id}:${m.id}"
+                            completedCourseModules += key
+                            awardedCourseModules += key
+                        }
+                    }
+                }
+                rebuildCourses(list)
+                persist()
+                return Result.success(_courses.value)
+            }
+        }
+        rebuildCourses(seedCourses())
+        return Result.success(_courses.value)
+    }
+
+    suspend fun completeCourseModule(courseId: String, moduleId: String): CourseModuleCompleteResult {
+        val course = _courses.value.find { it.id == courseId }
+            ?: return CourseModuleCompleteResult(courseId, moduleId, false, false, 0, 0)
+        val mod = course.modules.find { it.id == moduleId }
+            ?: return CourseModuleCompleteResult(courseId, moduleId, false, false, 0, 0)
+        val key = "$courseId:$moduleId"
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.completeCourseModuleRemote(courseId, moduleId)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                completedCourseModules += key
+                awardedCourseModules += key
+                rebuildCourses()
+                persist()
+                if (res.xpAwarded > 0) SessionRepository.restoreRemoteSessionIfPresent()
+                return res
+            }
+        }
+
+        // Idempotent local fallback (never awards duplicate XP on replay/toggle)
+        val firstAward = key !in awardedCourseModules
+        completedCourseModules += key
+        awardedCourseModules += key
+        rebuildCourses()
+        persist()
+        val xp = if (firstAward) {
+            SessionRepository.awardXpAndCoins(mod.credits, mod.coinReward)
+            mod.credits
+        } else 0
+        val coins = if (firstAward) mod.coinReward else 0
+        return CourseModuleCompleteResult(
+            courseId = courseId,
+            moduleId = moduleId,
+            completed = true,
+            alreadyCompleted = !firstAward,
+            xpAwarded = xp,
+            coinsAwarded = coins
+        )
+    }
+
+    // =========================================================
+    // Stage 2 — Code Coach (Progressive Hints + Piston Judge)
+    // =========================================================
+
+    private fun seedCoachDrills(): List<CoachDrill> = listOf(
+        CoachDrill(
+            drillId = "valid-parentheses",
+            title = "Valid Parentheses",
+            topic = "Stacks",
+            difficulty = "Easy",
+            description = "Given a string s containing only '(', ')', '{', '}', '[' and ']', return True if every opening bracket is closed by the same type in the correct nesting order.",
+            constraints = listOf(
+                "0 <= len(s) <= 10000",
+                "An empty string \"\" is considered valid (return True).",
+                "Return a Python bool (True or False)."
+            ),
+            examples = listOf(
+                CoachExample("s = \"()[]{}\"", "True", "Each bracket opens and closes in matching order."),
+                CoachExample("s = \"(]\"", "False", "Mismatched bracket types."),
+                CoachExample("s = \"([)]\"", "False", "Brackets close in the wrong interleaved order.")
+            ),
+            filename = "valid_parentheses.py",
+            functionName = "isValid",
+            starterCode = "def isValid(s):\n    stack = []\n    # Complete guided solution\n    return len(stack) == 0\n",
+            fallbackHints = listOf(
+                "Use a dictionary mapping each closing bracket to its expected opening bracket (e.g., ')' -> '('). Push opening brackets onto the stack.",
+                "When you see a closing bracket, check if the stack is empty FIRST before popping, then compare the popped value against the map.",
+                "Pseudocode:\n1. pairs = {')': '(', ']': '[', '}': '{'}\n2. For each char ch in s:\n   - If ch in pairs: if stack empty or top != pairs[ch], return False; pop stack\n   - Else: push ch onto stack\n3. Return whether stack is empty."
+            ),
+            xpReward = 60,
+            coinReward = 25,
+            sampleCount = 3,
+            hiddenCount = 6,
+            complexityNote = "Time: O(n) • Space: O(n)",
+            followUpQuestion = "How would you handle a string that also contains regular letters or digits alongside brackets?",
+            testCases = listOf(
+                CoachTestCase("[\"()\"]", "true", "Sample #1", false),
+                CoachTestCase("[\"()[]{}\"]", "true", "Sample #2", false),
+                CoachTestCase("[\"(]\"]", "false", "Sample #3", false),
+                CoachTestCase("[\"([)]\"]", "false", "Hidden Case #1", true),
+                CoachTestCase("[\"{[]}\"]", "true", "Hidden Case #2", true),
+                CoachTestCase("[\"\"]", "true", "Hidden Case #3", true),
+                CoachTestCase("[\"(\"]", "false", "Hidden Case #4", true),
+                CoachTestCase("[\")(\"]", "false", "Hidden Case #5", true),
+                CoachTestCase("[\"]\"]", "false", "Hidden Case #6", true)
+            )
+        ),
+        CoachDrill(
+            drillId = "two-sum-coach",
+            title = "Two Sum",
+            topic = "Hash Maps",
+            difficulty = "Easy",
+            description = "Given a list of integers nums and an integer target, return indices [i, j] (i < j) of the two distinct numbers that add up to target.",
+            constraints = listOf(
+                "Do not reuse the same element twice.",
+                "Return the pair in ascending order [i, j]."
+            ),
+            examples = listOf(
+                CoachExample("nums = [2, 7, 11, 15], target = 9", "[0, 1]", "nums[0] + nums[1] == 9."),
+                CoachExample("nums = [3, 3], target = 6", "[0, 1]")
+            ),
+            filename = "two_sum.py",
+            functionName = "twoSum",
+            starterCode = "def twoSum(nums, target):\n    seen = {}\n    # Return [i, j] in ascending order\n    return []\n",
+            fallbackHints = listOf(
+                "Think about what number you need to reach target when standing at element x: complement = target - x.",
+                "Check if complement is already in `seen` BEFORE storing the current element so duplicates like [3, 3] don't match the same index.",
+                "Pseudocode:\n1. seen = {}\n2. Loop i, num in enumerate(nums):\n   - need = target - num\n   - If need in seen: return [seen[need], i]\n   - seen[num] = i"
+            ),
+            xpReward = 70,
+            coinReward = 30,
+            sampleCount = 2,
+            hiddenCount = 2,
+            complexityNote = "Time: O(n) • Space: O(n)",
+            followUpQuestion = "If the input array were already sorted, how could you reduce extra space to O(1)?",
+            testCases = listOf(
+                CoachTestCase("[[2, 7, 11, 15], 9]", "[0, 1]", "Sample #1", false),
+                CoachTestCase("[[3, 3], 6]", "[0, 1]", "Sample #2", false),
+                CoachTestCase("[[3, 2, 4], 6]", "[1, 2]", "Hidden Case #1", true),
+                CoachTestCase("[[-3, 4, 3, 90], 0]", "[0, 2]", "Hidden Case #2", true)
+            )
+        ),
+        CoachDrill(
+            drillId = "valid-anagram",
+            title = "Valid Anagram",
+            topic = "Strings",
+            difficulty = "Medium",
+            description = "Given two strings s and t, return True if t is an anagram of s (same characters with identical frequencies), and False otherwise.",
+            constraints = listOf(
+                "Lowercase English letters only.",
+                "Two strings of different lengths can never be anagrams."
+            ),
+            examples = listOf(
+                CoachExample("s = \"anagram\", t = \"nagaram\"", "True"),
+                CoachExample("s = \"rat\", t = \"car\"", "False")
+            ),
+            filename = "valid_anagram.py",
+            functionName = "isAnagram",
+            starterCode = "def isAnagram(s, t):\n    # Compare character frequencies cleanly\n    pass\n",
+            fallbackHints = listOf(
+                "Start with a quick early exit: if len(s) != len(t), return False.",
+                "Count each character in s using a dictionary, then subtract counts while scanning t.",
+                "Pseudocode:\n1. If len(s) != len(t): return False\n2. Build counts dict from s\n3. Subtract each ch in t; return False if missing or < 0\n4. Return True"
+            ),
+            xpReward = 90,
+            coinReward = 35,
+            sampleCount = 2,
+            hiddenCount = 2,
+            complexityNote = "Time: O(n) • Space: O(1) alphabet",
+            followUpQuestion = "How would your solution adapt if the inputs contained full Unicode characters?",
+            testCases = listOf(
+                CoachTestCase("[\"anagram\", \"nagaram\"]", "true", "Sample #1", false),
+                CoachTestCase("[\"rat\", \"car\"]", "false", "Sample #2", false),
+                CoachTestCase("[\"\", \"\"]", "true", "Hidden Case #1", true),
+                CoachTestCase("[\"aacc\", \"ccac\"]", "false", "Hidden Case #2", true)
+            )
+        ),
+        CoachDrill(
+            drillId = "longest-common-prefix",
+            title = "Longest Common Prefix",
+            topic = "Strings",
+            difficulty = "Hard",
+            description = "Given a list of strings strs, return the longest shared prefix string across all elements. Return \"\" if there is no common prefix.",
+            constraints = listOf(
+                "0 <= len(strs) <= 200",
+                "Return \"\" for an empty list."
+            ),
+            examples = listOf(
+                CoachExample("strs = [\"flower\", \"flow\", \"flight\"]", "\"fl\""),
+                CoachExample("strs = [\"dog\", \"racecar\", \"car\"]", "\"\"")
+            ),
+            filename = "longest_prefix.py",
+            functionName = "longestCommonPrefix",
+            starterCode = "def longestCommonPrefix(strs):\n    # Return the longest shared prefix, or \"\"\n    pass\n",
+            fallbackHints = listOf(
+                "Handle empty input first: if not strs: return \"\". Then use strs[0] as your starting candidate prefix.",
+                "Scan each remaining string and shrink the prefix from the right until word.startswith(prefix) is True.",
+                "Pseudocode:\n1. If not strs: return \"\"\n2. prefix = strs[0]\n3. For word in strs[1:]:\n   - While not word.startswith(prefix): prefix = prefix[:-1]\n   - If not prefix: return \"\"\n4. Return prefix"
+            ),
+            xpReward = 120,
+            coinReward = 50,
+            sampleCount = 2,
+            hiddenCount = 2,
+            complexityNote = "Time: O(S) total chars • Space: O(1)",
+            followUpQuestion = "How could a Trie or binary search solve this when strings are extremely long?",
+            testCases = listOf(
+                CoachTestCase("[[\"flower\", \"flow\", \"flight\"]]", "\"fl\"", "Sample #1", false),
+                CoachTestCase("[[\"dog\", \"racecar\", \"car\"]]", "\"\"", "Sample #2", false),
+                CoachTestCase("[[]]", "\"\"", "Hidden Case #1", true),
+                CoachTestCase("[[\"interview\", \"inter\", \"internal\"]]", "\"inter\"", "Hidden Case #2", true)
+            )
+        )
+    )
+
+    private val coachCompletedIds = LinkedHashSet<String>()
+    private val coachAwardedIds = LinkedHashSet<String>()
+    private val coachUnlockedHints = LinkedHashMap<String, Int>()
+    private val coachDrafts = LinkedHashMap<String, String>()
+    private val _coachDrills = MutableStateFlow(seedCoachDrills())
+    val coachDrills: StateFlow<List<CoachDrill>> = _coachDrills.asStateFlow()
+
+    fun findCoachDrill(drillId: String): CoachDrill? =
+        _coachDrills.value.find { it.drillId == drillId }
+
+    fun getCoachDraft(drillId: String): String? = coachDrafts[drillId]
+
+    fun saveCoachDraft(drillId: String, code: String, persistNow: Boolean = false) {
+        if (drillId.isBlank()) return
+        coachDrafts[drillId] = code
+        if (persistNow) persist()
+    }
+
+    fun clearCoachDraft(drillId: String) {
+        coachDrafts.remove(drillId)
+        persist()
+    }
+
+    private fun rebuildCoachDrills(base: List<CoachDrill> = _coachDrills.value) {
+        val src = if (base.isEmpty()) seedCoachDrills() else base
+        val defaults = seedCoachDrills().associateBy { it.drillId }
+        _coachDrills.value = src.map { d ->
+            val fb = defaults[d.drillId]
+            val unlocked = maxOf(coachUnlockedHints[d.drillId] ?: 0, d.unlockedHints).coerceIn(0, 3)
+            coachUnlockedHints[d.drillId] = unlocked
+            d.copy(
+                isCompleted = d.isCompleted || (d.drillId in coachCompletedIds),
+                unlockedHints = unlocked,
+                complexityNote = fb?.complexityNote ?: d.complexityNote,
+                followUpQuestion = fb?.followUpQuestion ?: d.followUpQuestion,
+                testCases = if (d.testCases.isNotEmpty()) d.testCases else fb?.testCases.orEmpty()
+            )
+        }
+    }
+
+    suspend fun syncCoachDrills(): Result<List<CoachDrill>> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.fetchCoachDrillsRemote()
+            if (remote.isSuccess) {
+                val list = remote.getOrThrow()
+                list.forEach { d ->
+                    if (d.isCompleted) {
+                        coachCompletedIds += d.drillId
+                        coachAwardedIds += d.drillId
+                    }
+                    coachUnlockedHints[d.drillId] = maxOf(coachUnlockedHints[d.drillId] ?: 0, d.unlockedHints)
+                }
+                rebuildCoachDrills(list)
+                persist()
+                return Result.success(_coachDrills.value)
+            }
+        }
+        rebuildCoachDrills(seedCoachDrills())
+        return Result.success(_coachDrills.value)
+    }
+
+    suspend fun requestCoachHint(drillId: String, code: String, step: Int): CoachHintResult {
+        val clampedStep = step.coerceIn(1, 3)
+        val drill = findCoachDrill(drillId) ?: seedCoachDrills().first()
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.requestCoachHintRemote(drillId, code, clampedStep)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                coachUnlockedHints[drillId] = maxOf(coachUnlockedHints[drillId] ?: 0, res.unlockedHints)
+                rebuildCoachDrills()
+                persist()
+                return res
+            }
+        }
+        val prev = coachUnlockedHints[drillId] ?: 0
+        val unlocked = maxOf(prev, clampedStep).coerceIn(1, 3)
+        coachUnlockedHints[drillId] = unlocked
+        rebuildCoachDrills()
+        persist()
+        val baseHint = drill.fallbackHints.getOrNull(clampedStep - 1)
+            ?: "Break the task down into smaller edge cases first."
+        val (title, body) = when (clampedStep) {
+            1 -> "Step 1 • Concept & Approach" to baseHint
+            2 -> {
+                val note = if (code.contains("pass") || code.trim().lines().size <= 4) {
+                    "\n\nDraft check: You're still near the starter scaffold — try writing the loop over the input first."
+                } else ""
+                "Step 2 • Edge Case Check" to (baseHint + note)
+            }
+            else -> "Step 3 • Structured Pseudocode" to baseHint
+        }
+        return CoachHintResult(drillId, clampedStep, title, body, unlocked)
+    }
+
+    suspend fun runCoachDrill(drillId: String, sourceCode: String): CoachRunResult {
+        val list = _coachDrills.value
+        val idx = list.indexOfFirst { it.drillId == drillId }.takeIf { it >= 0 } ?: 0
+        val drill = list[idx]
+        val nextDrillId = list.getOrNull(idx + 1)?.drillId
+        saveCoachDraft(drillId, sourceCode, persistNow = true)
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.runCoachDrillRemote(drillId, sourceCode)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                if (res.status == CoachRunStatus.PASSED) {
+                    coachCompletedIds += drillId
+                    coachAwardedIds += drillId
+                    rebuildCoachDrills()
+                    persist()
+                    if (res.xpAwarded > 0) SessionRepository.restoreRemoteSessionIfPresent()
+                }
+                return res
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return CoachRunResult(
+                    status = CoachRunStatus.ERROR,
+                    passedCount = 0,
+                    totalCount = drill.testCases.size.coerceAtLeast(1),
+                    errorType = "ConnectionError",
+                    feedback = "Couldn't reach the Code Coach runner. Your draft is safe — try again.",
+                    nextDrillId = nextDrillId
+                )
+            }
+        }
+
+        val cases = drill.testCases.ifEmpty {
+            seedCoachDrills().find { it.drillId == drillId }?.testCases.orEmpty()
+        }
+        detectUnsafePython(sourceCode)?.let { warning ->
+            return CoachRunResult(
+                status = CoachRunStatus.ERROR,
+                passedCount = 0,
+                totalCount = cases.size,
+                errorType = "RestrictedImport",
+                feedback = warning,
+                coachNudge = "Remove restricted imports and write pure algorithm logic.",
+                nextDrillId = nextDrillId
+            )
+        }
+        if (!EduSyncApiClient.hasToken()) {
+            return CoachRunResult(
+                status = CoachRunStatus.ERROR,
+                passedCount = 0,
+                totalCount = cases.size,
+                errorType = "AuthRequired",
+                feedback = "Sign in to execute your solution against all test cases in the Python sandbox.",
+                nextDrillId = nextDrillId
+            )
+        }
+
+        val casesJson = "[" + cases.joinToString(",") { tc ->
+            val argsEsc = tc.argsJson.replace("\\", "\\\\").replace("\"", "\\\"")
+            val expEsc = tc.expectedJson.replace("\\", "\\\\").replace("\"", "\\\"")
+            "{\"args_json\":\"$argsEsc\",\"expected_json\":\"$expEsc\"}"
+        } + "]"
+        val casesPyLit = "'" + casesJson.replace("\\", "\\\\").replace("'", "\\'") + "'"
+        val harness = buildString {
+            append("import json\n")
+            append(sourceCode)
+            appendLine()
+            appendLine("_cases = json.loads($casesPyLit)")
+            appendLine("_res = []")
+            appendLine("for _tc in _cases:")
+            appendLine("    args = json.loads(_tc['args_json'])")
+            appendLine("    exp = json.loads(_tc['expected_json'])")
+            appendLine("    try:")
+            appendLine("        act = ${drill.functionName}(*args)")
+            appendLine("        _res.append({'passed': bool(act == exp), 'actual': json.dumps(act)})")
+            appendLine("    except Exception as _e:")
+            appendLine("        _res.append({'passed': False, 'actual': type(_e).__name__ + ': ' + str(_e)})")
+            appendLine("print('__EDUSYNC_JSON__' + json.dumps(_res))")
+        }
+
+        val exec = Stage2RemoteApi.executeCode("python", harness, "", null)
+        return exec.fold(
+            onSuccess = { run ->
+                val stdout = run.stdout.take(4096)
+                val stderr = run.stderr.take(4096)
+                if (run.exitCode != 0 || stderr.isNotBlank()) {
+                    val p = parsePythonError(stderr)
+                    return@fold CoachRunResult(
+                        status = CoachRunStatus.ERROR,
+                        passedCount = 0,
+                        totalCount = cases.size,
+                        errorType = p.first,
+                        lineNumber = p.second?.let { (it - 1).coerceAtLeast(1) },
+                        feedback = p.third,
+                        coachNudge = "Check syntax and indentation on the highlighted line — your draft is safe.",
+                        nextDrillId = nextDrillId
+                    )
+                }
+                val jsonLine = stdout.lineSequence()
+                    .firstOrNull { it.startsWith("__EDUSYNC_JSON__") }
+                    ?.removePrefix("__EDUSYNC_JSON__")
+                    .orEmpty()
+                val parsedRows = parseBattleJsonRows(jsonLine)
+                val results = cases.mapIndexed { i, tc ->
+                    val row = parsedRows.getOrNull(i)
+                    val ok = row?.first == true
+                    val actual = row?.second ?: "—"
+                    CoachTestResult(
+                        index = i + 1,
+                        label = tc.label,
+                        isHidden = tc.isHidden,
+                        passed = ok,
+                        input = if (tc.isHidden) "" else tc.argsJson,
+                        expected = if (tc.isHidden) "" else tc.expectedJson,
+                        actual = if (tc.isHidden) "" else actual
+                    )
+                }
+                val passedCount = results.count { it.passed }
+
+                if (passedCount == cases.size && cases.isNotEmpty()) {
+                    val first = drillId !in coachAwardedIds
+                    coachCompletedIds += drillId
+                    coachAwardedIds += drillId
+                    rebuildCoachDrills()
+                    persist()
+                    val xp = if (first) {
+                        SessionRepository.awardXpAndCoins(drill.xpReward, drill.coinReward)
+                        drill.xpReward
+                    } else 0
+                    val tip = if (sourceCode.lines().size <= 14) {
+                        "Clean and concise implementation with clear control flow."
+                    } else {
+                        "Good correctness! Consider simplifying redundant branches or lookups for readability."
+                    }
+                    CoachRunResult(
+                        status = CoachRunStatus.PASSED,
+                        passedCount = passedCount,
+                        totalCount = cases.size,
+                        xpAwarded = xp,
+                        alreadyCompleted = !first,
+                        feedback = "All Tests Passed! ($passedCount / ${cases.size})",
+                        coachNudge = "Nice work — review the complexity note and try the follow-up question.",
+                        complexity = drill.complexityNote,
+                        improvementTip = tip,
+                        followUpQuestion = drill.followUpQuestion,
+                        nextDrillId = nextDrillId,
+                        tests = results
+                    )
+                } else {
+                    CoachRunResult(
+                        status = CoachRunStatus.FAILED,
+                        passedCount = passedCount,
+                        totalCount = cases.size,
+                        feedback = "$passedCount / ${cases.size} Tests Passed — Almost There",
+                        coachNudge = "Trace an empty input, an unmatched closing bracket, or interleaved nesting to catch the failing case.",
+                        nextDrillId = nextDrillId,
+                        tests = results
+                    )
+                }
+            },
+            onFailure = { err ->
+                CoachRunResult(
+                    status = CoachRunStatus.ERROR,
+                    passedCount = 0,
+                    totalCount = cases.size,
+                    errorType = "NetworkError",
+                    feedback = err.message?.take(120) ?: "Couldn't reach the Python sandbox. Try again.",
+                    nextDrillId = nextDrillId
+                )
+            }
+        )
+    }
+
+    // =========================================================
+    // Stage 2 — Dev Paths (Hub + Real Piston Runner + XP)
+    // =========================================================
+
+    private fun seedDevPathTracks(): List<DevPathTrack> = listOf(
+        DevPathTrack(
+            key = "python",
+            title = "Python Track",
+            description = "From variables and loops to coordinate tracking.",
+            milestones = listOf(
+                DevPathMilestone(
+                    trackId = "python",
+                    milestoneId = "py_1",
+                    order = 1,
+                    isBoss = false,
+                    title = "Intro & Variables",
+                    description = "Create a variable named y with value 100 and print(y).",
+                    rules = "Assign y = 100 and print its value to standard output.",
+                    sampleInput = "(none)",
+                    expectedOutput = "100",
+                    filename = "lesson_01.py",
+                    language = "python",
+                    executionMode = "python_stdout",
+                    starterCode = "# Define variable y = 100 and print it\n",
+                    hint = "Write y = 100 on the first line, then print(y) on the next line.",
+                    xpReward = 50,
+                    coinReward = 20
+                ),
+                DevPathMilestone(
+                    trackId = "python",
+                    milestoneId = "py_2",
+                    order = 2,
+                    isBoss = false,
+                    title = "Loops (For)",
+                    description = "Use a for loop with range(3) to print 0, 1, and 2 on separate lines.",
+                    rules = "Must use a `for` loop with `range(3)` rather than 3 separate print calls.",
+                    sampleInput = "(none)",
+                    expectedOutput = "0\n1\n2",
+                    filename = "lesson_02.py",
+                    language = "python",
+                    executionMode = "python_loop_stdout",
+                    starterCode = "# Use a for loop with range(3) to print 0, 1, 2\n",
+                    hint = "Write: for i in range(3): and indent print(i) underneath.",
+                    xpReward = 60,
+                    coinReward = 25
+                ),
+                DevPathMilestone(
+                    trackId = "python",
+                    milestoneId = "py_boss",
+                    order = 3,
+                    isBoss = true,
+                    title = "Snake Charmer Game",
+                    description = "Implement snake_charmer(moves) to compute the final (x, y) coordinates from directional commands.",
+                    rules = "Start at (x, y) = (0, 0).\n'U' → y + 1, 'D' → y - 1, 'R' → x + 1, 'L' → x - 1.\nReturn tuple (x, y).",
+                    sampleInput = "moves = 'UUURR'",
+                    expectedOutput = "(2, 3)",
+                    filename = "snake_charmer.py",
+                    language = "python",
+                    executionMode = "python_fn",
+                    starterCode = "def snake_charmer(moves):\n    x, y = 0, 0\n    # Update (x, y) for each U/D/L/R move\n    return (x, y)\n",
+                    hint = "Loop through each character m in moves, adjust x or y for U/D/L/R, and return (x, y).",
+                    xpReward = 200,
+                    coinReward = 80
+                )
+            )
+        ),
+        DevPathTrack(
+            key = "c",
+            title = "C Track",
+            description = "Compiled C syntax, stdio output, and heap memory hygiene.",
+            milestones = listOf(
+                DevPathMilestone(
+                    trackId = "c",
+                    milestoneId = "c_1",
+                    order = 1,
+                    isBoss = false,
+                    title = "Introduction & Hello",
+                    description = "Write a C program that prints Hello C to standard output.",
+                    rules = "Include <stdio.h> and print exactly: Hello C",
+                    sampleInput = "(none)",
+                    expectedOutput = "Hello C",
+                    filename = "lesson_01.c",
+                    language = "c",
+                    executionMode = "c_stdout",
+                    starterCode = "#include <stdio.h>\n\nint main(void) {\n    // Print Hello C\n    return 0;\n}\n",
+                    hint = "Use printf(\"Hello C\\n\"); inside main().",
+                    xpReward = 60,
+                    coinReward = 25
+                ),
+                DevPathMilestone(
+                    trackId = "c",
+                    milestoneId = "c_boss",
+                    order = 2,
+                    isBoss = true,
+                    title = "Memory Leak Monster",
+                    description = "Allocate an integer on the heap with malloc, store and print 42, then call free(ptr).",
+                    rules = "Must call both `malloc` and `free` and print 42.",
+                    sampleInput = "(none)",
+                    expectedOutput = "42",
+                    filename = "memory_boss.c",
+                    language = "c",
+                    executionMode = "c_stdout",
+                    starterCode = "#include <stdio.h>\n#include <stdlib.h>\n\nint main(void) {\n    // Allocate int with malloc, set 42, print it, then free\n    return 0;\n}\n",
+                    hint = "Use int* ptr = malloc(sizeof(int)); *ptr = 42; printf(\"%d\\n\", *ptr); free(ptr);",
+                    xpReward = 220,
+                    coinReward = 90
+                )
+            )
+        ),
+        DevPathTrack(
+            key = "cpp",
+            title = "C++ Track",
+            description = "Classes, streams, and polymorphic inheritance in modern C++.",
+            milestones = listOf(
+                DevPathMilestone(
+                    trackId = "cpp",
+                    milestoneId = "cpp_1",
+                    order = 1,
+                    isBoss = false,
+                    title = "Intro & Classes",
+                    description = "Create a Greeter class with a greet() method that prints Hello C++.",
+                    rules = "Define class Greeter, invoke g.greet(), and output: Hello C++",
+                    sampleInput = "(none)",
+                    expectedOutput = "Hello C++",
+                    filename = "lesson_01.cpp",
+                    language = "cpp",
+                    executionMode = "cpp_stdout",
+                    starterCode = "#include <iostream>\n\nclass Greeter {\npublic:\n    void greet() {\n        // Print Hello C++\n    }\n};\n\nint main() {\n    Greeter g;\n    g.greet();\n    return 0;\n}\n",
+                    hint = "Inside greet(), write std::cout << \"Hello C++\" << std::endl;",
+                    xpReward = 70,
+                    coinReward = 30
+                ),
+                DevPathMilestone(
+                    trackId = "cpp",
+                    milestoneId = "cpp_boss",
+                    order = 2,
+                    isBoss = true,
+                    title = "Class Inheritance Dragon",
+                    description = "Derive Dog from Animal and override speak() so it prints Woof!.",
+                    rules = "Use public inheritance and `override`, outputting: Woof!",
+                    sampleInput = "(none)",
+                    expectedOutput = "Woof!",
+                    filename = "inheritance_boss.cpp",
+                    language = "cpp",
+                    executionMode = "cpp_stdout",
+                    starterCode = "#include <iostream>\n\nclass Animal {\npublic:\n    virtual void speak() { std::cout << \"Generic\\n\"; }\n};\n\n// Create Dog inheriting from Animal and override speak()\n\nint main() {\n    // Instantiate Dog and call speak()\n    return 0;\n}\n",
+                    hint = "Use class Dog : public Animal { public: void speak() override { std::cout << \"Woof!\\n\"; } };",
+                    xpReward = 220,
+                    coinReward = 90
+                )
+            )
+        ),
+        DevPathTrack(
+            key = "web",
+            title = "Web Track",
+            description = "HTML markup fundamentals and JavaScript output.",
+            milestones = listOf(
+                DevPathMilestone(
+                    trackId = "web",
+                    milestoneId = "web_1",
+                    order = 1,
+                    isBoss = false,
+                    title = "HTML Headings",
+                    description = "Output an <h1> heading containing Hello Web.",
+                    rules = "Write either `console.log('<h1>Hello Web</h1>')` (JS runner) or raw `<h1>Hello Web</h1>` markup (HTML structural check).",
+                    sampleInput = "(none)",
+                    expectedOutput = "<h1>Hello Web</h1>",
+                    filename = "index.html",
+                    language = "javascript",
+                    executionMode = "js_or_html",
+                    starterCode = "// Log <h1>Hello Web</h1> or write the HTML tag\n",
+                    hint = "Use console.log('<h1>Hello Web</h1>'); or write <h1>Hello Web</h1> directly.",
+                    xpReward = 50,
+                    coinReward = 20
+                )
+            )
+        )
+    )
+
+    var selectedDevPathKey: String = "python"
+    private val devPathCompletedKeys = LinkedHashSet<String>() // "trackId:milestoneId"
+    private val devPathAwardedKeys = LinkedHashSet<String>()
+    private val devPathDrafts = LinkedHashMap<String, String>()
+    private val _devPathTracks = MutableStateFlow(seedDevPathTracks())
+    val devPathTracks: StateFlow<List<DevPathTrack>> = _devPathTracks.asStateFlow()
+
+    fun getDevPathDraft(trackId: String, milestoneId: String): String? =
+        devPathDrafts["$trackId:$milestoneId"]
+
+    fun saveDevPathDraft(trackId: String, milestoneId: String, code: String, persistNow: Boolean = false) {
+        if (trackId.isBlank() || milestoneId.isBlank()) return
+        devPathDrafts["$trackId:$milestoneId"] = code
+        if (persistNow) persist()
+    }
+
+    fun clearDevPathDraft(trackId: String, milestoneId: String) {
+        devPathDrafts.remove("$trackId:$milestoneId")
+        persist()
+    }
+
+    private fun rebuildDevPathTracks(base: List<DevPathTrack> = _devPathTracks.value) {
+        val src = if (base.isEmpty()) seedDevPathTracks() else base
+        _devPathTracks.value = src.map { t ->
+            t.copy(
+                milestones = t.milestones.map { m ->
+                    val key = "${t.key}:${m.milestoneId}"
+                    val done = m.isCompleted || (key in devPathCompletedKeys)
+                    if (done) devPathCompletedKeys += key
+                    m.copy(isCompleted = done)
+                }
+            )
+        }
+    }
+
+    suspend fun syncDevPaths(): Result<List<DevPathTrack>> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.fetchDevPathsRemote()
+            if (remote.isSuccess) {
+                val list = remote.getOrThrow()
+                list.forEach { t ->
+                    t.milestones.forEach { m ->
+                        if (m.isCompleted) {
+                            val key = "${t.key}:${m.milestoneId}"
+                            devPathCompletedKeys += key
+                            devPathAwardedKeys += key
+                        }
+                    }
+                }
+                rebuildDevPathTracks(list)
+                persist()
+                return Result.success(_devPathTracks.value)
+            }
+        }
+        rebuildDevPathTracks(seedDevPathTracks())
+        return Result.success(_devPathTracks.value)
+    }
+
+    suspend fun runDevPathMilestone(
+        trackId: String,
+        milestoneId: String,
+        sourceCode: String
+    ): DevPathRunResult {
+        val track = _devPathTracks.value.find { it.key == trackId }
+            ?: seedDevPathTracks().first()
+        val idx = track.milestones.indexOfFirst { it.milestoneId == milestoneId }.takeIf { it >= 0 } ?: 0
+        val ms = track.milestones[idx]
+        val nextId = track.milestones.getOrNull(idx + 1)?.milestoneId
+        val key = "$trackId:$milestoneId"
+        saveDevPathDraft(trackId, milestoneId, sourceCode, persistNow = true)
+
+        if (sourceCode.trim().isEmpty()) {
+            return DevPathRunResult(
+                status = DevPathRunStatus.FAILED,
+                actualOutput = "",
+                expectedOutput = ms.expectedOutput,
+                feedback = "Write your solution before running.",
+                nextMilestoneId = nextId
+            )
+        }
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.runDevPathMilestoneRemote(trackId, milestoneId, sourceCode)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                if (res.status == DevPathRunStatus.PASSED) {
+                    devPathCompletedKeys += key
+                    devPathAwardedKeys += key
+                    rebuildDevPathTracks()
+                    persist()
+                    if (res.xpAwarded > 0) SessionRepository.restoreRemoteSessionIfPresent()
+                }
+                return res
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return DevPathRunResult(
+                    status = DevPathRunStatus.ERROR,
+                    actualOutput = "",
+                    expectedOutput = ms.expectedOutput,
+                    errorType = "ConnectionError",
+                    feedback = "Couldn't reach the execution server. Your draft is safe — try again.",
+                    nextMilestoneId = nextId
+                )
+            }
+        }
+
+        // Fallback: HTML structural check for raw markup on Web milestone
+        if (ms.executionMode == "js_or_html" && sourceCode.trim().startsWith("<")) {
+            val trimmed = sourceCode.trim()
+            val ok = trimmed.replace(" ", "").lowercase().contains("<h1>helloweb</h1>")
+            return if (ok) {
+                val first = key !in devPathAwardedKeys
+                devPathCompletedKeys += key
+                devPathAwardedKeys += key
+                rebuildDevPathTracks()
+                persist()
+                val xp = if (first) {
+                    SessionRepository.awardXpAndCoins(ms.xpReward, ms.coinReward)
+                    ms.xpReward
+                } else 0
+                DevPathRunResult(
+                    status = DevPathRunStatus.PASSED,
+                    actualOutput = trimmed,
+                    expectedOutput = ms.expectedOutput,
+                    xpAwarded = xp,
+                    alreadyCompleted = !first,
+                    feedback = "Milestone Cleared! (HTML structural check passed)",
+                    nextMilestoneId = nextId
+                )
+            } else {
+                DevPathRunResult(
+                    status = DevPathRunStatus.FAILED,
+                    actualOutput = trimmed,
+                    expectedOutput = ms.expectedOutput,
+                    feedback = "HTML tag check failed — expected <h1>Hello Web</h1>.",
+                    nextMilestoneId = nextId
+                )
+            }
+        }
+
+        if (ms.language == "python") {
+            detectUnsafePython(sourceCode)?.let { warning ->
+                return DevPathRunResult(
+                    status = DevPathRunStatus.ERROR,
+                    actualOutput = "",
+                    expectedOutput = ms.expectedOutput,
+                    errorType = "RestrictedImport",
+                    feedback = warning,
+                    nextMilestoneId = nextId
+                )
+            }
+        } else if (ms.language == "javascript") {
+            detectUnsafeJs(sourceCode)?.let { warning ->
+                return DevPathRunResult(
+                    status = DevPathRunStatus.ERROR,
+                    actualOutput = "",
+                    expectedOutput = ms.expectedOutput,
+                    errorType = "RestrictedImport",
+                    feedback = warning,
+                    nextMilestoneId = nextId
+                )
+            }
+        }
+
+        if (!EduSyncApiClient.hasToken()) {
+            return DevPathRunResult(
+                status = DevPathRunStatus.ERROR,
+                actualOutput = "",
+                expectedOutput = ms.expectedOutput,
+                errorType = "AuthRequired",
+                feedback = "Sign in to execute your code in the live sandbox.",
+                nextMilestoneId = nextId
+            )
+        }
+
+        val runCode = if (ms.executionMode == "python_fn") {
+            buildString {
+                append("import json\n")
+                append(sourceCode)
+                appendLine()
+                appendLine("_cases = [('UUURR', [2, 3]), ('DDLL', [-2, -2]), ('UDLR', [0, 0]), ('', [0, 0])]")
+                appendLine("_res = []")
+                appendLine("for _mv, _exp in _cases:")
+                appendLine("    try:")
+                appendLine("        _act = snake_charmer(_mv)")
+                appendLine("        _ok = isinstance(_act, tuple) and list(_act) == _exp")
+                appendLine("        _res.append({'passed': _ok, 'actual': repr(_act)})")
+                appendLine("    except Exception as _e:")
+                appendLine("        _res.append({'passed': False, 'actual': type(_e).__name__ + ': ' + str(_e)})")
+                appendLine("print('__EDUSYNC_JSON__' + json.dumps(_res))")
+            }
+        } else sourceCode
+
+        val exec = Stage2RemoteApi.executeCode(ms.language, runCode, "", null)
+        return exec.fold(
+            onSuccess = { run ->
+                val stdout = run.stdout.take(4096)
+                val stderr = run.stderr.take(4096)
+                if (run.exitCode != 0 || stderr.isNotBlank()) {
+                    val (errType, lineNo, msg) = if (ms.language == "python") {
+                        val p = parsePythonError(stderr)
+                        val offset = if (ms.executionMode == "python_fn") 1 else 0
+                        Triple(p.first, p.second?.let { (it - offset).coerceAtLeast(1) }, p.third)
+                    } else {
+                        Triple("Compile/RuntimeError", null, stderr.lineSequence().take(3).joinToString(" ").ifBlank { "Execution failed." })
+                    }
+                    return@fold DevPathRunResult(
+                        status = DevPathRunStatus.ERROR,
+                        actualOutput = "",
+                        expectedOutput = ms.expectedOutput,
+                        errorType = errType,
+                        lineNumber = lineNo,
+                        feedback = msg,
+                        nextMilestoneId = nextId
+                    )
+                }
+
+                if (ms.executionMode == "python_fn") {
+                    val cases = listOf(
+                        Triple("'UUURR'", "(2, 3)", false),
+                        Triple("'DDLL'", "(-2, -2)", true),
+                        Triple("'UDLR'", "(0, 0)", true),
+                        Triple("''", "(0, 0)", true)
+                    )
+                    val jsonLine = stdout.lineSequence()
+                        .firstOrNull { it.startsWith("__EDUSYNC_JSON__") }
+                        ?.removePrefix("__EDUSYNC_JSON__")
+                        .orEmpty()
+                    val parsedRows = parseBattleJsonRows(jsonLine)
+                    val tests = cases.mapIndexed { i, (inp, exp, hidden) ->
+                        val row = parsedRows.getOrNull(i)
+                        DevPathTestResult(
+                            index = i + 1,
+                            label = if (hidden) "Hidden Case #$i" else "Sample Case",
+                            isHidden = hidden,
+                            passed = row?.first == true,
+                            input = if (hidden) "" else inp,
+                            expected = if (hidden) "" else exp,
+                            actual = if (hidden) "" else (row?.second ?: "—")
+                        )
+                    }
+                    val passedCount = tests.count { it.passed }
+                    val firstActual = tests.firstOrNull()?.actual.orEmpty()
+                    return@fold if (passedCount == cases.size) {
+                        val first = key !in devPathAwardedKeys
+                        devPathCompletedKeys += key
+                        devPathAwardedKeys += key
+                        rebuildDevPathTracks()
+                        persist()
+                        val xp = if (first) {
+                            SessionRepository.awardXpAndCoins(ms.xpReward, ms.coinReward)
+                            ms.xpReward
+                        } else 0
+                        DevPathRunResult(
+                            status = DevPathRunStatus.PASSED,
+                            actualOutput = firstActual,
+                            expectedOutput = ms.expectedOutput,
+                            xpAwarded = xp,
+                            alreadyCompleted = !first,
+                            feedback = "Track Boss Defeated!",
+                            nextMilestoneId = nextId,
+                            tests = tests
+                        )
+                    } else {
+                        DevPathRunResult(
+                            status = DevPathRunStatus.FAILED,
+                            actualOutput = firstActual,
+                            expectedOutput = ms.expectedOutput,
+                            feedback = "$passedCount / ${cases.size} test cases passed. Verify U/D/L/R coordinate updates.",
+                            nextMilestoneId = nextId,
+                            tests = tests
+                        )
+                    }
+                }
+
+                val normOut = stdout.trim().replace("\r\n", "\n")
+                val normExp = ms.expectedOutput.trim().replace("\r\n", "\n")
+                var ok = normOut == normExp
+                var failMsg = "Output Doesn't Match"
+                if (ok && ms.executionMode == "python_loop_stdout" && !(sourceCode.contains("for ") && sourceCode.contains("range("))) {
+                    ok = false
+                    failMsg = "Use a `for` loop with `range(3)` rather than separate print statements."
+                }
+                if (ok && ms.milestoneId == "c_boss" && !(sourceCode.contains("malloc") && sourceCode.contains("free"))) {
+                    ok = false
+                    failMsg = "Make sure to allocate memory with `malloc` and release it with `free`."
+                }
+                if (ok && ms.milestoneId == "cpp_boss" && !(sourceCode.contains("Animal") && sourceCode.contains("override"))) {
+                    ok = false
+                    failMsg = "Derive Dog from Animal and mark speak() with `override`."
+                }
+
+                if (ok) {
+                    val first = key !in devPathAwardedKeys
+                    devPathCompletedKeys += key
+                    devPathAwardedKeys += key
+                    rebuildDevPathTracks()
+                    persist()
+                    val xp = if (first) {
+                        SessionRepository.awardXpAndCoins(ms.xpReward, ms.coinReward)
+                        ms.xpReward
+                    } else 0
+                    DevPathRunResult(
+                        status = DevPathRunStatus.PASSED,
+                        actualOutput = normOut,
+                        expectedOutput = normExp,
+                        xpAwarded = xp,
+                        alreadyCompleted = !first,
+                        feedback = if (ms.isBoss) "Track Boss Defeated!" else "Milestone Cleared!",
+                        nextMilestoneId = nextId
+                    )
+                } else {
+                    DevPathRunResult(
+                        status = DevPathRunStatus.FAILED,
+                        actualOutput = normOut,
+                        expectedOutput = normExp,
+                        feedback = failMsg,
+                        nextMilestoneId = nextId
+                    )
+                }
+            },
+            onFailure = { err ->
+                DevPathRunResult(
+                    status = DevPathRunStatus.ERROR,
+                    actualOutput = "",
+                    expectedOutput = ms.expectedOutput,
+                    errorType = "NetworkError",
+                    feedback = err.message?.take(120) ?: "Couldn't reach the sandbox. Try again.",
+                    nextMilestoneId = nextId
+                )
+            }
+        )
+    }
 
     val devPaths = listOf(
         DevPathCourse(
@@ -2464,18 +4085,533 @@ object Stage2Repository {
         )
     )
 
-    private val _shopItems = MutableStateFlow(
-        listOf(
-            CodingShopItem("theme_cyberpunk", "Cyberpunk Synth Theme", "Vibrant neon-pink and violet glow border overlays.", 400, "🌆"),
-            CodingShopItem("theme_dracula", "Dracula Midnight Theme", "Classic premium dark purple border accents.", 300, "🧛"),
-            CodingShopItem("item_duck", "AI Debugging Duck", "Get dynamic hints on coding errors inside compiler.", 150, "🦆"),
-            CodingShopItem("item_shield", "Streak Shield Guard", "Protects your coding streak if you skip a day.", 100, "🛡️")
+    // =========================================================
+    // Stage 2 — Code Puzzle (Escape Chamber Hub + Live Validator)
+    // =========================================================
+
+    private fun seedPuzzleDoors(): List<PuzzleDoor> = listOf(
+        PuzzleDoor(
+            doorId = "fib-lock",
+            order = 1,
+            title = "Fibonacci Password",
+            teaser = "Compute the 0-based Fibonacci sequence to unlock the vault.",
+            story = "The ancient vault door requires a Fibonacci sequence function to release its magnetic lock.",
+            clues = listOf(
+                "0-based indexing: F(0) = 0, F(1) = 1.",
+                "Rule: F(n) = F(n - 1) + F(n - 2) for n >= 2.",
+                "Implement fib(n) returning the nth value, then print(fib(10))."
+            ),
+            sampleBlock = "F(5) -> 5\nF(6) -> 8",
+            filename = "vault_door_1.py",
+            functionName = "fib",
+            starterCode = "def fib(n):\n    # Compute and return the nth Fibonacci number (F(0) = 0, F(1) = 1)\n    pass\n\n# Call fib(10) and print the unlocking key\n",
+            hints = listOf(
+                "Handle base cases first: if n <= 0 return 0, and if n == 1 return 1.",
+                "Track two variables (a, b = 0, 1) in a loop for _ in range(2, n + 1): a, b = b, a + b, then return b."
+            ),
+            expectedKey = "55",
+            xpReward = 80,
+            coinReward = 35
+        ),
+        PuzzleDoor(
+            doorId = "cipher-lock",
+            order = 2,
+            title = "Caesar Shift Password",
+            teaser = "Decode uppercase ciphertext shifted backwards by a key.",
+            story = "Decipher the encrypted gate password 'KHOOR' shifted backwards by 3 letters.",
+            clues = listOf(
+                "Shift every uppercase A-Z letter backwards by `shift` positions.",
+                "Wrap around the alphabet (e.g., shifting 'A' back by 1 gives 'Z').",
+                "Implement caesar_decode(text, shift) and print(caesar_decode('KHOOR', 3))."
+            ),
+            sampleBlock = "caesar_decode('DEF', 3) -> 'ABC'\ncaesar_decode('ABC', 3) -> 'XYZ'",
+            filename = "vault_door_2.py",
+            functionName = "caesar_decode",
+            starterCode = "def caesar_decode(text, shift):\n    # Shift each uppercase A-Z letter backwards by `shift` with wrap-around\n    pass\n\n# Call caesar_decode('KHOOR', 3) and print the password\n",
+            hints = listOf(
+                "Convert letter c to 0..25 with ord(c) - ord('A'), subtract shift modulo 26, then add ord('A').",
+                "Use chr((ord(c) - ord('A') - shift) % 26 + ord('A')) for each letter in text."
+            ),
+            expectedKey = "HELLO",
+            xpReward = 100,
+            coinReward = 45
         )
     )
+
+    private val puzzleUnlockedIds = LinkedHashSet<String>()
+    private val puzzleAwardedIds = LinkedHashSet<String>()
+    private val puzzleDrafts = LinkedHashMap<String, String>()
+    private val _puzzleDoors = MutableStateFlow(seedPuzzleDoors())
+    val puzzleDoors: StateFlow<List<PuzzleDoor>> = _puzzleDoors.asStateFlow()
+
+    fun getPuzzleDraft(doorId: String): String? = puzzleDrafts[doorId]
+
+    fun savePuzzleDraft(doorId: String, code: String, persistNow: Boolean = false) {
+        if (doorId.isBlank()) return
+        puzzleDrafts[doorId] = code
+        if (persistNow) persist()
+    }
+
+    fun clearPuzzleDraft(doorId: String) {
+        puzzleDrafts.remove(doorId)
+        persist()
+    }
+
+    private fun rebuildPuzzleDoors(base: List<PuzzleDoor> = _puzzleDoors.value) {
+        val src = if (base.isEmpty()) seedPuzzleDoors() else base
+        _puzzleDoors.value = src.map { d ->
+            val unlocked = d.isUnlocked || (d.doorId in puzzleUnlockedIds)
+            if (unlocked) puzzleUnlockedIds += d.doorId
+            d.copy(isUnlocked = unlocked)
+        }
+    }
+
+    suspend fun syncPuzzleDoors(): Result<List<PuzzleDoor>> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.fetchPuzzleDoorsRemote()
+            if (remote.isSuccess) {
+                val list = remote.getOrThrow()
+                list.forEach { d ->
+                    if (d.isUnlocked) {
+                        puzzleUnlockedIds += d.doorId
+                        puzzleAwardedIds += d.doorId
+                    }
+                }
+                rebuildPuzzleDoors(list)
+                persist()
+                return Result.success(_puzzleDoors.value)
+            }
+        }
+        rebuildPuzzleDoors(seedPuzzleDoors())
+        return Result.success(_puzzleDoors.value)
+    }
+
+    suspend fun runPuzzleDoor(
+        doorId: String,
+        sourceCode: String,
+        attemptUnlock: Boolean
+    ): PuzzleRunResult {
+        val catalog = _puzzleDoors.value.ifEmpty { seedPuzzleDoors() }
+        val idx = catalog.indexOfFirst { it.doorId == doorId }.takeIf { it >= 0 } ?: 0
+        val door = catalog[idx]
+        val nextDoorId = catalog.getOrNull(idx + 1)?.doorId
+        savePuzzleDraft(doorId, sourceCode, persistNow = true)
+
+        if (sourceCode.trim().isEmpty()) {
+            return PuzzleRunResult(
+                status = PuzzleRunStatus.WRONG_KEY,
+                feedback = "Write your ${door.functionName}(...) function before running.",
+                nextDoorId = nextDoorId
+            )
+        }
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = Stage2RemoteApi.runPuzzleDoorRemote(doorId, sourceCode, attemptUnlock)
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                if (res.status == PuzzleRunStatus.UNLOCKED) {
+                    puzzleUnlockedIds += door.doorId
+                    puzzleAwardedIds += door.doorId
+                    rebuildPuzzleDoors()
+                    persist()
+                    if (res.xpAwarded > 0) SessionRepository.restoreRemoteSessionIfPresent()
+                }
+                return res
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return PuzzleRunResult(
+                    status = PuzzleRunStatus.ERROR,
+                    errorType = "ConnectionError",
+                    feedback = "Couldn't reach the execution server. Your draft is safe — try again.",
+                    nextDoorId = nextDoorId
+                )
+            }
+        }
+
+        detectUnsafePython(sourceCode)?.let { warning ->
+            return PuzzleRunResult(
+                status = PuzzleRunStatus.ERROR,
+                errorType = "RestrictedImport",
+                feedback = warning,
+                nextDoorId = nextDoorId
+            )
+        }
+
+        if (!EduSyncApiClient.hasToken()) {
+            return PuzzleRunResult(
+                status = PuzzleRunStatus.ERROR,
+                errorType = "AuthRequired",
+                feedback = "Sign in to execute your code in the live Python sandbox.",
+                nextDoorId = nextDoorId
+            )
+        }
+
+        val harness = if (door.doorId == "fib-lock") {
+            buildString {
+                append("import json\n")
+                append(sourceCode)
+                appendLine()
+                appendLine("_res = []")
+                appendLine("for _n, _exp in [(0, 0), (1, 1), (2, 1), (5, 5), (10, 55)]:")
+                appendLine("    try:")
+                appendLine("        _act = fib(_n)")
+                appendLine("        _res.append({'passed': (_act == _exp), 'actual': repr(_act)})")
+                appendLine("    except Exception as _e:")
+                appendLine("        _res.append({'passed': False, 'actual': type(_e).__name__ + ': ' + str(_e)})")
+                appendLine("print('__EDUSYNC_JSON__' + json.dumps(_res))")
+            }
+        } else {
+            buildString {
+                append("import json\n")
+                append(sourceCode)
+                appendLine()
+                appendLine("_res = []")
+                appendLine("for _txt, _sh, _exp in [('DEF', 3, 'ABC'), ('ABC', 3, 'XYZ'), ('KHOOR', 3, 'HELLO'), ('ZRUOG', 3, 'WORLD')]:")
+                appendLine("    try:")
+                appendLine("        _act = caesar_decode(_txt, _sh)")
+                appendLine("        _res.append({'passed': (_act == _exp), 'actual': repr(_act)})")
+                appendLine("    except Exception as _e:")
+                appendLine("        _res.append({'passed': False, 'actual': type(_e).__name__ + ': ' + str(_e)})")
+                appendLine("print('__EDUSYNC_JSON__' + json.dumps(_res))")
+            }
+        }
+
+        val exec = Stage2RemoteApi.executeCode("python", harness, "", null)
+        return exec.fold(
+            onSuccess = { run ->
+                val stdout = run.stdout.take(4096)
+                val stderr = run.stderr.take(4096)
+                if (run.exitCode != 0 || stderr.isNotBlank()) {
+                    val (errType, lineNo, msg) = parsePythonError(stderr)
+                    return@fold PuzzleRunResult(
+                        status = PuzzleRunStatus.ERROR,
+                        errorType = errType,
+                        lineNumber = lineNo?.let { (it - 1).coerceAtLeast(1) },
+                        feedback = msg,
+                        nextDoorId = nextDoorId
+                    )
+                }
+
+                val userStdout = stdout.lineSequence()
+                    .filter { !it.startsWith("__EDUSYNC_JSON__") }
+                    .joinToString("\n")
+                    .trim()
+                val jsonLine = stdout.lineSequence()
+                    .firstOrNull { it.startsWith("__EDUSYNC_JSON__") }
+                    ?.removePrefix("__EDUSYNC_JSON__")
+                    .orEmpty()
+                val parsedRows = parseBattleJsonRows(jsonLine)
+
+                val meta = if (door.doorId == "fib-lock") {
+                    listOf(
+                        Triple("F(0)", "0", false),
+                        Triple("F(1)", "1", false),
+                        Triple("F(2)", "1", false),
+                        Triple("F(5)", "5", false),
+                        Triple("F(10)", "55", false)
+                    )
+                } else {
+                    listOf(
+                        Triple("decode('DEF', 3)", "'ABC'", false),
+                        Triple("decode('ABC', 3)", "'XYZ'", false),
+                        Triple("Check #3", "'HELLO'", true),
+                        Triple("Check #4", "'WORLD'", true)
+                    )
+                }
+                val tests = meta.mapIndexed { i, (label, exp, hidden) ->
+                    val row = parsedRows.getOrNull(i)
+                    PuzzleTestResult(
+                        index = i + 1,
+                        label = label,
+                        isHidden = hidden,
+                        passed = row?.first == true,
+                        actual = if (hidden) "" else (row?.second ?: "—"),
+                        expected = if (hidden) "" else exp
+                    )
+                }
+                val allOk = tests.isNotEmpty() && tests.all { it.passed }
+
+                if (!attemptUnlock) {
+                    return@fold PuzzleRunResult(
+                        status = if (allOk) PuzzleRunStatus.TEST_OK else PuzzleRunStatus.WRONG_KEY,
+                        stdout = userStdout,
+                        feedback = if (allOk) {
+                            "Function checks passed! Tap Unlock Door to release the lock."
+                        } else {
+                            "Some checks failed — inspect the results below before unlocking."
+                        },
+                        nextDoorId = nextDoorId,
+                        tests = tests
+                    )
+                }
+
+                if (allOk) {
+                    val first = door.doorId !in puzzleAwardedIds
+                    puzzleUnlockedIds += door.doorId
+                    puzzleAwardedIds += door.doorId
+                    rebuildPuzzleDoors()
+                    persist()
+                    val xp = if (first) {
+                        SessionRepository.awardXpAndCoins(door.xpReward, door.coinReward)
+                        door.xpReward
+                    } else 0
+                    PuzzleRunResult(
+                        status = PuzzleRunStatus.UNLOCKED,
+                        stdout = userStdout,
+                        keyAccepted = door.expectedKey,
+                        xpAwarded = xp,
+                        alreadyUnlocked = !first,
+                        feedback = if (first) {
+                            "Vault Unlocked! Key Accepted: ${door.expectedKey} (+${door.xpReward} XP)"
+                        } else {
+                            "Vault Unlocked! Key Accepted: ${door.expectedKey} (Already unlocked • Replay)"
+                        },
+                        nextDoorId = nextDoorId,
+                        tests = tests
+                    )
+                } else {
+                    val hint = if (door.doorId == "fib-lock") {
+                        "Vault Remains Locked — Wrong Key. Ensure fib(n) handles F(0)=0, F(1)=1, and returns the nth value (hardcoding print(55) won't unlock)."
+                    } else {
+                        "Vault Remains Locked — Wrong Key. Check modulo-26 wrap-around when shifting uppercase letters backwards."
+                    }
+                    PuzzleRunResult(
+                        status = PuzzleRunStatus.WRONG_KEY,
+                        stdout = userStdout,
+                        feedback = hint,
+                        nextDoorId = nextDoorId,
+                        tests = tests
+                    )
+                }
+            },
+            onFailure = { err ->
+                PuzzleRunResult(
+                    status = PuzzleRunStatus.ERROR,
+                    errorType = "NetworkError",
+                    feedback = err.message?.take(120) ?: "Couldn't reach the Python sandbox. Try again.",
+                    nextDoorId = nextDoorId
+                )
+            }
+        )
+    }
+
+    private const val DAILY_CHEST_COOLDOWN_MS = 86_400_000L // 24h
+    private const val DAILY_CHEST_REWARD_COINS = 25
+    private const val DAILY_CHEST_REWARD_XP = 50
+
+    private fun seedShopItems(): List<CodingShopItem> = listOf(
+        CodingShopItem(
+            id = "item_shield",
+            name = "Streak Shield Guard",
+            description = "Protects your coding streak if you skip a day.",
+            cost = 100,
+            icon = "",
+            category = "POWERUP",
+            iconKey = "shield",
+            isStackable = true
+        ),
+        CodingShopItem(
+            id = "item_duck",
+            name = "AI Debugging Duck",
+            description = "Dynamic hints for tricky coding errors inside the editor.",
+            cost = 150,
+            icon = "",
+            category = "COMPANION",
+            iconKey = "bug",
+            isStackable = false
+        ),
+        CodingShopItem(
+            id = "theme_dracula",
+            name = "Dracula Midnight Theme",
+            description = "Deep midnight violet border accents across your workspace.",
+            cost = 300,
+            icon = "",
+            category = "THEME",
+            iconKey = "style",
+            isStackable = false
+        ),
+        CodingShopItem(
+            id = "theme_cyberpunk",
+            name = "Cyberpunk Synth Theme",
+            description = "Vibrant cyan-violet glow border accents for your editor.",
+            cost = 400,
+            icon = "",
+            category = "THEME",
+            iconKey = "palette",
+            isStackable = false
+        )
+    )
+
+    private val _shopItems = MutableStateFlow(seedShopItems())
     val shopItems: StateFlow<List<CodingShopItem>> = _shopItems.asStateFlow()
+
+    private var lastDailyChestClaimMs: Long = 0L
+    private val equippedShopIds = LinkedHashSet<String>()
+    private val shopItemCounts = LinkedHashMap<String, Int>()
+    private val _dailyChestStatus = MutableStateFlow(DailyChestStatus())
+    val dailyChestStatus: StateFlow<DailyChestStatus> = _dailyChestStatus.asStateFlow()
 
     private val _chestClaimed = MutableStateFlow(false)
     val chestClaimed: StateFlow<Boolean> = _chestClaimed.asStateFlow()
+
+    private fun computeDailyChestStatus(nextOverrideMs: Long = 0L): DailyChestStatus {
+        val now = System.currentTimeMillis()
+        val nextAt = if (nextOverrideMs > 0L) nextOverrideMs else if (lastDailyChestClaimMs > 0L) {
+            lastDailyChestClaimMs + DAILY_CHEST_COOLDOWN_MS
+        } else 0L
+        val canClaim = nextAt <= now
+        return DailyChestStatus(
+            canClaim = canClaim,
+            nextClaimAtMs = if (canClaim) 0L else nextAt,
+            cooldownSeconds = DAILY_CHEST_COOLDOWN_MS / 1000L,
+            rewardCoins = DAILY_CHEST_REWARD_COINS,
+            rewardXp = DAILY_CHEST_REWARD_XP
+        )
+    }
+
+    suspend fun syncShopState(): Result<List<CodingShopItem>> {
+        if (EduSyncApiClient.hasToken()) {
+            val remote = ShopAndCertRemoteApi.fetchShopState()
+            if (remote.isSuccess) {
+                val st = remote.getOrThrow()
+                _dailyChestStatus.value = st.dailyChest
+                if (!st.dailyChest.canClaim && st.dailyChest.nextClaimAtMs > 0L) {
+                    lastDailyChestClaimMs = st.dailyChest.nextClaimAtMs - DAILY_CHEST_COOLDOWN_MS
+                }
+                equippedShopIds.clear()
+                shopItemCounts.clear()
+                st.items.forEach { it ->
+                    if (it.ownedCount > 0 || it.owned) {
+                        shopItemCounts[it.id] = maxOf(1, it.ownedCount)
+                    }
+                    if (it.isEquipped) equippedShopIds += it.id
+                }
+                _shopItems.value = st.items
+                persist()
+                SessionRepository.restoreRemoteSessionIfPresent()
+                return Result.success(_shopItems.value)
+            }
+        }
+        _dailyChestStatus.value = computeDailyChestStatus()
+        _shopItems.value = seedShopItems().map { base ->
+            val cnt = shopItemCounts[base.id] ?: if (base.owned) 1 else 0
+            base.copy(
+                owned = cnt > 0,
+                ownedCount = cnt,
+                isEquipped = base.id in equippedShopIds
+            )
+        }
+        return Result.success(_shopItems.value)
+    }
+
+    suspend fun purchaseShopItemAsync(itemId: String): Pair<Boolean, String> {
+        val item = _shopItems.value.find { it.id == itemId } ?: return false to "Item not found"
+        if (item.owned && !item.isStackable) return true to "${item.name} is already owned"
+        val curCoins = SessionRepository.session.value?.coins ?: 0
+        if (curCoins < item.cost) {
+            return false to "You need ${item.cost - curCoins} more Coins to unlock ${item.name}"
+        }
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = ShopAndCertRemoteApi.purchaseShopItem(itemId)
+            if (remote.isSuccess) {
+                val cnt = (shopItemCounts[itemId] ?: 0) + 1
+                shopItemCounts[itemId] = if (item.isStackable) cnt else 1
+                _shopItems.value = _shopItems.value.map {
+                    if (it.id == itemId) it.copy(owned = true, ownedCount = shopItemCounts[itemId] ?: 1) else it
+                }
+                persist()
+                SessionRepository.restoreRemoteSessionIfPresent()
+                return true to "Redeemed ${item.name}!"
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return false to (msg.takeIf { it.isNotBlank() }?.take(100) ?: "Purchase failed. Try again.")
+            }
+        }
+
+        if (!SessionRepository.spendCoins(item.cost)) {
+            return false to "You need ${item.cost - curCoins} more Coins to unlock ${item.name}"
+        }
+        val newCnt = if (item.isStackable) (shopItemCounts[itemId] ?: 0) + 1 else 1
+        shopItemCounts[itemId] = newCnt
+        _shopItems.value = _shopItems.value.map {
+            if (it.id == itemId) it.copy(owned = true, ownedCount = newCnt) else it
+        }
+        persist()
+        return true to "Redeemed ${item.name}!"
+    }
+
+    suspend fun equipShopItem(itemId: String, equipped: Boolean): Result<Unit> {
+        val target = _shopItems.value.find { it.id == itemId } ?: return Result.failure(IllegalArgumentException("Item not found"))
+        if (!target.owned) return Result.failure(IllegalStateException("Item not owned"))
+
+        if (equipped) {
+            val sameCat = _shopItems.value.filter { it.category == target.category }.map { it.id }.toSet()
+            equippedShopIds.removeAll(sameCat)
+            equippedShopIds += itemId
+        } else {
+            equippedShopIds.remove(itemId)
+        }
+        _shopItems.value = _shopItems.value.map { it ->
+            when {
+                it.id == itemId -> it.copy(isEquipped = equipped)
+                equipped && it.category == target.category -> it.copy(isEquipped = false)
+                else -> it
+            }
+        }
+        persist()
+        if (EduSyncApiClient.hasToken()) {
+            ShopAndCertRemoteApi.equipShopItem(itemId, equipped)
+        }
+        return Result.success(Unit)
+    }
+
+    suspend fun claimDailyChestAsync(): ChestClaimResult {
+        val current = _dailyChestStatus.value
+        val now = System.currentTimeMillis()
+        if (!current.canClaim && current.nextClaimAtMs > now) {
+            return ChestClaimResult(
+                success = false,
+                nextClaimAtMs = current.nextClaimAtMs,
+                message = "Already claimed. Come back after cooldown."
+            )
+        }
+
+        if (EduSyncApiClient.hasToken()) {
+            val remote = ShopAndCertRemoteApi.claimDailyChest()
+            if (remote.isSuccess) {
+                val res = remote.getOrThrow()
+                lastDailyChestClaimMs = now
+                _dailyChestStatus.value = computeDailyChestStatus(res.nextClaimAtMs)
+                persist()
+                SessionRepository.restoreRemoteSessionIfPresent()
+                return res
+            }
+            val msg = remote.exceptionOrNull()?.message.orEmpty()
+            if (!msg.contains("404")) {
+                return ChestClaimResult(
+                    success = false,
+                    nextClaimAtMs = current.nextClaimAtMs,
+                    message = msg.take(100).ifBlank { "Couldn't open chest right now." }
+                )
+            }
+        }
+
+        lastDailyChestClaimMs = now
+        val nextAt = now + DAILY_CHEST_COOLDOWN_MS
+        _dailyChestStatus.value = computeDailyChestStatus(nextAt)
+        SessionRepository.awardXpAndCoins(DAILY_CHEST_REWARD_XP, DAILY_CHEST_REWARD_COINS)
+        persist()
+        return ChestClaimResult(
+            success = true,
+            coinsAwarded = DAILY_CHEST_REWARD_COINS,
+            xpAwarded = DAILY_CHEST_REWARD_XP,
+            newBalance = SessionRepository.session.value?.coins ?: 0,
+            nextClaimAtMs = nextAt
+        )
+    }
 
     private val _remoteChallenges = MutableStateFlow<List<RemoteCodingChallenge>>(emptyList())
     val remoteChallenges: StateFlow<List<RemoteCodingChallenge>> = _remoteChallenges.asStateFlow()
@@ -2518,9 +4654,16 @@ object Stage2Repository {
 
     fun purchaseShopItem(itemId: String): String {
         val item = _shopItems.value.find { it.id == itemId } ?: return "Item not found"
-        if (item.owned) return "Already owned"
-        if (!SessionRepository.spendCoins(item.cost)) return "Not enough coins (need ${item.cost})"
-        _shopItems.value = _shopItems.value.map { if (it.id == itemId) it.copy(owned = true) else it }
+        if (item.owned && !item.isStackable) return "Already owned"
+        val cur = SessionRepository.session.value?.coins ?: 0
+        if (!SessionRepository.spendCoins(item.cost)) {
+            return "You need ${item.cost - cur} more Coins to unlock ${item.name}"
+        }
+        val newCnt = if (item.isStackable) (shopItemCounts[itemId] ?: 0) + 1 else 1
+        shopItemCounts[itemId] = newCnt
+        _shopItems.value = _shopItems.value.map {
+            if (it.id == itemId) it.copy(owned = true, ownedCount = newCnt) else it
+        }
         persist()
         if (EduSyncApiClient.hasToken()) {
             CoroutineScope(Dispatchers.IO).launch {
@@ -2528,7 +4671,7 @@ object Stage2Repository {
                     .onSuccess { SessionRepository.restoreRemoteSessionIfPresent() }
             }
         }
-        return "Purchased ${item.name}!"
+        return "Redeemed ${item.name}!"
     }
 
     fun claimWeeklyChest(): String {
@@ -2542,19 +4685,16 @@ object Stage2Repository {
     }
 
     fun toggleCourseModuleComplete(courseId: String, moduleId: String) {
-        _courses.value = _courses.value.map { course ->
-            if (course.id == courseId) {
-                course.copy(
-                    modules = course.modules.map { mod ->
-                        if (mod.id == moduleId) {
-                            val nowDone = !mod.completed
-                            if (nowDone) SessionRepository.awardXpAndCoins(mod.credits, 15)
-                            mod.copy(completed = nowDone)
-                        } else mod
-                    }
-                )
-            } else course
+        val key = "$courseId:$moduleId"
+        val firstAward = key !in awardedCourseModules
+        val course = _courses.value.find { it.id == courseId } ?: return
+        val mod = course.modules.find { it.id == moduleId } ?: return
+        completedCourseModules += key
+        if (firstAward) {
+            awardedCourseModules += key
+            SessionRepository.awardXpAndCoins(mod.credits, mod.coinReward)
         }
+        rebuildCourses()
         persist()
     }
 
@@ -2567,10 +4707,16 @@ object Stage2Repository {
         _shopItems.value.filter { it.owned }.forEach { item ->
             appendLine(PersistenceCodec.joinFields("SO", item.id))
         }
+        appendLine(PersistenceCodec.joinFields("DC", lastDailyChestClaimMs))
+        equippedShopIds.forEach { id -> appendLine(PersistenceCodec.joinFields("SE", id)) }
+        shopItemCounts.forEach { (id, cnt) -> appendLine(PersistenceCodec.joinFields("SQ", id, cnt)) }
         _courses.value.forEach { c ->
             c.modules.filter { it.completed }.forEach { mod ->
                 appendLine(PersistenceCodec.joinFields("CM", c.id, mod.id))
             }
+        }
+        awardedCourseModules.forEach { key ->
+            appendLine(PersistenceCodec.joinFields("CX", key))
         }
         appendLine(PersistenceCodec.joinFields("QL", questUnlockedLevel))
         questCompletedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("QC", id)) }
@@ -2587,12 +4733,31 @@ object Stage2Repository {
         arenaSolvedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("AS", id)) }
         arenaAwardedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("AXA", id)) }
         arenaDrafts.forEach { (k, code) -> appendLine(PersistenceCodec.joinFields("AD", k, code)) }
+        coachCompletedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("CC", id)) }
+        coachAwardedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("CCX", id)) }
+        coachUnlockedHints.forEach { (id, step) -> appendLine(PersistenceCodec.joinFields("CCH", id, step)) }
+        coachDrafts.forEach { (id, code) -> appendLine(PersistenceCodec.joinFields("CCD", id, code)) }
+        devPathCompletedKeys.forEach { k -> appendLine(PersistenceCodec.joinFields("DP", k)) }
+        devPathAwardedKeys.forEach { k -> appendLine(PersistenceCodec.joinFields("DPX", k)) }
+        devPathDrafts.forEach { (k, code) -> appendLine(PersistenceCodec.joinFields("DPD", k, code)) }
+        puzzleUnlockedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("PZ", id)) }
+        puzzleAwardedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("PZX", id)) }
+        puzzleDrafts.forEach { (id, code) -> appendLine(PersistenceCodec.joinFields("PZD", id, code)) }
+        appendLine(PersistenceCodec.joinFields("OP", predictorCurrentStreak, predictorBestStreak, predictorLastSnippetId.orEmpty()))
+        predictorSolvedIds.forEach { id -> appendLine(PersistenceCodec.joinFields("OPX", id)) }
+        predictorSeenIds.forEach { id -> appendLine(PersistenceCodec.joinFields("OPS", id)) }
+        appendLine(PersistenceCodec.joinFields("PG", playgroundRunsCount))
+        playgroundDrafts.forEach { (lang, code) -> appendLine(PersistenceCodec.joinFields("PGD", lang, code)) }
     }
 
     internal fun restoreState(raw: String) {
         var claimed = false
         val ownedIds = mutableSetOf<String>()
+        var dcMs = 0L
+        val eqIds = LinkedHashSet<String>()
+        val sqCounts = LinkedHashMap<String, Int>()
         val completedModules = mutableSetOf<Pair<String, String>>()
+        val cxAwarded = LinkedHashSet<String>()
         var unlockedLvl = 1
         val qDone = LinkedHashSet<String>()
         val qXp = LinkedHashSet<String>()
@@ -2608,13 +4773,32 @@ object Stage2Repository {
         val aDone = LinkedHashSet<String>()
         val aXp = LinkedHashSet<String>()
         val aDraft = LinkedHashMap<String, String>()
+        val ccDone = LinkedHashSet<String>()
+        val ccXp = LinkedHashSet<String>()
+        val ccHints = LinkedHashMap<String, Int>()
+        val ccDraft = LinkedHashMap<String, String>()
+        val dpDone = LinkedHashSet<String>()
+        val dpXp = LinkedHashSet<String>()
+        val dpDraft = LinkedHashMap<String, String>()
+        val pzDone = LinkedHashSet<String>()
+        val pzXp = LinkedHashSet<String>()
+        val pzDraft = LinkedHashMap<String, String>()
+        var opStreak = 0; var opBest = 0; var opLast: String? = null
+        val opSolved = LinkedHashSet<String>()
+        val opSeen = LinkedHashSet<String>()
+        var pgRuns = 0
+        val pgDrafts = LinkedHashMap<String, String>()
         raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
             runCatching {
                 val p = PersistenceCodec.splitFields(line)
                 when (p.firstOrNull()) {
                     "CH" -> if (p.size >= 2) claimed = p[1].toBoolean()
                     "SO" -> if (p.size >= 2) ownedIds += p[1]
+                    "DC" -> if (p.size >= 2) dcMs = p[1].toLongOrNull() ?: 0L
+                    "SE" -> if (p.size >= 2) eqIds += p[1]
+                    "SQ" -> if (p.size >= 3) sqCounts[p[1]] = p[2].toIntOrNull()?.coerceAtLeast(1) ?: 1
                     "CM" -> if (p.size >= 3) completedModules += (p[1] to p[2])
+                    "CX" -> if (p.size >= 2) cxAwarded += p[1]
                     "QL" -> if (p.size >= 2) unlockedLvl = p[1].toIntOrNull()?.coerceAtLeast(1) ?: 1
                     "QC" -> if (p.size >= 2) qDone += p[1]
                     "QX" -> if (p.size >= 2) qXp += p[1]
@@ -2634,14 +4818,50 @@ object Stage2Repository {
                     "AS" -> if (p.size >= 2) aDone += p[1]
                     "AXA" -> if (p.size >= 2) aXp += p[1]
                     "AD" -> if (p.size >= 3) aDraft[p[1]] = p[2]
+                    "CC" -> if (p.size >= 2) ccDone += p[1]
+                    "CCX" -> if (p.size >= 2) ccXp += p[1]
+                    "CCH" -> if (p.size >= 3) ccHints[p[1]] = p[2].toIntOrNull()?.coerceIn(0, 3) ?: 0
+                    "CCD" -> if (p.size >= 3) ccDraft[p[1]] = p[2]
+                    "DP" -> if (p.size >= 2) dpDone += p[1]
+                    "DPX" -> if (p.size >= 2) dpXp += p[1]
+                    "DPD" -> if (p.size >= 3) dpDraft[p[1]] = p[2]
+                    "PZ" -> if (p.size >= 2) pzDone += p[1]
+                    "PZX" -> if (p.size >= 2) pzXp += p[1]
+                    "PZD" -> if (p.size >= 3) pzDraft[p[1]] = p[2]
+                    "OP" -> if (p.size >= 3) {
+                        opStreak = p[1].toIntOrNull()?.coerceAtLeast(0) ?: 0
+                        opBest = p[2].toIntOrNull()?.coerceAtLeast(0) ?: 0
+                        opLast = p.getOrNull(3)?.takeIf { it.isNotBlank() }
+                    }
+                    "OPX" -> if (p.size >= 2) opSolved += p[1]
+                    "OPS" -> if (p.size >= 2) opSeen += p[1]
+                    "PG" -> if (p.size >= 2) pgRuns = p[1].toIntOrNull()?.coerceAtLeast(0) ?: 0
+                    "PGD" -> if (p.size >= 3) pgDrafts[p[1]] = p[2]
                 }
             }
         }
         _chestClaimed.value = claimed
-        _shopItems.value = _shopItems.value.map { it.copy(owned = it.id in ownedIds) }
-        _courses.value = _courses.value.map { c ->
-            c.copy(modules = c.modules.map { m -> m.copy(completed = (c.id to m.id) in completedModules) })
+        lastDailyChestClaimMs = dcMs
+        _dailyChestStatus.value = computeDailyChestStatus()
+        equippedShopIds.clear(); equippedShopIds.addAll(eqIds)
+        shopItemCounts.clear()
+        ownedIds.forEach { id -> shopItemCounts[id] = 1 }
+        shopItemCounts.putAll(sqCounts)
+        _shopItems.value = seedShopItems().map { base ->
+            val cnt = shopItemCounts[base.id] ?: 0
+            base.copy(
+                owned = cnt > 0,
+                ownedCount = cnt,
+                isEquipped = base.id in equippedShopIds
+            )
         }
+        completedCourseModules.clear()
+        completedModules.forEach { (cid, mid) -> completedCourseModules += "$cid:$mid" }
+        awardedCourseModules.clear()
+        awardedCourseModules.addAll(cxAwarded)
+        // Treat previously completed local modules as already awarded so upgrades never re-award XP
+        awardedCourseModules.addAll(completedCourseModules)
+        rebuildCourses(seedCourses())
         questUnlockedLevel = unlockedLvl
         questCompletedIds.clear(); questCompletedIds.addAll(qDone)
         questXpAwardedIds.clear(); questXpAwardedIds.addAll(qXp)
@@ -2662,5 +4882,29 @@ object Stage2Repository {
         arenaAwardedIds.clear(); arenaAwardedIds.addAll(aXp)
         arenaDrafts.clear(); arenaDrafts.putAll(aDraft)
         rebuildArenaProblems(seedArenaProblems())
+        coachCompletedIds.clear(); coachCompletedIds.addAll(ccDone)
+        coachAwardedIds.clear(); coachAwardedIds.addAll(ccXp)
+        coachUnlockedHints.clear(); coachUnlockedHints.putAll(ccHints)
+        coachDrafts.clear(); coachDrafts.putAll(ccDraft)
+        rebuildCoachDrills(seedCoachDrills())
+        devPathCompletedKeys.clear(); devPathCompletedKeys.addAll(dpDone)
+        devPathAwardedKeys.clear(); devPathAwardedKeys.addAll(dpXp)
+        devPathDrafts.clear(); devPathDrafts.putAll(dpDraft)
+        rebuildDevPathTracks(seedDevPathTracks())
+        puzzleUnlockedIds.clear(); puzzleUnlockedIds.addAll(pzDone)
+        puzzleAwardedIds.clear(); puzzleAwardedIds.addAll(pzXp)
+        puzzleDrafts.clear(); puzzleDrafts.putAll(pzDraft)
+        rebuildPuzzleDoors(seedPuzzleDoors())
+        predictorCurrentStreak = opStreak
+        predictorBestStreak = opBest
+        predictorLastSnippetId = opLast
+        predictorSolvedIds.clear(); predictorSolvedIds.addAll(opSolved)
+        predictorSeenIds.clear(); predictorSeenIds.addAll(opSeen)
+        playgroundRunsCount = pgRuns
+        playgroundDrafts.clear(); playgroundDrafts.putAll(pgDrafts)
+        playgroundSession = playgroundSession.copy(
+            runsCount = maxOf(playgroundSession.runsCount, pgRuns),
+            drafts = LinkedHashMap(pgDrafts)
+        )
     }
 }

@@ -551,3 +551,404 @@ pub struct ArenaJudgeResponse {
     pub next_problem_id: Option<String>,
     pub tests: Vec<ArenaTestResultDto>,
 }
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CourseModuleDto {
+    pub id: String,
+    pub title: String,
+    pub topics: Vec<String>,
+    pub xp_reward: i64,
+    pub coin_reward: i64,
+    pub summary: String,
+    pub code_snippet: String,
+    pub completed: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct LanguageCourseDto {
+    pub id: String,
+    pub title: String,
+    pub description: String,
+    pub difficulty: String,
+    pub duration: String,
+    pub total_xp: i64,
+    pub modules: Vec<CourseModuleDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CourseProgressDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub user_id: String,
+    #[serde(default)]
+    pub completed_modules: Vec<String>,
+    #[serde(default)]
+    pub awarded_modules: Vec<String>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CourseModuleCompleteRequest {
+    pub course_id: String,
+    pub module_id: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CourseModuleCompleteResponse {
+    pub course_id: String,
+    pub module_id: String,
+    pub completed: bool,
+    pub already_completed: bool,
+    pub xp_awarded: i64,
+    pub coins_awarded: i64,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CoachExample {
+    pub input: String,
+    pub output: String,
+    pub explanation: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CoachTestCase {
+    pub args_json: String,
+    pub expected_json: String,
+    pub label: String,
+    pub is_hidden: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CoachDrillDto {
+    pub drill_id: String,
+    pub title: String,
+    pub topic: String,
+    pub difficulty: String, // "Easy" | "Medium" | "Hard"
+    pub description: String,
+    pub constraints: Vec<String>,
+    pub examples: Vec<CoachExample>,
+    pub filename: String,
+    pub function_name: String,
+    pub starter_code: String,
+    pub fallback_hints: Vec<String>,
+    pub xp_reward: i64,
+    pub coin_reward: i64,
+    pub sample_count: usize,
+    pub hidden_count: usize,
+    pub is_completed: bool,
+    pub unlocked_hints: i32,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize, Default)]
+pub struct CoachDrillProgressEntry {
+    #[serde(default)]
+    pub completed: bool,
+    #[serde(default)]
+    pub xp_awarded: bool,
+    #[serde(default)]
+    pub unlocked_hints: i32,
+    #[serde(default)]
+    pub best_code: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CoachProgressDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub user_id: String,
+    #[serde(default)]
+    pub drills: std::collections::HashMap<String, CoachDrillProgressEntry>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CoachHintRequest {
+    pub drill_id: String,
+    pub code: String,
+    pub hint_step: i32,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CoachHintResponse {
+    pub drill_id: String,
+    pub hint_step: i32,
+    pub title: String,
+    pub hint_text: String,
+    pub unlocked_hints: i32,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct CoachRunRequest {
+    pub drill_id: String,
+    pub source_code: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CoachTestResultDto {
+    pub index: usize,
+    pub label: String,
+    pub is_hidden: bool,
+    pub passed: bool,
+    pub input: String,
+    pub expected: String,
+    pub actual: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct CoachRunResponse {
+    pub status: String, // "PASSED" | "FAILED" | "ERROR"
+    pub passed_count: usize,
+    pub total_count: usize,
+    pub xp_awarded: i64,
+    pub already_completed: bool,
+    pub error_type: Option<String>,
+    pub line_number: Option<i32>,
+    pub feedback: String,
+    pub coach_nudge: String,
+    pub complexity: Option<String>,
+    pub improvement_tip: Option<String>,
+    pub follow_up_question: Option<String>,
+    pub next_drill_id: Option<String>,
+    pub tests: Vec<CoachTestResultDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DevPathTestCase {
+    pub input_json: String,
+    pub expected_json: String,
+    pub label: String,
+    pub is_hidden: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DevPathMilestoneDto {
+    pub track_id: String,
+    pub milestone_id: String,
+    pub order: i32,
+    pub is_boss: bool,
+    pub title: String,
+    pub description: String,
+    pub rules: String,
+    pub sample_input: String,
+    pub expected_output: String,
+    pub filename: String,
+    pub language: String,       // "python" | "c" | "cpp" | "javascript"
+    pub execution_mode: String, // "python_stdout" | "python_loop_stdout" | "python_fn" | "c_stdout" | "cpp_stdout" | "js_or_html"
+    pub starter_code: String,
+    pub hint: String,
+    pub xp_reward: i64,
+    pub coin_reward: i64,
+    pub is_completed: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DevPathTrackDto {
+    pub key: String,
+    pub title: String,
+    pub description: String,
+    pub milestones: Vec<DevPathMilestoneDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DevPathProgressDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub user_id: String,
+    #[serde(default)]
+    pub completed_milestones: Vec<String>,
+    #[serde(default)]
+    pub awarded_milestones: Vec<String>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct DevPathRunRequest {
+    pub track_id: String,
+    pub milestone_id: String,
+    pub source_code: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct DevPathTestResultDto {
+    pub index: usize,
+    pub label: String,
+    pub is_hidden: bool,
+    pub passed: bool,
+    pub input: String,
+    pub expected: String,
+    pub actual: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct DevPathRunResponse {
+    pub status: String, // "PASSED" | "FAILED" | "ERROR"
+    pub actual_output: String,
+    pub expected_output: String,
+    pub xp_awarded: i64,
+    pub already_completed: bool,
+    pub error_type: Option<String>,
+    pub line_number: Option<i32>,
+    pub feedback: String,
+    pub next_milestone_id: Option<String>,
+    pub tests: Vec<DevPathTestResultDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PuzzleDoorDto {
+    pub door_id: String,
+    pub order: i32,
+    pub title: String,
+    pub teaser: String,
+    pub story: String,
+    pub clues: Vec<String>,
+    pub sample_block: String,
+    pub filename: String,
+    pub function_name: String,
+    pub starter_code: String,
+    pub hints: Vec<String>,
+    pub expected_key: String,
+    pub xp_reward: i64,
+    pub coin_reward: i64,
+    pub is_unlocked: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct CodePuzzleProgressDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub user_id: String,
+    #[serde(default)]
+    pub unlocked_doors: Vec<String>,
+    #[serde(default)]
+    pub awarded_doors: Vec<String>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PuzzleRunRequest {
+    pub door_id: String,
+    pub source_code: String,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PuzzleTestResultDto {
+    pub index: usize,
+    pub label: String,
+    pub is_hidden: bool,
+    pub passed: bool,
+    pub actual: String,
+    pub expected: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PuzzleRunResponse {
+    pub status: String, // "UNLOCKED" | "WRONG_KEY" | "TEST_OK" | "ERROR"
+    pub stdout: String,
+    pub key_accepted: Option<String>,
+    pub xp_awarded: i64,
+    pub already_unlocked: bool,
+    pub error_type: Option<String>,
+    pub line_number: Option<i32>,
+    pub feedback: String,
+    pub next_door_id: Option<String>,
+    pub tests: Vec<PuzzleTestResultDto>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct PredictorSnippetPublicDto {
+    pub snippet_id: String,
+    pub language: String,
+    pub filename: String,
+    pub difficulty: String, // "Easy" | "Medium" | "Hard"
+    pub code: String,
+    pub options: Vec<String>,
+    pub xp_reward: i64,
+    pub coin_reward: i64,
+    pub is_solved: bool,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+pub struct OutputPredictorProgressDoc {
+    #[serde(rename = "_id")]
+    pub id: String,
+    pub user_id: String,
+    #[serde(default)]
+    pub current_streak: i64,
+    #[serde(default)]
+    pub best_streak: i64,
+    #[serde(default)]
+    pub solved_snippet_ids: Vec<String>,
+    #[serde(default)]
+    pub seen_snippet_ids: Vec<String>,
+    #[serde(default)]
+    pub last_snippet_id: Option<String>,
+    pub updated_at: DateTime<Utc>,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PredictorNextResponse {
+    pub snippet: Option<PredictorSnippetPublicDto>,
+    pub current_streak: i64,
+    pub best_streak: i64,
+    pub solved_count: usize,
+    pub total_count: usize,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PredictorNextQuery {
+    pub difficulty: Option<String>,
+    pub exclude_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PredictorSubmitRequest {
+    pub snippet_id: String,
+    pub selected_index: usize,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PredictorSubmitResponse {
+    pub is_correct: bool,
+    pub correct_index: usize,
+    pub correct_option: String,
+    pub explanation: String,
+    pub streak: i64,
+    pub best_streak: i64,
+    pub previous_streak: i64,
+    pub xp_awarded: i64,
+    pub already_solved: bool,
+    pub solved_count: usize,
+    pub total_count: usize,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PredictorSkipRequest {
+    pub snippet_id: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PredictorSkipResponse {
+    pub streak: i64,
+    pub best_streak: i64,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct PlaygroundRunRequest {
+    pub language: String,
+    pub source_code: String,
+    #[serde(default)]
+    pub stdin: String,
+}
+
+#[derive(Debug, Serialize)]
+pub struct PlaygroundRunResponse {
+    pub status: String, // "SUCCESS" | "ERROR" | "UNAVAILABLE"
+    pub language: String,
+    pub stdout: String,
+    pub stderr: String,
+    pub exit_code: i32,
+    pub execution_time_ms: i64,
+    pub runs_count: i64,
+    pub error_type: Option<String>,
+    pub message: Option<String>,
+}

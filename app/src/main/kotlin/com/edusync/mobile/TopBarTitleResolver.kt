@@ -44,6 +44,7 @@ object TopBarTitleResolver {
         "ClassroomsFragment" to "Classrooms",
         "ClassroomDetailFragment" to "Classroom",
         "PendingClassworkFragment" to "Pending Classworks",
+        "StudentAnnouncementsFragment" to "Announcements",
 
         // Faculty portal
         "FacultyClassroomsFragment" to "Classrooms",
@@ -95,7 +96,7 @@ object TopBarTitleResolver {
         "Stage2HomeFragment" to "Stage 2",
         "CodingArenaFragment" to "Coding Arena",
         "LanguageCoursesFragment" to "Courses",
-        "DeveloperPathsFragment" to "Developer Paths",
+        "DeveloperPathsFragment" to "Dev Paths",
         "CodePlaygroundFragment" to "Playground",
         "CodePuzzleFragment" to "Code Puzzle",
         "CodeQuestFragment" to "Code Quest",

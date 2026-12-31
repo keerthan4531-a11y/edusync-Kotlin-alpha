@@ -6,6 +6,29 @@ import com.edusync.core.model.ArenaProblem
 import com.edusync.core.model.ArenaRunStatus
 import com.edusync.core.model.ArenaTestResult
 import com.edusync.core.model.BossBattleRaid
+import com.edusync.core.model.CoachDrill
+import com.edusync.core.model.CoachExample
+import com.edusync.core.model.CoachHintResult
+import com.edusync.core.model.CoachRunResult
+import com.edusync.core.model.CoachRunStatus
+import com.edusync.core.model.CoachTestResult
+import com.edusync.core.model.CourseModuleCompleteResult
+import com.edusync.core.model.CourseModuleTopic
+import com.edusync.core.model.DevPathMilestone
+import com.edusync.core.model.DevPathRunResult
+import com.edusync.core.model.DevPathRunStatus
+import com.edusync.core.model.DevPathTestResult
+import com.edusync.core.model.DevPathTrack
+import com.edusync.core.model.LanguageCourse
+import com.edusync.core.model.PlaygroundOutputStatus
+import com.edusync.core.model.PlaygroundRunResult
+import com.edusync.core.model.PredictorNextResult
+import com.edusync.core.model.PredictorSnippet
+import com.edusync.core.model.PredictorSubmitResult
+import com.edusync.core.model.PuzzleDoor
+import com.edusync.core.model.PuzzleRunResult
+import com.edusync.core.model.PuzzleRunStatus
+import com.edusync.core.model.PuzzleTestResult
 import com.edusync.core.model.BossBattleResult
 import com.edusync.core.model.BossBattleStatus
 import com.edusync.core.model.BossStrikeResult
@@ -558,6 +581,408 @@ object Stage2RemoteApi {
                 feedback = d.str("feedback"),
                 nextProblemId = d.str("next_problem_id").ifBlank { null },
                 tests = tests
+            )
+        }
+    }
+
+    suspend fun fetchCoursesRemote(): Result<List<LanguageCourse>> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed("GET", "/api/stage2/courses", null).mapCatching { root ->
+            root.arr("data").map { c ->
+                val modules = c.arr("modules").map { m ->
+                    val topics = (m["topics"] as? List<*>)?.map { it.toString() }.orEmpty()
+                    CourseModuleTopic(
+                        id = m.str("id"),
+                        title = m.str("title"),
+                        topics = topics,
+                        credits = m.intVal("xp_reward"),
+                        completed = m.bool("completed"),
+                        summary = m.str("summary"),
+                        codeSnippet = m.str("code_snippet"),
+                        coinReward = m.intVal("coin_reward").coerceAtLeast(0)
+                    )
+                }
+                LanguageCourse(
+                    id = c.str("id"),
+                    title = c.str("title"),
+                    description = c.str("description"),
+                    difficulty = c.str("difficulty"),
+                    duration = c.str("duration"),
+                    totalCredits = c.intVal("total_xp"),
+                    modules = modules
+                )
+            }
+        }
+    }
+
+    suspend fun completeCourseModuleRemote(
+        courseId: String,
+        moduleId: String
+    ): Result<CourseModuleCompleteResult> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("course_id" to courseId, "module_id" to moduleId)
+        EduSyncApiClient.executeAuthed("POST", "/api/stage2/courses/complete", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing course completion response")
+            CourseModuleCompleteResult(
+                courseId = d.str("course_id"),
+                moduleId = d.str("module_id"),
+                completed = d.bool("completed"),
+                alreadyCompleted = d.bool("already_completed"),
+                xpAwarded = d.intVal("xp_awarded"),
+                coinsAwarded = d.intVal("coins_awarded")
+            )
+        }
+    }
+
+    suspend fun fetchCoachDrillsRemote(): Result<List<CoachDrill>> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed("GET", "/api/code-coach/drills", null).mapCatching { root ->
+            root.arr("data").map { d ->
+                val examples = d.arr("examples").map { ex ->
+                    CoachExample(
+                        input = ex.str("input"),
+                        output = ex.str("output"),
+                        explanation = ex.str("explanation").ifBlank { null }
+                    )
+                }
+                val constraints = (d["constraints"] as? List<*>)?.map { it.toString() }.orEmpty()
+                val hints = (d["fallback_hints"] as? List<*>)?.map { it.toString() }.orEmpty()
+                CoachDrill(
+                    drillId = d.str("drill_id"),
+                    title = d.str("title").replace(Regex("\\s*\\((Easy|Medium|Hard|Normal)\\)\\s*$", RegexOption.IGNORE_CASE), "").trim(),
+                    topic = d.str("topic"),
+                    difficulty = d.str("difficulty"),
+                    description = d.str("description"),
+                    constraints = constraints,
+                    examples = examples,
+                    filename = d.str("filename").ifBlank { "solution.py" },
+                    functionName = d.str("function_name"),
+                    starterCode = d.str("starter_code"),
+                    fallbackHints = hints,
+                    xpReward = d.intVal("xp_reward"),
+                    coinReward = d.intVal("coin_reward"),
+                    sampleCount = d.intVal("sample_count"),
+                    hiddenCount = d.intVal("hidden_count"),
+                    isCompleted = d.bool("is_completed"),
+                    unlockedHints = d.intVal("unlocked_hints").coerceIn(0, 3)
+                )
+            }
+        }
+    }
+
+    suspend fun requestCoachHintRemote(
+        drillId: String,
+        code: String,
+        hintStep: Int
+    ): Result<CoachHintResult> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "drill_id" to drillId,
+            "code" to code,
+            "hint_step" to hintStep
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/code-coach/hint", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing coach hint response")
+            CoachHintResult(
+                drillId = d.str("drill_id"),
+                hintStep = d.intVal("hint_step").coerceIn(1, 3),
+                title = d.str("title"),
+                hintText = d.str("hint_text"),
+                unlockedHints = d.intVal("unlocked_hints").coerceIn(1, 3)
+            )
+        }
+    }
+
+    suspend fun runCoachDrillRemote(
+        drillId: String,
+        sourceCode: String
+    ): Result<CoachRunResult> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "drill_id" to drillId,
+            "source_code" to sourceCode
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/code-coach/run", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing coach run response")
+            val status = when (d.str("status").uppercase()) {
+                "PASSED" -> CoachRunStatus.PASSED
+                "FAILED" -> CoachRunStatus.FAILED
+                else -> CoachRunStatus.ERROR
+            }
+            val tests = d.arr("tests").map { t ->
+                CoachTestResult(
+                    index = t.intVal("index"),
+                    label = t.str("label"),
+                    isHidden = t.bool("is_hidden"),
+                    passed = t.bool("passed"),
+                    input = t.str("input"),
+                    expected = t.str("expected"),
+                    actual = t.str("actual")
+                )
+            }
+            val rawLine = d.intVal("line_number")
+            CoachRunResult(
+                status = status,
+                passedCount = d.intVal("passed_count"),
+                totalCount = d.intVal("total_count"),
+                xpAwarded = d.intVal("xp_awarded"),
+                alreadyCompleted = d.bool("already_completed"),
+                errorType = d.str("error_type").ifBlank { null },
+                lineNumber = rawLine.takeIf { it > 0 },
+                feedback = d.str("feedback"),
+                coachNudge = d.str("coach_nudge"),
+                complexity = d.str("complexity").ifBlank { null },
+                improvementTip = d.str("improvement_tip").ifBlank { null },
+                followUpQuestion = d.str("follow_up_question").ifBlank { null },
+                nextDrillId = d.str("next_drill_id").ifBlank { null },
+                tests = tests
+            )
+        }
+    }
+
+    suspend fun fetchDevPathsRemote(): Result<List<DevPathTrack>> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed("GET", "/api/dev-paths", null).mapCatching { root ->
+            root.arr("data").map { t ->
+                val milestones = t.arr("milestones").map { m ->
+                    DevPathMilestone(
+                        trackId = m.str("track_id"),
+                        milestoneId = m.str("milestone_id"),
+                        order = m.intVal("order").coerceAtLeast(1),
+                        isBoss = m.bool("is_boss"),
+                        title = m.str("title"),
+                        description = m.str("description"),
+                        rules = m.str("rules"),
+                        sampleInput = m.str("sample_input"),
+                        expectedOutput = m.str("expected_output"),
+                        filename = m.str("filename"),
+                        language = m.str("language"),
+                        executionMode = m.str("execution_mode"),
+                        starterCode = m.str("starter_code"),
+                        hint = m.str("hint"),
+                        xpReward = m.intVal("xp_reward"),
+                        coinReward = m.intVal("coin_reward"),
+                        isCompleted = m.bool("is_completed")
+                    )
+                }
+                DevPathTrack(
+                    key = t.str("key"),
+                    title = t.str("title"),
+                    description = t.str("description"),
+                    milestones = milestones
+                )
+            }
+        }
+    }
+
+    suspend fun runDevPathMilestoneRemote(
+        trackId: String,
+        milestoneId: String,
+        sourceCode: String
+    ): Result<DevPathRunResult> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "track_id" to trackId,
+            "milestone_id" to milestoneId,
+            "source_code" to sourceCode
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/dev-paths/run", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing dev path run response")
+            val status = when (d.str("status").uppercase()) {
+                "PASSED" -> DevPathRunStatus.PASSED
+                "FAILED" -> DevPathRunStatus.FAILED
+                else -> DevPathRunStatus.ERROR
+            }
+            val tests = d.arr("tests").map { tc ->
+                DevPathTestResult(
+                    index = tc.intVal("index"),
+                    label = tc.str("label"),
+                    isHidden = tc.bool("is_hidden"),
+                    passed = tc.bool("passed"),
+                    input = tc.str("input"),
+                    expected = tc.str("expected"),
+                    actual = tc.str("actual")
+                )
+            }
+            val rawLine = d.intVal("line_number")
+            DevPathRunResult(
+                status = status,
+                actualOutput = d.str("actual_output"),
+                expectedOutput = d.str("expected_output"),
+                xpAwarded = d.intVal("xp_awarded"),
+                alreadyCompleted = d.bool("already_completed"),
+                errorType = d.str("error_type").ifBlank { null },
+                lineNumber = rawLine.takeIf { it > 0 },
+                feedback = d.str("feedback"),
+                nextMilestoneId = d.str("next_milestone_id").ifBlank { null },
+                tests = tests
+            )
+        }
+    }
+
+    suspend fun fetchPuzzleDoorsRemote(): Result<List<PuzzleDoor>> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.executeAuthed("GET", "/api/code-puzzle/doors", null).mapCatching { root ->
+            root.arr("data").map { d ->
+                val clues = (d["clues"] as? List<*>)?.map { it.toString() }.orEmpty()
+                val hints = (d["hints"] as? List<*>)?.map { it.toString() }.orEmpty()
+                PuzzleDoor(
+                    doorId = d.str("door_id"),
+                    order = d.intVal("order").coerceAtLeast(1),
+                    title = d.str("title"),
+                    teaser = d.str("teaser"),
+                    story = d.str("story"),
+                    clues = clues,
+                    sampleBlock = d.str("sample_block"),
+                    filename = d.str("filename").ifBlank { "vault_door.py" },
+                    functionName = d.str("function_name"),
+                    starterCode = d.str("starter_code"),
+                    hints = hints,
+                    expectedKey = d.str("expected_key"),
+                    xpReward = d.intVal("xp_reward"),
+                    coinReward = d.intVal("coin_reward"),
+                    isUnlocked = d.bool("is_unlocked")
+                )
+            }
+        }
+    }
+
+    suspend fun runPuzzleDoorRemote(
+        doorId: String,
+        sourceCode: String,
+        attemptUnlock: Boolean
+    ): Result<PuzzleRunResult> = withContext(Dispatchers.IO) {
+        val path = if (attemptUnlock) "/api/code-puzzle/unlock" else "/api/code-puzzle/test"
+        val body = MiniJson.obj(
+            "door_id" to doorId,
+            "source_code" to sourceCode
+        )
+        EduSyncApiClient.executeAuthed("POST", path, body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing puzzle run response")
+            val status = when (d.str("status").uppercase()) {
+                "UNLOCKED" -> PuzzleRunStatus.UNLOCKED
+                "WRONG_KEY" -> PuzzleRunStatus.WRONG_KEY
+                "TEST_OK" -> PuzzleRunStatus.TEST_OK
+                else -> PuzzleRunStatus.ERROR
+            }
+            val tests = d.arr("tests").map { t ->
+                PuzzleTestResult(
+                    index = t.intVal("index"),
+                    label = t.str("label"),
+                    isHidden = t.bool("is_hidden"),
+                    passed = t.bool("passed"),
+                    actual = t.str("actual"),
+                    expected = t.str("expected")
+                )
+            }
+            val rawLine = d.intVal("line_number")
+            PuzzleRunResult(
+                status = status,
+                stdout = d.str("stdout"),
+                keyAccepted = d.str("key_accepted").ifBlank { null },
+                xpAwarded = d.intVal("xp_awarded"),
+                alreadyUnlocked = d.bool("already_unlocked"),
+                errorType = d.str("error_type").ifBlank { null },
+                lineNumber = rawLine.takeIf { it > 0 },
+                feedback = d.str("feedback"),
+                nextDoorId = d.str("next_door_id").ifBlank { null },
+                tests = tests
+            )
+        }
+    }
+
+    suspend fun fetchNextPredictorSnippetRemote(
+        difficulty: String,
+        excludeId: String?
+    ): Result<PredictorNextResult> = withContext(Dispatchers.IO) {
+        val params = buildList {
+            if (difficulty.isNotBlank() && !difficulty.equals("All", ignoreCase = true)) {
+                add("difficulty=${java.net.URLEncoder.encode(difficulty, "UTF-8")}")
+            }
+            if (!excludeId.isNullOrBlank()) {
+                add("exclude_id=${java.net.URLEncoder.encode(excludeId, "UTF-8")}")
+            }
+        }
+        val query = if (params.isEmpty()) "" else "?${params.joinToString("&")}"
+        EduSyncApiClient.executeAuthed("GET", "/api/output-predictor/next$query", null).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing predictor response")
+            val sn = d.obj("snippet")?.let { s ->
+                val opts = (s["options"] as? List<*>)?.map { it.toString() }.orEmpty()
+                PredictorSnippet(
+                    snippetId = s.str("snippet_id"),
+                    language = s.str("language").ifBlank { "Python" },
+                    filename = s.str("filename").ifBlank { "trace_snippet.py" },
+                    difficulty = s.str("difficulty").ifBlank { "Easy" },
+                    code = s.str("code"),
+                    options = opts,
+                    xpReward = s.intVal("xp_reward"),
+                    coinReward = s.intVal("coin_reward"),
+                    isSolved = s.bool("is_solved")
+                )
+            }
+            PredictorNextResult(
+                snippet = sn,
+                currentStreak = d.intVal("current_streak").coerceAtLeast(0),
+                bestStreak = d.intVal("best_streak").coerceAtLeast(0),
+                solvedCount = d.intVal("solved_count").coerceAtLeast(0),
+                totalCount = d.intVal("total_count").coerceAtLeast(0)
+            )
+        }
+    }
+
+    suspend fun submitPredictorAnswerRemote(
+        snippetId: String,
+        selectedIndex: Int
+    ): Result<PredictorSubmitResult> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "snippet_id" to snippetId,
+            "selected_index" to selectedIndex
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/output-predictor/submit", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing predictor submit response")
+            PredictorSubmitResult(
+                isCorrect = d.bool("is_correct"),
+                correctIndex = d.intVal("correct_index"),
+                correctOption = d.str("correct_option"),
+                explanation = d.str("explanation"),
+                streak = d.intVal("streak").coerceAtLeast(0),
+                bestStreak = d.intVal("best_streak").coerceAtLeast(0),
+                previousStreak = d.intVal("previous_streak").coerceAtLeast(0),
+                xpAwarded = d.intVal("xp_awarded").coerceAtLeast(0),
+                alreadySolved = d.bool("already_solved"),
+                solvedCount = d.intVal("solved_count").coerceAtLeast(0),
+                totalCount = d.intVal("total_count").coerceAtLeast(0)
+            )
+        }
+    }
+
+    suspend fun skipPredictorSnippetRemote(snippetId: String): Result<Pair<Int, Int>> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj("snippet_id" to snippetId)
+        EduSyncApiClient.executeAuthed("POST", "/api/output-predictor/skip", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing predictor skip response")
+            d.intVal("streak").coerceAtLeast(0) to d.intVal("best_streak").coerceAtLeast(0)
+        }
+    }
+
+    suspend fun runPlaygroundRemote(
+        language: String,
+        sourceCode: String,
+        stdin: String
+    ): Result<PlaygroundRunResult> = withContext(Dispatchers.IO) {
+        val body = MiniJson.obj(
+            "language" to language.trim().lowercase(),
+            "source_code" to sourceCode,
+            "stdin" to stdin
+        )
+        EduSyncApiClient.executeAuthed("POST", "/api/playground/run", body).mapCatching { root ->
+            val d = root.obj("data") ?: error("Missing playground response")
+            val st = when (d.str("status").uppercase()) {
+                "SUCCESS" -> PlaygroundOutputStatus.SUCCESS
+                "UNAVAILABLE" -> PlaygroundOutputStatus.UNAVAILABLE
+                else -> PlaygroundOutputStatus.ERROR
+            }
+            PlaygroundRunResult(
+                status = st,
+                language = d.str("language").ifBlank { language },
+                stdout = d.str("stdout"),
+                stderr = d.str("stderr"),
+                exitCode = d.intVal("exit_code"),
+                executionTimeMs = d.intVal("execution_time_ms").toLong().coerceAtLeast(0L),
+                runsCount = d.intVal("runs_count").coerceAtLeast(0),
+                errorType = d.str("error_type").ifBlank { null },
+                message = d.str("message").ifBlank { null }
             )
         }
     }
