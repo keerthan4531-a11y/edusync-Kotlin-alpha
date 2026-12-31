@@ -1,16 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrollProjectAi"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:clipChildren="true"
     android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
-    android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="104dp"
+    android:fillViewport="false"
+    android:overScrollMode="always"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="148dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -23,168 +23,434 @@
         <TextView
             android:id="@+id/btnBackProjectAi"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_glass_pill"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
+            android:gravity="center"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="9dp"
-            android:text="← Stage 3"
+            android:text="‹  Stage 3"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
-            android:text="ARCHITECTURE COPILOT"
-            android:textColor="@color/stage_3_color"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.02"
-            android:text="Project AI Assistant"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Brainstorm capstone ideas, debug stack traces, or refine system architecture."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.09"
-                    android:text="ARCHITECTURE COPILOT BRIEF"
-                    android:textColor="@color/stage_3_color"
-                    android:textSize="10.5sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/etProjectAiPrompt"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:fontFamily="@font/edusync_body"
-                    android:gravity="top|start"
-                    android:hint="Describe a bug, architecture question, or topic for project ideas..."
-                    android:inputType="textMultiLine|textCapSentences"
-                    android:lineSpacingExtra="4dp"
-                    android:minLines="4"
-                    android:padding="14dp"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textColorHint="@color/mobile_color_on_surface_secondary"
-                    android:textSize="13.5sp" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:clipChildren="false"
-                    android:clipToPadding="false"
-                    android:orientation="horizontal">
-
-                    <Button
-                        android:id="@+id/btnAskProjectAi"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_marginEnd="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_primary_pill"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Ask AI"
-                        android:textAllCaps="false"
-                        android:textColor="@color/mobile_color_on_inverse_surface"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-
-                    <Button
-                        android:id="@+id/btnGenIdeas"
-                        android:layout_width="0dp"
-                        android:layout_height="46dp"
-                        android:layout_marginStart="6dp"
-                        android:layout_weight="1"
-                        android:background="@drawable/bg_glass_pill"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Generate Ideas"
-                        android:textAllCaps="false"
-                        android:textColor="@color/stage_3_color"
-                        android:textSize="13.5sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-            </LinearLayout>
-        </FrameLayout>
-
+        <!-- Tight Prompt Composer Card (wraps content cleanly, zero dead void) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="14dp"
-            android:background="@drawable/bg_glass_card"
+            android:background="@drawable/bg_brief_card"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical"
             android:padding="16dp">
 
+            <!-- Multiline Inset Prompt Box with Clear × Button -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_ai_input_box">
+
+                <EditText
+                    android:id="@+id/etProjectAiPrompt"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:fontFamily="@font/edusync_body"
+                    android:gravity="top|start"
+                    android:hint="Describe a bug, question or project idea"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:lineSpacingExtra="4dp"
+                    android:maxLines="6"
+                    android:minHeight="96dp"
+                    android:paddingStart="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="44dp"
+                    android:paddingBottom="12dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/btnClearAiPrompt"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|end"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="Clear prompt"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="×"
+                    android:textColor="#94A3B8"
+                    android:textSize="20sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- Compact Quick-Fill Starter Chips Row -->
+            <HorizontalScrollView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/chipStarterDebug"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_brief_chip_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="Debug error"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipStarterArch"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:layout_marginEnd="8dp"
+                        android:background="@drawable/bg_brief_chip_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="System design"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipStarterIdeas"
+                        android:layout_width="wrap_content"
+                        android:layout_height="36dp"
+                        android:background="@drawable/bg_brief_chip_unselected"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="14dp"
+                        android:text="Project ideas"
+                        android:textColor="#CBD5E1"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- Action Buttons Row (12dp gap, equal weight, 48dp height) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
+                android:orientation="horizontal">
+
+                <FrameLayout
+                    android:id="@+id/btnAskProjectAi"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_squad_send_disabled"
+                    android:clickable="false"
+                    android:enabled="false"
+                    android:focusable="true">
+
+                    <TextView
+                        android:id="@+id/tvAskAiLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="Ask AI"
+                        android:textColor="#9994A3B8"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/pbAskAi"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:indeterminateTint="#090D16"
+                        android:visibility="gone" />
+                </FrameLayout>
+
+                <FrameLayout
+                    android:id="@+id/btnGenIdeas"
+                    android:layout_width="0dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_ai_secondary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press">
+
+                    <TextView
+                        android:id="@+id/tvGenIdeasLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_gravity="center"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="Generate Ideas"
+                        android:textColor="#38BDF8"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+
+                    <ProgressBar
+                        android:id="@+id/pbGenIdeas"
+                        android:layout_width="20dp"
+                        android:layout_height="20dp"
+                        android:layout_gravity="center"
+                        android:indeterminateTint="#38BDF8"
+                        android:visibility="gone" />
+                </FrameLayout>
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Dedicated Response Area (Mutually Exclusive: Idle | Loading | Error | Success) -->
+        <!-- A) Idle State -->
+        <LinearLayout
+            android:id="@+id/aiIdleCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_brief_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp">
+
+            <ImageView
+                android:id="@+id/ivAiIdleIcon"
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_stage3_3d_ai_assistant" />
+
             <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="Ready when you are"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Type a prompt above or tap a starter chip to begin"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- B) Loading State -->
+        <LinearLayout
+            android:id="@+id/aiLoadingCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_brief_card"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:visibility="gone">
+
+            <TextView
+                android:id="@+id/tvAiLoadingLabel"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/edusync_display"
                 android:letterSpacing="0.08"
-                android:text="ASSISTANT RESPONSE"
-                android:textColor="@color/stage_3_color"
-                android:textSize="10sp"
+                android:text="THINKING"
+                android:textColor="#38BDF8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="12dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#38BDF8" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="match_parent"
+                android:layout_height="12dp"
+                android:layout_marginTop="16dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="240dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="180dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp" />
+        </LinearLayout>
+
+        <!-- C) Error State -->
+        <LinearLayout
+            android:id="@+id/aiErrorCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_brief_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Unable to reach AI Assistant"
+                android:textColor="#FFFFFF"
+                android:textSize="16.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvAiErrorMessage"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Check your connection and retry"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRetryAi"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_brief_chip_unselected"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="22dp"
+                android:text="Retry"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- D) Success State -->
+        <LinearLayout
+            android:id="@+id/aiSuccessCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_brief_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/tvAiResponseHeader"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="RESPONSE"
+                    android:textColor="#38BDF8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnCopyAiReply"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Copy"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnClearAiReply"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Clear"
+                    android:textColor="#94A3B8"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:background="#14FFFFFF" />
 
             <TextView
                 android:id="@+id/tvProjectAiReply"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
                 android:fontFamily="@font/edusync_body"
-                android:lineSpacingExtra="3dp"
-                android:text="Ask a question or generate project ideas to begin."
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13.5sp" />
+                android:lineSpacingExtra="4dp"
+                android:textColor="#E2E8F0"
+                android:textIsSelectable="true"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

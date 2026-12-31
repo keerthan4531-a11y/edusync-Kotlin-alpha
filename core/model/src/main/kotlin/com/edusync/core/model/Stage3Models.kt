@@ -43,11 +43,12 @@ data class ProjectItem(
     val name: String,
     val description: String,
     val ownerName: String,
-    val status: String, // "ACTIVE", "SUBMITTED"
+    val status: String, // "ACTIVE", "SUBMITTED", "VERIFIED"
     val problemStatementId: String? = null,
     val updatedAt: String,
     val teamName: String,
-    val members: List<TeamMemberItem>
+    val members: List<TeamMemberItem>,
+    val verifiedByFaculty: String? = null
 )
 
 data class DiscoverTeamItem(

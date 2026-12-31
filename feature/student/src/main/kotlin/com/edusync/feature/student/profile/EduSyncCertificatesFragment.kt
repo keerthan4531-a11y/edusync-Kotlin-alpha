@@ -52,10 +52,11 @@ class EduSyncCertificatesFragment : Fragment() {
             actionLabel = "Refresh",
             onAction = { loadCertificates() }
         )
+        binding.ptrPortfolio.setOnRefreshListener { loadCertificates(finishPtr = true) }
         loadCertificates()
     }
 
-    private fun loadCertificates() {
+    private fun loadCertificates(finishPtr: Boolean = false) {
         binding.pbPortfolioLoading.visibility = View.VISIBLE
         binding.emptyPortfolioState.setEmptyVisible(false)
         binding.portfolioItemsContainer.removeAllViews()
@@ -63,6 +64,7 @@ class EduSyncCertificatesFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val res = ShopAndCertRemoteApi.fetchMyCertificates()
             if (_binding == null) return@launch
+            if (finishPtr) binding.ptrPortfolio.finishRefreshing()
             binding.pbPortfolioLoading.visibility = View.GONE
             res.onSuccess { certs -> renderCertificates(certs) }
                 .onFailure {

@@ -8,7 +8,7 @@ import com.edusync.core.designsystem.UIengine.SkeletonCrossfadeHelper
 
 /**
  * Modular GPU-only motion and skeleton coordination helper for Stage 3 screens
- * (Projects IDE, Teams, Problem Statements, Repos, and Team Chat).
+ * (Projects IDE, Teams, Problems, Repos, and Squad Chats).
  *
  * Strictly animates composited properties (`alpha`, `translationY`, `scaleX/Y`)
  * so scrolling and transitions remain 60fps on 2GB RAM Android devices.

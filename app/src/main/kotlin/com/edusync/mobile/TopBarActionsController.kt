@@ -50,6 +50,12 @@ object TopBarActionsController {
         "btnPuzzleHint",
         "tvPredictStreak",
         "tvPlaygroundRuns",
+        "tvStage3Pill",
+        "tvProblemsCountPill",
+        "tvReposCountPill",
+        "tvSquadsCountPill",
+        "tvSquadChannelPill",
+        "btnNewProject",
         "tvShopCoins",
         "tvBattleTimer"
     )
@@ -127,14 +133,14 @@ object TopBarActionsController {
             }
             if (idName == "btnClearChat" || idName == "tvTopPromptDiffPill" ||
                 idName == "btnQuestReset" || idName == "btnQuestHint" ||
-                idName == "tvShopCoins" || idName == "tvPredictStreak" || idName == "tvPlaygroundRuns") {
+                idName == "tvShopCoins" || idName == "tvPredictStreak" || idName == "tvPlaygroundRuns" || idName == "tvStage3Pill" || idName == "btnNewProject") {
                 v.visibility = View.VISIBLE
             }
 
             val isSquareIcon = v is ImageView ||
                 (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) ||
                 idName == "btnClearChat"
-            val isBadge = idName == "tvTopPromptDiffPill" || idName == "tvBattleTimer" || idName == "tvShopCoins" || idName == "tvPredictStreak" || idName == "tvPlaygroundRuns"
+            val isBadge = idName == "tvTopPromptDiffPill" || idName == "tvBattleTimer" || idName == "tvShopCoins" || idName == "tvPredictStreak" || idName == "tvPlaygroundRuns" || idName == "tvStage3Pill" || idName == "tvProblemsCountPill" || idName == "tvReposCountPill" || idName == "tvSquadsCountPill" || idName == "tvSquadChannelPill"
             val lp = LinearLayout.LayoutParams(
                 if (isSquareIcon) size36 else ViewGroup.LayoutParams.WRAP_CONTENT,
                 if (isBadge) (30f * density + 0.5f).toInt() else size36

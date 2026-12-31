@@ -1,16 +1,22 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/ptrProblemStatements"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
+    android:id="@+id/scrollProblemStatements"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
     android:clipChildren="true"
     android:clipToPadding="false"
     android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
-    android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="104dp"
+    android:overScrollMode="always"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="148dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -20,135 +26,245 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar right slot by TopBarActionsController (hidden when 0/loading) -->
+        <TextView
+            android:id="@+id/tvProblemsCountPill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="10dp"
+            android:singleLine="true"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
         <TextView
             android:id="@+id/btnBackProblems"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
             android:background="@drawable/bg_glass_pill"
             android:clickable="true"
             android:focusable="true"
             android:fontFamily="@font/edusync_display"
             android:foreground="@drawable/glass_press"
+            android:gravity="center"
             android:paddingHorizontal="14dp"
-            android:paddingVertical="9dp"
-            android:text="← Stage 3"
+            android:text="‹  Stage 3"
             android:textColor="@color/mobile_color_on_surface"
             android:textSize="13sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
-            android:text="INDUSTRY CHALLENGES"
-            android:textColor="@color/stage_3_color"
-            android:textSize="11sp"
-            android:textStyle="bold" />
+        <!-- Compact Search Input -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="46dp"
+            android:background="@drawable/bg_brief_search_bar"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="14dp"
+            android:paddingEnd="2dp">
 
-        <TextView
+            <ImageView
+                android:layout_width="18dp"
+                android:layout_height="18dp"
+                android:contentDescription="@null"
+                android:src="@drawable/ic_search_vec"
+                app:tint="#94A3B8" />
+
+            <EditText
+                android:id="@+id/etSearchBriefs"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:background="@android:color/transparent"
+                android:fontFamily="@font/edusync_body"
+                android:hint="Search briefs"
+                android:imeOptions="actionSearch"
+                android:importantForAutofill="no"
+                android:inputType="text"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="14sp" />
+
+            <TextView
+                android:id="@+id/btnClearSearch"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:contentDescription="Clear search"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:text="×"
+                android:textColor="#94A3B8"
+                android:textSize="20sp"
+                android:visibility="gone" />
+        </LinearLayout>
+
+        <!-- Dynamic Filter Chips Row (derived from actual loaded briefs) -->
+        <HorizontalScrollView
+            android:id="@+id/scrollFilterChips"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.02"
-            android:text="Problem Statements"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Pick a real-world engineering brief to kick off your next capstone build."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
+            android:layout_marginTop="8dp"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
+            android:overScrollMode="never"
+            android:scrollbars="none">
 
             <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:id="@+id/filterChipsContainer"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
+                android:orientation="horizontal" />
+        </HorizontalScrollView>
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:letterSpacing="0.08"
-                        android:text="CAPSTONE TRACKS • LIVE BRIEFS"
-                        android:textColor="@color/stage_3_color"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Build production-grade projects"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15sp"
-                        android:textStyle="bold" />
-                </LinearLayout>
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="@drawable/bg_accent_soft_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="6dp"
-                    android:text="AI Mentored"
-                    android:textColor="@color/stage_3_color"
-                    android:textSize="11sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </FrameLayout>
+        <!-- Mutually Exclusive States: Loading | Error | Empty | Success -->
+        <include
+            android:id="@+id/problemsSkeleton"
+            layout="@layout/layout_skeleton_problem_statements"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:visibility="gone" />
 
         <LinearLayout
             android:id="@+id/problemsContainer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
+            android:layout_marginTop="10dp"
             android:clipChildren="false"
             android:clipToPadding="false"
             android:orientation="vertical" />
 
         <FrameLayout
+            android:id="@+id/emptyProblemsWrapper"
             android:layout_width="match_parent"
             android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_weight="1"
+            android:visibility="gone">
 
-            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-                android:id="@+id/emptyProblemsState"
+            <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:visibility="gone" />
+                android:background="@drawable/bg_brief_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="28dp">
+
+                <ImageView
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_search_vec"
+                    app:tint="#94A3B8" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="No matching briefs"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:gravity="center"
+                    android:text="Try a different keyword or filter"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/btnClearFilters"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_brief_chip_unselected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:paddingHorizontal="18dp"
+                    android:text="Clear filters"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </FrameLayout>
+
+        <FrameLayout
+            android:id="@+id/errorProblemsWrapper"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:background="@drawable/bg_brief_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:paddingHorizontal="24dp"
+                android:paddingVertical="28dp">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Unable to load briefs"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:gravity="center"
+                    android:text="Check your connection and retry"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/btnRetryBriefs"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_brief_cta_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:paddingHorizontal="20dp"
+                    android:text="Retry"
+                    android:textColor="#090D16"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
         </FrameLayout>
     </LinearLayout>
 </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

@@ -55,7 +55,7 @@ EduSync/
     ├── student/             # Home (ViewStub lazy load), Stages Timeline, Classrooms, Mail, Notifications, Profile, Settings
     ├── stage1/              # Communication & Soft Skills (Reading, Listening, Writing, Speaking, AI Convo)
     ├── stage2/              # Coding & DSA Arena (Coding Arena, Code Quest, Bug Hunter, Code Battle, Boss Battle, Playground, Code Coach)
-    ├── stage3/              # Real-World Projects & Teams (IDE, Repos, Teams, Team Chat, Briefs, AI Code Review)
+    ├── stage3/              # Real-World Projects & Teams (IDE, Repos, Teams, Squad Chats, Briefs, AI Code Review)
     ├── stage4/              # Career & Placement (Job Portal, Mock Interview, Portfolio, Resume Builder/Scorer, Matcher, Alumni)
     ├── faculty/             # Faculty Portal (Dashboard, Classrooms, Grading, Attendance, Academics, Schedule, AI Co-Pilot)
     └── hod/                 # HOD Portal (Department Overview, Faculty Directory, Approvals, Curriculum, Analytics)

@@ -56,6 +56,7 @@ class ProjectWorkspaceFragment : Fragment() {
         activeFileId?.let { if (it !in openFileIds) openFileIds.add(it) }
 
         StageScreenPolishHelper.apply(this, binding.root, binding.btnBackWorkspace)
+        applyVerificationUi(project?.status.orEmpty(), project?.verifiedByFaculty)
         binding.btnSubmitVerify.setOnClickListener { showFacultyAdvisorPicker() }
 
         binding.tabPaneEditor.setOnClickListener { selectPane("editor") }
@@ -64,9 +65,75 @@ class ProjectWorkspaceFragment : Fragment() {
         binding.tabPaneChat.setOnClickListener { selectPane("chat") }
 
         selectPane("editor")
+
+        binding.ptrWorkspace.setOnRefreshListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                Stage3Repository.syncFromBackendResult()
+                if (_binding == null || !isAdded) return@launch
+                binding.ptrWorkspace.finishRefreshing()
+                val refreshed = Stage3Repository.projects.value.find { it.id == projectId }
+                if (refreshed != null) {
+                    binding.tvWorkspaceTitle.text = refreshed.name
+                    binding.tvTeamBar.text = "Team: ${refreshed.teamName} (${refreshed.members.size} members)"
+                    applyVerificationUi(refreshed.status, refreshed.verifiedByFaculty)
+                    if (activePane == "editor" || activePane == "files" || activePane == "chat") {
+                        selectPane(activePane)
+                    }
+                }
+            }
+        }
+
+        // Sync fresh project files/status/messages on open so returning always shows latest persisted state
+        viewLifecycleOwner.lifecycleScope.launch {
+            Stage3Repository.syncFromBackendResult()
+            if (_binding == null || !isAdded) return@launch
+            val refreshed = Stage3Repository.projects.value.find { it.id == projectId }
+            if (refreshed != null) {
+                binding.tvWorkspaceTitle.text = refreshed.name
+                binding.tvTeamBar.text = "Team: ${refreshed.teamName} (${refreshed.members.size} members)"
+                applyVerificationUi(refreshed.status, refreshed.verifiedByFaculty)
+                if (activeFileId == null) {
+                    activeFileId = Stage3Repository.files.value.firstOrNull { it.projectId == projectId }?.id
+                    activeFileId?.let { if (it !in openFileIds) openFileIds.add(it) }
+                }
+                if (activePane == "editor" || activePane == "files" || activePane == "chat") {
+                    selectPane(activePane)
+                }
+            }
+        }
+    }
+
+    private fun applyVerificationUi(status: String, advisor: String?) {
+        val b = _binding ?: return
+        val isVerified = status.uppercase().startsWith("VERIFIED") || status.uppercase().startsWith("SUBMITTED")
+        if (isVerified) {
+            b.btnSubmitVerify.text = "Verified"
+            b.btnSubmitVerify.isEnabled = false
+            b.btnSubmitVerify.isClickable = false
+            b.btnSubmitVerify.setBackgroundResource(com.edusync.feature.stage3.R.drawable.bg_brief_pill_verified)
+            b.btnSubmitVerify.setTextColor(android.graphics.Color.parseColor("#22C55E"))
+            if (!advisor.isNullOrBlank()) {
+                b.tvTeamBar.text = "Verified by $advisor"
+            }
+        } else {
+            b.btnSubmitVerify.text = "Submit"
+            b.btnSubmitVerify.isEnabled = true
+            b.btnSubmitVerify.isClickable = true
+            b.btnSubmitVerify.setBackgroundResource(com.edusync.core.designsystem.R.drawable.bg_primary_pill)
+            b.btnSubmitVerify.setTextColor(
+                ContextCompat.getColor(requireContext(), com.edusync.core.designsystem.R.color.mobile_color_on_inverse_surface)
+            )
+        }
     }
 
     private fun showFacultyAdvisorPicker() {
+        val current = Stage3Repository.projects.value.find { it.id == projectId }
+        val alreadyVerified = current?.status?.uppercase()?.startsWith("VERIFIED") == true ||
+            current?.status?.uppercase()?.startsWith("SUBMITTED") == true
+        if (alreadyVerified) {
+            GlassToast.show(requireContext(), "Project already verified")
+            return
+        }
         val advisors = Stage3Repository.facultyAdvisors
         GlassOptionPickerBottomSheet.newInstance(
             title = "Select Faculty Advisor",
@@ -74,9 +141,22 @@ class ProjectWorkspaceFragment : Fragment() {
             options = advisors
         ).apply {
             onOptionSelected = { idx, advisor ->
-                Stage3Repository.submitForVerification(projectId, advisors.getOrElse(idx) { advisor })
-                if (isAdded) {
-                    GlassToast.show(requireContext(), "Submitted to $advisor! +100 XP")
+                val chosen = advisors.getOrElse(idx) { advisor }
+                binding.btnSubmitVerify.isEnabled = false
+                binding.btnSubmitVerify.text = "Verifying"
+                viewLifecycleOwner.lifecycleScope.launch {
+                    val res = Stage3Repository.submitForVerificationAsync(projectId, chosen)
+                    if (_binding == null || !isAdded) return@launch
+                    res.onSuccess {
+                        applyVerificationUi("VERIFIED", chosen)
+                        GlassToast.show(requireContext(), "Verified via $chosen! +100 XP")
+                    }.onFailure { err ->
+                        applyVerificationUi(current?.status.orEmpty(), current?.verifiedByFaculty)
+                        GlassToast.show(
+                            requireContext(),
+                            err.message?.trim()?.ifEmpty { "Verification failed" } ?: "Verification failed"
+                        )
+                    }
                 }
             }
         }.show(parentFragmentManager, "advisor_picker")

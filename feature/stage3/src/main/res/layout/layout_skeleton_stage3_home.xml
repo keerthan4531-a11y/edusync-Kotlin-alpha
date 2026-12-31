@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <!-- Hero card wireframe -->
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="match_parent"
+        android:layout_height="196dp"
+        android:layout_marginBottom="24dp" />
+
+    <!-- Code & Repositories 2-col wireframe -->
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="140dp"
+        android:layout_height="12dp"
+        android:layout_marginBottom="12dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="24dp"
+        android:orientation="horizontal">
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="0dp"
+            android:layout_height="152dp"
+            android:layout_marginEnd="6dp"
+            android:layout_weight="1" />
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="0dp"
+            android:layout_height="152dp"
+            android:layout_marginStart="6dp"
+            android:layout_weight="1" />
+    </LinearLayout>
+
+    <!-- Team Collaboration grouped card wireframe -->
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="148dp"
+        android:layout_height="12dp"
+        android:layout_marginBottom="12dp" />
+
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="match_parent"
+        android:layout_height="148dp" />
+</LinearLayout>

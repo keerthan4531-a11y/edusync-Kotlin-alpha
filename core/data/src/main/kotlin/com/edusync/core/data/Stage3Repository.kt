@@ -101,18 +101,39 @@ object Stage3Repository {
         }
     }
 
-    fun createProject(name: String, description: String, problemId: String? = null) {
+    /**
+     * Persists a newly created project to MongoDB when authenticated so subsequent syncs never wipe it.
+     * Falls back to local persistence only when running offline/demo without an auth token.
+     */
+    suspend fun createProjectAsync(
+        name: String,
+        description: String,
+        problemId: String? = null
+    ): Result<Unit> {
+        val trimmedName = name.trim()
+        val trimmedDesc = description.trim().ifEmpty { "New engineering project" }
+        if (trimmedName.length < 3) {
+            return Result.failure(IllegalArgumentException("Project name must be at least 3 characters"))
+        }
+        if (EduSyncApiClient.hasToken()) {
+            val remoteRes = StageRemoteApi.createProject(trimmedName, trimmedDesc, problemId)
+            return if (remoteRes.isSuccess) {
+                syncFromBackendResult().map { }
+            } else {
+                remoteRes
+            }
+        }
         val id = "proj-${System.currentTimeMillis()}"
         val owner = SessionRepository.session.value?.name ?: "Aarav Kumar"
         val newProject = ProjectItem(
             id = id,
-            name = name.trim(),
-            description = description.trim().ifEmpty { "New engineering project" },
+            name = trimmedName,
+            description = trimmedDesc,
             ownerName = owner,
             status = "ACTIVE",
             problemStatementId = problemId,
             updatedAt = "Just now",
-            teamName = "${name.trim()} Team",
+            teamName = "$trimmedName Team",
             members = listOf(TeamMemberItem("stu-1", owner, "OWNER"))
         )
         _projects.value = listOf(newProject) + _projects.value
@@ -120,7 +141,41 @@ object Stage3Repository {
             id = "f-${System.currentTimeMillis()}",
             projectId = id,
             path = "main.py",
-            content = "# ${name.trim()}\nprint('Initialized')",
+            content = "# $trimmedName\nprint('Initialized')",
+            language = "python"
+        )
+        persist()
+        return Result.success(Unit)
+    }
+
+    fun createProject(name: String, description: String, problemId: String? = null) {
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                createProjectAsync(name, description, problemId)
+            }
+            return
+        }
+        val trimmedName = name.trim()
+        val trimmedDesc = description.trim().ifEmpty { "New engineering project" }
+        val id = "proj-${System.currentTimeMillis()}"
+        val owner = SessionRepository.session.value?.name ?: "Aarav Kumar"
+        val newProject = ProjectItem(
+            id = id,
+            name = trimmedName,
+            description = trimmedDesc,
+            ownerName = owner,
+            status = "ACTIVE",
+            problemStatementId = problemId,
+            updatedAt = "Just now",
+            teamName = "$trimmedName Team",
+            members = listOf(TeamMemberItem("stu-1", owner, "OWNER"))
+        )
+        _projects.value = listOf(newProject) + _projects.value
+        _files.value = _files.value + ProjectFileItem(
+            id = "f-${System.currentTimeMillis()}",
+            projectId = id,
+            path = "main.py",
+            content = "# $trimmedName\nprint('Initialized')",
             language = "python"
         )
         persist()
@@ -132,17 +187,37 @@ object Stage3Repository {
         "Prof. Ananya Rao (Communication)"
     )
 
-    fun submitForVerification(projectId: String, facultyName: String = facultyAdvisors.first()) {
+    suspend fun submitForVerificationAsync(
+        projectId: String,
+        facultyName: String = facultyAdvisors.first()
+    ): Result<Unit> {
+        if (EduSyncApiClient.hasToken()) {
+            val res = StageRemoteApi.verifyProject(projectId, facultyName)
+            return if (res.isSuccess) {
+                SessionRepository.awardXpAndCoins(100, 50)
+                syncFromBackendResult().map { }
+            } else {
+                res
+            }
+        }
+        val target = _projects.value.find { it.id == projectId }
+            ?: return Result.failure(IllegalArgumentException("Project not found"))
+        if (target.status.uppercase() == "VERIFIED") {
+            return Result.failure(IllegalStateException("Project already verified"))
+        }
         _projects.value = _projects.value.map {
-            if (it.id == projectId) it.copy(status = "SUBMITTED ($facultyName)") else it
+            if (it.id == projectId) {
+                it.copy(status = "VERIFIED", verifiedByFaculty = facultyName, updatedAt = "Just now")
+            } else it
         }
         SessionRepository.awardXpAndCoins(100, 50)
         persist()
-        if (EduSyncApiClient.hasToken()) {
-            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
-                StageRemoteApi.verifyProject(projectId, facultyName)
-                syncFromBackend()
-            }
+        return Result.success(Unit)
+    }
+
+    fun submitForVerification(projectId: String, facultyName: String = facultyAdvisors.first()) {
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+            submitForVerificationAsync(projectId, facultyName)
         }
     }
 
@@ -155,17 +230,44 @@ object Stage3Repository {
     }
 
     suspend fun syncFromBackend() {
-        if (!EduSyncApiClient.hasToken()) return
-        StageRemoteApi.fetchProjects().onSuccess { remote ->
+        syncFromBackendResult()
+    }
+
+    suspend fun syncFromBackendResult(): Result<List<ProjectItem>> {
+        if (!EduSyncApiClient.hasToken()) {
+            return Result.success(_projects.value)
+        }
+        val res = StageRemoteApi.fetchProjects()
+        res.onSuccess { remote ->
             _projects.value = remote
-            val firstId = remote.firstOrNull()?.id
-            if (firstId != null) {
-                StageRemoteApi.fetchProjectFiles(firstId).onSuccess { _files.value = it }
-                val uid = SessionRepository.session.value?.id.orEmpty()
-                StageRemoteApi.fetchProjectMessages(firstId, uid).onSuccess { _teamMessages.value = it }
+            val uid = SessionRepository.session.value?.id.orEmpty()
+            val mergedFiles = mutableListOf<ProjectFileItem>()
+            val mergedVersions = mutableListOf<FileVersionItem>()
+            val mergedMessages = mutableListOf<TeamMessageItem>()
+            var anyFilesFetched = false
+            var anyVersionsFetched = false
+            var anyMsgsFetched = false
+
+            remote.forEach { proj ->
+                StageRemoteApi.fetchProjectFiles(proj.id).onSuccess {
+                    anyFilesFetched = true
+                    mergedFiles += it
+                }
+                StageRemoteApi.fetchProjectVersions(proj.id).onSuccess {
+                    anyVersionsFetched = true
+                    mergedVersions += it
+                }
+                StageRemoteApi.fetchProjectMessages(proj.id, uid).onSuccess {
+                    anyMsgsFetched = true
+                    mergedMessages += it
+                }
             }
+            if (remote.isEmpty() || anyFilesFetched) _files.value = mergedFiles
+            if (remote.isEmpty() || anyVersionsFetched) _versions.value = mergedVersions
+            if (remote.isEmpty() || anyMsgsFetched) _teamMessages.value = mergedMessages
             persist()
         }
+        return res
     }
 
     fun connectLiveChat(projectId: String) {
@@ -195,20 +297,32 @@ object Stage3Repository {
     }
 
     fun createFile(projectId: String, path: String) {
-        val lang = when (path.substringAfterLast('.', "").lowercase()) {
+        val trimmedPath = path.trim()
+        val lang = when (trimmedPath.substringAfterLast('.', "").lowercase()) {
             "py" -> "python"
             "js", "ts" -> "javascript"
             "kt" -> "kotlin"
             else -> "plaintext"
         }
+        val content = "// $trimmedPath\n"
         _files.value = _files.value + ProjectFileItem(
             id = "f-${System.currentTimeMillis()}",
             projectId = projectId,
-            path = path.trim(),
-            content = "// $path\n",
+            path = trimmedPath,
+            content = content,
             language = lang
         )
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                StageRemoteApi.saveProjectFile(projectId, trimmedPath, content, lang).onSuccess {
+                    StageRemoteApi.fetchProjectFiles(projectId).onSuccess { remoteFiles ->
+                        _files.value = _files.value.filterNot { it.projectId == projectId } + remoteFiles
+                        persist()
+                    }
+                }
+            }
+        }
     }
 
     fun saveFileContent(fileId: String, newContent: String) {
@@ -221,19 +335,37 @@ object Stage3Repository {
             FileVersionItem("v-${System.currentTimeMillis()}", fileId, file.path, user, "Just now")
         ) + _versions.value
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                StageRemoteApi.saveProjectFile(file.projectId, file.path, newContent, file.language)
+            }
+        }
     }
 
     fun sendTeamMessage(projectId: String, content: String) {
+        val trimmed = content.trim()
+        if (trimmed.isEmpty()) return
         val user = SessionRepository.session.value?.name ?: "Aarav Kumar"
         _teamMessages.value = _teamMessages.value + TeamMessageItem(
             id = "tm-${System.currentTimeMillis()}",
             projectId = projectId,
             senderName = user,
             isMe = true,
-            content = content.trim(),
+            content = trimmed,
             timeLabel = "Just now"
         )
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                StageRemoteApi.sendProjectMessage(projectId, trimmed).onSuccess {
+                    val uid = SessionRepository.session.value?.id.orEmpty()
+                    StageRemoteApi.fetchProjectMessages(projectId, uid).onSuccess { remoteMsgs ->
+                        _teamMessages.value = _teamMessages.value.filterNot { it.projectId == projectId } + remoteMsgs
+                        persist()
+                    }
+                }
+            }
+        }
     }
 
     fun addTeamMember(projectId: String, memberName: String) {
@@ -261,7 +393,7 @@ object Stage3Repository {
             appendLine(
                 PersistenceCodec.joinFields(
                     "PR", p.id, p.name, p.description, p.ownerName, p.status,
-                    p.problemStatementId ?: "", p.updatedAt, p.teamName
+                    p.problemStatementId ?: "", p.updatedAt, p.teamName, p.verifiedByFaculty ?: ""
                 )
             )
             p.members.forEach { m ->
@@ -298,7 +430,8 @@ object Stage3Repository {
                         projs += ProjectItem(
                             id = p[1], name = p[2], description = p[3], ownerName = p[4],
                             status = p[5], problemStatementId = p[6].ifEmpty { null },
-                            updatedAt = p[7], teamName = p[8], members = emptyList()
+                            updatedAt = p[7], teamName = p[8], members = emptyList(),
+                            verifiedByFaculty = p.getOrNull(9)?.ifEmpty { null }
                         )
                     }
                     "PM" -> if (p.size >= 5) {

@@ -1,14 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ptrStage3Home"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
+    android:id="@+id/scrollStage3Home"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
     android:clipToPadding="false"
+    android:fillViewport="true"
     android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
+    android:paddingHorizontal="16dp"
     android:paddingTop="104dp"
-    android:paddingBottom="116dp"
+    android:paddingBottom="148dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -18,551 +24,550 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
-        <!-- Flagship iOS 26 Editorial Header -->
-        <LinearLayout
+        <TextView
+            android:id="@+id/btnBackFromStage3"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:letterSpacing="-0.015"
+            android:paddingStart="13dp"
+            android:paddingEnd="15dp"
+            android:text="‹  Back"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Heading Only (zero eyebrow, zero dots, zero subtitle — matches Stage 1 & Stage 2) -->
+        <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBackFromStage3"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:letterSpacing="-0.015"
-                android:paddingStart="13dp"
-                android:paddingEnd="15dp"
-                android:text="‹  Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
-                android:textStyle="bold" />
-
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.10"
-                android:text="STAGE 03  ·  SHIP WORKSPACE"
-                android:textColor="@color/stage_3_color"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
-        </LinearLayout>
-
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
-            android:layout_marginTop="16dp"
+            android:layout_marginBottom="16dp"
             android:fontFamily="@font/edusync_display"
             android:letterSpacing="-0.03"
             android:text="Real-World Projects"
             android:textColor="@color/mobile_color_on_surface"
-            android:textSize="27sp"
+            android:textSize="26sp"
             android:textStyle="bold" />
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="2dp"
-            android:layout_marginTop="3dp"
-            android:text="Build, collaborate &amp; ship production systems with your squad"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
+        <!-- Mutually Exclusive Cold Loading / Error States -->
+        <include
+            android:id="@+id/stage3Skeleton"
+            layout="@layout/layout_skeleton_stage3_home"
+            android:visibility="gone" />
 
-        <!-- Hero Pedestal: Active Ship Workspace & Cloud IDE -->
-        <FrameLayout
-            android:id="@+id/cardMyProjects"
+        <LinearLayout
+            android:id="@+id/stage3ErrorCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="48dp"
             android:background="@drawable/bg_glass_card"
-            android:clickable="true"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Unable to load workspace"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="16sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:text="Check your connection and retry"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRetryStage3"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_primary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:paddingHorizontal="20dp"
+                android:text="Retry"
+                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Real Stage 3 Hub Content -->
+        <LinearLayout
+            android:id="@+id/stage3ContentContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:focusable="true"
-            android:foreground="@drawable/glass_press"
-            android:tag="neu_hero">
+            android:orientation="vertical">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
+            <!-- Active Workspace Hero Card (ONLY card with description; ZERO decorative dots!) -->
             <LinearLayout
+                android:id="@+id/cardMyProjects"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
+                android:background="@drawable/bg_stage3_hero_card"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
                 android:orientation="vertical"
-                android:padding="22dp">
+                android:padding="20dp">
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal">
-
+                <!-- Single-line Eyebrow Row: ZERO dots, ZERO wrap -->
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical"
-                    android:paddingEnd="14dp">
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.09"
+                        android:maxLines="1"
+                        android:paddingEnd="10dp"
+                        android:text="ACTIVE WORKSPACE"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvStage3RepoCountPill"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:letterSpacing="0.06"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="NO REPOS YET"
+                        android:textColor="#94A3B8"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- Title + Floating 76dp 3D Rocket (untinted, zero inner square box!) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
 
                     <LinearLayout
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal">
-
-                        <View
-                            android:layout_width="7dp"
-                            android:layout_height="7dp"
-                            android:layout_marginEnd="6dp"
-                            android:background="@drawable/bg_status_dot_live" />
+                        android:layout_weight="1"
+                        android:orientation="vertical"
+                        android:paddingEnd="12dp">
 
                         <TextView
-                            android:layout_width="wrap_content"
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
+                            android:autoSizeMaxTextSize="20sp"
+                            android:autoSizeMinTextSize="15.5sp"
+                            android:autoSizeStepGranularity="0.5sp"
+                            android:autoSizeTextType="uniform"
+                            android:ellipsize="end"
                             android:fontFamily="@font/edusync_display"
-                            android:letterSpacing="0.09"
-                            android:text="ACTIVE WORKSPACE  ·  2 REPOS"
-                            android:textColor="@color/stage_3_color"
-                            android:textSize="10sp"
+                            android:letterSpacing="-0.025"
+                            android:maxLines="1"
+                            android:text="Projects &amp; Cloud IDE"
+                            android:textColor="@color/mobile_color_on_surface"
                             android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_body"
+                            android:lineSpacingMultiplier="1.2"
+                            android:maxLines="2"
+                            android:text="Edit code, inspect diffs &amp; deploy builds"
+                            android:textColor="#94A3B8"
+                            android:textSize="12.5sp" />
                     </LinearLayout>
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="7dp"
-                        android:fontFamily="@font/edusync_display"
-                        android:letterSpacing="-0.025"
-                        android:text="My Projects &amp; Cloud IDE"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="20sp"
-                        android:textStyle="bold" />
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:lineSpacingMultiplier="1.2"
-                        android:text="Edit code, inspect diffs &amp; deploy collaborative builds"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12.5sp" />
+                    <ImageView
+                        android:id="@+id/ivStage3Workspace"
+                        android:layout_width="76dp"
+                        android:layout_height="76dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_workspace" />
                 </LinearLayout>
 
-                <ImageView
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:src="@drawable/ic_rocket_vec"
-                    app:tint="@color/stage_3_color" />
+                <!-- Subtle 1dp horizontal divider matching Stage 2 hero layout -->
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginTop="18dp"
+                    android:layout_marginBottom="14dp"
+                    android:background="#1AFFFFFF" />
+
+                <!-- Footer: Real live status (NO fake bar, NO trailing period, NO dots) + Open Workspace pill -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvStage3WorkspaceStatus"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_body"
+                        android:lineSpacingMultiplier="1.15"
+                        android:maxLines="2"
+                        android:paddingEnd="12dp"
+                        android:text="Create your first project to track sprint milestones"
+                        android:textColor="#94A3B8"
+                        android:textSize="12sp" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:background="@drawable/bg_primary_pill"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:paddingHorizontal="18dp"
+                        android:text="Open Workspace  ›"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
+
+            <!-- Section 1: CODE & REPOSITORIES (Uniform 152dp Logo + Heading ONLY tiles — Stage 1 & 2 match) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="12dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.10"
+                android:text="CODE &amp; REPOSITORIES"
+                android:textColor="#94A3B8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="18dp"
-                android:gravity="center_vertical"
+                android:baselineAligned="false"
                 android:orientation="horizontal">
 
-                <TextView
+                <LinearLayout
+                    android:id="@+id/cardReposExplorer"
                     android:layout_width="0dp"
-                    android:layout_height="wrap_content"
+                    android:layout_height="152dp"
+                    android:layout_marginEnd="6dp"
                     android:layout_weight="1"
-                    android:text="Sprint milestone progress"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:fontFeatureSettings="tnum"
-                    android:text="84% ready"
-                    android:textColor="@color/stage_3_color"
-                    android:textSize="12.5sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <ProgressBar
-                style="@style/Widget.EduSync.ProgressBar.Capsule"
-                android:layout_width="match_parent"
-                android:layout_height="8dp"
-                android:layout_marginTop="8dp"
-                android:max="100"
-                android:progress="84"
-                android:progressTint="@color/stage_3_color" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="16dp"
-                android:gravity="end"
-                android:orientation="horizontal">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="40dp"
-                    android:background="@drawable/bg_primary_pill"
-                    android:fontFamily="@font/edusync_display"
+                    android:background="@drawable/bg_glass_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
                     android:gravity="center"
-                    android:paddingHorizontal="18dp"
-                    android:text="Open Workspace  ›"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-            </LinearLayout>
-        </FrameLayout>
+                    android:orientation="vertical"
+                    android:padding="14dp">
 
-        <!-- Section 1: Code & Repositories -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.10"
-            android:text="CODE &amp; REPOSITORIES"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/cardReposExplorer"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="7dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:src="@drawable/ic_terminal_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.015"
-                    android:text="Repos Explorer"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Browse commits &amp; files"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardProblemStatements"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:src="@drawable/ic_bolt_vec"
-                    app:tint="@color/xp_gold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.015"
-                    android:text="Problem Briefs"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Industry project specs"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Section 2: Team Collaboration -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.10"
-            android:text="TEAM COLLABORATION"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_card"
-            android:orientation="vertical"
-            android:paddingHorizontal="18dp"
-            android:paddingVertical="4dp">
-
-            <LinearLayout
-                android:id="@+id/cardTeams"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="15dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:src="@drawable/ic_people_vec"
-                    app:tint="@color/edusync_accent" />
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    <ImageView
+                        android:id="@+id/ivStage3Repos"
+                        android:layout_width="68dp"
+                        android:layout_height="68dp"
+                        android:contentDescription="@null"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_repos" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Teams &amp; Squads"
+                        android:gravity="center"
+                        android:letterSpacing="-0.015"
+                        android:maxLines="1"
+                        android:text="Repositories"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15sp"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <LinearLayout
+                    android:id="@+id/cardProblemStatements"
+                    android:layout_width="0dp"
+                    android:layout_height="152dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:id="@+id/ivStage3Briefs"
+                        android:layout_width="68dp"
+                        android:layout_height="68dp"
+                        android:contentDescription="@null"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_briefs" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:letterSpacing="-0.015"
+                        android:maxLines="1"
+                        android:text="Problems"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Section 2: TEAM COLLABORATION (Compact 70dp Logo + Heading ONLY rows — Stage 2 match) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="12dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.10"
+                android:text="TEAM COLLABORATION"
+                android:textColor="#94A3B8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card"
+                android:orientation="vertical"
+                android:paddingHorizontal="18dp"
+                android:paddingVertical="4dp">
+
+                <LinearLayout
+                    android:id="@+id/cardTeams"
+                    android:layout_width="match_parent"
+                    android:layout_height="70dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivStage3Teams"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_teams" />
+
+                    <TextView
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:text="Squads"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Manage members, roles &amp; sprints"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:text="View  ›"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="View  ›"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:background="@color/mobile_color_divider" />
-
-            <LinearLayout
-                android:id="@+id/cardTeamChat"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingVertical="15dp">
-
-                <ImageView
-                    android:layout_width="26dp"
-                    android:layout_height="26dp"
-                    android:src="@drawable/ic_target_vec"
-                    app:tint="@color/stage_3_color" />
+                <View
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:background="#1AFFFFFF" />
 
                 <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="14dp"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:id="@+id/cardTeamChat"
+                    android:layout_width="match_parent"
+                    android:layout_height="70dp"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:id="@+id/ivStage3Chat"
+                        android:layout_width="46dp"
+                        android:layout_height="46dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_chat" />
 
                     <TextView
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_marginStart="14dp"
+                        android:layout_marginEnd="12dp"
+                        android:layout_weight="1"
+                        android:ellipsize="end"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Team Chat"
+                        android:maxLines="1"
+                        android:text="Squad Chats"
                         android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15sp"
+                        android:textSize="16sp"
                         android:textStyle="bold" />
 
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Live squad channels &amp; discussions"
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:text="Chat  ›"
+                        android:textColor="@color/edusync_accent"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Section 3: AI ENGINEERING SUITE (Uniform 152dp Logo + Heading ONLY tiles — Stage 1 & 2 match) -->
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="24dp"
+                android:layout_marginBottom="12dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.10"
+                android:text="AI ENGINEERING SUITE"
+                android:textColor="#94A3B8"
+                android:textSize="10.5sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:baselineAligned="false"
+                android:orientation="horizontal">
+
+                <LinearLayout
+                    android:id="@+id/cardProjectAi"
+                    android:layout_width="0dp"
+                    android:layout_height="152dp"
+                    android:layout_marginEnd="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:id="@+id/ivStage3AiAssistant"
+                        android:layout_width="68dp"
+                        android:layout_height="68dp"
+                        android:contentDescription="@null"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_ai_assistant" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:letterSpacing="-0.015"
+                        android:maxLines="1"
+                        android:text="AI Assistant"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
                 </LinearLayout>
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Chat  ›"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                <LinearLayout
+                    android:id="@+id/cardAiCodeReview"
+                    android:layout_width="0dp"
+                    android:layout_height="152dp"
+                    android:layout_marginStart="6dp"
+                    android:layout_weight="1"
+                    android:background="@drawable/bg_glass_card"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:orientation="vertical"
+                    android:padding="14dp">
+
+                    <ImageView
+                        android:id="@+id/ivStage3CodeReview"
+                        android:layout_width="68dp"
+                        android:layout_height="68dp"
+                        android:contentDescription="@null"
+                        android:padding="4dp"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage3_3d_code_review" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="10dp"
+                        android:ellipsize="end"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:letterSpacing="-0.015"
+                        android:maxLines="1"
+                        android:text="Code Review"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="15.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
             </LinearLayout>
         </LinearLayout>
-
-        <!-- Section 3: AI Engineering Suite -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="4dp"
-            android:layout_marginTop="24dp"
-            android:layout_marginBottom="12dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.10"
-            android:text="AI ENGINEERING SUITE"
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="10.5sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:baselineAligned="false"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="horizontal">
-
-            <LinearLayout
-                android:id="@+id/cardProjectAi"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="7dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
-                    android:scaleType="fitCenter"
-                    android:src="@drawable/ic_code_coach" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.015"
-                    android:text="AI Assistant"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Architecture &amp; debug"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:id="@+id/cardAiCodeReview"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="7dp"
-                android:layout_weight="1"
-                android:background="@drawable/bg_glass_card"
-                android:clickable="true"
-                android:focusable="true"
-                android:foreground="@drawable/glass_press"
-                android:orientation="vertical"
-                android:padding="18dp">
-
-                <ImageView
-                    android:layout_width="28dp"
-                    android:layout_height="28dp"
-                    android:layout_marginVertical="6dp"
-                    android:src="@drawable/ic_shield_vec"
-                    app:tint="@color/stage_3_color" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="14dp"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.015"
-                    android:text="AI Code Review"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="15.5sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="3dp"
-                    android:text="Security &amp; quality audit"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
     </LinearLayout>
 </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

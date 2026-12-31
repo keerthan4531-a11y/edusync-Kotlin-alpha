@@ -4,194 +4,378 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-<ScrollView
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@android:color/transparent"
-    android:clipChildren="true"
-    android:clipToPadding="false"
-    android:fillViewport="true"
-    android:overScrollMode="never"
-    android:paddingStart="20dp"
-    android:paddingTop="106dp"
-    android:paddingEnd="20dp"
-    android:paddingBottom="104dp"
-    android:scrollbars="none">
-
-    <LinearLayout
+    <ScrollView
+        android:id="@+id/scrollProjects"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipChildren="false"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clipChildren="true"
         android:clipToPadding="false"
-        android:orientation="vertical">
+        android:fillViewport="true"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="104dp"
+        android:paddingBottom="144dp"
+        android:scrollbars="none">
 
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="vertical">
 
+            <!-- Lifted into global top bar right slot by TopBarActionsController (style adapts: glass when empty, white when populated) -->
             <TextView
-                android:id="@+id/btnBackProjects"
+                android:id="@+id/btnNewProject"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_height="36dp"
                 android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
+                android:gravity="center"
                 android:paddingHorizontal="14dp"
-                android:paddingVertical="9dp"
-                android:text="← Stage 3"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13sp"
+                android:text="+ New"
+                android:textColor="#E2E8F0"
+                android:textSize="12.5sp"
                 android:textStyle="bold" />
 
-            <View
-                android:layout_width="0dp"
-                android:layout_height="1dp"
-                android:layout_weight="1" />
-
             <TextView
-                android:id="@+id/btnNewProject"
+                android:id="@+id/btnBackProjects"
                 android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:background="@drawable/bg_primary_pill"
+                android:layout_height="36dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_glass_pill"
                 android:clickable="true"
                 android:focusable="true"
                 android:fontFamily="@font/edusync_display"
                 android:foreground="@drawable/glass_press"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="9dp"
-                android:text="+ New Project"
-                android:textColor="@color/mobile_color_on_inverse_surface"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="‹  Back"
+                android:textColor="@color/mobile_color_on_surface"
                 android:textSize="13sp"
                 android:textStyle="bold" />
-        </LinearLayout>
 
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="0.08"
-            android:text="PORTFOLIO WORKSPACE"
-            android:textColor="@color/stage_3_color"
-            android:textSize="11sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_display"
-            android:letterSpacing="-0.02"
-            android:text="My Projects"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="26sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:fontFamily="@font/edusync_body"
-            android:text="Manage active builds, track sprint milestones, and launch workspaces."
-            android:textColor="@color/mobile_color_on_surface_secondary"
-            android:textSize="13sp" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
-            <LinearLayout
+            <!-- Filter Chips Row matching REAL ProjectItem.status values: All | Active | Submitted -->
+            <HorizontalScrollView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="16dp">
+                android:layout_marginBottom="16dp"
+                android:overScrollMode="never"
+                android:scrollbars="none">
 
                 <LinearLayout
-                    android:layout_width="0dp"
+                    android:id="@+id/projectsFilterRow"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:orientation="horizontal">
 
                     <TextView
+                        android:id="@+id/chipProjAll"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:letterSpacing="0.08"
-                        android:text="KANBAN BOARD • SPRINT STATUS"
-                        android:textColor="@color/stage_3_color"
-                        android:textSize="10sp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:minWidth="56dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="All"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
 
                     <TextView
+                        android:id="@+id/chipProjActive"
                         android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
+                        android:layout_height="40dp"
+                        android:layout_marginEnd="8dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:fontFamily="@font/edusync_display"
-                        android:text="Active Builds &amp; Milestones"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="15.5sp"
+                        android:gravity="center"
+                        android:minWidth="68dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="Active"
+                        android:textSize="12.5sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/chipProjSubmitted"
+                        android:layout_width="wrap_content"
+                        android:layout_height="40dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:minWidth="86dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="Submitted"
+                        android:textSize="12.5sp"
                         android:textStyle="bold" />
                 </LinearLayout>
+            </HorizontalScrollView>
+
+            <!-- Mutually Exclusive: Loading Wireframe -->
+            <include
+                android:id="@+id/projectsSkeletonOverlay"
+                layout="@layout/layout_skeleton_projects"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <!-- Mutually Exclusive: Error State -->
+            <LinearLayout
+                android:id="@+id/projectsErrorCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:background="@drawable/bg_accent_soft_pill"
                     android:fontFamily="@font/edusync_display"
-                    android:paddingHorizontal="11dp"
-                    android:paddingVertical="6dp"
-                    android:text="In Progress"
-                    android:textColor="@color/stage_3_color"
-                    android:textSize="11sp"
+                    android:text="Unable to load projects"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:gravity="center"
+                    android:text="Check your connection and retry"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/btnRetryProjects"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="22dp"
+                    android:text="Retry"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="13sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </FrameLayout>
 
-        <include
-            android:id="@+id/projectsSkeletonOverlay"
-            layout="@layout/layout_skeleton_projects"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:visibility="gone" />
-
-        <LinearLayout
-            android:id="@+id/projectsContainer"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical" />
-
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <com.edusync.core.designsystem.UIengine.SmartEmptyStateView
-                android:id="@+id/emptyProjectsState"
+            <!-- Mutually Exclusive: Guided Empty State (All == 0) -->
+            <LinearLayout
+                android:id="@+id/projectsEmptyAllGroup"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_glass_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:paddingHorizontal="22dp"
+                    android:paddingVertical="26dp">
+
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_projects_3d_empty" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="No projects yet"
+                        android:textColor="@color/mobile_color_on_surface"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="@font/edusync_body"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:text="Start a new project to track sprints and tasks"
+                        android:textColor="#94A3B8"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btnEmptyNewProject"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="18dp"
+                        android:background="@drawable/bg_primary_pill"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="24dp"
+                        android:text="+ New Project"
+                        android:textColor="@color/mobile_color_on_inverse_surface"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- QUICK START (Logo + Heading ONLY symmetric 2-column glass tiles using existing routes) -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.07"
+                    android:text="QUICK START"
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/tileQuickBriefs"
+                        android:layout_width="0dp"
+                        android:layout_height="112dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_stage3_3d_briefs" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_display"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="Problems"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/tileQuickTeams"
+                        android:layout_width="0dp"
+                        android:layout_height="112dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_glass_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_stage3_3d_teams" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_display"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="Squads"
+                            android:textColor="@color/mobile_color_on_surface"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Mutually Exclusive: Filtered Empty State (total > 0, filtered == 0) -->
+            <LinearLayout
+                android:id="@+id/projectsEmptyFilterCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_glass_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:id="@+id/tvEmptyFilterTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="No active projects"
+                    android:textColor="@color/mobile_color_on_surface"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnViewAllProjects"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="14dp"
+                    android:background="@drawable/bg_glass_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="20dp"
+                    android:text="View all projects"
+                    android:textColor="@color/edusync_accent"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Mutually Exclusive: Success Projects Stack -->
+            <LinearLayout
+                android:id="@+id/projectsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
                 android:visibility="gone" />
-        </FrameLayout>
-    </LinearLayout>
-</ScrollView>
+        </LinearLayout>
+    </ScrollView>
 </com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

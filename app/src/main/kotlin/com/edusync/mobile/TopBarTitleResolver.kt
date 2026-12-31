@@ -114,11 +114,11 @@ object TopBarTitleResolver {
         "Stage3HomeFragment" to "Stage 3",
         "ProjectsFragment" to "Projects",
         "ProjectWorkspaceFragment" to "Workspace",
-        "ProjectAiFragment" to "Project AI",
-        "ProblemStatementsFragment" to "Problem Statements",
+        "ProjectAiFragment" to "AI Assistant",
+        "ProblemStatementsFragment" to "Problems",
         "RepoExplorerFragment" to "Repo Explorer",
-        "TeamsFragment" to "Teams",
-        "TeamChatFragment" to "Team Chat",
+        "TeamsFragment" to "Squads",
+        "TeamChatFragment" to "Squad Chat",
 
         // Stage 4 — Career
         "Stage4HomeFragment" to "Stage 4",

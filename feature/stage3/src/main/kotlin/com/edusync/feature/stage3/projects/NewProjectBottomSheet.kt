@@ -5,16 +5,19 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.os.bundleOf
+import androidx.lifecycle.lifecycleScope
 import com.edusync.core.data.Stage3Repository
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.UIengine.GlassBottomSheetStyler
 import com.edusync.feature.stage3.databinding.BottomSheetNewProjectBinding
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment
+import kotlinx.coroutines.launch
 
 class NewProjectBottomSheet : BottomSheetDialogFragment() {
 
     private var _binding: BottomSheetNewProjectBinding? = null
     private val binding get() = _binding!!
+    private var isCreating = false
 
     override fun onStart() {
         super.onStart()
@@ -37,15 +40,32 @@ class NewProjectBottomSheet : BottomSheetDialogFragment() {
         arguments?.getString(ARG_PROBLEM_TITLE)?.let { binding.etProjectName.setText(it) }
 
         binding.btnCreateProject.setOnClickListener {
+            if (isCreating) return@setOnClickListener
             val name = binding.etProjectName.text?.toString()?.trim().orEmpty()
             val desc = binding.etProjectDesc.text?.toString()?.trim().orEmpty()
-            if (name.isEmpty()) {
-                GlassToast.show(requireContext(), "Enter project name")
+            if (name.length < 3) {
+                GlassToast.show(requireContext(), "Enter at least 3 characters for project name")
                 return@setOnClickListener
             }
-            Stage3Repository.createProject(name, desc, problemId)
-            GlassToast.show(requireContext(), "Created '$name'")
-            dismiss()
+            isCreating = true
+            binding.btnCreateProject.isEnabled = false
+            binding.btnCreateProject.text = "Creating"
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = Stage3Repository.createProjectAsync(name, desc, problemId)
+                if (_binding == null || !isAdded) return@launch
+                isCreating = false
+                binding.btnCreateProject.isEnabled = true
+                binding.btnCreateProject.text = "Create Project"
+                res.onSuccess {
+                    GlassToast.show(requireContext(), "Created '$name'")
+                    dismiss()
+                }.onFailure { err ->
+                    GlassToast.show(
+                        requireContext(),
+                        err.message?.trim()?.ifEmpty { "Failed to create project" } ?: "Failed to create project"
+                    )
+                }
+            }
         }
     }
 

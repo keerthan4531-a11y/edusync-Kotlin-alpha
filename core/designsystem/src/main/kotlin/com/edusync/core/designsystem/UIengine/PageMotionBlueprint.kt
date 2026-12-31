@@ -148,7 +148,7 @@ object PageMotionBlueprint {
     }
 
     /**
-     * Stage 3 Team Chat: crisp chat message bubble pop-in from bottom.
+     * Stage 3 Squad Chats: crisp chat message bubble pop-in from bottom.
      */
     fun animateChatBubblePopIn(view: View) {
         val density = view.resources.displayMetrics.density

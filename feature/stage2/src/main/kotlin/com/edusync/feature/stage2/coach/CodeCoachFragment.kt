@@ -130,6 +130,13 @@ class CodeCoachFragment : Fragment() {
             title = "No drills found",
             subtitle = "Switch difficulty filter to browse available interview drills."
         )
+        binding.ptrCoach.setOnRefreshListener {
+            if (!inWorkspace) {
+                loadDrills(forceSkeleton = false, finishPtr = true)
+            } else {
+                binding.ptrCoach.finishRefreshing()
+            }
+        }
 
         highlighter = PythonSyntaxHighlighter(binding.etCoachCode) { lines ->
             val b = _binding ?: return@PythonSyntaxHighlighter
@@ -226,7 +233,7 @@ class CodeCoachFragment : Fragment() {
         renderHub(Stage2Repository.coachDrills.value)
     }
 
-    private fun loadDrills(forceSkeleton: Boolean) {
+    private fun loadDrills(forceSkeleton: Boolean, finishPtr: Boolean = false) {
         if (forceSkeleton) {
             isInitialLoadInFlight = true
             hasLoadError = false
@@ -242,6 +249,7 @@ class CodeCoachFragment : Fragment() {
             val res = Stage2Repository.syncCoachDrills()
             if (_binding == null || !isAdded) return@launch
             isInitialLoadInFlight = false
+            if (finishPtr) binding.ptrCoach.finishRefreshing()
             res.onSuccess { list ->
                 hasLoadError = false
                 if (!inWorkspace) renderHub(list)

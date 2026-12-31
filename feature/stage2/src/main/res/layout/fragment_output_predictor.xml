@@ -1,5 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ptrPredictor"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
     android:id="@+id/scrollPredictor"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -461,3 +466,4 @@
         </LinearLayout>
     </LinearLayout>
 </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

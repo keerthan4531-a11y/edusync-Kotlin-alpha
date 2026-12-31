@@ -57,6 +57,7 @@ class ExperienceFragment : Fragment() {
             actionLabel = "+ Add Experience",
             onAction = { openAddDialog() }
         )
+        binding.ptrPortfolio.setOnRefreshListener { loadItems(finishPtr = true) }
         loadItems()
     }
 
@@ -85,7 +86,8 @@ class ExperienceFragment : Fragment() {
                         ProfilePortfolioRemoteApi.createExperience(role, org, duration, desc)
                             .onSuccess {
                                 GlassToast.show(ctx, "Experience added")
-                                loadItems()
+                                binding.ptrPortfolio.setOnRefreshListener { loadItems(finishPtr = true) }
+        loadItems()
                             }
                             .onFailure { err ->
                                 GlassToast.show(ctx, err.message ?: "Unable to save")
@@ -97,7 +99,7 @@ class ExperienceFragment : Fragment() {
         }.show(parentFragmentManager, "add_experience")
     }
 
-    private fun loadItems() {
+    private fun loadItems(finishPtr: Boolean = false) {
         binding.pbPortfolioLoading.visibility = View.VISIBLE
         binding.emptyPortfolioState.setEmptyVisible(false)
         binding.portfolioItemsContainer.removeAllViews()
@@ -105,6 +107,7 @@ class ExperienceFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val res = ProfilePortfolioRemoteApi.fetchExperiences()
             if (_binding == null) return@launch
+            if (finishPtr) binding.ptrPortfolio.finishRefreshing()
             binding.pbPortfolioLoading.visibility = View.GONE
             val items = res.getOrDefault(emptyList())
             if (items.isEmpty()) {

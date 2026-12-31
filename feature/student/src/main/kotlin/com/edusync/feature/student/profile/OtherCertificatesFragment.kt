@@ -60,6 +60,7 @@ class OtherCertificatesFragment : Fragment() {
             actionLabel = "+ Add Certificate",
             onAction = { openAddDialog() }
         )
+        binding.ptrPortfolio.setOnRefreshListener { loadItems(finishPtr = true) }
         loadItems()
     }
 
@@ -94,7 +95,8 @@ class OtherCertificatesFragment : Fragment() {
                             ProfilePortfolioRemoteApi.createOtherCertificate(title, issuer, date, url)
                                 .onSuccess {
                                     GlassToast.show(ctx, "Certificate added")
-                                    loadItems()
+                                    binding.ptrPortfolio.setOnRefreshListener { loadItems(finishPtr = true) }
+        loadItems()
                                 }
                                 .onFailure { err ->
                                     GlassToast.show(ctx, err.message ?: "Unable to save")
@@ -107,7 +109,7 @@ class OtherCertificatesFragment : Fragment() {
         }.show(parentFragmentManager, "add_other_cert")
     }
 
-    private fun loadItems() {
+    private fun loadItems(finishPtr: Boolean = false) {
         binding.pbPortfolioLoading.visibility = View.VISIBLE
         binding.emptyPortfolioState.setEmptyVisible(false)
         binding.portfolioItemsContainer.removeAllViews()
@@ -115,6 +117,7 @@ class OtherCertificatesFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val res = ProfilePortfolioRemoteApi.fetchOtherCertificates()
             if (_binding == null) return@launch
+            if (finishPtr) binding.ptrPortfolio.finishRefreshing()
             binding.pbPortfolioLoading.visibility = View.GONE
             val items = res.getOrDefault(emptyList())
             if (items.isEmpty()) {

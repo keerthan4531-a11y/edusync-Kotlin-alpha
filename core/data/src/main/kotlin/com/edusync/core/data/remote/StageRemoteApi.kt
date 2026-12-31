@@ -6,6 +6,7 @@ import com.edusync.core.model.ApprovalStatus
 import com.edusync.core.model.CodingChallenge
 import com.edusync.core.model.FacultyClassroom
 import com.edusync.core.model.HodApprovalItem
+import com.edusync.core.model.FileVersionItem
 import com.edusync.core.model.JobOpeningItem
 import com.edusync.core.model.ProblemStatementItem
 import com.edusync.core.model.ProjectFileItem
@@ -104,13 +105,14 @@ object StageRemoteApi {
         EduSyncApiClient.authedGet("/api/projects").mapCatching { root ->
             root.arr("data").map { m ->
                 val memberIds = (m["member_ids"] as? List<*>)?.mapNotNull { it?.toString() }.orEmpty()
+                val rawAdvisor = m["verified_by_faculty"]?.toString()?.trim()
                 ProjectItem(
                     id = m.str("_id"),
                     name = m.str("name"),
                     description = m.str("description"),
                     ownerName = m.str("owner_name"),
                     status = m.str("status", "ACTIVE"),
-                    problemStatementId = m["problem_statement_id"]?.toString(),
+                    problemStatementId = m["problem_statement_id"]?.toString()?.takeIf { it.isNotBlank() && it != "null" },
                     updatedAt = m.str("updated_at").take(10),
                     teamName = m.str("team_name"),
                     members = memberIds.mapIndexed { idx, uid ->
@@ -119,7 +121,8 @@ object StageRemoteApi {
                             name = if (idx == 0) m.str("owner_name") else uid,
                             roleInTeam = if (idx == 0) "OWNER" else "MEMBER"
                         )
-                    }
+                    },
+                    verifiedByFaculty = rawAdvisor?.takeIf { it.isNotBlank() && it != "null" }
                 )
             }
         }
@@ -162,6 +165,21 @@ object StageRemoteApi {
         val body = MiniJson.obj("path" to path, "content" to content, "language" to language)
         EduSyncApiClient.authedPost("/api/projects/$projectId/files", body).map { }
     }
+
+    suspend fun fetchProjectVersions(projectId: String): Result<List<FileVersionItem>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.authedGet("/api/projects/$projectId/versions").mapCatching { root ->
+                root.arr("data").map { m ->
+                    FileVersionItem(
+                        id = m.str("_id"),
+                        fileId = m.str("file_id"),
+                        filePath = m.str("path"),
+                        updatedBy = m.str("author_name"),
+                        timestamp = m.str("created_at").take(16).replace('T', ' ')
+                    )
+                }
+            }
+        }
 
     suspend fun fetchProjectMessages(
         projectId: String,

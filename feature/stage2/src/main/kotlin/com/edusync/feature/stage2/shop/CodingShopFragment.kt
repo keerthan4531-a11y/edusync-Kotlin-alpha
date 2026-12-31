@@ -91,6 +91,7 @@ class CodingShopFragment : Fragment() {
         binding.shopFilterThemes.setOnClickListener { setCategory("THEME") }
         binding.shopFilterPowerups.setOnClickListener { setCategory("POWERUP") }
         binding.btnRetryShop.setOnClickListener { loadShop(forceSkeleton = true) }
+        binding.ptrShop.setOnRefreshListener { loadShop(forceSkeleton = false, finishPtr = true) }
 
         binding.btnClaimChest.setOnClickListener {
             if (!isClaimingChest) handleChestClaim()
@@ -172,7 +173,7 @@ class CodingShopFragment : Fragment() {
         }
     }
 
-    private fun loadShop(forceSkeleton: Boolean) {
+    private fun loadShop(forceSkeleton: Boolean, finishPtr: Boolean = false) {
         if (forceSkeleton) {
             isInitialLoadInFlight = true
             hasLoadError = false
@@ -188,6 +189,7 @@ class CodingShopFragment : Fragment() {
             val res = Stage2Repository.syncShopState()
             if (_binding == null || !isAdded) return@launch
             isInitialLoadInFlight = false
+            if (finishPtr) binding.ptrShop.finishRefreshing()
             res.onSuccess { list ->
                 hasLoadError = false
                 renderChestState(Stage2Repository.dailyChestStatus.value)

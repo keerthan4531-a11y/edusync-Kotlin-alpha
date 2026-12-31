@@ -67,8 +67,8 @@ Experience **Liquid Glass AGSL refraction**, 3-theme adaptive design, real-time 
       <p>Clean segmented Mail folders (<b>Inbox / Sent / Starred / Trash</b>) with contextual empty states, scrollable selectable body, reply support, <b>one-tap Classroom Invite Accept/Decline right inside Mail</b>, and a dedicated top-right <b>Notification Bell</b> with live unread dot.</p>
     </td>
     <td width="50%" valign="top">
-      <h3>💻 Live Code Sandbox &amp; WS Team Chat</h3>
-      <p>Stage 2 runs real multi-language code submissions via <b>Piston</b> against server-side test cases with authoritative XP/coin rewards. Stage 3 features collaborative project workspaces, file versioning, join requests, and real-time <b>WebSocket team chat</b>.</p>
+      <h3>💻 Live Code Sandbox &amp; WS Squad Chats</h3>
+      <p>Stage 2 runs real multi-language code submissions via <b>Piston</b> against server-side test cases with authoritative XP/coin rewards. Stage 3 features collaborative project workspaces, file versioning, join requests, and real-time <b>WebSocket Squad Chats</b>.</p>
     </td>
   </tr>
   <tr>
@@ -149,7 +149,7 @@ sequenceDiagram
     </td>
     <td width="25%" valign="top">
       <h4>Stage 3 • Real Projects</h4>
-      <p>Projects IDE, Repos, File Versioning, Teams, Problem Briefs, AI Review &amp; live <b>WS Team Chat</b>.</p>
+      <p>Projects IDE, Repos, File Versioning, Teams, Problems, AI Review &amp; live <b>WS Squad Chats</b>.</p>
     </td>
     <td width="25%" valign="top">
       <h4>Stage 4 • Career Launch</h4>
@@ -182,7 +182,7 @@ EduSync/
 │   ├── student/                     # Home, Stages Timeline, Classrooms, Mail, Notifications, Academics, Profile
 │   ├── stage1/                      # Communication, Vocab SRS &amp; Soft Skills
 │   ├── stage2/                      # Coding Arena &amp; Piston Runner
-│   ├── stage3/                      # Projects IDE, Versioning &amp; Live WS Team Chat
+│   ├── stage3/                      # Projects IDE, Versioning &amp; Live WS Squad Chats
 │   ├── stage4/                      # Career, Jobs, Mock Interviews &amp; Certificates
 │   ├── faculty/                     # Faculty Dashboard, Grading, Attendance &amp; Co-Pilot
 │   ├── hod/                         # HOD Approvals, Curriculum, Resources &amp; Reports

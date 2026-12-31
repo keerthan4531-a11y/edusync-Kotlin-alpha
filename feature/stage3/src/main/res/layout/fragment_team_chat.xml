@@ -1,135 +1,305 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/rootSquadChat"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="@android:color/transparent"
+    android:clipChildren="false"
+    android:clipToPadding="false"
     android:orientation="vertical"
-    android:paddingStart="20dp"
-    android:paddingTop="106dp"
-    android:paddingEnd="20dp"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
     android:paddingBottom="104dp">
 
-    <LinearLayout
+    <!-- Lifted into global top bar right slot by TopBarActionsController (NO green dot!) -->
+    <TextView
+        android:id="@+id/tvSquadChannelPill"
+        android:layout_width="wrap_content"
+        android:layout_height="30dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/edusync_display"
+        android:gravity="center"
+        android:maxLines="1"
+        android:maxWidth="156dp"
+        android:paddingHorizontal="12dp"
+        android:singleLine="true"
+        android:textColor="#94A3B8"
+        android:textSize="11.5sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/btnBackTeamChat"
+        android:layout_width="wrap_content"
+        android:layout_height="36dp"
+        android:layout_marginBottom="10dp"
+        android:background="@drawable/bg_glass_pill"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="@font/edusync_display"
+        android:foreground="@drawable/glass_press"
+        android:gravity="center"
+        android:paddingHorizontal="14dp"
+        android:text="‹  Stage 3"
+        android:textColor="@color/mobile_color_on_surface"
+        android:textSize="13sp"
+        android:textStyle="bold" />
+
+    <!-- Mutually Exclusive Message Area: Loading | Error | Empty (No Squad) | Empty (No Messages) | Messages -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:gravity="center_vertical"
-        android:orientation="horizontal">
+        android:layout_height="0dp"
+        android:layout_weight="1">
 
-        <TextView
-            android:id="@+id/btnBackTeamChat"
-            android:layout_width="wrap_content"
+        <!-- Loading Skeleton (cold uncached load only) -->
+        <include
+            android:id="@+id/chatSkeleton"
+            layout="@layout/layout_skeleton_squad_chat"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_glass_pill"
-            android:clickable="true"
-            android:focusable="true"
-            android:fontFamily="@font/edusync_display"
-            android:foreground="@drawable/glass_press"
-            android:paddingHorizontal="14dp"
-            android:paddingVertical="9dp"
-            android:text="← Stage 3"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:layout_gravity="top"
+            android:visibility="gone" />
 
-        <View
-            android:layout_width="0dp"
-            android:layout_height="1dp"
-            android:layout_weight="1" />
-
+        <!-- Error State -->
         <LinearLayout
-            android:layout_width="wrap_content"
+            android:id="@+id/chatErrorCard"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@drawable/bg_accent_soft_pill"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingHorizontal="12dp"
-            android:paddingVertical="6dp">
-
-            <View
-                android:layout_width="7dp"
-                android:layout_height="7dp"
-                android:layout_marginEnd="6dp"
-                android:background="@drawable/bg_status_dot_live" />
+            android:layout_gravity="center"
+            android:background="@drawable/bg_brief_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:fontFamily="@font/edusync_display"
-                android:text="Squad Channel"
-                android:textColor="@color/stage_3_color"
-                android:textSize="11.5sp"
+                android:text="Unable to load messages"
+                android:textColor="#FFFFFF"
+                android:textSize="16.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:text="Check your connection and retry"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRetryChat"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_brief_chip_unselected"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="22dp"
+                android:text="Retry"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
                 android:textStyle="bold" />
         </LinearLayout>
-    </LinearLayout>
 
-    <TextView
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="14dp"
-        android:fontFamily="@font/edusync_display"
-        android:letterSpacing="-0.02"
-        android:text="Team Chat"
-        android:textColor="@color/mobile_color_on_surface"
-        android:textSize="24sp"
-        android:textStyle="bold" />
-
-    <ScrollView
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_marginTop="10dp"
-        android:layout_weight="1"
-        android:overScrollMode="never"
-        android:scrollbars="none">
-
+        <!-- Empty State Sub-case 1: No Active Squad -->
         <LinearLayout
-            android:id="@+id/teamChatContainer"
+            android:id="@+id/chatNoSquadCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_brief_card"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:paddingTop="6dp"
-            android:paddingBottom="8dp" />
-    </ScrollView>
+            android:padding="24dp"
+            android:visibility="gone">
 
-    <LinearLayout
+            <ImageView
+                android:id="@+id/ivChatNoSquadIcon"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_stage3_3d_chat" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="No active squad yet"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Join or create a squad to start chatting with teammates"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnOpenSquadsFromChat"
+                android:layout_width="wrap_content"
+                android:layout_height="46dp"
+                android:layout_marginTop="18dp"
+                android:background="@drawable/bg_brief_cta_white"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="24dp"
+                android:text="Open Squads"
+                android:textColor="#090D16"
+                android:textSize="13.5sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Empty State Sub-case 2: Squad Active, 0 Messages -->
+        <LinearLayout
+            android:id="@+id/chatEmptyMessagesCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_brief_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:id="@+id/ivChatEmptyIcon"
+                android:layout_width="64dp"
+                android:layout_height="64dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_stage3_3d_chat" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="No messages yet"
+                android:textColor="#FFFFFF"
+                android:textSize="18sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Send the first message to kick off your squad chat"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- Message Stream (Success State) wrapped with PullToRefreshLayout -->
+        <com.edusync.core.designsystem.UIengine.PullToRefreshLayout
+            android:id="@+id/ptrTeamChat"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone">
+
+            <ScrollView
+                android:id="@+id/scrollTeamChatMessages"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:overScrollMode="always"
+                android:paddingTop="4dp"
+                android:paddingBottom="12dp"
+                android:scrollbars="none">
+
+                <LinearLayout
+                    android:id="@+id/teamChatContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:orientation="vertical" />
+            </ScrollView>
+        </com.edusync.core.designsystem.UIengine.PullToRefreshLayout>
+    </FrameLayout>
+
+    <!-- Inline Send Error Notice (shown only when real backend send fails) -->
+    <TextView
+        android:id="@+id/tvChatSendError"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="10dp"
-        android:background="@drawable/bg_glass_card"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:gravity="center_vertical"
+        android:layout_marginTop="4dp"
+        android:fontFamily="@font/edusync_body"
+        android:gravity="center"
+        android:maxLines="1"
+        android:textColor="#F59E0B"
+        android:textSize="12sp"
+        android:visibility="gone" />
+
+    <!-- Rounded Dark-Glass Composer Capsule -->
+    <LinearLayout
+        android:id="@+id/composerBar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="@drawable/bg_squad_composer"
+        android:gravity="bottom"
         android:orientation="horizontal"
-        android:padding="8dp">
+        android:paddingStart="16dp"
+        android:paddingTop="6dp"
+        android:paddingEnd="6dp"
+        android:paddingBottom="6dp">
 
         <EditText
             android:id="@+id/etTeamChatInput"
             android:layout_width="0dp"
-            android:layout_height="44dp"
+            android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
             android:layout_weight="1"
-            android:background="@drawable/bg_neu_inset"
+            android:background="@android:color/transparent"
             android:fontFamily="@font/edusync_body"
-            android:hint="Message teammates..."
-            android:inputType="textCapSentences"
-            android:paddingHorizontal="14dp"
-            android:textColor="@color/mobile_color_on_surface"
-            android:textColorHint="@color/mobile_color_on_surface_secondary"
-            android:textSize="13.5sp" />
+            android:gravity="center_vertical|start"
+            android:hint="Message squad"
+            android:imeOptions="actionSend"
+            android:importantForAutofill="no"
+            android:inputType="textCapSentences|textMultiLine"
+            android:maxLines="4"
+            android:minHeight="44dp"
+            android:paddingVertical="8dp"
+            android:textColor="#FFFFFF"
+            android:textColorHint="#94A3B8"
+            android:textSize="14sp" />
 
-        <Button
+        <TextView
             android:id="@+id/btnSendTeamChat"
             android:layout_width="wrap_content"
             android:layout_height="44dp"
-            android:background="@drawable/bg_primary_pill"
+            android:background="@drawable/bg_squad_send_disabled"
+            android:clickable="false"
+            android:enabled="false"
             android:fontFamily="@font/edusync_display"
+            android:gravity="center"
+            android:maxLines="1"
+            android:minWidth="68dp"
             android:paddingHorizontal="18dp"
+            android:singleLine="true"
             android:text="Send"
-            android:textAllCaps="false"
-            android:textColor="@color/mobile_color_on_inverse_surface"
+            android:textColor="#9994A3B8"
             android:textSize="13.5sp"
             android:textStyle="bold" />
     </LinearLayout>

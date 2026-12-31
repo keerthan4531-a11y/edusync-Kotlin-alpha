@@ -99,6 +99,16 @@ class StagesFragment : Fragment() {
         binding.btnRetryStages.setOnClickListener {
             renderState(cachedXp, cachedStage1Pct, force = true)
         }
+        binding.ptrStages.setOnRefreshListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching { SessionRepository.restoreRemoteSessionIfPresent() }
+                runCatching { StudentRepository.syncFromBackend() }
+                if (_binding != null && isAdded) {
+                    binding.ptrStages.finishRefreshing()
+                    renderState(cachedXp, cachedStage1Pct, force = true)
+                }
+            }
+        }
 
         binding.btnOpenLearningPath.setOnClickListener {
             Haptics.nav(it, dragging = false)

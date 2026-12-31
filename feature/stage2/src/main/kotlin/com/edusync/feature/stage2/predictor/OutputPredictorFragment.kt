@@ -88,6 +88,9 @@ class OutputPredictorFragment : Fragment() {
             title = "No snippets match this filter",
             subtitle = "Try switching difficulty to All to keep tracing."
         )
+        binding.ptrPredictor.setOnRefreshListener {
+            loadNextSnippet(excludeId = currentSnippet?.snippetId, finishPtr = true)
+        }
 
         binding.chipDiffAll.setOnClickListener { switchDifficulty("All") }
         binding.chipDiffEasy.setOnClickListener { switchDifficulty("Easy") }
@@ -174,7 +177,7 @@ class OutputPredictorFragment : Fragment() {
         }
     }
 
-    private fun loadNextSnippet(excludeId: String?) {
+    private fun loadNextSnippet(excludeId: String?, finishPtr: Boolean = false) {
         val b = _binding ?: return
         state = PredictorState.LOADING
         selectedIndex = -1
@@ -186,6 +189,7 @@ class OutputPredictorFragment : Fragment() {
         viewLifecycleOwner.lifecycleScope.launch {
             val res = Stage2Repository.fetchNextPredictorSnippet(difficultyFilter, excludeId)
             if (_binding == null || !isAdded) return@launch
+            if (finishPtr) binding.ptrPredictor.finishRefreshing()
             res.onSuccess { next ->
                 currentStreak = next.currentStreak
                 bestStreak = next.bestStreak

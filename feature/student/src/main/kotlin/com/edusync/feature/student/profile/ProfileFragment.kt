@@ -66,6 +66,15 @@ class ProfileFragment : Fragment() {
             minTopPad = (106 * density).toInt(),
             minBottomPad = (120 * density).toInt()
         )
+        binding.ptrProfile.setOnRefreshListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                runCatching { SessionRepository.restoreRemoteSessionIfPresent() }
+                runCatching { SessionRepository.refreshExtendedProfileIfPresent() }
+                if (_binding != null && isAdded) {
+                    binding.ptrProfile.finishRefreshing()
+                }
+            }
+        }
 
         val open: (Fragment, String) -> Unit = { target, tag ->
             UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
