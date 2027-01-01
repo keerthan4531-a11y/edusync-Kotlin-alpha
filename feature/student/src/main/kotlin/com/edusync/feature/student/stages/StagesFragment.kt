@@ -296,13 +296,16 @@ class StagesFragment : Fragment() {
         nextLocked: LearningStage?,
         stage1Pct: Int
     ): View {
-        val cyan = Color.parseColor("#38BDF8")
-        val green = Color.parseColor("#22C55E")
+        val cyan = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
+        val green = ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val divider = ContextCompat.getColor(ctx, DesignR.color.mobile_color_divider)
         val allUnlocked = nextLocked == null
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = rectBg(Color.parseColor("#A6111A2E"), Color.parseColor("#1FFFFFFF"), 20f * d, d)
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
             val pad = (16f * d).toInt()
             setPadding(pad, pad, pad, pad)
             layoutParams = LinearLayout.LayoutParams(
@@ -320,7 +323,7 @@ class StagesFragment : Fragment() {
             text = "$unlockedCount / 4 Stages Unlocked"
             textSize = 15.5f
             typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(Color.WHITE)
+            setTextColor(onSurface)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         row1.addView(TextView(ctx).apply {
@@ -363,7 +366,7 @@ class StagesFragment : Fragment() {
                     else -> GradientDrawable().apply {
                         shape = GradientDrawable.OVAL
                         setColor(Color.TRANSPARENT)
-                        setStroke((1.5f * d).toInt().coerceAtLeast(1), Color.parseColor("#8C94A3B8"))
+                        setStroke((1.5f * d).toInt().coerceAtLeast(1), onSecondary)
                     }
                 }
             }
@@ -372,7 +375,7 @@ class StagesFragment : Fragment() {
                 val segColor = when {
                     completed -> green
                     unlocked -> cyan
-                    else -> Color.parseColor("#24FFFFFF")
+                    else -> divider
                 }
                 pipsRow.addView(View(ctx).apply {
                     setBackgroundColor(segColor)
@@ -405,7 +408,7 @@ class StagesFragment : Fragment() {
             row3.addView(TextView(ctx).apply {
                 text = "Next: Stage ${nextLocked.number} • ${nf.format(remaining)} XP left"
                 textSize = 12f
-                setTextColor(Color.parseColor("#94A3B8"))
+                setTextColor(onSecondary)
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
             })
             row3.addView(TextView(ctx).apply {
@@ -413,7 +416,7 @@ class StagesFragment : Fragment() {
                 textSize = 11.5f
                 fontFeatureSettings = "tnum"
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                setTextColor(Color.parseColor("#E2E8F0"))
+                setTextColor(onSurface)
             })
         }
         card.addView(row3)
@@ -425,7 +428,7 @@ class StagesFragment : Fragment() {
             progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
             max = 100
             progressTintList = ColorStateList.valueOf(if (allUnlocked) green else cyan)
-            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#1FFFFFFF"))
+            progressBackgroundTintList = ColorStateList.valueOf(divider)
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 (6f * d).toInt().coerceAtLeast(4)
@@ -511,18 +514,16 @@ class StagesFragment : Fragment() {
         isCompleted: Boolean,
         stage1Pct: Int
     ): View {
-        val cyan = Color.parseColor("#38BDF8")
-        val green = Color.parseColor("#22C55E")
+        val cyan = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
+        val green = ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
         val accent = if (isCompleted) green else cyan
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = rectBg(
-                Color.parseColor("#B3111A2E"),
-                ColorUtils.setAlphaComponent(accent, 90),
-                20f * d,
-                d
-            )
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
             val pad = (16f * d).toInt()
             setPadding(pad, pad, pad, pad)
             isClickable = true
@@ -558,7 +559,7 @@ class StagesFragment : Fragment() {
             textSize = 17.5f
             letterSpacing = -0.02f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(onSurface)
             setPadding(0, (4f * d).toInt(), 0, 0)
         })
         headerRow.addView(textCol)
@@ -585,7 +586,7 @@ class StagesFragment : Fragment() {
             text = statusLabel
             textSize = 12f
             fontFeatureSettings = "tnum"
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(onSecondary)
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         })
         footer.addView(TextView(ctx).apply {
@@ -594,7 +595,7 @@ class StagesFragment : Fragment() {
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
             minHeight = (42f * d).toInt()
-            setTextColor(Color.parseColor("#090D16"))
+            setTextColor(onInverse)
             setBackgroundResource(DesignR.drawable.bg_primary_pill)
             setPadding((16f * d).toInt(), (9f * d).toInt(), (16f * d).toInt(), (9f * d).toInt())
         })
@@ -617,7 +618,7 @@ class StagesFragment : Fragment() {
 
         val card = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            background = rectBg(Color.parseColor("#99111A2E"), Color.parseColor("#1AFFFFFF"), 20f * d, d)
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
             val pad = (16f * d).toInt()
             setPadding(pad, pad, pad, pad)
             isClickable = true
@@ -646,14 +647,14 @@ class StagesFragment : Fragment() {
             textSize = 10f
             letterSpacing = 0.08f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
         })
         textCol.addView(TextView(ctx).apply {
             text = stage.title
             textSize = 17.5f
             letterSpacing = -0.02f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
+            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
             setPadding(0, (4f * d).toInt(), 0, 0)
         })
         headerRow.addView(textCol)
@@ -724,7 +725,7 @@ class StagesFragment : Fragment() {
         val row = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            background = rectBg(Color.parseColor("#8C111A2E"), Color.parseColor("#1AFFFFFF"), 16f * d, d)
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
             setPadding((10f * d).toInt(), (9f * d).toInt(), (14f * d).toInt(), (9f * d).toInt())
             isClickable = true
             isFocusable = true
@@ -777,7 +778,7 @@ class StagesFragment : Fragment() {
         val pad = (padDp * d).toInt()
         val rad = radiusDp * d
         return FrameLayout(ctx).apply {
-            background = rectBg(Color.parseColor("#8C0F172A"), Color.parseColor("#1FFFFFFF"), rad, d)
+            setBackgroundResource(DesignR.drawable.bg_neu_inset)
             setPadding(pad, pad, pad, pad)
             layoutParams = LinearLayout.LayoutParams(sz, sz)
 
@@ -820,13 +821,8 @@ class StagesFragment : Fragment() {
                     textSize = 10.5f
                     maxLines = 1
                     typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.parseColor(if (subtle) "#CBD5E1" else "#E2E8F0"))
-                    background = rectBg(
-                        Color.parseColor(if (subtle) "#14FFFFFF" else "#1FFFFFFF"),
-                        Color.parseColor(if (subtle) "#1FFFFFFF" else "#2AFFFFFF"),
-                        999f * d,
-                        d
-                    )
+                    setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
                     setPadding((9f * d).toInt(), (4f * d).toInt(), (9f * d).toInt(), (4f * d).toInt())
                     layoutParams = LinearLayout.LayoutParams(
                         LinearLayout.LayoutParams.WRAP_CONTENT,
