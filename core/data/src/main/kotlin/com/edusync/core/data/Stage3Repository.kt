@@ -273,16 +273,57 @@ object Stage3Repository {
     fun connectLiveChat(projectId: String) {
         if (!EduSyncApiClient.hasToken() || projectId.isBlank()) return
         val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO)
-        scope.launch {
-            val uid = SessionRepository.session.value?.id.orEmpty()
-            StageRemoteApi.fetchProjectMessages(projectId, uid).onSuccess { _teamMessages.value = it }
-        }
-        com.edusync.core.data.remote.Stage3WsClient.connectProject(projectId) {
+        val syncMessages: () -> Unit = {
             scope.launch {
                 val uid = SessionRepository.session.value?.id.orEmpty()
-                StageRemoteApi.fetchProjectMessages(projectId, uid).onSuccess { _teamMessages.value = it }
+                StageRemoteApi.fetchProjectMessages(projectId, uid).onSuccess { remoteMsgs ->
+                    _teamMessages.value = _teamMessages.value.filterNot { it.projectId == projectId } + remoteMsgs
+                    persist()
+                }
             }
         }
+        val syncFilesAndVersions: () -> Unit = {
+            scope.launch {
+                StageRemoteApi.fetchProjectFiles(projectId).onSuccess { remoteFiles ->
+                    _files.value = _files.value.filterNot { it.projectId == projectId } + remoteFiles
+                    persist()
+                }
+                StageRemoteApi.fetchProjectVersions(projectId).onSuccess { remoteVersions ->
+                    val projectFileIds = _files.value.filter { it.projectId == projectId }.map { it.id }.toSet()
+                    _versions.value = remoteVersions + _versions.value.filterNot { it.fileId in projectFileIds }
+                    persist()
+                }
+            }
+        }
+        val syncProjects: () -> Unit = {
+            scope.launch {
+                StageRemoteApi.fetchProjects().onSuccess { remote ->
+                    _projects.value = remote
+                    persist()
+                }
+            }
+        }
+
+        // Initial catch-up for this project only (never wipes other projects' cached messages)
+        syncMessages()
+
+        com.edusync.core.data.remote.Stage3WsClient.connectProjectDetailed(
+            projectId = projectId,
+            onEvent = { eventType, _ ->
+                when (eventType) {
+                    "TEAM_CHAT_NEW" -> syncMessages()
+                    "PROJECT_FILE_UPDATED", "PROJECT_FILE_DELETED" -> syncFilesAndVersions()
+                    "PROJECT_UPDATED", "PROJECT_MEMBER_JOINED", "PROJECT_MEMBER_LEFT", "PROJECT_VERIFIED" -> syncProjects()
+                    "PROJECT_CONNECTED" -> Unit
+                    else -> syncMessages()
+                }
+            },
+            onReconnected = {
+                syncMessages()
+                syncFilesAndVersions()
+                syncProjects()
+            }
+        )
     }
 
     fun disconnectLiveChat() {
