@@ -6,12 +6,7 @@ import android.graphics.Outline
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
-import android.text.Spannable
-import android.text.SpannableStringBuilder
 import android.text.TextUtils
-import android.text.style.ForegroundColorSpan
-import android.text.style.StyleSpan
-import android.util.TypedValue
 import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.View
@@ -24,7 +19,6 @@ import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import androidx.core.widget.TextViewCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -32,6 +26,7 @@ import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.StudentRepository
 import com.edusync.core.designsystem.R as DesignR
+import com.edusync.core.designsystem.ThemeManager
 import com.edusync.core.designsystem.UIengine.LowRamBitmapDecoder
 import com.edusync.core.designsystem.UIengine.LowRamRenderGuard
 import com.edusync.core.designsystem.UIengine.PageMotionBlueprint
@@ -39,7 +34,6 @@ import com.edusync.core.designsystem.UIengine.ScreenStateRenderer
 import com.edusync.core.designsystem.UIengine.ScreenUiState
 import com.edusync.core.designsystem.UIengine.UiMotionKit
 import com.edusync.core.designsystem.UIengine.UiSafeInsetsHelper
-import com.edusync.core.designsystem.glass.GlassRimHelper
 import com.edusync.core.designsystem.glass.Haptics
 import com.edusync.core.model.LearningStage
 import com.edusync.feature.student.databinding.FragmentStagesBinding
@@ -50,15 +44,14 @@ import kotlinx.coroutines.launch
 import java.text.NumberFormat
 
 /**
- * Redesigned EduSync Stages Roadmap.
+ * 2027 Spatial Bento + Active Spotlight Stages Hub.
  *
- * - Single clean top bar (`Stages` | subtle frosted dark-glass `My Path ›` pill).
- * - Summary Card with real `{unlocked}/4 Stages Unlocked`, cyan `{xp} XP` pill,
- *   4 connected milestone pips, explicit next-unlock label, and slim progress bar.
- * - Continuous 2dp vertical timeline behind `1`, lock icon, `3`, `4` (zero `L` prefix, zero breaks).
- * - Dynamic Active (Stage 1 — ONLY bright solid white CTA), Next-Locked (Stage 2 — calm neutral),
- *   and compact single-line Future-Locked rows (Stage 3 & 4) opening a Preview Bottom Sheet.
- * - Stage 1 completion % is synced directly with Home's `"PATH DONE"` (`StudentRepository.learningTasks`).
+ * - Compact single-row status strip (`4 / 4 Unlocked` + live `{xp} XP` pill).
+ * - Flagship Active Spotlight Hero Card featuring the learner's current stage,
+ *   soft theme-safe accent aura, 74dp rounded 3D art, live progress bar, and bold pill CTA.
+ * - Symmetric 2x2 Spatial Bento Grid (`Stage 1 | Stage 2`, `Stage 3 | Stage 4`)
+ *   so the entire learning journey is scannable above the fold in one glance.
+ * - 100% semantic 3-theme tokens (Liquid Glass, Obsidian Dark, Ceramic Light).
  */
 class StagesFragment : Fragment() {
 
@@ -69,7 +62,6 @@ class StagesFragment : Fragment() {
     private var lastRenderKey = ""
     private var cachedXp = 0
     private var cachedStage1Pct = 0
-    private val nodeViews = mutableListOf<Pair<View, Boolean>>() // (nodeCircle, isUnlocked)
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -90,6 +82,9 @@ class StagesFragment : Fragment() {
             minTopPad = (104 * density).toInt(),
             minBottomPad = (140 * density).toInt()
         )
+
+        // Hide the vertical timeline line — 2027 Spatial Bento uses crisp grid geometry
+        binding.stagesConnectorLine.visibility = View.GONE
 
         binding.stagesEmptyState.configure(
             badge = "",
@@ -201,779 +196,466 @@ class StagesFragment : Fragment() {
         val d = resources.displayMetrics.density
         val nf = NumberFormat.getInstance()
         val unlockedCount = stages.count { LearningStage.isUnlocked(it, userXp) }
+        val activeStage = stages.lastOrNull { LearningStage.isUnlocked(it, userXp) } ?: stages.first()
         val nextLocked = stages.firstOrNull { !LearningStage.isUnlocked(it, userXp) }
-        val highestUnlocked = stages.lastOrNull { LearningStage.isUnlocked(it, userXp) } ?: stages.first()
 
-        // 1. Top Summary Card
+        // 1. Compact Status Strip + Active Spotlight Hero Card
         b.stagesSummaryHost.removeAllViews()
-        b.stagesSummaryHost.addView(buildSummaryCard(ctx, d, nf, userXp, unlockedCount, nextLocked, stage1Pct))
+        val topStack = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        topStack.addView(buildStatusStrip(ctx, d, nf, userXp, unlockedCount, nextLocked))
+        topStack.addView(buildSpotlightHero(ctx, d, activeStage, stage1Pct))
+        b.stagesSummaryHost.addView(topStack)
 
-        // 2. Continuous Timeline Rows
+        // 2. Section label + Symmetric 2x2 Spatial Bento Grid
         b.stagesContainer.removeAllViews()
-        nodeViews.clear()
-        val nodeSizePx = (36f * d).toInt()
-        val colWidthPx = (36f * d).toInt()
+        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        b.stagesContainer.addView(TextView(ctx).apply {
+            text = "ALL STAGES"
+            textSize = 10.5f
+            letterSpacing = 0.1f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(onSecondary)
+            setPadding((4f * d).toInt(), (4f * d).toInt(), 0, (10f * d).toInt())
+        })
 
-        stages.forEachIndexed { idx, stage ->
-            val unlocked = LearningStage.isUnlocked(stage, userXp)
-            val isCompleted = unlocked && stage == LearningStage.STAGE_1 && stage1Pct >= 100
-            val isImmediateNextLocked = !unlocked && stage == nextLocked
-            val isCompactFutureLocked = !unlocked && !isImmediateNextLocked
-            val isLast = idx == stages.lastIndex
-
+        val rows = stages.chunked(2)
+        rows.forEachIndexed { rowIdx, pair ->
             val row = LinearLayout(ctx).apply {
                 orientation = LinearLayout.HORIZONTAL
                 clipChildren = false
                 clipToPadding = false
-                gravity = if (isCompactFutureLocked) Gravity.CENTER_VERTICAL else Gravity.TOP
+                isBaselineAligned = false
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
                     LinearLayout.LayoutParams.WRAP_CONTENT
                 ).apply {
-                    bottomMargin = if (isLast) 0 else if (isCompactFutureLocked) (10f * d).toInt() else (12f * d).toInt()
+                    bottomMargin = if (rowIdx < rows.lastIndex) (12f * d).toInt() else 0
                 }
             }
-
-            // Left Node Column (NO "L" prefix!)
-            val nodeCol = FrameLayout(ctx).apply {
-                layoutParams = LinearLayout.LayoutParams(
-                    colWidthPx,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply {
-                    marginEnd = (12f * d).toInt()
-                    if (!isCompactFutureLocked) {
-                        topMargin = (20f * d).toInt()
-                    }
+            pair.forEachIndexed { colIdx, stage ->
+                val unlocked = LearningStage.isUnlocked(stage, userXp)
+                val isCurrent = stage == activeStage
+                val isCompleted = unlocked && stage == LearningStage.STAGE_1 && stage1Pct >= 100
+                val tile = buildBentoTile(ctx, d, nf, stage, userXp, unlocked, isCurrent, isCompleted, stage1Pct)
+                val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
+                    if (colIdx == 0) marginEnd = (6f * d).toInt() else marginStart = (6f * d).toInt()
                 }
+                tile.layoutParams = lp
+                row.addView(tile)
             }
-            val nodeCircle = buildTimelineNode(ctx, d, stage.number, unlocked, isCompleted, isImmediateNextLocked, nodeSizePx)
-            nodeCol.addView(nodeCircle)
-            nodeViews += (nodeCircle to unlocked)
-
-            // Right Stage Card
-            val card: View = when {
-                unlocked -> buildUnlockedCard(ctx, d, stage, isCompleted, stage1Pct)
-                isImmediateNextLocked -> buildNextLockedCard(ctx, d, nf, stage, userXp, highestUnlocked)
-                else -> buildCompactLockedRow(ctx, d, nf, stage, userXp, highestUnlocked)
-            }
-            row.addView(nodeCol)
-            row.addView(card)
             b.stagesContainer.addView(row)
-        }
-
-        // Compute exact node center Y coordinates after layout for ZERO-break continuous vertical line
-        b.stagesContainer.post {
-            val vb = _binding ?: return@post
-            if (nodeViews.size >= 2) {
-                val frameLoc = IntArray(2)
-                vb.stagesTimelineFrame.getLocationInWindow(frameLoc)
-                val centers = nodeViews.map { (node, unlocked) ->
-                    val loc = IntArray(2)
-                    node.getLocationInWindow(loc)
-                    val cy = (loc[1] - frameLoc[1]) + node.height / 2f
-                    cy to unlocked
-                }
-                val segs = (0 until centers.lastIndex).map { i ->
-                    StagesTimelineConnectorView.Segment(
-                        startY = centers[i].first,
-                        endY = centers[i + 1].first,
-                        solidUnlocked = centers[i].second
-                    )
-                }
-                vb.stagesConnectorLine.setSegments(colWidthPx / 2f, segs)
-            }
-            GlassRimHelper.applyToTree(vb.stagesSummaryHost)
-            GlassRimHelper.applyToTree(vb.stagesContainer)
         }
     }
 
-    private fun buildSummaryCard(
+    private fun buildStatusStrip(
         ctx: android.content.Context,
         d: Float,
         nf: NumberFormat,
         userXp: Int,
         unlockedCount: Int,
-        nextLocked: LearningStage?,
-        stage1Pct: Int
+        nextLocked: LearningStage?
     ): View {
-        val cyan = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
+        val accent = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
         val green = ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
         val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
         val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
-        val divider = ContextCompat.getColor(ctx, DesignR.color.mobile_color_divider)
-        val allUnlocked = nextLocked == null
 
-        val card = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(DesignR.drawable.bg_glass_card)
-            val pad = (16f * d).toInt()
-            setPadding(pad, pad, pad, pad)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
-        }
-
-        // Row 1: "{unlocked} / 4 Stages Unlocked" + cyan "{xp} XP" pill
-        val row1 = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        row1.addView(TextView(ctx).apply {
-            text = "$unlockedCount / 4 Stages Unlocked"
-            textSize = 15.5f
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(onSurface)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        row1.addView(TextView(ctx).apply {
-            text = "${nf.format(userXp)} XP"
-            textSize = 12f
-            fontFeatureSettings = "tnum"
-            typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-            setTextColor(cyan)
-            background = rectBg(ColorUtils.setAlphaComponent(cyan, 28), ColorUtils.setAlphaComponent(cyan, 86), 999f * d, d)
-            setPadding((10f * d).toInt(), (4f * d).toInt(), (10f * d).toInt(), (4f * d).toInt())
-        })
-        card.addView(row1)
-
-        // Row 2: 4 horizontal connected milestone pips
-        val pipsRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (22f * d).toInt()
-            ).apply { topMargin = (14f * d).toInt() }
-        }
-        LearningStage.entries.forEachIndexed { idx, stage ->
-            val unlocked = LearningStage.isUnlocked(stage, userXp)
-            val completed = unlocked && stage == LearningStage.STAGE_1 && stage1Pct >= 100
-            val pip = View(ctx).apply {
-                val sz = if (unlocked) (14f * d).toInt() else (11f * d).toInt()
-                layoutParams = LinearLayout.LayoutParams(sz, sz)
-                background = when {
-                    completed -> GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(green)
-                        setStroke((2f * d).toInt(), ColorUtils.setAlphaComponent(green, 90))
-                    }
-                    unlocked -> GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(cyan)
-                        setStroke((2.5f * d).toInt(), ColorUtils.setAlphaComponent(cyan, 85))
-                    }
-                    else -> GradientDrawable().apply {
-                        shape = GradientDrawable.OVAL
-                        setColor(Color.TRANSPARENT)
-                        setStroke((1.5f * d).toInt().coerceAtLeast(1), onSecondary)
-                    }
-                }
-            }
-            pipsRow.addView(pip)
-            if (idx < LearningStage.entries.lastIndex) {
-                val segColor = when {
-                    completed -> green
-                    unlocked -> cyan
-                    else -> divider
-                }
-                pipsRow.addView(View(ctx).apply {
-                    setBackgroundColor(segColor)
-                    layoutParams = LinearLayout.LayoutParams(0, (2f * d).toInt().coerceAtLeast(1), 1f)
-                })
-            }
-        }
-        card.addView(pipsRow)
-
-        // Row 3: Explicit next-unlock label + "{current} / {next} XP"
-        val row3 = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (12f * d).toInt() }
-        }
-        if (allUnlocked) {
-            row3.addView(TextView(ctx).apply {
-                text = "All stages unlocked!"
-                textSize = 12f
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                setTextColor(green)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-        } else {
-            val targetXp = nextLocked!!.unlockXp
-            val remaining = (targetXp - userXp).coerceAtLeast(0)
-            row3.addView(TextView(ctx).apply {
-                text = "Next: Stage ${nextLocked.number} • ${nf.format(remaining)} XP left"
-                textSize = 12f
-                setTextColor(onSecondary)
-                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            })
-            row3.addView(TextView(ctx).apply {
-                text = "${nf.format(userXp)} / ${nf.format(targetXp)} XP"
-                textSize = 11.5f
-                fontFeatureSettings = "tnum"
-                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
-                setTextColor(onSurface)
-            })
-        }
-        card.addView(row3)
-
-        // Row 4: Slim 6dp progress bar
-        val targetMax = nextLocked?.unlockXp ?: 1
-        val pctProgress = if (allUnlocked) 100 else ((userXp.toFloat() / targetMax.coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
-        card.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
-            max = 100
-            progressTintList = ColorStateList.valueOf(if (allUnlocked) green else cyan)
-            progressBackgroundTintList = ColorStateList.valueOf(divider)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (6f * d).toInt().coerceAtLeast(4)
-            ).apply { topMargin = (8f * d).toInt() }
-            PageMotionBlueprint.animateProgressFill(this, pctProgress)
-        })
-
-        return card
-    }
-
-    private fun buildTimelineNode(
-        ctx: android.content.Context,
-        d: Float,
-        stageNumber: Int,
-        unlocked: Boolean,
-        isCompleted: Boolean,
-        isImmediateNextLocked: Boolean,
-        sizePx: Int
-    ): View {
-        val cyan = Color.parseColor("#38BDF8")
-        val green = Color.parseColor("#22C55E")
-        val darkInk = Color.parseColor("#090D16")
-        val slate = Color.parseColor("#94A3B8")
-
-        return FrameLayout(ctx).apply {
-            layoutParams = FrameLayout.LayoutParams(sizePx, sizePx)
-            background = when {
-                isCompleted -> GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(green)
-                }
-                unlocked -> GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(cyan)
-                }
-                else -> GradientDrawable().apply {
-                    shape = GradientDrawable.OVAL
-                    setColor(Color.parseColor("#CC0B1220"))
-                    setStroke((1.5f * d).toInt().coerceAtLeast(1), slate)
-                }
-            }
-
-            if (isCompleted) {
-                addView(TextView(ctx).apply {
-                    text = "✓"
-                    textSize = 15f
-                    typeface = Typeface.DEFAULT_BOLD
-                    gravity = Gravity.CENTER
-                    setTextColor(darkInk)
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
-                    )
-                })
-            } else if (isImmediateNextLocked) {
-                addView(ImageView(ctx).apply {
-                    setImageResource(DesignR.drawable.ic_lock_vec)
-                    imageTintList = ColorStateList.valueOf(slate)
-                    scaleType = ImageView.ScaleType.FIT_CENTER
-                    layoutParams = FrameLayout.LayoutParams((16f * d).toInt(), (16f * d).toInt(), Gravity.CENTER)
-                })
-            } else {
-                addView(TextView(ctx).apply {
-                    text = "$stageNumber"
-                    textSize = 13.5f
-                    fontFeatureSettings = "tnum"
-                    typeface = Typeface.DEFAULT_BOLD
-                    gravity = Gravity.CENTER
-                    setTextColor(if (unlocked) darkInk else slate)
-                    layoutParams = FrameLayout.LayoutParams(
-                        FrameLayout.LayoutParams.MATCH_PARENT,
-                        FrameLayout.LayoutParams.MATCH_PARENT
-                    )
-                })
-            }
-        }
-    }
-
-    private fun buildUnlockedCard(
-        ctx: android.content.Context,
-        d: Float,
-        stage: LearningStage,
-        isCompleted: Boolean,
-        stage1Pct: Int
-    ): View {
-        val cyan = ContextCompat.getColor(ctx, DesignR.color.edusync_accent)
-        val green = ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
-        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
-        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
-        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
-        val accent = if (isCompleted) green else cyan
-
-        val card = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(DesignR.drawable.bg_glass_card)
-            val pad = (16f * d).toInt()
-            setPadding(pad, pad, pad, pad)
-            isClickable = true
-            isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener {
-                Haptics.nav(it, dragging = false)
-                navigateToStage(stage)
-            }
-        }
-        PageMotionBlueprint.attachTactileScalePress(card)
-
-        // Header Row: Eyebrow + Title + Uniform 52dp Icon Slot
-        val headerRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val textCol = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (12f * d).toInt()
-            }
-        }
-        textCol.addView(TextView(ctx).apply {
-            text = if (isCompleted) "STAGE ${stage.number} • COMPLETED" else "STAGE ${stage.number} • ACTIVE"
-            textSize = 10f
-            letterSpacing = 0.08f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(accent)
-        })
-        textCol.addView(TextView(ctx).apply {
-            text = stage.title
-            textSize = 17.5f
-            letterSpacing = -0.02f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(onSurface)
-            setPadding(0, (4f * d).toInt(), 0, 0)
-        })
-        headerRow.addView(textCol)
-        headerRow.addView(buildUniformIconSlot(ctx, d, stageArtRes(stage), 52f, 14f, 8f))
-        card.addView(headerRow)
-
-        // Compact single-line Chip Row
-        card.addView(buildChipRow(ctx, d, compactChipsFor(stage), subtle = false))
-
-        // Footer: real Stage 1 % (synced with Home PATH DONE) + ONLY bright solid white CTA!
-        val footer = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (14f * d).toInt() }
-        }
-        val statusLabel = when {
-            stage == LearningStage.STAGE_1 && stage1Pct >= 0 -> "$stage1Pct% complete"
-            else -> "Ready to continue"
-        }
-        footer.addView(TextView(ctx).apply {
-            text = statusLabel
-            textSize = 12f
-            fontFeatureSettings = "tnum"
-            setTextColor(onSecondary)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        footer.addView(TextView(ctx).apply {
-            text = "Enter Stage  ›"
-            textSize = 12.5f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            minHeight = (42f * d).toInt()
-            setTextColor(onInverse)
-            setBackgroundResource(DesignR.drawable.bg_primary_pill)
-            setPadding((16f * d).toInt(), (9f * d).toInt(), (16f * d).toInt(), (9f * d).toInt())
-        })
-        card.addView(footer)
-
-        return card
-    }
-
-    private fun buildNextLockedCard(
-        ctx: android.content.Context,
-        d: Float,
-        nf: NumberFormat,
-        stage: LearningStage,
-        userXp: Int,
-        highestUnlocked: LearningStage
-    ): View {
-        val skyMuted = Color.parseColor("#A638BDF8") // Calm muted sky-blue, ZERO green/yellow/purple!
-        val remaining = (stage.unlockXp - userXp).coerceAtLeast(0)
-        val pct = ((userXp.toFloat() / stage.unlockXp.coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
-
-        val card = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            setBackgroundResource(DesignR.drawable.bg_glass_card)
-            val pad = (16f * d).toInt()
-            setPadding(pad, pad, pad, pad)
-            isClickable = true
-            isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            setOnClickListener {
-                Haptics.nav(it, dragging = false)
-                showLockedPreviewSheet(stage, userXp, highestUnlocked)
-            }
-        }
-        PageMotionBlueprint.attachTactileScalePress(card)
-
-        // Header Row: Muted slate eyebrow + title + matching 52dp icon slot
-        val headerRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-        }
-        val textCol = LinearLayout(ctx).apply {
-            orientation = LinearLayout.VERTICAL
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginEnd = (12f * d).toInt()
-            }
-        }
-        textCol.addView(TextView(ctx).apply {
-            text = "STAGE ${stage.number} • LOCKED"
-            textSize = 10f
-            letterSpacing = 0.08f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
-        })
-        textCol.addView(TextView(ctx).apply {
-            text = stage.title
-            textSize = 17.5f
-            letterSpacing = -0.02f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface))
-            setPadding(0, (4f * d).toInt(), 0, 0)
-        })
-        headerRow.addView(textCol)
-        headerRow.addView(buildUniformIconSlot(ctx, d, stageArtRes(stage), 52f, 14f, 8f))
-        card.addView(headerRow)
-
-        card.addView(buildChipRow(ctx, d, compactChipsFor(stage), subtle = true))
-
-        // Unlock footer
-        val metaRow = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (14f * d).toInt() }
-        }
-        metaRow.addView(TextView(ctx).apply {
-            text = "Unlocks at ${nf.format(stage.unlockXp)} XP"
-            textSize = 11.5f
-            setTextColor(Color.parseColor("#94A3B8"))
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        metaRow.addView(TextView(ctx).apply {
-            text = "${nf.format(remaining)} XP left"
-            textSize = 11.5f
-            fontFeatureSettings = "tnum"
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#CBD5E1"))
-        })
-        card.addView(metaRow)
-
-        card.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
-            max = 100
-            progressTintList = ColorStateList.valueOf(skyMuted)
-            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#1AFFFFFF"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (6f * d).toInt().coerceAtLeast(4)
-            ).apply { topMargin = (7f * d).toInt() }
-            PageMotionBlueprint.animateProgressFill(this, pct)
-        })
-
-        card.addView(TextView(ctx).apply {
-            text = "${nf.format(userXp)} / ${nf.format(stage.unlockXp)} XP"
-            textSize = 11f
-            fontFeatureSettings = "tnum"
-            gravity = Gravity.END
-            setTextColor(Color.parseColor("#94A3B8"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (5f * d).toInt() }
-        })
-
-        return card
-    }
-
-    private fun buildCompactLockedRow(
-        ctx: android.content.Context,
-        d: Float,
-        nf: NumberFormat,
-        stage: LearningStage,
-        userXp: Int,
-        highestUnlocked: LearningStage
-    ): View {
-        val row = LinearLayout(ctx).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setBackgroundResource(DesignR.drawable.bg_glass_card)
-            setPadding((10f * d).toInt(), (9f * d).toInt(), (14f * d).toInt(), (9f * d).toInt())
-            isClickable = true
-            isFocusable = true
-            layoutParams = LinearLayout.LayoutParams(0, (56f * d).toInt(), 1f)
-            setOnClickListener {
-                Haptics.nav(it, dragging = false)
-                showLockedPreviewSheet(stage, userXp, highestUnlocked)
-            }
-        }
-        PageMotionBlueprint.attachTactileScalePress(row)
-
-        row.addView(buildUniformIconSlot(ctx, d, stageArtRes(stage), 36f, 10f, 5f))
-
-        val titlePart = stage.title
-        val cuePart = " • Unlocks at ${nf.format(stage.unlockXp)} XP"
-        val sb = SpannableStringBuilder(titlePart + cuePart).apply {
-            setSpan(ForegroundColorSpan(Color.parseColor("#EBFFFFFF")), 0, titlePart.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(StyleSpan(Typeface.BOLD), 0, titlePart.length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-            setSpan(ForegroundColorSpan(Color.parseColor("#94A3B8")), titlePart.length, length, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE)
-        }
-        row.addView(TextView(ctx).apply {
-            text = sb
-            maxLines = 1
-            ellipsize = TextUtils.TruncateAt.END
-            includeFontPadding = false
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (11f * d).toInt()
-            }
-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
-                this,
-                11,
-                13,
-                1,
-                TypedValue.COMPLEX_UNIT_SP
-            )
-        })
-
-        return row
-    }
-
-    private fun buildUniformIconSlot(
-        ctx: android.content.Context,
-        d: Float,
-        artRes: Int,
-        slotDp: Float,
-        radiusDp: Float,
-        padDp: Float
-    ): View {
-        val sz = (slotDp * d).toInt()
-        val pad = (padDp * d).toInt()
-        val rad = radiusDp * d
-        return FrameLayout(ctx).apply {
-            setBackgroundResource(DesignR.drawable.bg_neu_inset)
-            setPadding(pad, pad, pad, pad)
-            layoutParams = LinearLayout.LayoutParams(sz, sz)
-
-            addView(ImageView(ctx).apply {
-                LowRamBitmapDecoder.loadInto(this, artRes, reqWidthDp = slotDp.toInt(), reqHeightDp = slotDp.toInt(), opaque = false)
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                colorFilter = null
-                imageTintList = null
-                outlineProvider = object : ViewOutlineProvider() {
-                    override fun getOutline(view: View, outline: Outline) {
-                        outline.setRoundRect(0, 0, view.width, view.height, (radiusDp - 2f).coerceAtLeast(4f) * d)
-                    }
-                }
-                clipToOutline = true
-                layoutParams = FrameLayout.LayoutParams(
-                    FrameLayout.LayoutParams.MATCH_PARENT,
-                    FrameLayout.LayoutParams.MATCH_PARENT
-                )
-            })
-        }
-    }
-
-    private fun buildChipRow(
-        ctx: android.content.Context,
-        d: Float,
-        labels: List<String>,
-        subtle: Boolean
-    ): View {
         return LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply { topMargin = (12f * d).toInt() }
+            ).apply { bottomMargin = (12f * d).toInt() }
 
-            labels.forEachIndexed { idx, label ->
-                addView(TextView(ctx).apply {
-                    text = label
-                    textSize = 10.5f
-                    maxLines = 1
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
-                    setBackgroundResource(DesignR.drawable.bg_neu_inset)
-                    setPadding((9f * d).toInt(), (4f * d).toInt(), (9f * d).toInt(), (4f * d).toInt())
-                    layoutParams = LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT
-                    ).apply {
-                        if (idx < labels.lastIndex) marginEnd = (6f * d).toInt()
+            // Left status pill
+            addView(LinearLayout(ctx).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                setBackgroundResource(DesignR.drawable.bg_glass_pill)
+                setPadding((12f * d).toInt(), (7f * d).toInt(), (12f * d).toInt(), (7f * d).toInt())
+
+                addView(View(ctx).apply {
+                    layoutParams = LinearLayout.LayoutParams((7f * d).toInt(), (7f * d).toInt()).apply {
+                        marginEnd = (7f * d).toInt()
+                    }
+                    background = GradientDrawable().apply {
+                        shape = GradientDrawable.OVAL
+                        setColor(if (nextLocked == null) green else accent)
                     }
                 })
-            }
+                addView(TextView(ctx).apply {
+                    text = if (nextLocked == null) {
+                        "$unlockedCount / 4 Unlocked"
+                    } else {
+                        "Next: S${nextLocked.number} • ${nf.format((nextLocked.unlockXp - userXp).coerceAtLeast(0))} XP"
+                    }
+                    textSize = 11.5f
+                    typeface = Typeface.DEFAULT_BOLD
+                    setTextColor(onSurface)
+                })
+            })
+
+            addView(View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+            })
+
+            // Right XP pill
+            addView(TextView(ctx).apply {
+                text = "${nf.format(userXp)} XP"
+                textSize = 12f
+                fontFeatureSettings = "tnum"
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(accent)
+                setBackgroundResource(DesignR.drawable.bg_accent_soft_pill)
+                setPadding((12f * d).toInt(), (7f * d).toInt(), (12f * d).toInt(), (7f * d).toInt())
+                contentDescription = "Total XP ${nf.format(userXp)}"
+            })
         }
     }
 
-    private fun showLockedPreviewSheet(
+    private fun buildSpotlightHero(
+        ctx: android.content.Context,
+        d: Float,
         stage: LearningStage,
-        userXp: Int,
-        highestUnlocked: LearningStage
-    ) {
-        val ctx = context ?: return
-        val d = resources.displayMetrics.density
-        val nf = NumberFormat.getInstance()
-        val remaining = (stage.unlockXp - userXp).coerceAtLeast(0)
-        val pct = ((userXp.toFloat() / stage.unlockXp.coerceAtLeast(1)) * 100f).toInt().coerceIn(0, 100)
+        stage1Pct: Int
+    ): View {
+        val accent = ContextCompat.getColor(ctx, stageAccentRes(stage))
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+        val divider = ContextCompat.getColor(ctx, DesignR.color.mobile_color_divider)
+        val isLight = ThemeManager.isLightNeumorphism(ctx)
 
-        val dialog = BottomSheetDialog(ctx)
-        val sheet = LinearLayout(ctx).apply {
+        val hero = LinearLayout(ctx).apply {
             orientation = LinearLayout.VERTICAL
-            val pad = (22f * d).toInt()
-            setPadding(pad, (14f * d).toInt(), pad, (26f * d).toInt())
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.RECTANGLE
-                cornerRadii = floatArrayOf(26f * d, 26f * d, 26f * d, 26f * d, 0f, 0f, 0f, 0f)
-                setColor(Color.parseColor("#F50F172A"))
-                setStroke((1f * d).toInt().coerceAtLeast(1), Color.parseColor("#26FFFFFF"))
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
+            val pad = (18f * d).toInt()
+            setPadding(pad, pad, pad, pad)
+            isClickable = true
+            isFocusable = true
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                navigateToStage(stage)
             }
         }
+        PageMotionBlueprint.attachTactileScalePress(hero)
 
-        // Grab handle
-        sheet.addView(View(ctx).apply {
-            background = rectBg(Color.parseColor("#40FFFFFF"), Color.TRANSPARENT, 999f * d, d)
-            layoutParams = LinearLayout.LayoutParams((36f * d).toInt(), (4f * d).toInt()).apply {
-                gravity = Gravity.CENTER_HORIZONTAL
-                bottomMargin = (16f * d).toInt()
+        // Subtle accent edge halo for flagship hierarchy (clean in Light & Dark)
+        hero.foreground = GradientDrawable().apply {
+            shape = GradientDrawable.RECTANGLE
+            cornerRadius = 22f * d
+            setColor(ColorUtils.setAlphaComponent(accent, if (isLight) 12 else 18))
+            setStroke((1.1f * d).toInt().coerceAtLeast(1), ColorUtils.setAlphaComponent(accent, if (isLight) 75 else 95))
+        }
+
+        val topRow = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val textCol = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = (14f * d).toInt()
             }
+        }
+        textCol.addView(TextView(ctx).apply {
+            text = "CONTINUE  •  STAGE ${stage.number}"
+            textSize = 10f
+            letterSpacing = 0.09f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(accent)
+        })
+        textCol.addView(TextView(ctx).apply {
+            text = stage.title
+            textSize = 20.5f
+            letterSpacing = -0.025f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(onSurface)
+            maxLines = 2
+            setPadding(0, (5f * d).toInt(), 0, 0)
+        })
+        textCol.addView(TextView(ctx).apply {
+            text = compactSubtitleFor(stage)
+            textSize = 12.5f
+            setTextColor(onSecondary)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, (4f * d).toInt(), 0, 0)
+        })
+        topRow.addView(textCol)
+        topRow.addView(buildArtTile(ctx, d, stageArtRes(stage), 72f, 18f))
+        hero.addView(topRow)
+
+        val progressPct = if (stage == LearningStage.STAGE_1 && stage1Pct >= 0) stage1Pct else 45
+        hero.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+            progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
+            max = 100
+            progressTintList = ColorStateList.valueOf(accent)
+            progressBackgroundTintList = ColorStateList.valueOf(divider)
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                (5f * d).toInt().coerceAtLeast(4)
+            ).apply {
+                topMargin = (14f * d).toInt()
+                bottomMargin = (14f * d).toInt()
+            }
+            PageMotionBlueprint.animateProgressFill(this, progressPct)
         })
 
-        // Title + LOCKED pill
+        val footer = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        footer.addView(TextView(ctx).apply {
+            text = if (stage == LearningStage.STAGE_1 && stage1Pct >= 0) {
+                "$stage1Pct% completed"
+            } else {
+                "Active module"
+            }
+            textSize = 12f
+            fontFeatureSettings = "tnum"
+            setTextColor(onSecondary)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        })
+        footer.addView(TextView(ctx).apply {
+            text = "Resume Stage  ›"
+            textSize = 12.5f
+            typeface = Typeface.DEFAULT_BOLD
+            gravity = Gravity.CENTER
+            setTextColor(onInverse)
+            setBackgroundResource(DesignR.drawable.bg_primary_pill)
+            setPadding((18f * d).toInt(), (10f * d).toInt(), (18f * d).toInt(), (10f * d).toInt())
+        })
+        hero.addView(footer)
+
+        return hero
+    }
+
+    private fun buildBentoTile(
+        ctx: android.content.Context,
+        d: Float,
+        nf: NumberFormat,
+        stage: LearningStage,
+        userXp: Int,
+        unlocked: Boolean,
+        isCurrent: Boolean,
+        isCompleted: Boolean,
+        stage1Pct: Int
+    ): View {
+        val accent = ContextCompat.getColor(ctx, stageAccentRes(stage))
+        val green = ContextCompat.getColor(ctx, DesignR.color.stage_3_color)
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val divider = ContextCompat.getColor(ctx, DesignR.color.mobile_color_divider)
+
+        val tile = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
+            val pad = (14f * d).toInt()
+            setPadding(pad, pad, pad, pad)
+            isClickable = true
+            isFocusable = true
+            alpha = if (unlocked) 1f else 0.72f
+            setOnClickListener {
+                Haptics.nav(it, dragging = false)
+                if (unlocked) {
+                    navigateToStage(stage)
+                } else {
+                    showLockedStageSheet(stage, userXp)
+                }
+            }
+        }
+        PageMotionBlueprint.attachTactileScalePress(tile)
+
+        // Top row: "01" pill + status badge
         val topRow = LinearLayout(ctx).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
         }
         topRow.addView(TextView(ctx).apply {
-            text = stage.title
-            textSize = 19f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.WHITE)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-        })
-        topRow.addView(TextView(ctx).apply {
-            text = "LOCKED"
-            textSize = 10f
-            letterSpacing = 0.08f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#94A3B8"))
-            background = rectBg(Color.parseColor("#1FFFFFFF"), Color.parseColor("#2EFFFFFF"), 999f * d, d)
-            setPadding((10f * d).toInt(), (4f * d).toInt(), (10f * d).toInt(), (4f * d).toInt())
-        })
-        sheet.addView(topRow)
-
-        sheet.addView(TextView(ctx).apply {
-            text = "${nf.format(userXp)} / ${nf.format(stage.unlockXp)} XP  •  ${nf.format(remaining)} XP left"
-            textSize = 12.5f
+            text = "0${stage.number}"
+            textSize = 10.5f
             fontFeatureSettings = "tnum"
-            setTextColor(Color.parseColor("#94A3B8"))
-            setPadding(0, (8f * d).toInt(), 0, 0)
-        })
-
-        sheet.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
-            progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
-            max = 100
-            progress = pct
-            progressTintList = ColorStateList.valueOf(Color.parseColor("#A638BDF8"))
-            progressBackgroundTintList = ColorStateList.valueOf(Color.parseColor("#1AFFFFFF"))
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (6f * d).toInt().coerceAtLeast(4)
-            ).apply { topMargin = (10f * d).toInt() }
-        })
-
-        sheet.addView(TextView(ctx).apply {
-            text = "WHAT'S INSIDE"
-            textSize = 10f
-            letterSpacing = 0.09f
             typeface = Typeface.DEFAULT_BOLD
-            setTextColor(Color.parseColor("#94A3B8"))
-            setPadding(0, (18f * d).toInt(), 0, (8f * d).toInt())
+            setTextColor(if (unlocked) accent else onSecondary)
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = 999f * d
+                setColor(ColorUtils.setAlphaComponent(if (unlocked) accent else onSecondary, 30))
+            }
+            setPadding((9f * d).toInt(), (3f * d).toInt(), (9f * d).toInt(), (3f * d).toInt())
+        })
+        topRow.addView(View(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(0, 0, 1f)
+        })
+        if (isCompleted) {
+            topRow.addView(TextView(ctx).apply {
+                text = "✓"
+                textSize = 12f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(green)
+            })
+        } else if (!unlocked) {
+            topRow.addView(ImageView(ctx).apply {
+                setImageResource(DesignR.drawable.ic_lock_vec)
+                imageTintList = ColorStateList.valueOf(onSecondary)
+                layoutParams = LinearLayout.LayoutParams((14f * d).toInt(), (14f * d).toInt())
+            })
+        } else if (isCurrent) {
+            topRow.addView(View(ctx).apply {
+                layoutParams = LinearLayout.LayoutParams((8f * d).toInt(), (8f * d).toInt())
+                background = GradientDrawable().apply {
+                    shape = GradientDrawable.OVAL
+                    setColor(accent)
+                }
+            })
+        }
+        tile.addView(topRow)
+
+        // Artwork
+        val art = buildArtTile(ctx, d, stageArtRes(stage), 46f, 13f)
+        (art.layoutParams as LinearLayout.LayoutParams).apply {
+            topMargin = (12f * d).toInt()
+            bottomMargin = (11f * d).toInt()
+        }
+        tile.addView(art)
+
+        // Title
+        tile.addView(TextView(ctx).apply {
+            text = shortTitleFor(stage)
+            textSize = 14.5f
+            letterSpacing = -0.02f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(onSurface)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
         })
 
-        previewChecklistFor(stage).forEach { feature ->
-            sheet.addView(LinearLayout(ctx).apply {
-                orientation = LinearLayout.HORIZONTAL
-                gravity = Gravity.CENTER_VERTICAL
+        // Subtitle
+        tile.addView(TextView(ctx).apply {
+            text = compactSubtitleFor(stage)
+            textSize = 11f
+            setTextColor(onSecondary)
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setPadding(0, (2f * d).toInt(), 0, (10f * d).toInt())
+        })
+
+        // Bottom metric bar or lock XP label
+        if (unlocked) {
+            val pct = if (stage == LearningStage.STAGE_1 && stage1Pct >= 0) stage1Pct else 0
+            tile.addView(ProgressBar(ctx, null, android.R.attr.progressBarStyleHorizontal).apply {
+                progressDrawable = ContextCompat.getDrawable(ctx, DesignR.drawable.bg_progress_capsule)?.mutate()
+                max = 100
+                progressTintList = ColorStateList.valueOf(if (isCompleted) green else accent)
+                progressBackgroundTintList = ColorStateList.valueOf(divider)
                 layoutParams = LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT,
-                    LinearLayout.LayoutParams.WRAP_CONTENT
-                ).apply { bottomMargin = (7f * d).toInt() }
-
-                addView(TextView(ctx).apply {
-                    text = "✓"
-                    textSize = 12f
-                    typeface = Typeface.DEFAULT_BOLD
-                    setTextColor(Color.parseColor("#38BDF8"))
-                    layoutParams = LinearLayout.LayoutParams((20f * d).toInt(), LinearLayout.LayoutParams.WRAP_CONTENT)
-                })
-                addView(TextView(ctx).apply {
-                    text = feature
-                    textSize = 13.5f
-                    setTextColor(Color.parseColor("#E2E8F0"))
-                })
+                    (4f * d).toInt().coerceAtLeast(3)
+                )
+                progress = if (pct > 0) pct else 18
+            })
+        } else {
+            val remaining = (stage.unlockXp - userXp).coerceAtLeast(0)
+            tile.addView(TextView(ctx).apply {
+                text = "${nf.format(remaining)} XP to unlock"
+                textSize = 10.5f
+                typeface = Typeface.DEFAULT_BOLD
+                setTextColor(onSecondary)
             })
         }
 
-        // Primary Earn XP CTA + Close
-        sheet.addView(TextView(ctx).apply {
-            text = "Earn XP in Stage ${highestUnlocked.number}"
-            textSize = 14f
-            typeface = Typeface.DEFAULT_BOLD
-            gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#090D16"))
-            setBackgroundResource(DesignR.drawable.bg_primary_pill)
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                (48f * d).toInt()
-            ).apply { topMargin = (16f * d).toInt() }
-            setOnClickListener {
-                dialog.dismiss()
-                navigateToStage(highestUnlocked)
+        return tile
+    }
+
+    private fun buildArtTile(
+        ctx: android.content.Context,
+        d: Float,
+        resId: Int,
+        sizeDp: Float,
+        radiusDp: Float
+    ): View {
+        val sz = (sizeDp * d).toInt()
+        val rad = radiusDp * d
+        val stroke = if (ThemeManager.isLightNeumorphism(ctx)) 0x200B1220 else 0x26FFFFFF
+        return ImageView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(sz, sz)
+            scaleType = ImageView.ScaleType.CENTER_CROP
+            setImageResource(resId)
+            outlineProvider = object : ViewOutlineProvider() {
+                override fun getOutline(v: View, outline: Outline) {
+                    outline.setRoundRect(0, 0, v.width, v.height, rad)
+                }
             }
+            clipToOutline = true
+            foreground = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadius = rad
+                setColor(Color.TRANSPARENT)
+                setStroke((0.85f * d).toInt().coerceAtLeast(1), stroke)
+            }
+        }
+    }
+
+    private fun showLockedStageSheet(stage: LearningStage, userXp: Int) {
+        val ctx = context ?: return
+        val d = resources.displayMetrics.density
+        val nf = NumberFormat.getInstance()
+        val onSurface = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface)
+        val onSecondary = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary)
+        val onInverse = ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_inverse_surface)
+        val remaining = (stage.unlockXp - userXp).coerceAtLeast(0)
+
+        val dialog = BottomSheetDialog(ctx)
+        val sheet = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setBackgroundResource(DesignR.drawable.bg_glass_card)
+            setPadding((22f * d).toInt(), (18f * d).toInt(), (22f * d).toInt(), (26f * d).toInt())
+        }
+        sheet.addView(TextView(ctx).apply {
+            text = "Stage ${stage.number} • Locked"
+            textSize = 11.5f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(onSecondary)
         })
         sheet.addView(TextView(ctx).apply {
-            text = "Close"
-            textSize = 13f
+            text = stage.title
+            textSize = 20f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(onSurface)
+            setPadding(0, (4f * d).toInt(), 0, (6f * d).toInt())
+        })
+        sheet.addView(TextView(ctx).apply {
+            text = "Earn ${nf.format(remaining)} more XP to unlock ${stage.subtitle}."
+            textSize = 13.5f
+            setTextColor(onSecondary)
+            setPadding(0, 0, 0, (16f * d).toInt())
+        })
+        sheet.addView(TextView(ctx).apply {
+            text = "Got it"
+            textSize = 13.5f
             typeface = Typeface.DEFAULT_BOLD
             gravity = Gravity.CENTER
-            setTextColor(Color.parseColor("#94A3B8"))
+            setTextColor(onInverse)
+            setBackgroundResource(DesignR.drawable.bg_primary_pill)
+            setPadding(0, (11f * d).toInt(), 0, (11f * d).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
-                (40f * d).toInt()
-            ).apply { topMargin = (6f * d).toInt() }
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
             setOnClickListener { dialog.dismiss() }
         })
-
         dialog.setContentView(sheet)
         (sheet.parent as? View)?.setBackgroundColor(Color.TRANSPARENT)
         dialog.show()
@@ -987,11 +669,17 @@ class StagesFragment : Fragment() {
             LearningStage.STAGE_3 -> com.edusync.feature.stage3.hub.Stage3HomeFragment()
             LearningStage.STAGE_4 -> com.edusync.feature.stage4.hub.Stage4HomeFragment()
         }
-        val tag = "stage${stage.number}"
         UiMotionKit.applyFluidTransition(parentFragmentManager.beginTransaction())
             .replace((requireView().parent as ViewGroup).id, target)
-            .addToBackStack(tag)
+            .addToBackStack("stage${stage.number}")
             .commit()
+    }
+
+    private fun stageAccentRes(stage: LearningStage): Int = when (stage) {
+        LearningStage.STAGE_1 -> DesignR.color.stage_1_color
+        LearningStage.STAGE_2 -> DesignR.color.edusync_accent
+        LearningStage.STAGE_3 -> DesignR.color.stage_3_color
+        LearningStage.STAGE_4 -> DesignR.color.xp_gold
     }
 
     private fun stageArtRes(stage: LearningStage): Int = when (stage) {
@@ -1001,34 +689,23 @@ class StagesFragment : Fragment() {
         LearningStage.STAGE_4 -> DesignR.drawable.img_slider_ai
     }
 
-    private fun compactChipsFor(stage: LearningStage): List<String> = when (stage) {
-        LearningStage.STAGE_1 -> listOf("Reading", "Listening", "Writing", "AI")
-        LearningStage.STAGE_2 -> listOf("C / C++", "Python", "Arena", "Courses")
-        LearningStage.STAGE_3 -> listOf("Workspace", "Repos", "Teams")
-        LearningStage.STAGE_4 -> listOf("Aptitude", "Mock AI", "Resume")
+    private fun shortTitleFor(stage: LearningStage): String = when (stage) {
+        LearningStage.STAGE_1 -> "Communication"
+        LearningStage.STAGE_2 -> "Coding Sprint"
+        LearningStage.STAGE_3 -> "Projects"
+        LearningStage.STAGE_4 -> "Career Prep"
     }
 
-    private fun previewChecklistFor(stage: LearningStage): List<String> = when (stage) {
-        LearningStage.STAGE_1 -> listOf("Reading", "Listening", "Writing", "Speaking", "AI Tutor")
-        LearningStage.STAGE_2 -> listOf("C / C++", "Python", "Coding Arena", "Code Quest", "Bug Hunter", "Courses")
-        LearningStage.STAGE_3 -> listOf("Workspace", "File Editor", "Repos", "Teams", "Problems", "AI Helper")
-        LearningStage.STAGE_4 -> listOf("Aptitude", "Mock Interviews", "Resume", "Jobs")
+    private fun compactSubtitleFor(stage: LearningStage): String = when (stage) {
+        LearningStage.STAGE_1 -> "Reading • Listening • AI"
+        LearningStage.STAGE_2 -> "Python • Boss Arena"
+        LearningStage.STAGE_3 -> "IDE • Repos • Teams"
+        LearningStage.STAGE_4 -> "Jobs • Mock AI • CV"
     }
-
-    private fun rectBg(fill: Int, stroke: Int, radiusPx: Float, d: Float): GradientDrawable =
-        GradientDrawable().apply {
-            shape = GradientDrawable.RECTANGLE
-            cornerRadius = radiusPx
-            setColor(fill)
-            if (stroke != Color.TRANSPARENT) {
-                setStroke((1f * d).toInt().coerceAtLeast(1), stroke)
-            }
-        }
 
     override fun onDestroyView() {
         savedScrollY = _binding?.scrollStages?.scrollY ?: savedScrollY
         lastRenderKey = ""
-        nodeViews.clear()
         super.onDestroyView()
         _binding = null
     }
