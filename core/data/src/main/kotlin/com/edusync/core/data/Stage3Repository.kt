@@ -90,6 +90,15 @@ object Stage3Repository {
     )
     val discoverTeams: StateFlow<List<DiscoverTeamItem>> = _discoverTeams.asStateFlow()
 
+    private val _problemStatementsFlow = MutableStateFlow(problemStatements)
+    val problemStatementsState: StateFlow<List<ProblemStatementItem>> = _problemStatementsFlow.asStateFlow()
+
+    private val _syncState = MutableStateFlow(Stage3SyncHelper.SyncState.IDLE)
+    val syncState: StateFlow<Stage3SyncHelper.SyncState> = _syncState.asStateFlow()
+
+    private val _lastSyncError = MutableStateFlow<String?>(null)
+    val lastSyncError: StateFlow<String?> = _lastSyncError.asStateFlow()
+
     private var saveStore: ((String) -> Unit)? = null
 
     @Synchronized
@@ -237,7 +246,17 @@ object Stage3Repository {
         if (!EduSyncApiClient.hasToken()) {
             return Result.success(_projects.value)
         }
-        val res = StageRemoteApi.fetchProjects()
+        _syncState.value = Stage3SyncHelper.SyncState.SYNCING
+        _lastSyncError.value = null
+
+        // Sync Problem Statements & Discover Teams independently (partial failure isolation)
+        Stage3SyncHelper.withRetry { StageRemoteApi.fetchProblemStatements() }
+            .onSuccess { if (it.isNotEmpty()) _problemStatementsFlow.value = it }
+
+        Stage3SyncHelper.withRetry { StageRemoteApi.fetchDiscoverTeams() }
+            .onSuccess { _discoverTeams.value = it }
+
+        val res = Stage3SyncHelper.withRetry { StageRemoteApi.fetchProjects() }
         res.onSuccess { remote ->
             _projects.value = remote
             val uid = SessionRepository.session.value?.id.orEmpty()
@@ -265,7 +284,11 @@ object Stage3Repository {
             if (remote.isEmpty() || anyFilesFetched) _files.value = mergedFiles
             if (remote.isEmpty() || anyVersionsFetched) _versions.value = mergedVersions
             if (remote.isEmpty() || anyMsgsFetched) _teamMessages.value = mergedMessages
+            _syncState.value = Stage3SyncHelper.SyncState.SYNCED
             persist()
+        }.onFailure { err ->
+            _syncState.value = Stage3SyncHelper.SyncState.ERROR
+            _lastSyncError.value = Stage3SyncHelper.classify(err).userMessage
         }
         return res
     }
@@ -335,6 +358,29 @@ object Stage3Repository {
             if (it.id == projectId) it.copy(problemStatementId = problemId, updatedAt = "Just now") else it
         }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                Stage3SyncHelper.withRetry {
+                    StageRemoteApi.updateProject(projectId = projectId, problemStatementId = problemId)
+                }.onFailure { err ->
+                    _lastSyncError.value = Stage3SyncHelper.classify(err).userMessage
+                }
+            }
+        }
+    }
+
+    suspend fun deleteFileAsync(projectId: String, fileId: String): Result<Unit> {
+        val snapshot = _files.value
+        _files.value = _files.value.filterNot { it.id == fileId }
+        persist()
+        if (!EduSyncApiClient.hasToken()) return Result.success(Unit)
+        val res = Stage3SyncHelper.withRetry { StageRemoteApi.deleteProjectFile(projectId, fileId) }
+        res.onFailure { err ->
+            _files.value = snapshot
+            _lastSyncError.value = Stage3SyncHelper.classify(err).userMessage
+            persist()
+        }
+        return res
     }
 
     fun createFile(projectId: String, path: String) {
@@ -410,12 +456,51 @@ object Stage3Repository {
     }
 
     fun addTeamMember(projectId: String, memberName: String) {
+        val trimmed = memberName.trim()
+        if (trimmed.isEmpty()) return
         _projects.value = _projects.value.map { proj ->
             if (proj.id == projectId) {
-                proj.copy(members = proj.members + TeamMemberItem("u-${System.currentTimeMillis()}", memberName.trim(), "MEMBER"))
+                proj.copy(members = proj.members + TeamMemberItem("u-${System.currentTimeMillis()}", trimmed, "MEMBER"))
             } else proj
         }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                val res = if (trimmed.contains("@")) {
+                    StageRemoteApi.addProjectMember(projectId = projectId, email = trimmed)
+                } else {
+                    StageRemoteApi.addProjectMember(projectId = projectId, registerNumber = trimmed)
+                }
+                res.onSuccess {
+                    StageRemoteApi.fetchProjects().onSuccess { remote ->
+                        _projects.value = remote
+                        persist()
+                    }
+                }.onFailure { err ->
+                    _lastSyncError.value = Stage3SyncHelper.classify(err).userMessage
+                }
+            }
+        }
+    }
+
+    suspend fun removeTeamMemberAsync(projectId: String, userId: String): Result<Unit> {
+        if (!EduSyncApiClient.hasToken()) {
+            _projects.value = _projects.value.map { proj ->
+                if (proj.id == projectId) proj.copy(members = proj.members.filterNot { it.userId == userId }) else proj
+            }
+            persist()
+            return Result.success(Unit)
+        }
+        val res = StageRemoteApi.removeProjectMember(projectId, userId)
+        res.onSuccess {
+            StageRemoteApi.fetchProjects().onSuccess { remote ->
+                _projects.value = remote
+                persist()
+            }
+        }.onFailure { err ->
+            _lastSyncError.value = Stage3SyncHelper.classify(err).userMessage
+        }
+        return res
     }
 
     fun joinDiscoverTeam(teamId: String) {
@@ -423,6 +508,15 @@ object Stage3Repository {
             if (it.id == teamId) it.copy(joined = true, memberCount = it.memberCount + 1) else it
         }
         persist()
+        if (EduSyncApiClient.hasToken()) {
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                Stage3SyncHelper.withRetry { StageRemoteApi.joinProject(teamId) }
+                    .onSuccess { syncFromBackend() }
+                    .onFailure { err ->
+                        _lastSyncError.value = Stage3SyncHelper.classify(err).userMessage
+                    }
+            }
+        }
     }
 
     private fun persist() {

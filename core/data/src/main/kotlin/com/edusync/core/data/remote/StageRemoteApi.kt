@@ -4,6 +4,7 @@ import com.edusync.core.model.AlumniMember
 import com.edusync.core.model.ApprovalPriority
 import com.edusync.core.model.ApprovalStatus
 import com.edusync.core.model.CodingChallenge
+import com.edusync.core.model.DiscoverTeamItem
 import com.edusync.core.model.FacultyClassroom
 import com.edusync.core.model.HodApprovalItem
 import com.edusync.core.model.FileVersionItem
@@ -213,6 +214,70 @@ object StageRemoteApi {
                 "/api/projects/$projectId/verify",
                 MiniJson.obj("faculty_advisor" to facultyAdvisor)
             ).map { }
+        }
+
+    suspend fun fetchDiscoverTeams(): Result<List<DiscoverTeamItem>> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.authedGet("/api/projects/discover").mapCatching { root ->
+                root.arr("data").map { m ->
+                    DiscoverTeamItem(
+                        id = m.str("_id").ifBlank { m.str("id") },
+                        name = m.str("team_name").ifBlank { m.str("name") },
+                        projectTitle = m.str("name").ifBlank { m.str("description") },
+                        memberCount = m.intVal("member_count", 1),
+                        joined = false
+                    )
+                }
+            }
+        }
+
+    suspend fun joinProject(projectId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.authedPost("/api/projects/$projectId/join", "{}").map { }
+        }
+
+    suspend fun updateProject(
+        projectId: String,
+        name: String? = null,
+        description: String? = null,
+        teamName: String? = null,
+        problemStatementId: String? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val pairs = mutableListOf<Pair<String, Any?>>()
+        if (name != null) pairs += "name" to name
+        if (description != null) pairs += "description" to description
+        if (teamName != null) pairs += "team_name" to teamName
+        if (problemStatementId != null) pairs += "problem_statement_id" to problemStatementId
+        EduSyncApiClient.authedPatch(
+            "/api/projects/$projectId",
+            MiniJson.obj(*pairs.toTypedArray())
+        ).map { }
+    }
+
+    suspend fun addProjectMember(
+        projectId: String,
+        userId: String? = null,
+        email: String? = null,
+        registerNumber: String? = null
+    ): Result<Unit> = withContext(Dispatchers.IO) {
+        val pairs = mutableListOf<Pair<String, Any?>>()
+        if (!userId.isNullOrBlank()) pairs += "user_id" to userId.trim()
+        if (!email.isNullOrBlank()) pairs += "email" to email.trim()
+        if (!registerNumber.isNullOrBlank()) pairs += "register_number" to registerNumber.trim()
+        EduSyncApiClient.authedPost(
+            "/api/projects/$projectId/members",
+            MiniJson.obj(*pairs.toTypedArray())
+        ).map { }
+    }
+
+    suspend fun removeProjectMember(projectId: String, userId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.authedDelete("/api/projects/$projectId/members/$userId").map { }
+        }
+
+    suspend fun deleteProjectFile(projectId: String, fileId: String): Result<Unit> =
+        withContext(Dispatchers.IO) {
+            EduSyncApiClient.authedDelete("/api/projects/$projectId/files/$fileId").map { }
         }
 
     suspend fun fetchJobs(): Result<List<JobOpeningItem>> = withContext(Dispatchers.IO) {
