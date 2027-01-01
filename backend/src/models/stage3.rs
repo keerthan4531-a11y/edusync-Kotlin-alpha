@@ -84,3 +84,37 @@ pub struct SendTeamMessageRequest {
 pub struct VerifyProjectRequest {
     pub faculty_advisor: String,
 }
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DiscoverTeamDto {
+    pub id: String,
+    pub name: String,
+    pub team_name: String,
+    pub description: String,
+    pub owner_name: String,
+    pub problem_statement_id: Option<String>,
+    pub member_count: usize,
+    pub status: String,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct UpdateProjectRequest {
+    pub name: Option<String>,
+    pub description: Option<String>,
+    pub team_name: Option<String>,
+    pub problem_statement_id: Option<String>,
+}
+
+#[derive(Debug, Deserialize)]
+pub struct AddMemberRequest {
+    pub user_id: Option<String>,
+    pub email: Option<String>,
+    pub register_number: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct DeleteFileResponse {
+    pub deleted: bool,
+    pub file_id: String,
+    pub path: String,
+}

@@ -1,6 +1,10 @@
-use mongodb::{bson::doc, options::FindOptions, Collection, Database};
+use mongodb::{
+    bson::{doc, Document},
+    options::FindOptions,
+    Collection, Database,
+};
 
-use crate::core::error::AppError;
+use crate::core::{error::AppError, time::now_utc};
 use crate::models::stage3::{
     FileVersionDoc, ProblemStatementDoc, ProjectDoc, ProjectFileDoc, TeamMessageDoc,
 };
@@ -78,6 +82,41 @@ impl Stage3Repo {
         Ok(items)
     }
 
+    pub async fn list_discover_projects(
+        db: &Database,
+        exclude_user_id: &str,
+    ) -> Result<Vec<ProjectDoc>, AppError> {
+        let opts = FindOptions::builder()
+            .sort(doc! { "updated_at": -1 })
+            .limit(50)
+            .build();
+        let mut cursor = Self::projects(db)
+            .find(doc! {
+                "status": "ACTIVE",
+                "member_ids": { "$ne": exclude_user_id }
+            })
+            .with_options(opts)
+            .await?;
+        let mut items = Vec::new();
+        while cursor.advance().await? {
+            items.push(cursor.deserialize_current()?);
+        }
+        Ok(items)
+    }
+
+    pub async fn update_project(
+        db: &Database,
+        project_id: &str,
+        mut set_doc: Document,
+    ) -> Result<Option<ProjectDoc>, AppError> {
+        set_doc.insert("updated_at", now_utc().to_rfc3339());
+        let updated = Self::projects(db)
+            .find_one_and_update(doc! { "_id": project_id }, doc! { "$set": set_doc })
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
+    }
+
     pub async fn add_member(
         db: &Database,
         project_id: &str,
@@ -86,7 +125,28 @@ impl Stage3Repo {
         let updated = Self::projects(db)
             .find_one_and_update(
                 doc! { "_id": project_id },
-                doc! { "$addToSet": { "member_ids": user_id } },
+                doc! {
+                    "$addToSet": { "member_ids": user_id },
+                    "$set": { "updated_at": now_utc().to_rfc3339() }
+                },
+            )
+            .return_document(mongodb::options::ReturnDocument::After)
+            .await?;
+        Ok(updated)
+    }
+
+    pub async fn remove_member(
+        db: &Database,
+        project_id: &str,
+        user_id: &str,
+    ) -> Result<Option<ProjectDoc>, AppError> {
+        let updated = Self::projects(db)
+            .find_one_and_update(
+                doc! { "_id": project_id },
+                doc! {
+                    "$pull": { "member_ids": user_id },
+                    "$set": { "updated_at": now_utc().to_rfc3339() }
+                },
             )
             .return_document(mongodb::options::ReturnDocument::After)
             .await?;
@@ -120,6 +180,27 @@ impl Stage3Repo {
             .with_options(opts)
             .await?;
         Ok(())
+    }
+
+    pub async fn find_file_by_id(
+        db: &Database,
+        project_id: &str,
+        file_id: &str,
+    ) -> Result<Option<ProjectFileDoc>, AppError> {
+        Ok(Self::files(db)
+            .find_one(doc! { "_id": file_id, "project_id": project_id })
+            .await?)
+    }
+
+    pub async fn delete_file(
+        db: &Database,
+        project_id: &str,
+        file_id: &str,
+    ) -> Result<bool, AppError> {
+        let res = Self::files(db)
+            .delete_one(doc! { "_id": file_id, "project_id": project_id })
+            .await?;
+        Ok(res.deleted_count > 0)
     }
 
     pub async fn list_files(
