@@ -102,6 +102,7 @@
                 android:paddingVertical="12dp">
 
                 <View
+                    android:id="@+id/dotWorkspaceSync"
                     android:layout_width="8dp"
                     android:layout_height="8dp"
                     android:background="@drawable/bg_status_dot_live" />
@@ -119,13 +120,16 @@
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvWorkspaceSyncBadge"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:background="@drawable/bg_accent_soft_pill"
+                    android:clickable="true"
+                    android:focusable="true"
                     android:fontFamily="monospace"
                     android:paddingHorizontal="9dp"
                     android:paddingVertical="4dp"
-                    android:text="SYNC LIVE"
+                    android:text="SAVED ✓"
                     android:textColor="@color/stage_3_color"
                     android:textSize="10sp"
                     android:textStyle="bold" />

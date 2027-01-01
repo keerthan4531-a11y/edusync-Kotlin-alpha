@@ -12,9 +12,14 @@ import android.widget.TextView
 import androidx.core.content.ContextCompat
 import androidx.core.os.bundleOf
 import androidx.fragment.app.Fragment
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.ai.AiServiceLocator
 import com.edusync.core.data.Stage3Repository
+import com.edusync.core.data.Stage3SyncHelper
+import com.edusync.core.data.remote.Stage3WsClient
+import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.GlassToast
 import com.edusync.core.designsystem.MarkdownFormatter
 import com.edusync.core.designsystem.ThemeManager
@@ -63,6 +68,69 @@ class ProjectWorkspaceFragment : Fragment() {
         binding.tabPaneFiles.setOnClickListener { selectPane("files") }
         binding.tabPaneAi.setOnClickListener { selectPane("ai") }
         binding.tabPaneChat.setOnClickListener { selectPane("chat") }
+        binding.tvWorkspaceSyncBadge.setOnClickListener {
+            viewLifecycleOwner.lifecycleScope.launch {
+                val res = Stage3Repository.syncFromBackendResult()
+                if (_binding != null && isAdded) {
+                    res.onSuccess {
+                        GlassToast.show(requireContext(), "Workspace synced ✓")
+                    }.onFailure { err ->
+                        GlassToast.show(requireContext(), Stage3SyncHelper.classify(err).userMessage)
+                    }
+                }
+            }
+        }
+
+        // Observe real-time Sync & WebSocket state for inline badge
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                launch {
+                    Stage3Repository.syncState.collect { state ->
+                        val b = _binding ?: return@collect
+                        val ctx = context ?: return@collect
+                        when (state) {
+                            Stage3SyncHelper.SyncState.SYNCING -> {
+                                b.tvWorkspaceSyncBadge.text = "SYNCING…"
+                                b.tvWorkspaceSyncBadge.setTextColor(ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+                            }
+                            Stage3SyncHelper.SyncState.ERROR -> {
+                                b.tvWorkspaceSyncBadge.text = "RETRY ↻"
+                                b.tvWorkspaceSyncBadge.setTextColor(ContextCompat.getColor(ctx, DesignR.color.streak_flame))
+                            }
+                            Stage3SyncHelper.SyncState.SYNCED -> {
+                                b.tvWorkspaceSyncBadge.text = "SAVED ✓"
+                                b.tvWorkspaceSyncBadge.setTextColor(ContextCompat.getColor(ctx, DesignR.color.stage_3_color))
+                            }
+                            Stage3SyncHelper.SyncState.IDLE -> {
+                                b.tvWorkspaceSyncBadge.text = "READY"
+                                b.tvWorkspaceSyncBadge.setTextColor(ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+                            }
+                        }
+                    }
+                }
+                launch {
+                    Stage3WsClient.connectionState.collect { ws ->
+                        val b = _binding ?: return@collect
+                        val ctx = context ?: return@collect
+                        val dotColor = when (ws) {
+                            Stage3WsClient.ConnectionState.LIVE -> DesignR.color.stage_3_color
+                            Stage3WsClient.ConnectionState.CONNECTING,
+                            Stage3WsClient.ConnectionState.RECONNECTING -> DesignR.color.xp_gold
+                            Stage3WsClient.ConnectionState.DISCONNECTED -> DesignR.color.mobile_color_on_surface_secondary
+                        }
+                        b.dotWorkspaceSync.backgroundTintList =
+                            android.content.res.ColorStateList.valueOf(ContextCompat.getColor(ctx, dotColor))
+                    }
+                }
+                launch {
+                    Stage3Repository.lastSyncError.collect { err ->
+                        if (!err.isNullOrBlank() && isAdded) {
+                            GlassToast.show(requireContext(), err)
+                        }
+                    }
+                }
+            }
+        }
 
         selectPane("editor")
 

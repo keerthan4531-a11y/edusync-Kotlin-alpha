@@ -22,7 +22,9 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.edusync.core.data.SessionRepository
 import com.edusync.core.data.Stage3Repository
+import com.edusync.core.data.Stage3SyncHelper
 import com.edusync.core.data.remote.EduSyncApiClient
+import com.edusync.core.data.remote.Stage3WsClient
 import com.edusync.core.data.remote.StageRemoteApi
 import com.edusync.core.designsystem.R as DesignR
 import com.edusync.core.designsystem.UIengine.GlassOptionPickerBottomSheet
@@ -132,6 +134,9 @@ class TeamChatFragment : Fragment() {
                 .commit()
         }
         binding.btnRetryChat.setOnClickListener { loadActiveChannel(showSkeleton = true) }
+        binding.tvChatSyncStatus.setOnClickListener {
+            loadActiveChannel(showSkeleton = false)
+        }
         binding.ptrTeamChat.setOnRefreshListener {
             loadActiveChannel(showSkeleton = false, finishPtr = true)
         }
@@ -162,6 +167,47 @@ class TeamChatFragment : Fragment() {
                         }
                     }
                     renderState(projs, msgs)
+                }
+            }
+        }
+
+        // Live WebSocket & Sync status indicator pill
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                combine(
+                    Stage3WsClient.connectionState,
+                    Stage3Repository.syncState
+                ) { ws, sync -> ws to sync }.collect { (ws, sync) ->
+                    val b = _binding ?: return@collect
+                    val ctx = context ?: return@collect
+                    if (selectedProjectId == null || !EduSyncApiClient.hasToken()) {
+                        b.tvChatSyncStatus.visibility = View.GONE
+                        return@collect
+                    }
+                    b.tvChatSyncStatus.visibility = View.VISIBLE
+                    when {
+                        sync == Stage3SyncHelper.SyncState.SYNCING -> {
+                            b.tvChatSyncStatus.text = "↻ Syncing…"
+                            b.tvChatSyncStatus.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, DesignR.color.edusync_accent))
+                        }
+                        sync == Stage3SyncHelper.SyncState.ERROR -> {
+                            b.tvChatSyncStatus.text = "Retry ↻"
+                            b.tvChatSyncStatus.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, DesignR.color.streak_flame))
+                        }
+                        ws == Stage3WsClient.ConnectionState.LIVE -> {
+                            b.tvChatSyncStatus.text = "● Live"
+                            b.tvChatSyncStatus.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, DesignR.color.stage_3_color))
+                        }
+                        ws == Stage3WsClient.ConnectionState.RECONNECTING ||
+                            ws == Stage3WsClient.ConnectionState.CONNECTING -> {
+                            b.tvChatSyncStatus.text = "○ Reconnecting…"
+                            b.tvChatSyncStatus.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, DesignR.color.xp_gold))
+                        }
+                        else -> {
+                            b.tvChatSyncStatus.text = "Saved ✓"
+                            b.tvChatSyncStatus.setTextColor(androidx.core.content.ContextCompat.getColor(ctx, DesignR.color.mobile_color_on_surface_secondary))
+                        }
+                    }
                 }
             }
         }

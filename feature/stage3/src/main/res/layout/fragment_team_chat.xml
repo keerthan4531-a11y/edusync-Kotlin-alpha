@@ -45,6 +45,24 @@
         android:textSize="13sp"
         android:textStyle="bold" />
 
+    <TextView
+        android:id="@+id/tvChatSyncStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="end"
+        android:layout_marginBottom="6dp"
+        android:background="@drawable/bg_accent_soft_pill"
+        android:clickable="true"
+        android:focusable="true"
+        android:fontFamily="monospace"
+        android:paddingHorizontal="10dp"
+        android:paddingVertical="3dp"
+        android:text="● LIVE"
+        android:textColor="@color/stage_3_color"
+        android:textSize="10sp"
+        android:textStyle="bold"
+        android:visibility="gone" />
+
     <!-- Mutually Exclusive Message Area: Loading | Error | Empty (No Squad) | Empty (No Messages) | Messages -->
     <FrameLayout
         android:layout_width="match_parent"
