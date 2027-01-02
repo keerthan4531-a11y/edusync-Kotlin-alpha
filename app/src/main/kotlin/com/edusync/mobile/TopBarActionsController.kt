@@ -55,6 +55,16 @@ object TopBarActionsController {
         "tvReposCountPill",
         "tvSquadsCountPill",
         "tvSquadChannelPill",
+        "tvJobsCountPill",
+        "tvPortfolioCountPill",
+        "tvResumeCountPill",
+        "tvScorerScorePill",
+        "tvMatcherCountPill",
+        "tvAptitudeCountPill",
+        "tvLinkedInCountPill",
+        "tvHiringCountPill",
+        "tvAlumniCountPill",
+        "tvInterviewCountPill",
         "btnNewProject",
         "tvShopCoins",
         "tvBattleTimer"
@@ -140,7 +150,7 @@ object TopBarActionsController {
             val isSquareIcon = v is ImageView ||
                 (isNotifications && (idName == "btnMarkAllRead" || idName == "btnClearAllNotifs")) ||
                 idName == "btnClearChat"
-            val isBadge = idName == "tvTopPromptDiffPill" || idName == "tvBattleTimer" || idName == "tvShopCoins" || idName == "tvPredictStreak" || idName == "tvPlaygroundRuns" || idName == "tvStage3Pill" || idName == "tvProblemsCountPill" || idName == "tvReposCountPill" || idName == "tvSquadsCountPill" || idName == "tvSquadChannelPill"
+            val isBadge = idName == "tvTopPromptDiffPill" || idName == "tvBattleTimer" || idName == "tvShopCoins" || idName == "tvPredictStreak" || idName == "tvPlaygroundRuns" || idName == "tvStage3Pill" || idName == "tvProblemsCountPill" || idName == "tvReposCountPill" || idName == "tvSquadsCountPill" || idName == "tvSquadChannelPill" || idName == "tvJobsCountPill" || idName == "tvPortfolioCountPill" || idName == "tvResumeCountPill" || idName == "tvScorerScorePill" || idName == "tvMatcherCountPill" || idName == "tvAptitudeCountPill" || idName == "tvLinkedInCountPill" || idName == "tvHiringCountPill" || idName == "tvAlumniCountPill" || idName == "tvInterviewCountPill"
             val lp = LinearLayout.LayoutParams(
                 if (isSquareIcon) size36 else ViewGroup.LayoutParams.WRAP_CONTENT,
                 if (isBadge) (30f * density + 0.5f).toInt() else size36

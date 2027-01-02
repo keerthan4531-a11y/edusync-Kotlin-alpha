@@ -28,11 +28,11 @@ object Stage4Repository {
 
     private val _linkedInItems = MutableStateFlow(
         listOf(
-            LinkedInChecklistItem("li1", "Professional Headshot", "Use a clear, well-lit portrait photo.", true),
-            LinkedInChecklistItem("li2", "Keyword-Rich Headline", "Include target role & top 2 skills.", false),
-            LinkedInChecklistItem("li3", "Compelling About Summary", "Highlight projects and measurable impact.", true),
-            LinkedInChecklistItem("li4", "Featured Projects & GitHub", "Pin your Stage 3 repositories.", true),
-            LinkedInChecklistItem("li5", "Custom Profile URL", "Claim linkedin.com/in/your-name.", false)
+            LinkedInChecklistItem("li1", "Professional Headshot", "Use a clear, well-lit portrait photo", false),
+            LinkedInChecklistItem("li2", "Keyword-Rich Headline", "Include target role & top 2 skills", false),
+            LinkedInChecklistItem("li3", "Compelling About Summary", "Highlight projects and measurable impact", false),
+            LinkedInChecklistItem("li4", "Featured Projects & GitHub", "Pin your Stage 3 repositories", false),
+            LinkedInChecklistItem("li5", "Custom Profile URL", "Claim linkedin.com/in/your-name", false)
         )
     )
     val linkedInItems: StateFlow<List<LinkedInChecklistItem>> = _linkedInItems.asStateFlow()
@@ -68,6 +68,9 @@ object Stage4Repository {
     private val _resumeDraft = MutableStateFlow(ResumeDraft())
     val resumeDraft: StateFlow<ResumeDraft> = _resumeDraft.asStateFlow()
 
+    private val _resumeXpClaimed = MutableStateFlow(false)
+    val resumeXpClaimed: StateFlow<Boolean> = _resumeXpClaimed.asStateFlow()
+
     private var saveStore: ((String) -> Unit)? = null
 
     @Synchronized
@@ -98,6 +101,8 @@ object Stage4Repository {
     fun clearMockDataForLiveSession() {
         _jobs.value = emptyList()
         _alumni.value = emptyList()
+        _resumeDraft.value = ResumeDraft()
+        _resumeXpClaimed.value = false
     }
 
     suspend fun syncFromBackend() {
@@ -105,6 +110,14 @@ object Stage4Repository {
         coroutineScope {
             launch { StageRemoteApi.fetchJobs().onSuccess { _jobs.value = it } }
             launch { StageRemoteApi.fetchAlumni().onSuccess { _alumni.value = it } }
+            launch {
+                StageRemoteApi.fetchResume().onSuccess { remote ->
+                    if (remote != null) {
+                        _resumeDraft.value = remote
+                        _resumeXpClaimed.value = true
+                    }
+                }
+            }
         }
         persist()
     }
@@ -123,9 +136,36 @@ object Stage4Repository {
         persist()
     }
 
-    fun saveResume(draft: ResumeDraft) {
+    /**
+     * Saves the resume draft locally and syncs to MongoDB (`PUT /api/resume`).
+     * Awards `+30 XP / +15 Coins` ONCE on initial creation (mirrors backend idempotency guard)
+     * and returns whether XP was newly granted on this save.
+     */
+    suspend fun saveResumeAsync(draft: ResumeDraft): Result<Boolean> {
+        val shouldAwardXp = !_resumeXpClaimed.value
         _resumeDraft.value = draft
-        SessionRepository.awardXpAndCoins(30, 15)
+        if (shouldAwardXp) {
+            _resumeXpClaimed.value = true
+            SessionRepository.awardXpAndCoins(30, 15)
+        }
+        persist()
+        if (!EduSyncApiClient.hasToken()) {
+            return Result.success(shouldAwardXp)
+        }
+        val res = StageRemoteApi.saveResume(draft)
+        if (res.isSuccess) {
+            SessionRepository.restoreRemoteSessionIfPresent()
+        }
+        return res.map { shouldAwardXp }
+    }
+
+    fun saveResume(draft: ResumeDraft) {
+        val shouldAwardXp = !_resumeXpClaimed.value
+        _resumeDraft.value = draft
+        if (shouldAwardXp) {
+            _resumeXpClaimed.value = true
+            SessionRepository.awardXpAndCoins(30, 15)
+        }
         persist()
         if (EduSyncApiClient.hasToken()) {
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
@@ -155,6 +195,9 @@ object Stage4Repository {
                 "RD", d.fullName, d.headline, d.summary, d.skills, d.projects, d.template
             )
         )
+        if (_resumeXpClaimed.value) {
+            appendLine(PersistenceCodec.joinFields("RX", "1"))
+        }
     }
 
     internal fun restoreState(raw: String) {
@@ -162,6 +205,7 @@ object Stage4Repository {
         val linkedInMap = mutableMapOf<String, Boolean>()
         val alumniMap = mutableMapOf<String, Boolean>()
         var parsedDraft: ResumeDraft? = null
+        var xpClaimed = false
 
         raw.lineSequence().filter { it.isNotBlank() }.forEach { line ->
             runCatching {
@@ -173,6 +217,7 @@ object Stage4Repository {
                     "RD" -> if (p.size >= 7) {
                         parsedDraft = ResumeDraft(p[1], p[2], p[3], p[4], p[5], p[6])
                     }
+                    "RX" -> xpClaimed = p.getOrNull(1) == "1"
                 }
             }
         }
@@ -190,5 +235,6 @@ object Stage4Repository {
             }
         }
         parsedDraft?.let { _resumeDraft.value = it }
+        if (xpClaimed) _resumeXpClaimed.value = true
     }
 }

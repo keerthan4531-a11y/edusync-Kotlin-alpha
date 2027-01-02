@@ -1,0 +1,477 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ptrHiringBoard"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+    <ScrollView
+        android:id="@+id/scrollHiringBoard"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="@android:color/transparent"
+        android:clipChildren="true"
+        android:clipToPadding="false"
+        android:fillViewport="false"
+        android:overScrollMode="always"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="104dp"
+        android:paddingBottom="168dp"
+        android:scrollbars="none">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:clipChildren="false"
+            android:clipToPadding="false"
+            android:orientation="vertical">
+
+            <!-- Lifted into global top bar right slot by TopBarActionsController (real #rank or count) -->
+            <TextView
+                android:id="@+id/tvHiringCountPill"
+                android:layout_width="wrap_content"
+                android:layout_height="30dp"
+                android:background="@drawable/bg_s4_chip_unselected"
+                android:fontFamily="@font/edusync_display"
+                android:fontFeatureSettings="tnum"
+                android:gravity="center"
+                android:maxLines="1"
+                android:paddingHorizontal="12dp"
+                android:singleLine="true"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/btnBackHiringBoard"
+                android:layout_width="wrap_content"
+                android:layout_height="36dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_glass_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="14dp"
+                android:text="‹  Stage 4"
+                android:textColor="@color/mobile_color_on_surface"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <!-- Dynamic Filter Chips (SHOWN ONLY when real ranked entries > 0 & multiple departments exist) -->
+            <HorizontalScrollView
+                android:id="@+id/scrollHiringFilterChips"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginBottom="12dp"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:overScrollMode="never"
+                android:scrollbars="none"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:id="@+id/hiringFilterChipsContainer"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal" />
+            </HorizontalScrollView>
+
+            <!-- Mutually Exclusive States: Loading | Error | Empty (+ BOOST YOUR RANK) | Success -->
+            <include
+                android:id="@+id/hiringSkeleton"
+                layout="@layout/layout_skeleton_hiring_board"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:visibility="gone" />
+
+            <!-- Error State -->
+            <LinearLayout
+                android:id="@+id/hiringErrorCard"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_s4_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="24dp"
+                android:visibility="gone">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:text="Unable to load rankings"
+                    android:textColor="#FFFFFF"
+                    android:textSize="16.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvHiringErrorMsg"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:gravity="center"
+                    android:text="Check your connection and retry"
+                    android:textColor="#94A3B8"
+                    android:textSize="13sp" />
+
+                <TextView
+                    android:id="@+id/btnRetryHiring"
+                    android:layout_width="wrap_content"
+                    android:layout_height="40dp"
+                    android:layout_marginTop="16dp"
+                    android:background="@drawable/bg_s4_chip_unselected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:paddingHorizontal="22dp"
+                    android:text="Retry"
+                    android:textColor="#FFFFFF"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Empty State + BOOST YOUR RANK symmetric tiles -->
+            <LinearLayout
+                android:id="@+id/hiringEmptyGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_s4_card"
+                    android:gravity="center_horizontal"
+                    android:orientation="vertical"
+                    android:padding="24dp">
+
+                    <ImageView
+                        android:layout_width="64dp"
+                        android:layout_height="64dp"
+                        android:contentDescription="@null"
+                        android:scaleType="fitCenter"
+                        android:src="@drawable/ic_stage4_3d_hiring_board" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="14dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="No rankings yet"
+                        android:textColor="#FFFFFF"
+                        android:textSize="18sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="6dp"
+                        android:fontFamily="@font/edusync_body"
+                        android:gravity="center"
+                        android:maxLines="2"
+                        android:text="Complete mock rounds, aptitude tests and resume checks to appear on the board"
+                        android:textColor="#94A3B8"
+                        android:textSize="13sp" />
+
+                    <TextView
+                        android:id="@+id/btnRefreshHiringEmpty"
+                        android:layout_width="wrap_content"
+                        android:layout_height="48dp"
+                        android:layout_marginTop="18dp"
+                        android:background="@drawable/bg_s4_cta_white"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:fontFamily="@font/edusync_display"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:paddingHorizontal="28dp"
+                        android:text="Refresh"
+                        android:textColor="#090D16"
+                        android:textSize="13.5sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginTop="20dp"
+                    android:layout_marginBottom="10dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.07"
+                    android:text="BOOST YOUR RANK"
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:baselineAligned="false"
+                    android:orientation="horizontal">
+
+                    <LinearLayout
+                        android:id="@+id/tileBoostMockInterview"
+                        android:layout_width="0dp"
+                        android:layout_height="112dp"
+                        android:layout_marginEnd="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_s4_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_stage4_3d_mock_interview" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_display"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="Mock Interview"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:id="@+id/tileBoostAptitude"
+                        android:layout_width="0dp"
+                        android:layout_height="112dp"
+                        android:layout_marginStart="6dp"
+                        android:layout_weight="1"
+                        android:background="@drawable/bg_s4_card"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:foreground="@drawable/glass_press"
+                        android:gravity="center"
+                        android:orientation="vertical"
+                        android:paddingHorizontal="12dp">
+
+                        <ImageView
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:contentDescription="@null"
+                            android:scaleType="fitCenter"
+                            android:src="@drawable/ic_stage4_3d_aptitude_tests" />
+
+                        <TextView
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="10dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_display"
+                            android:gravity="center"
+                            android:maxLines="1"
+                            android:text="Aptitude Tests"
+                            android:textColor="#FFFFFF"
+                            android:textSize="14.5sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Success State: Optional Your Standing + Optional Top 3 Podium + Ranked List -->
+            <LinearLayout
+                android:id="@+id/hiringSuccessGroup"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:clipChildren="false"
+                android:clipToPadding="false"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <!-- Executive Highlighted Your Standing Card (ONLY when logged-in user is ranked below #3) -->
+                <LinearLayout
+                    android:id="@+id/yourStandingCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/bg_s4_question_box"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="16dp"
+                    android:paddingVertical="14dp"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/tvYourStandingAvatar"
+                        android:layout_width="44dp"
+                        android:layout_height="44dp"
+                        android:layout_marginEnd="12dp"
+                        android:fontFamily="@font/edusync_display"
+                        android:gravity="center"
+                        android:textColor="#FFFFFF"
+                        android:textSize="15sp"
+                        android:textStyle="bold" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginEnd="10dp"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <LinearLayout
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:gravity="center_vertical"
+                            android:orientation="horizontal">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:fontFamily="@font/edusync_display"
+                                android:letterSpacing="0.08"
+                                android:text="YOUR STANDING"
+                                android:textColor="#38BDF8"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:id="@+id/tvYourRankNum"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginStart="8dp"
+                                android:background="@drawable/bg_s4_pill_cyan"
+                                android:fontFamily="@font/edusync_display"
+                                android:fontFeatureSettings="tnum"
+                                android:paddingHorizontal="8dp"
+                                android:paddingVertical="1dp"
+                                android:textColor="#38BDF8"
+                                android:textSize="10.5sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvYourRankName"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="3dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_display"
+                            android:maxLines="1"
+                            android:textColor="#FFFFFF"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvYourRankGap"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="1dp"
+                            android:ellipsize="end"
+                            android:fontFamily="@font/edusync_body"
+                            android:fontFeatureSettings="tnum"
+                            android:maxLines="1"
+                            android:textColor="#94A3B8"
+                            android:textSize="11.5sp"
+                            android:visibility="gone" />
+                    </LinearLayout>
+
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:gravity="end"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvYourRankXp"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:fontFeatureSettings="tnum"
+                            android:textColor="#FFFFFF"
+                            android:textSize="17sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:fontFamily="@font/edusync_display"
+                            android:letterSpacing="0.06"
+                            android:text="XP"
+                            android:textColor="#38BDF8"
+                            android:textSize="10sp"
+                            android:textStyle="bold" />
+                    </LinearLayout>
+                </LinearLayout>
+
+                <!-- Top 3 Podium Section -->
+                <TextView
+                    android:id="@+id/tvPodiumSectionLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginBottom="10dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="TOP 3 LEADERS"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- Sculpted Glass Podium Card (ONLY when entries >= 3) -->
+                <LinearLayout
+                    android:id="@+id/hiringPodiumCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginBottom="18dp"
+                    android:background="@drawable/bg_s4_card"
+                    android:baselineAligned="false"
+                    android:clipChildren="false"
+                    android:clipToPadding="false"
+                    android:gravity="bottom"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="12dp"
+                    android:paddingTop="18dp"
+                    android:paddingBottom="14dp"
+                    android:visibility="gone" />
+
+                <!-- Rankings List Section Header -->
+                <TextView
+                    android:id="@+id/tvListSectionLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="2dp"
+                    android:layout_marginBottom="10dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="RANKINGS"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <!-- Ranked List Container (padded cleanly so rounded corners never clip user highlight!) -->
+                <LinearLayout
+                    android:id="@+id/hiringListContainer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@drawable/bg_s4_card"
+                    android:orientation="vertical"
+                    android:paddingVertical="8dp"
+                    android:visibility="gone" />
+            </LinearLayout>
+        </LinearLayout>
+    </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

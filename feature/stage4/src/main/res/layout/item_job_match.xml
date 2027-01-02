@@ -1,0 +1,121 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="12dp"
+    android:background="@drawable/bg_s4_card"
+    android:clickable="true"
+    android:focusable="true"
+    android:foreground="@drawable/glass_press"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <!-- Row 1: Role Title + Real Computed Match Percentage Pill -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvMatchRole"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/edusync_display"
+            android:letterSpacing="-0.015"
+            android:maxLines="1"
+            android:paddingEnd="10dp"
+            android:textColor="#FFFFFF"
+            android:textSize="16.5sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMatchPercentPill"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_s4_pill_cyan"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:maxLines="1"
+            android:paddingHorizontal="10dp"
+            android:paddingVertical="4dp"
+            android:singleLine="true"
+            android:textColor="#38BDF8"
+            android:textSize="11.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+
+    <!-- Row 2: Company Name -->
+    <TextView
+        android:id="@+id/tvMatchCompany"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="3dp"
+        android:ellipsize="end"
+        android:fontFamily="@font/edusync_body"
+        android:maxLines="1"
+        android:textColor="#CBD5E1"
+        android:textSize="13.5sp" />
+
+    <!-- Row 3: Separate Skill Match / Gap Pills (ZERO dots) -->
+    <HorizontalScrollView
+        android:id="@+id/scrollMatchSkillTags"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="10dp"
+        android:overScrollMode="never"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <LinearLayout
+            android:id="@+id/matchSkillTagsContainer"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal" />
+    </HorizontalScrollView>
+
+    <!-- Subtle 1dp Divider -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginBottom="4dp"
+        android:background="#14FFFFFF" />
+
+    <!-- Row 4: Real Location Left + View Action Right -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:minHeight="44dp"
+        android:orientation="horizontal">
+
+        <TextView
+            android:id="@+id/tvMatchLocation"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:fontFamily="@font/edusync_display"
+            android:maxLines="1"
+            android:paddingEnd="12dp"
+            android:textColor="#94A3B8"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:id="@+id/tvMatchViewAction"
+            android:layout_width="wrap_content"
+            android:layout_height="44dp"
+            android:fontFamily="@font/edusync_display"
+            android:gravity="center_vertical"
+            android:paddingStart="12dp"
+            android:text="View  ›"
+            android:textColor="#38BDF8"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

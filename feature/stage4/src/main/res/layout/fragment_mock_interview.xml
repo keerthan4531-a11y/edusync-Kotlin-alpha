@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/scrollMockInterview"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
     android:clipToPadding="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="108dp"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="148dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,111 +19,117 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar right slot by TopBarActionsController (real Q1 / 3 counter) -->
+        <TextView
+            android:id="@+id/tvInterviewCountPill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_s4_chip_unselected"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnBackInterview"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Stage 4"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Flagship Glass Interviewer Panel Card (layered glass rim + clipped inner prompt box + pill nav) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBackInterview"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingHorizontal="13dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="AI Mock Interview"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="Live behavioral &amp; technical studio"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:background="@drawable/bg_accent_soft_pill"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="10dp">
-
-                <View
-                    android:layout_width="7dp"
-                    android:layout_height="7dp"
-                    android:layout_marginEnd="6dp"
-                    android:background="@drawable/bg_status_dot_live" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
-                    android:letterSpacing="0.06"
-                    android:text="ON AIR"
-                    android:textColor="@color/edusync_accent"
-                    android:textSize="10sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <!-- Hero Interview Studio Console -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
+            android:background="@drawable/bg_s4_panel_card"
             android:clipChildren="false"
             android:clipToPadding="false"
-            android:tag="neu_hero">
+            android:orientation="vertical"
+            android:padding="18dp">
 
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
-
+            <!-- Header Row: INTERVIEWER PANEL eyebrow + Live Listening badge (recording only) -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:clipChildren="false"
-                android:clipToPadding="false"
-                android:orientation="vertical"
-                android:padding="20dp">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:fontFamily="monospace"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
                     android:letterSpacing="0.09"
-                    android:text="INTERVIEWER PANEL • ROUND 1"
-                    android:textColor="@color/stage_4_color"
-                    android:textSize="10.5sp"
+                    android:text="INTERVIEWER PANEL"
+                    android:textColor="#38BDF8"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <LinearLayout
+                    android:id="@+id/liveListeningBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_s4_mic_live"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="10dp"
+                    android:visibility="gone">
+
+                    <View
+                        android:layout_width="6dp"
+                        android:layout_height="6dp"
+                        android:layout_marginEnd="6dp"
+                        android:background="@drawable/bg_status_dot_live"
+                        android:backgroundTint="#EF4444" />
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:text="Listening"
+                        android:textColor="#FCA5A5"
+                        android:textSize="11sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- Refined Elevated Question Glass Box (ambient cyan wash + compact Q-badge, ZERO vertical line!) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_s4_question_box"
+                android:orientation="vertical"
+                android:padding="16dp">
+
+                <TextView
+                    android:id="@+id/tvQuestionBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="24dp"
+                    android:background="@drawable/bg_s4_pill_cyan"
+                    android:fontFamily="@font/edusync_display"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Q1"
+                    android:textColor="#38BDF8"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
@@ -129,104 +137,436 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="10dp"
-                    android:background="@drawable/bg_editorial_paper"
                     android:fontFamily="@font/edusync_display"
-                    android:lineSpacingExtra="4dp"
-                    android:padding="16dp"
-                    android:text="Question"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="16sp"
-                    android:textStyle="bold" />
-
-                <!-- Recessed Studio Voice Monitor -->
-                <FrameLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="52dp"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:paddingHorizontal="14dp"
-                    android:paddingVertical="8dp">
-
-                    <com.edusync.core.designsystem.AudioWaveformView
-                        android:id="@+id/interviewWaveform"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-                </FrameLayout>
-
-                <Button
-                    android:id="@+id/btnInterviewMic"
-                    android:layout_width="match_parent"
-                    android:layout_height="46dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_glass_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Answer with Voice"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="13.5sp"
-                    android:textStyle="bold" />
-
-                <EditText
-                    android:id="@+id/etInterviewAnswer"
-                    android:layout_width="match_parent"
-                    android:layout_height="136dp"
-                    android:layout_marginTop="12dp"
-                    android:background="@drawable/bg_neu_inset"
-                    android:gravity="top|start"
-                    android:hint="Type or speak your answer using the STAR method (Situation, Task, Action, Result)..."
-                    android:lineSpacingExtra="4dp"
-                    android:padding="15dp"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textColorHint="@color/mobile_color_on_surface_secondary"
-                    android:textSize="14sp" />
-
-                <Button
-                    android:id="@+id/btnSubmitInterview"
-                    android:layout_width="match_parent"
-                    android:layout_height="48dp"
-                    android:layout_marginTop="14dp"
-                    android:background="@drawable/bg_primary_pill"
-                    android:fontFamily="@font/edusync_display"
-                    android:text="Evaluate Answer"
-                    android:textAllCaps="false"
-                    android:textColor="@color/mobile_color_on_inverse_surface"
-                    android:textSize="14sp"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="#FFFFFF"
+                    android:textSize="15.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </FrameLayout>
 
-        <!-- Evaluation Scorecard -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="18dp">
+            <!-- Balanced Pill Navigation Controls (Prev / Next) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnPrevQuestion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_s4_chip_unselected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:minWidth="86dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="‹  Prev"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btnNextQuestion"
+                    android:layout_width="wrap_content"
+                    android:layout_height="38dp"
+                    android:background="@drawable/bg_s4_secondary_pill"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:minWidth="86dp"
+                    android:paddingHorizontal="16dp"
+                    android:text="Next  ›"
+                    android:textColor="#38BDF8"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Crisp 1dp Divider separating Question Prompt from Answer Studio -->
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="16dp"
+                android:layout_marginBottom="14dp"
+                android:background="#1AFFFFFF" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:text="INTERVIEWER SCORECARD"
-                android:textColor="@color/stage_4_color"
+                android:layout_marginBottom="10dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.09"
+                android:text="YOUR RESPONSE"
+                android:textColor="#94A3B8"
                 android:textSize="10.5sp"
                 android:textStyle="bold" />
+
+            <!-- Waveform visible STRICTLY while actively listening -->
+            <FrameLayout
+                android:id="@+id/interviewWaveformContainer"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginBottom="10dp"
+                android:background="@drawable/bg_s4_input"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="8dp"
+                android:visibility="gone">
+
+                <com.edusync.core.designsystem.AudioWaveformView
+                    android:id="@+id/interviewWaveform"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+            </FrameLayout>
+
+            <!-- Answer with Voice pill (with crisp mic icon) -->
+            <LinearLayout
+                android:id="@+id/btnInterviewMic"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:background="@drawable/bg_s4_secondary_pill"
+                android:clickable="true"
+                android:focusable="true"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:id="@+id/ivInterviewMicIcon"
+                    android:layout_width="18dp"
+                    android:layout_height="18dp"
+                    android:layout_marginEnd="8dp"
+                    android:contentDescription="@null"
+                    android:src="@drawable/ic_mic_vec"
+                    app:tint="#38BDF8" />
+
+                <TextView
+                    android:id="@+id/tvInterviewMicLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_display"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="Answer with Voice"
+                    android:textColor="#E2E8F0"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- Inline voice status / error helper (shown only on failure) -->
+            <TextView
+                android:id="@+id/tvInterviewVoiceNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:textColor="#F59E0B"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Neutral Multiline Answer Box (zero STAR mismatch, clear × when non-empty) -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
+                android:background="@drawable/bg_s4_input">
+
+                <EditText
+                    android:id="@+id/etInterviewAnswer"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:background="@android:color/transparent"
+                    android:fontFamily="@font/edusync_body"
+                    android:gravity="top|start"
+                    android:hint="Type or speak your answer"
+                    android:importantForAutofill="no"
+                    android:inputType="textMultiLine|textCapSentences"
+                    android:lineSpacingExtra="4dp"
+                    android:maxLines="6"
+                    android:minHeight="112dp"
+                    android:paddingStart="14dp"
+                    android:paddingTop="12dp"
+                    android:paddingEnd="44dp"
+                    android:paddingBottom="12dp"
+                    android:textColor="#FFFFFF"
+                    android:textColorHint="#94A3B8"
+                    android:textSize="14sp" />
+
+                <TextView
+                    android:id="@+id/btnClearAnswer"
+                    android:layout_width="40dp"
+                    android:layout_height="40dp"
+                    android:layout_gravity="top|end"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:contentDescription="Clear answer"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:text="×"
+                    android:textColor="#94A3B8"
+                    android:textSize="20sp"
+                    android:visibility="gone" />
+            </FrameLayout>
+
+            <!-- Primary CTA: Evaluate Answer (muted when blank, solid white active with spinner) -->
+            <FrameLayout
+                android:id="@+id/btnSubmitInterview"
+                android:layout_width="match_parent"
+                android:layout_height="48dp"
+                android:layout_marginTop="14dp"
+                android:background="@drawable/bg_s4_btn_disabled"
+                android:clickable="false"
+                android:enabled="false"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tvSubmitInterviewLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/edusync_display"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="Evaluate Answer"
+                    android:textColor="#9994A3B8"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pbSubmitInterview"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#090D16"
+                    android:visibility="gone" />
+            </FrameLayout>
+        </LinearLayout>
+
+        <!-- Mutually Exclusive Scorecard Area: Idle | Loading | Error | Success -->
+        <!-- A) Idle State -->
+        <LinearLayout
+            android:id="@+id/interviewIdleCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp">
+
+            <ImageView
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_stage4_3d_mock_interview" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="No feedback yet"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Submit an answer above to view your score and feedback"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- B) Loading State -->
+        <LinearLayout
+            android:id="@+id/interviewLoadingCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="EVALUATING ANSWER"
+                android:textColor="#38BDF8"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="12dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#38BDF8" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="match_parent"
+                android:layout_height="12dp"
+                android:layout_marginTop="16dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="220dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="170dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp" />
+        </LinearLayout>
+
+        <!-- C) Error State -->
+        <LinearLayout
+            android:id="@+id/interviewErrorCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Unable to evaluate answer"
+                android:textColor="#FFFFFF"
+                android:textSize="16.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvInterviewErrorMsg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Check your connection and retry"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRetryInterview"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_s4_chip_unselected"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="22dp"
+                android:text="Retry"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- D) Success State -->
+        <LinearLayout
+            android:id="@+id/interviewSuccessCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="FEEDBACK"
+                    android:textColor="#38BDF8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnCopyFeedback"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Copy"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnClearFeedback"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Clear"
+                    android:textColor="#94A3B8"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:background="#14FFFFFF" />
 
             <TextView
                 android:id="@+id/tvInterviewFeedback"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_neu_inset"
+                android:fontFamily="@font/edusync_body"
                 android:lineSpacingExtra="4dp"
-                android:padding="14dp"
-                android:text="AI Feedback: Submit your answer for instant STAR scoring"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13.5sp" />
+                android:textColor="#E2E8F0"
+                android:textIsSelectable="true"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

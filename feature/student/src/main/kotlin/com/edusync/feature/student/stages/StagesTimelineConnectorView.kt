@@ -25,15 +25,15 @@ class StagesTimelineConnectorView @JvmOverloads constructor(
     private var segments: List<Segment> = emptyList()
 
     private val solidPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#A638BDF8") // #38BDF8 at ~65% alpha
-        strokeWidth = 2f * density
+        color = Color.parseColor("#6638BDF8")
+        strokeWidth = 1.6f * density
         style = Paint.Style.STROKE
         strokeCap = Paint.Cap.ROUND
     }
 
     private val dashedPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = Color.parseColor("#5994A3B8") // #94A3B8 at ~35% alpha
-        strokeWidth = 2f * density
+        color = Color.parseColor("#4D94A3B8")
+        strokeWidth = 1.6f * density
         style = Paint.Style.STROKE
         pathEffect = DashPathEffect(floatArrayOf(5f * density, 5f * density), 0f)
     }

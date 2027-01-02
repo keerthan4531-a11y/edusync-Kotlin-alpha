@@ -170,7 +170,25 @@ class PullToRefreshLayout @JvmOverloads constructor(
         val target = contentView() ?: return false
         when (ev.actionMasked) {
             MotionEvent.ACTION_MOVE -> {
-                val rawDy = (ev.y - downY).coerceAtLeast(0f)
+                val signedDy = ev.y - downY
+                if (signedDy < 0f) {
+                    // User reversed upward to scroll content — release pull immediately so ScrollView scrolls smoothly
+                    dragging = false
+                    currentPull = 0f
+                    crossedThreshold = false
+                    target.translationY = 0f
+                    headerPill.alpha = 0f
+                    headerPill.visibility = INVISIBLE
+                    label.text = "Pull to refresh"
+                    val downEvent = MotionEvent.obtain(
+                        ev.downTime, ev.eventTime, MotionEvent.ACTION_DOWN, ev.x, ev.y, ev.metaState
+                    )
+                    target.dispatchTouchEvent(downEvent)
+                    downEvent.recycle()
+                    target.dispatchTouchEvent(ev)
+                    return true
+                }
+                val rawDy = signedDy.coerceAtLeast(0f)
                 // Smooth rubber-band damping
                 currentPull = (rawDy * 0.48f).coerceAtMost(maxPullPx)
                 target.translationY = currentPull

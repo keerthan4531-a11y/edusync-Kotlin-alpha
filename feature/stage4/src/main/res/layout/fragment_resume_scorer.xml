@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrollResumeScorer"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
     android:clipToPadding="false"
+    android:fillViewport="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="108dp"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="168dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,29 +19,98 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar right slot by TopBarActionsController (visible ONLY after real scan) -->
+        <TextView
+            android:id="@+id/tvScorerScorePill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_s4_pill_cyan"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="#38BDF8"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnBackScorer"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Stage 4"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Hero ATS Readiness Ring Card (0% uniform track when idle, real tier sweep after scan) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
+            android:background="@drawable/bg_s4_card"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:orientation="horizontal"
+            android:padding="20dp">
 
-            <TextView
-                android:id="@+id/btnBackScorer"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingHorizontal="13dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
+            <FrameLayout
+                android:layout_width="86dp"
+                android:layout_height="86dp"
+                android:layout_marginEnd="18dp">
+
+                <com.edusync.core.designsystem.XpRingView
+                    android:id="@+id/atsScoreRing"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent" />
+
+                <LinearLayout
+                    android:id="@+id/ringCenterTextGroup"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center"
+                    android:orientation="vertical">
+
+                    <TextView
+                        android:id="@+id/tvAtsRingPercent"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:text="--"
+                        android:textColor="#CBD5E1"
+                        android:textSize="20sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvAtsRingCaption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:letterSpacing="0.06"
+                        android:text="ATS"
+                        android:textColor="#94A3B8"
+                        android:textSize="10sp"
+                        android:textStyle="bold" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbAtsRingLoading"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#38BDF8"
+                    android:visibility="gone" />
+            </FrameLayout>
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -51,224 +122,399 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="AI Resume Scorer"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp"
+                    android:letterSpacing="0.08"
+                    android:text="ATS READINESS"
+                    android:textColor="#38BDF8"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
-                    android:layout_width="wrap_content"
+                    android:id="@+id/tvAtsGradeLabel"
+                    android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="ATS keyword audit &amp; impact feedback"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
+                    android:layout_marginTop="4dp"
+                    android:ellipsize="end"
+                    android:fontFamily="@font/edusync_display"
+                    android:maxLines="1"
+                    android:text="Ready for ATS Scan"
+                    android:textColor="#FFFFFF"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
 
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="26dp"
-                android:background="@drawable/bg_accent_soft_pill"
-                android:fontFamily="monospace"
-                android:gravity="center"
-                android:letterSpacing="0.06"
-                android:paddingHorizontal="10dp"
-                android:text="ATS AUDIT"
-                android:textColor="@color/stage_4_color"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:lineSpacingExtra="2dp"
+                    android:maxLines="2"
+                    android:text="Checks action verbs, quantified metrics and role keywords"
+                    android:textColor="#94A3B8"
+                    android:textSize="12.5sp" />
+            </LinearLayout>
         </LinearLayout>
 
-        <!-- Hero ATS Score Ring Pedestal -->
-        <FrameLayout
+        <!-- Resume Input Card (clean header actions + unified 14dp focusable inset + Scan Resume CTA) -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:tag="neu_hero">
-
-            <View
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:background="@drawable/bg_hero_aura_overlay" />
+            android:layout_marginTop="14dp"
+            android:background="@drawable/bg_s4_card"
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:padding="20dp">
+                android:minHeight="40dp"
+                android:orientation="horizontal">
 
-                <FrameLayout
-                    android:layout_width="86dp"
-                    android:layout_height="86dp"
-                    android:layout_marginEnd="18dp">
-
-                    <com.edusync.core.designsystem.XpRingView
-                        android:id="@+id/atsScoreRing"
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent" />
-
-                    <LinearLayout
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_gravity="center"
-                        android:gravity="center"
-                        android:orientation="vertical">
-
-                        <TextView
-                            android:id="@+id/tvAtsRingPercent"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="@font/edusync_display"
-                            android:fontFeatureSettings="tnum"
-                            android:text="--"
-                            android:textColor="@color/mobile_color_on_surface"
-                            android:textSize="20sp"
-                            android:textStyle="bold" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:fontFamily="monospace"
-                            android:letterSpacing="0.06"
-                            android:text="ATS"
-                            android:textColor="@color/stage_4_color"
-                            android:textSize="9sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
-                </FrameLayout>
-
-                <LinearLayout
+                <TextView
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:orientation="vertical">
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.07"
+                    android:maxLines="1"
+                    android:text="RESUME CONTENT"
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:fontFamily="monospace"
-                        android:letterSpacing="0.08"
-                        android:text="RECRUITER READINESS"
-                        android:textColor="@color/stage_4_color"
-                        android:textSize="10sp"
-                        android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/btnUseSavedResume"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:minHeight="40dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="Use Saved"
+                    android:textColor="#38BDF8"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvAtsGradeLabel"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="4dp"
-                        android:fontFamily="@font/edusync_display"
-                        android:text="Ready for ATS Scan"
-                        android:textColor="@color/mobile_color_on_surface"
-                        android:textSize="17sp"
-                        android:textStyle="bold" />
+                <TextView
+                    android:id="@+id/btnPasteResume"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="2dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:minHeight="40dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="Paste"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="3dp"
-                        android:text="Checks action verbs, quantified metrics, and role keywords."
-                        android:textColor="@color/mobile_color_on_surface_secondary"
-                        android:textSize="12sp" />
-                </LinearLayout>
+                <TextView
+                    android:id="@+id/btnClearResumeText"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:layout_marginStart="2dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:minHeight="40dp"
+                    android:paddingHorizontal="8dp"
+                    android:text="Clear"
+                    android:textColor="#94A3B8"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
             </LinearLayout>
-        </FrameLayout>
-
-        <!-- Resume Input Desk -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
-            android:orientation="vertical"
-            android:padding="18dp">
-
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:text="PASTE RESUME CONTENT"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10.5sp"
-                android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etResumeText"
                 android:layout_width="match_parent"
-                android:layout_height="176dp"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_neu_inset"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/bg_s4_input_selector"
+                android:fontFamily="@font/edusync_body"
                 android:gravity="top|start"
-                android:hint="Paste resume text for ATS keyword &amp; AI scoring..."
+                android:hint="Paste your resume text here to audit"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
                 android:lineSpacingExtra="4dp"
+                android:maxHeight="256dp"
+                android:minHeight="152dp"
+                android:overScrollMode="ifContentScrolls"
                 android:padding="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
-                android:textSize="13.5sp" />
+                android:scrollbars="vertical"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="14sp" />
 
-            <Button
+            <!-- Inline notice for empty saved draft / clipboard -->
+            <TextView
+                android:id="@+id/tvScorerInputNotice"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:textColor="#94A3B8"
+                android:textSize="12sp"
+                android:visibility="gone" />
+
+            <!-- Primary CTA: Scan Resume (muted disabled on empty, solid white when non-empty) -->
+            <FrameLayout
                 android:id="@+id/btnScoreResume"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
                 android:layout_marginTop="14dp"
-                android:background="@drawable/bg_primary_pill"
-                android:fontFamily="@font/edusync_display"
-                android:text="Scan &amp; Score Resume"
-                android:textAllCaps="false"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:background="@drawable/bg_s4_btn_disabled"
+                android:clickable="false"
+                android:enabled="false"
+                android:focusable="true">
+
+                <TextView
+                    android:id="@+id/tvScoreResumeLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:fontFamily="@font/edusync_display"
+                    android:maxLines="1"
+                    android:singleLine="true"
+                    android:text="Scan Resume"
+                    android:textColor="#9994A3B8"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <ProgressBar
+                    android:id="@+id/pbScoreResume"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#090D16"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
 
-        <!-- Detailed ATS Audit Report -->
+        <!-- Mutually Exclusive ATS Breakdown States: Idle | Loading | Error | Success -->
+        <!-- A) Idle State -->
         <LinearLayout
+            android:id="@+id/scorerIdleCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:background="@drawable/bg_s4_card"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="18dp">
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp">
+
+            <ImageView
+                android:layout_width="58dp"
+                android:layout_height="58dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_stage4_3d_resume_scorer" />
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:letterSpacing="0.08"
-                android:text="ATS BREAKDOWN"
-                android:textColor="@color/stage_4_color"
-                android:textSize="10.5sp"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="No scan yet"
+                android:textColor="#FFFFFF"
+                android:textSize="16.5sp"
                 android:textStyle="bold" />
 
-            <com.edusync.core.designsystem.UIengine.ShimmerSkeletonView
-                android:id="@+id/shimmerScorerResult"
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_neu_inset"
-                android:padding="14dp"
-                android:visibility="gone" />
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Paste your resume above and tap Scan Resume"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
+
+        <!-- B) Loading State -->
+        <LinearLayout
+            android:id="@+id/scorerLoadingCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.08"
+                android:text="ATS BREAKDOWN"
+                android:textColor="#38BDF8"
+                android:textSize="11.5sp"
+                android:textStyle="bold" />
+
+            <ProgressBar
+                style="?android:attr/progressBarStyleHorizontal"
+                android:layout_width="match_parent"
+                android:layout_height="4dp"
+                android:layout_marginTop="12dp"
+                android:indeterminate="true"
+                android:indeterminateTint="#38BDF8" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="match_parent"
+                android:layout_height="12dp"
+                android:layout_marginTop="16dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="220dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="175dp"
+                android:layout_height="12dp"
+                android:layout_marginTop="10dp" />
+        </LinearLayout>
+
+        <!-- C) Error State -->
+        <LinearLayout
+            android:id="@+id/scorerErrorCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:gravity="center_horizontal"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="24dp"
+            android:visibility="gone">
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/edusync_display"
+                android:text="Unable to score resume"
+                android:textColor="#FFFFFF"
+                android:textSize="16.5sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvScorerErrorMsg"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:maxLines="2"
+                android:text="Check your connection and retry"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+
+            <TextView
+                android:id="@+id/btnRetryScorer"
+                android:layout_width="wrap_content"
+                android:layout_height="40dp"
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_s4_chip_unselected"
+                android:clickable="true"
+                android:focusable="true"
+                android:fontFamily="@font/edusync_display"
+                android:foreground="@drawable/glass_press"
+                android:gravity="center"
+                android:paddingHorizontal="22dp"
+                android:text="Retry"
+                android:textColor="#FFFFFF"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- D) Success State -->
+        <LinearLayout
+            android:id="@+id/scorerSuccessCard"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:background="@drawable/bg_s4_card"
+            android:orientation="vertical"
+            android:padding="16dp"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.08"
+                    android:text="ATS BREAKDOWN"
+                    android:textColor="#38BDF8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnCopyScorerReport"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Copy"
+                    android:textColor="#CBD5E1"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnClearScorerReport"
+                    android:layout_width="wrap_content"
+                    android:layout_height="36dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:paddingHorizontal="10dp"
+                    android:text="Clear"
+                    android:textColor="#94A3B8"
+                    android:textSize="12.5sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginTop="8dp"
+                android:layout_marginBottom="12dp"
+                android:background="#14FFFFFF" />
 
             <TextView
                 android:id="@+id/tvScorerResult"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
-                android:background="@drawable/bg_neu_inset"
+                android:fontFamily="@font/edusync_body"
                 android:lineSpacingExtra="4dp"
-                android:padding="14dp"
-                android:text="ATS Score: Paste your resume above to generate a detailed score breakdown"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="13.5sp" />
+                android:textColor="#E2E8F0"
+                android:textIsSelectable="true"
+                android:textSize="14sp" />
         </LinearLayout>
     </LinearLayout>
 </ScrollView>

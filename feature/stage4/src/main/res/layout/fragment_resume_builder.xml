@@ -1,13 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
-<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+<com.edusync.core.designsystem.UIengine.PullToRefreshLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/ptrResumeBuilder"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent">
+
+<ScrollView
+    android:id="@+id/scrollResumeBuilder"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
     android:clipToPadding="false"
+    android:fillViewport="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="108dp"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="168dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,196 +24,308 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar right slot by TopBarActionsController (real filled count / Ready) -->
+        <TextView
+            android:id="@+id/tvResumeCountPill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_s4_chip_unselected"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="#94A3B8"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnBackResume"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Stage 4"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Single Clean Dark-Glass Form Card (unified 14dp inset inputs, zero duplicate title/subtitle) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <TextView
-                android:id="@+id/btnBackResume"
-                android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
-                android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingHorizontal="13dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp"
-                android:textStyle="bold" />
-
-            <LinearLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="Resume Builder"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="ATS-ready sections structured for recruiters"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
+            android:background="@drawable/bg_s4_card"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:tag="neu_hero">
+            android:padding="16dp">
 
+            <!-- 1. FULL NAME -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
                 android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
+                android:letterSpacing="0.07"
                 android:text="FULL NAME"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etResName"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_neu_inset"
-                android:hint="Full Name"
+                android:background="@drawable/bg_s4_input_selector"
+                android:fontFamily="@font/edusync_body"
+                android:hint="Enter your full name"
+                android:imeOptions="actionNext"
+                android:importantForAutofill="no"
+                android:inputType="textPersonName|textCapWords"
+                android:maxLines="1"
+                android:minHeight="48dp"
                 android:paddingHorizontal="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:paddingVertical="12dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
                 android:textSize="14sp" />
 
+            <!-- 2. TARGET ROLE / HEADLINE -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
+                android:letterSpacing="0.07"
                 android:text="TARGET ROLE / HEADLINE"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etResHeadline"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_neu_inset"
-                android:hint="e.g. Android &amp; Full-Stack Software Engineer"
+                android:background="@drawable/bg_s4_input_selector"
+                android:fontFamily="@font/edusync_body"
+                android:hint="Target role, e.g. Android Developer"
+                android:imeOptions="actionNext"
+                android:importantForAutofill="no"
+                android:inputType="textCapSentences"
+                android:maxLines="1"
+                android:minHeight="48dp"
                 android:paddingHorizontal="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:paddingVertical="12dp"
+                android:singleLine="true"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
                 android:textSize="14sp" />
 
+            <!-- 3. PROFESSIONAL SUMMARY -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
+                android:letterSpacing="0.07"
                 android:text="PROFESSIONAL SUMMARY"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etResSummary"
                 android:layout_width="match_parent"
-                android:layout_height="88dp"
-                android:layout_marginTop="6dp"
-                android:background="@drawable/bg_neu_inset"
-                android:gravity="top|start"
-                android:hint="Concise impact-driven summary..."
-                android:padding="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
-                android:textSize="13.5sp" />
-
-            <TextView
-                android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="14dp"
-                android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
-                android:text="CORE SKILLS"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="6dp"
+                android:background="@drawable/bg_s4_input_selector"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="top|start"
+                android:hint="Brief 2-3 line summary of your strengths and goal"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingExtra="4dp"
+                android:minHeight="92dp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="14sp" />
+
+            <!-- 4. CORE SKILLS (with subtle inline helper) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:fontFamily="@font/edusync_display"
+                    android:letterSpacing="0.07"
+                    android:text="CORE SKILLS"
+                    android:textColor="#94A3B8"
+                    android:textSize="11.5sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:fontFamily="@font/edusync_body"
+                    android:text="Separate with commas"
+                    android:textColor="#94A3B8"
+                    android:textSize="11sp" />
+            </LinearLayout>
 
             <EditText
                 android:id="@+id/etResSkills"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_neu_inset"
-                android:hint="Kotlin, DSA, System Design, SQL..."
+                android:background="@drawable/bg_s4_input_selector"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="top|start"
+                android:hint="Comma-separated skills, e.g. Kotlin, Python, SQL"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingExtra="4dp"
+                android:minHeight="72dp"
                 android:paddingHorizontal="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
+                android:paddingVertical="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
                 android:textSize="14sp" />
 
+            <!-- 5. KEY PROJECTS -->
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="14dp"
+                android:layout_marginTop="16dp"
                 android:fontFamily="@font/edusync_display"
-                android:letterSpacing="0.08"
+                android:letterSpacing="0.07"
                 android:text="KEY PROJECTS"
-                android:textColor="@color/mobile_color_on_surface_secondary"
-                android:textSize="10sp"
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
             <EditText
                 android:id="@+id/etResProjects"
                 android:layout_width="match_parent"
-                android:layout_height="80dp"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
-                android:background="@drawable/bg_neu_inset"
+                android:background="@drawable/bg_s4_input_selector"
+                android:fontFamily="@font/edusync_body"
                 android:gravity="top|start"
-                android:hint="Highlight top 2–3 shipped projects with metrics..."
-                android:padding="14dp"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textColorHint="@color/mobile_color_on_surface_secondary"
-                android:textSize="13.5sp" />
+                android:hint="Project names and key impact"
+                android:importantForAutofill="no"
+                android:inputType="textMultiLine|textCapSentences"
+                android:lineSpacingExtra="4dp"
+                android:minHeight="76dp"
+                android:paddingHorizontal="14dp"
+                android:paddingVertical="12dp"
+                android:textColor="#FFFFFF"
+                android:textColorHint="#94A3B8"
+                android:textSize="14sp" />
 
-            <Button
+            <!-- Inline Save Confirmation / Validation Feedback -->
+            <TextView
+                android:id="@+id/tvResumeStatusBanner"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:gravity="center"
+                android:textColor="#22C55E"
+                android:textSize="12.5sp"
+                android:textStyle="bold"
+                android:visibility="gone" />
+
+            <!-- Primary CTA: Save Resume (+30 XP pill shown ONLY when unclaimed) -->
+            <FrameLayout
                 android:id="@+id/btnSaveResume"
                 android:layout_width="match_parent"
                 android:layout_height="48dp"
-                android:layout_marginTop="18dp"
-                android:background="@drawable/bg_primary_pill"
-                android:fontFamily="@font/edusync_display"
-                android:text="Save ATS Resume (+30 XP)"
-                android:textAllCaps="false"
-                android:textColor="@color/mobile_color_on_inverse_surface"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+                android:layout_marginTop="16dp"
+                android:background="@drawable/bg_s4_btn_disabled"
+                android:clickable="true"
+                android:focusable="true">
+
+                <LinearLayout
+                    android:id="@+id/saveResumeContentRow"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_gravity="center"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/tvSaveResumeLabel"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:fontFamily="@font/edusync_display"
+                        android:maxLines="1"
+                        android:singleLine="true"
+                        android:text="Save Resume"
+                        android:textColor="#9994A3B8"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
+
+                    <TextView
+                        android:id="@+id/tvSaveXpBadge"
+                        android:layout_width="wrap_content"
+                        android:layout_height="22dp"
+                        android:layout_marginStart="8dp"
+                        android:background="@drawable/bg_s4_pill_cyan"
+                        android:fontFamily="@font/edusync_display"
+                        android:fontFeatureSettings="tnum"
+                        android:gravity="center"
+                        android:paddingHorizontal="8dp"
+                        android:text="+30 XP"
+                        android:textColor="#38BDF8"
+                        android:textSize="11sp"
+                        android:textStyle="bold"
+                        android:visibility="gone" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbSaveResume"
+                    android:layout_width="20dp"
+                    android:layout_height="20dp"
+                    android:layout_gravity="center"
+                    android:indeterminateTint="#090D16"
+                    android:visibility="gone" />
+            </FrameLayout>
         </LinearLayout>
+
+        <!-- Real Secondary Action Row (existing Stage 4 Resume Scorer route ONLY) -->
+        <TextView
+            android:id="@+id/btnOpenResumeScorer"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="12dp"
+            android:background="@drawable/bg_s4_secondary_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:maxLines="1"
+            android:singleLine="true"
+            android:text="Score Resume  ›"
+            android:textColor="#38BDF8"
+            android:textSize="13.5sp"
+            android:textStyle="bold" />
     </LinearLayout>
 </ScrollView>
+</com.edusync.core.designsystem.UIengine.PullToRefreshLayout>

@@ -306,6 +306,22 @@ object StageRemoteApi {
         EduSyncApiClient.authedPost("/api/jobs/$jobId/apply", "{}").map { }
     }
 
+    suspend fun fetchResume(): Result<ResumeDraft?> = withContext(Dispatchers.IO) {
+        EduSyncApiClient.authedGet("/api/resume").mapCatching { root ->
+            val d = root.obj("data") ?: return@mapCatching null
+            val skillsList = (d["skills"] as? List<*>)
+                ?.mapNotNull { it?.toString()?.trim()?.takeIf(String::isNotEmpty) }
+                .orEmpty()
+            ResumeDraft(
+                fullName = d.str("full_name"),
+                headline = d.str("headline"),
+                summary = d.str("education"),
+                skills = skillsList.joinToString(", "),
+                projects = d.str("projects_summary")
+            )
+        }
+    }
+
     suspend fun saveResume(draft: ResumeDraft): Result<Unit> = withContext(Dispatchers.IO) {
         val skillsJson = draft.skills.split(',').map { it.trim() }.filter { it.isNotEmpty() }
         val body = buildString {

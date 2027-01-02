@@ -126,12 +126,12 @@ object TopBarTitleResolver {
         "MockInterviewFragment" to "Mock Interview",
         "ResumeBuilderFragment" to "Resume Builder",
         "ResumeScorerFragment" to "Resume Scorer",
-        "PortfolioFragment" to "Portfolio",
+        "PortfolioFragment" to "Live Portfolio",
         "LinkedInChecklistFragment" to "LinkedIn",
-        "JobPortalFragment" to "Jobs",
-        "JobMatcherFragment" to "Job Matcher",
-        "HiringLeaderboardFragment" to "Leaderboard",
-        "AlumniNetworkFragment" to "Alumni"
+        "JobPortalFragment" to "Job Portal",
+        "JobMatcherFragment" to "Smart Job Matcher",
+        "HiringLeaderboardFragment" to "Hiring Board",
+        "AlumniNetworkFragment" to "Alumni Network"
     )
 
     fun resolve(fragment: Fragment?): HeaderState {

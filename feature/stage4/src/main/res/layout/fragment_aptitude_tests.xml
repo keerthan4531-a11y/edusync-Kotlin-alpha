@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/scrollAptitudeTests"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clipChildren="true"
     android:clipToPadding="false"
+    android:fillViewport="false"
     android:overScrollMode="always"
-    android:paddingHorizontal="20dp"
-    android:paddingTop="106dp"
-    android:paddingBottom="108dp"
+    android:paddingHorizontal="16dp"
+    android:paddingTop="104dp"
+    android:paddingBottom="168dp"
     android:scrollbars="none">
 
     <LinearLayout
@@ -17,78 +19,312 @@
         android:clipToPadding="false"
         android:orientation="vertical">
 
+        <!-- Lifted into global top bar right slot by TopBarActionsController (hidden on Result/Empty) -->
+        <TextView
+            android:id="@+id/tvAptitudeCountPill"
+            android:layout_width="wrap_content"
+            android:layout_height="30dp"
+            android:background="@drawable/bg_s4_chip_unselected"
+            android:fontFamily="@font/edusync_display"
+            android:fontFeatureSettings="tnum"
+            android:gravity="center"
+            android:maxLines="1"
+            android:paddingHorizontal="12dp"
+            android:singleLine="true"
+            android:textColor="#CBD5E1"
+            android:textSize="12sp"
+            android:textStyle="bold"
+            android:visibility="gone" />
+
+        <TextView
+            android:id="@+id/btnBackAptitude"
+            android:layout_width="wrap_content"
+            android:layout_height="36dp"
+            android:layout_marginBottom="10dp"
+            android:background="@drawable/bg_glass_pill"
+            android:clickable="true"
+            android:focusable="true"
+            android:fontFamily="@font/edusync_display"
+            android:foreground="@drawable/glass_press"
+            android:gravity="center"
+            android:paddingHorizontal="14dp"
+            android:text="‹  Stage 4"
+            android:textColor="@color/mobile_color_on_surface"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <!-- Slim 4dp Real Progress Bar (hidden on Result Summary & Empty) -->
+        <FrameLayout
+            android:id="@+id/aptitudeProgressTrack"
+            android:layout_width="match_parent"
+            android:layout_height="4dp"
+            android:layout_marginBottom="16dp"
+            android:background="@drawable/bg_s4_pill_muted"
+            android:visibility="gone">
+
+            <View
+                android:id="@+id/aptitudeProgressFill"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:background="#38BDF8" />
+        </FrameLayout>
+
+        <!-- Quiz Card (hidden on Result Summary & Empty) -->
         <LinearLayout
+            android:id="@+id/aptitudeQuizCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:clipChildren="false"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:background="@drawable/bg_s4_card"
+            android:orientation="vertical"
+            android:padding="18dp"
+            android:visibility="gone">
 
+            <!-- Category Eyebrow Row (single line, zero dots, zero yellow) -->
             <TextView
-                android:id="@+id/btnBackAptitude"
+                android:id="@+id/tvAptitudeCategory"
                 android:layout_width="wrap_content"
-                android:layout_height="36dp"
-                android:layout_marginEnd="10dp"
-                android:background="@drawable/bg_glass_pill"
-                android:clickable="true"
-                android:focusable="true"
+                android:layout_height="wrap_content"
                 android:fontFamily="@font/edusync_display"
-                android:foreground="@drawable/glass_press"
-                android:gravity="center"
-                android:paddingHorizontal="13dp"
-                android:text="← Back"
-                android:textColor="@color/mobile_color_on_surface"
-                android:textSize="12.5sp"
+                android:letterSpacing="0.08"
+                android:maxLines="1"
+                android:singleLine="true"
+                android:textColor="#38BDF8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
 
-            <LinearLayout
-                android:layout_width="0dp"
+            <!-- Question Text (non-breaking unit slashes applied at render time) -->
+            <TextView
+                android:id="@+id/tvAptitudeQuestion"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:orientation="vertical">
+                android:layout_marginTop="10dp"
+                android:layout_marginBottom="18dp"
+                android:fontFamily="@font/edusync_display"
+                android:lineSpacingExtra="4dp"
+                android:textColor="#FFFFFF"
+                android:textSize="16.5sp"
+                android:textStyle="bold" />
+
+            <!-- Full-Row Dark-Glass Option Cards Container -->
+            <LinearLayout
+                android:id="@+id/aptitudeOptionsContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
+
+            <!-- Footer Navigation Row: ‹ Prev (left) + Next › / Finish › (right) -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="18dp"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/btnAptitudePrev"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="?android:attr/selectableItemBackgroundBorderless"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:minWidth="76dp"
+                    android:paddingHorizontal="12dp"
+                    android:text="‹  Prev"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold"
+                    android:visibility="invisible" />
+
+                <View
+                    android:layout_width="0dp"
+                    android:layout_height="1dp"
+                    android:layout_weight="1" />
+
+                <TextView
+                    android:id="@+id/btnAptitudeNext"
+                    android:layout_width="wrap_content"
+                    android:layout_height="48dp"
+                    android:background="@drawable/bg_s4_btn_disabled"
+                    android:clickable="false"
+                    android:enabled="false"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:minWidth="128dp"
+                    android:paddingHorizontal="24dp"
+                    android:singleLine="true"
+                    android:text="Next  ›"
+                    android:textColor="#9994A3B8"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- Result Summary & Answer Review (mutually exclusive) -->
+        <LinearLayout
+            android:id="@+id/aptitudeResultGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/bg_s4_card"
+                android:gravity="center_horizontal"
+                android:orientation="vertical"
+                android:padding="24dp">
+
+                <ImageView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:contentDescription="@null"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_stage4_3d_aptitude_tests" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="14dp"
                     android:fontFamily="@font/edusync_display"
-                    android:letterSpacing="-0.025"
-                    android:text="Aptitude Tests"
-                    android:textColor="@color/mobile_color_on_surface"
-                    android:textSize="21sp"
+                    android:letterSpacing="0.08"
+                    android:text="TEST COMPLETE"
+                    android:textColor="#38BDF8"
+                    android:textSize="11sp"
                     android:textStyle="bold" />
 
                 <TextView
+                    android:id="@+id/tvResultFraction"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Quantitative &amp; logical placement prep"
-                    android:textColor="@color/mobile_color_on_surface_secondary"
-                    android:textSize="12sp" />
+                    android:layout_marginTop="6dp"
+                    android:fontFamily="@font/edusync_display"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="#FFFFFF"
+                    android:textSize="30sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/tvResultAccuracy"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="4dp"
+                    android:fontFamily="@font/edusync_body"
+                    android:fontFeatureSettings="tnum"
+                    android:textColor="#94A3B8"
+                    android:textSize="13.5sp" />
+
+                <TextView
+                    android:id="@+id/tvResultXpBadge"
+                    android:layout_width="wrap_content"
+                    android:layout_height="26dp"
+                    android:layout_marginTop="10dp"
+                    android:background="@drawable/bg_s4_pill_applied"
+                    android:fontFamily="@font/edusync_display"
+                    android:fontFeatureSettings="tnum"
+                    android:gravity="center"
+                    android:paddingHorizontal="12dp"
+                    android:textColor="#22C55E"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:visibility="gone" />
+
+                <TextView
+                    android:id="@+id/btnRetakeAptitude"
+                    android:layout_width="match_parent"
+                    android:layout_height="48dp"
+                    android:layout_marginTop="20dp"
+                    android:background="@drawable/bg_s4_cta_white"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="Retake Test"
+                    android:textColor="#090D16"
+                    android:textSize="14sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:id="@+id/btnDoneAptitude"
+                    android:layout_width="match_parent"
+                    android:layout_height="44dp"
+                    android:layout_marginTop="8dp"
+                    android:background="@drawable/bg_s4_chip_unselected"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:fontFamily="@font/edusync_display"
+                    android:foreground="@drawable/glass_press"
+                    android:gravity="center"
+                    android:maxLines="1"
+                    android:text="Done"
+                    android:textColor="#CBD5E1"
+                    android:textSize="13.5sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
             <TextView
-                android:id="@+id/tvAptitudeScore"
                 android:layout_width="wrap_content"
-                android:layout_height="30dp"
-                android:background="@drawable/bg_accent_soft_pill"
-                android:fontFamily="monospace"
-                android:gravity="center"
-                android:paddingHorizontal="12dp"
-                android:text="1 / 3"
-                android:textColor="@color/stage_4_color"
-                android:textSize="12sp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="2dp"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="10dp"
+                android:fontFamily="@font/edusync_display"
+                android:letterSpacing="0.07"
+                android:text="ANSWER REVIEW"
+                android:textColor="#94A3B8"
+                android:textSize="11.5sp"
                 android:textStyle="bold" />
+
+            <LinearLayout
+                android:id="@+id/aptitudeReviewContainer"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical" />
         </LinearLayout>
 
+        <!-- Empty State (if question bank is empty) -->
         <LinearLayout
-            android:id="@+id/aptitudeCard"
+            android:id="@+id/aptitudeEmptyCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:background="@drawable/bg_glass_card"
-            android:clipChildren="false"
-            android:clipToPadding="false"
+            android:background="@drawable/bg_s4_card"
+            android:gravity="center_horizontal"
             android:orientation="vertical"
-            android:padding="20dp"
-            android:tag="neu_hero" />
+            android:padding="24dp"
+            android:visibility="gone">
+
+            <ImageView
+                android:layout_width="60dp"
+                android:layout_height="60dp"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:src="@drawable/ic_stage4_3d_aptitude_tests" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="14dp"
+                android:fontFamily="@font/edusync_display"
+                android:text="No questions available"
+                android:textColor="#FFFFFF"
+                android:textSize="17sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:fontFamily="@font/edusync_body"
+                android:gravity="center"
+                android:text="Check back later for new aptitude sets"
+                android:textColor="#94A3B8"
+                android:textSize="13sp" />
+        </LinearLayout>
     </LinearLayout>
 </ScrollView>

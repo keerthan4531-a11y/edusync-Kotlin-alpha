@@ -44,10 +44,10 @@ data class HiringCandidate(
 )
 
 data class ResumeDraft(
-    val fullName: String = "Aarav Kumar",
-    val headline: String = "Android & Full-Stack Developer",
-    val summary: String = "Passionate CS undergrad building Kotlin & Next.js apps.",
-    val skills: String = "Kotlin, Python, SQL, Jetpack/XML, Next.js",
-    val projects: String = "EduSync Campus Assistant, Smart Energy Optimizer",
+    val fullName: String = "",
+    val headline: String = "",
+    val summary: String = "",
+    val skills: String = "",
+    val projects: String = "",
     val template: String = "Modern"
 )

@@ -44,24 +44,23 @@
             android:layout_marginTop="14dp" />
     </LinearLayout>
 
-    <!-- Expanded Stage 1 & 2 wireframes -->
+    <!-- 4 Equal-Sized Uniform Stage Card Wireframes -->
     <com.edusync.core.designsystem.UIengine.SkeletonBoneView
         android:layout_width="match_parent"
-        android:layout_height="148dp"
-        android:layout_marginBottom="12dp" />
+        android:layout_height="212dp"
+        android:layout_marginBottom="14dp" />
 
     <com.edusync.core.designsystem.UIengine.SkeletonBoneView
         android:layout_width="match_parent"
-        android:layout_height="148dp"
-        android:layout_marginBottom="12dp" />
-
-    <!-- 2 Compact Locked Rows wireframes -->
-    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
-        android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginBottom="10dp" />
+        android:layout_height="212dp"
+        android:layout_marginBottom="14dp" />
 
     <com.edusync.core.designsystem.UIengine.SkeletonBoneView
         android:layout_width="match_parent"
-        android:layout_height="56dp" />
+        android:layout_height="212dp"
+        android:layout_marginBottom="14dp" />
+
+    <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+        android:layout_width="match_parent"
+        android:layout_height="212dp" />
 </LinearLayout>

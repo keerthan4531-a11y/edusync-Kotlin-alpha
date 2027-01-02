@@ -1,0 +1,159 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="2dp"
+        android:fontFamily="@font/edusync_display"
+        android:letterSpacing="0.07"
+        android:text="MATCHING SKILLS"
+        android:textColor="#38BDF8"
+        android:textSize="11.5sp"
+        android:textStyle="bold" />
+
+    <ProgressBar
+        style="?android:attr/progressBarStyleHorizontal"
+        android:layout_width="match_parent"
+        android:layout_height="4dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="12dp"
+        android:indeterminate="true"
+        android:indeterminateTint="#38BDF8" />
+
+    <!-- Skeleton Match Card 1 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="12dp"
+        android:background="@drawable/bg_s4_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_weight="1"
+                android:tag="r:6" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="48dp"
+                android:layout_height="22dp"
+                android:tag="pill" />
+        </LinearLayout>
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="130dp"
+            android:layout_height="12dp"
+            android:layout_marginTop="8dp"
+            android:tag="r:5" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="64dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="8dp"
+                android:tag="pill" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="58dp"
+                android:layout_height="22dp"
+                android:tag="pill" />
+        </LinearLayout>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginTop="14dp"
+            android:layout_marginBottom="12dp"
+            android:background="#14FFFFFF" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="82dp"
+                android:layout_height="14dp"
+                android:tag="r:5" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="54dp"
+                android:layout_height="14dp"
+                android:tag="r:5" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Skeleton Match Card 2 -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:background="@drawable/bg_s4_card"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="0dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="16dp"
+                android:layout_weight="1"
+                android:tag="r:6" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="48dp"
+                android:layout_height="22dp"
+                android:tag="pill" />
+        </LinearLayout>
+
+        <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+            android:layout_width="110dp"
+            android:layout_height="12dp"
+            android:layout_marginTop="8dp"
+            android:tag="r:5" />
+
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="horizontal">
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="70dp"
+                android:layout_height="22dp"
+                android:layout_marginEnd="8dp"
+                android:tag="pill" />
+
+            <com.edusync.core.designsystem.UIengine.SkeletonBoneView
+                android:layout_width="54dp"
+                android:layout_height="22dp"
+                android:tag="pill" />
+        </LinearLayout>
+    </LinearLayout>
+</LinearLayout>

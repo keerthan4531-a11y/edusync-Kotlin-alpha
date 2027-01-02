@@ -33,6 +33,7 @@ class XpRingView @JvmOverloads constructor(
     private var strokeWidthPx = 8f * density
     private var progressFraction = 0.65f
     private var showTipDot = true
+    private var accentColorOverride: Int? = null
     private var animator: ValueAnimator? = null
 
     private val arcRect = RectF()
@@ -115,6 +116,13 @@ class XpRingView @JvmOverloads constructor(
         invalidate()
     }
 
+    fun setAccentColorOverride(color: Int?) {
+        if (accentColorOverride == color) return
+        accentColorOverride = color
+        updateBounds(width, height)
+        invalidate()
+    }
+
     fun setProgressPercent(percent: Int, animate: Boolean = true) {
         val target = (percent.coerceIn(0, 100)) / 100f
         animator?.cancel()
@@ -155,27 +163,35 @@ class XpRingView @JvmOverloads constructor(
         grooveLightRect.set(arcRect)
         grooveLightRect.offset(grooveOff, grooveOff)
 
+        val override = accentColorOverride
         val isNeu2 = ThemeManager.isNeumorphism2Dark(context)
-        val sweepGradient = if (isNeu2) {
-            SweepGradient(
-                w / 2f,
-                h / 2f,
-                Neumorph2Tokens.NEON_GAUGE_SWEEP_COLORS,
-                Neumorph2Tokens.NEON_GAUGE_SWEEP_POSITIONS
-            )
+        if (override != null) {
+            progressPaint.shader = null
+            progressPaint.color = override
+            glowPaint.shader = null
+            glowPaint.color = override
         } else {
-            val cobalt = ContextCompat.getColor(context, R.color.edusync_accent)
-            val sky = ContextCompat.getColor(context, R.color.stage_2_color)
-            val teal = ContextCompat.getColor(context, R.color.stage_3_color)
-            SweepGradient(
-                w / 2f,
-                h / 2f,
-                intArrayOf(cobalt, sky, teal, cobalt),
-                floatArrayOf(0f, 0.45f, 0.82f, 1f)
-            )
+            val sweepGradient = if (isNeu2) {
+                SweepGradient(
+                    w / 2f,
+                    h / 2f,
+                    Neumorph2Tokens.NEON_GAUGE_SWEEP_COLORS,
+                    Neumorph2Tokens.NEON_GAUGE_SWEEP_POSITIONS
+                )
+            } else {
+                val cobalt = ContextCompat.getColor(context, R.color.edusync_accent)
+                val sky = ContextCompat.getColor(context, R.color.stage_2_color)
+                val teal = ContextCompat.getColor(context, R.color.stage_3_color)
+                SweepGradient(
+                    w / 2f,
+                    h / 2f,
+                    intArrayOf(cobalt, sky, teal, cobalt),
+                    floatArrayOf(0f, 0.45f, 0.82f, 1f)
+                )
+            }
+            progressPaint.shader = sweepGradient
+            glowPaint.shader = sweepGradient
         }
-        progressPaint.shader = sweepGradient
-        glowPaint.shader = sweepGradient
         glowPaint.alpha = when {
             isNeu2 -> 165
             ThemeManager.isDarkNeumorphism(context) -> 135
